@@ -1436,6 +1436,104 @@
       ],
       "wrong": [],
       "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:53: a say text that is only her name and an act is her action; her real speech stays speech",
+      "runs": [
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway clutches her hands together in her lap."
+            },
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "I... I did not mention Thomas Marr."
+            },
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway trails off."
+            },
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway continues after a moment."
+            },
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Silas has been running the business alone since Orrin vanished."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "do",
+            "say",
+            "do",
+            "do",
+            "say"
+          ],
+          [
+            "clutches her hands together in her lap.",
+            "I... I did not mention Thomas Marr.",
+            "trails off.",
+            "continues after a moment.",
+            "Silas has been running the business alone since Orrin vanished."
+          ]
+        ]
+      ],
+      "wrong": [],
+      "solo": []
+    },
+    {
+      "name": "a say text where her name is spoken about stays her speech: \"Delphine Halloway is my name.\"",
+      "runs": [
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway is my name, and I will not be spoken over."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "say"
+          ],
+          [
+            "Delphine Halloway is my name, and I will not be spoken over."
+          ]
+        ]
+      ],
+      "wrong": [],
+      "solo": []
     }
   ],
   "typed_cases": [

@@ -1142,6 +1142,8 @@
     "second_person": ["you", "your", "you're", "you've", "you'd", "you'll"],
     "$abbreviations": "A sentence never ends after one of these (the operator, 2026-11-25, chat d219ba90: \"Quotes in this last turn are all mangled\": Inspector Mira Kettle's \"...what our Mrs. Halloway here does know\" was cut at \"Mrs.\"), compared lower case without the period.",
     "abbreviations": ["mr", "mrs", "ms", "mx", "dr", "st", "mt", "ft", "sgt", "capt", "cpt", "lt", "col", "gen", "maj", "cmdr", "adm", "prof", "rev", "fr", "br", "sr", "jr", "esq", "hon", "gov", "pres", "messrs", "mme", "mlle", "vs", "approx", "dept", "inc", "ltd", "co", "e.g", "i.e"],
+    "$not_acts": "Words after a name in a say text that are about the person, not their act: the say stays speech (\"Delphine Halloway is my name\"). Any other third-person verb there (\"Delphine Halloway clutches her hands together in her lap.\", chat d219ba90 05:53) makes it their action.",
+    "not_acts": ["is", "was", "has", "does", "says", "thinks", "knows", "seems", "means", "wants", "needs", "likes", "loves", "hates", "believes", "deserves", "owes", "always", "never", "as"],
     "pronoun_words": {"she": ["she", "her", "hers", "herself"], "he": ["he", "him", "his", "himself"]},
     "irregular": {
       "rose": "rises", "arose": "arises", "stood": "stands", "sat": "sits", "took": "takes", "gave": "gives",

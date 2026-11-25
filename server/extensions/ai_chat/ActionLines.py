@@ -71,6 +71,17 @@ def quotes_whole(runs: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _acts(rest: str) -> bool:
+    """Whether what follows a name in a say text is that person acting, a third-person verb ("clutches her hands",
+    "trails off"; the operator, 2026-11-25, chat d219ba90 05:53: "We've got actions tagged as speech now"), not
+    words about them ("is my name", "has gone")."""
+    first = re.match(r"\s+([a-z]+)\b", rest)
+    if first is None:
+        return False
+    word = first.group(1)
+    return word not in ACTIONS["not_acts"] and (word.endswith("s") or word in ACTIONS["irregular"].values())
+
+
 def reheaded(runs: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The runs with a line that is a structured line already read as one, never wrapped in another head (the
     operator, 2026-11-25, chat d219ba90 05:26, "More mangled quotes": a say line "Delphine Halloway (to Inspector
@@ -91,6 +102,7 @@ def reheaded(runs: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, An
                     and (
                         re.match(r"\s*(\([^)]*\)\s*)?:", text[len(one["name"]) :])
                         or (re.match(r"\s+[a-z]", text[len(one["name"]) :]) and re.search(r"[\"“]", text))
+                        or _acts(text[len(one["name"]) :])
                     )
                 ),
                 None,

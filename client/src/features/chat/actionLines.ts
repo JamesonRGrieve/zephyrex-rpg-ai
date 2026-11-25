@@ -132,6 +132,19 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\
  * present person's head (`Name (to X): ...`, `Name: ...`) or on their name and an act with a quote after it (`Name
  * straightens up... "..."`) is that person's line or lines; each is a run of its own.
  */
+const NOT_ACTS: readonly string[] = ACTION_LINES.not_acts;
+
+/**
+ * Whether what follows a name in a say text is that person acting, a third-person verb ("clutches her hands", "trails
+ * off"; the operator, 2026-11-25, chat d219ba90 05:53: "We've got actions tagged as speech now"), not words about
+ * them ("is my name", "has gone").
+ */
+function acts(rest: string): boolean {
+  const word = /^\s+([a-z]+)\b/u.exec(rest)?.[1];
+  if (word === undefined || NOT_ACTS.includes(word)) return false;
+  return word.endsWith('s') || Object.values(IRREGULAR).includes(word);
+}
+
 export function reheaded(runs: readonly ActionRun[], people: readonly ActionPerson[]): ActionRun[] {
   const known = people.filter((one) => one.name.trim() !== '').map((one) => ({ id: one.id, name: one.name }));
   const names = new Map(known.map((one) => [one.id, one.name]));
@@ -144,7 +157,9 @@ export function reheaded(runs: readonly ActionRun[], people: readonly ActionPers
         .find((one) => {
           if (line.kind !== 'say' || !text.startsWith(one.name)) return false;
           const rest = text.slice(one.name.length);
-          return /^\s*(\([^)]*\)\s*)?:/u.test(rest) || (/^\s+[a-z]/u.test(rest) && /["“]/u.test(text));
+          return (
+            /^\s*(\([^)]*\)\s*)?:/u.test(rest) || (/^\s+[a-z]/u.test(rest) && /["“]/u.test(text)) || acts(rest)
+          );
         });
       const items = opened === undefined ? [] : parsePlayerLines(text, known);
       if (items.length === 0) {
