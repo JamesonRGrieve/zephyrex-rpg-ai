@@ -154,6 +154,7 @@ import { MapView } from './MapView';
 import { decideRoll, makeRoll } from '~/features/chat/rollStep';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
+import { asksSeat } from '~/features/chat/askedOfSeat';
 import { caption, describedPeople, shownName } from '~/features/chat/naming';
 import { useAppendChain } from '~/features/chat/useAppendChain';
 import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, worldTick } from '~/features/chat/mapStep';
@@ -2044,6 +2045,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         parent = saved;
         current = [...current, saved];
         if (!(await rollAfter(saved))) return;
+        // A question put to the person ends the round: it's theirs to answer (the scenario suite, 2026-11-25).
+        const seatName = play.playingId === null ? null : (castById.get(play.playingId)?.name ?? persona?.name ?? null);
+        const said = saved.swipes[saved.swipe_index ?? 0] ?? '';
+        const by = saved.speaker_character_id === null ? '' : (castById.get(saved.speaker_character_id)?.name ?? '');
+        if (asksSeat(said, by, seatName)) return;
       }
       if (!undecided) return;
       // Still no pick after three tries: the narrator carries the moment, prompted wide enough to give the

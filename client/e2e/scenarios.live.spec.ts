@@ -28,7 +28,7 @@ import { queue } from './support/turn';
 const SESSION = process.env.PROD_SESSION ?? '';
 const HOST = new URL(process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca').hostname;
 /** One model turn on the 72 GB narrator, cold load included. */
-const TURN = 420_000;
+const TURN = 900_000;
 const DIR = join(__dirname, 'scenarios');
 const WANTED = (process.env.SCENARIOS ?? '').split(',').filter((one) => one !== '');
 
