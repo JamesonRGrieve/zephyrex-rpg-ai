@@ -78,6 +78,12 @@ beforeAll(async () => {
           .end(JSON.stringify({ world_entities: [], matched: {} }));
         return;
       }
+      if (/^\/api\/v1\/campaign\/[^/]+\/known_names/u.test(request.url ?? '')) {
+        // Whom the party knows by name (lib/wikiWorld.ts knownNames): no read here, so everyone is known.
+        worldAsked.push(request.url ?? '');
+        response.writeHead(404).end('{}');
+        return;
+      }
       if (/^\/api\/v1\/campaign\/[^/]+\/framing/u.test(request.url ?? '')) {
         // The wiki campaign's own framing (lib/wikiWorld.ts framing): none here.
         worldAsked.push(request.url ?? '');

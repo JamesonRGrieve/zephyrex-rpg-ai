@@ -29,6 +29,8 @@ export interface WorldReader {
   matching: (campaignId: string, text: string) => Promise<CastEntity[]>;
   /** A campaign's own framing (GET /api/v1/campaign/{id}/framing); null without one. */
   framing: (campaignId: string) => Promise<CampaignFraming | null>;
+  /** The persons any PC of the party knows the name of (GET /api/v1/campaign/{id}/known_names); null without the read. */
+  knownNames: (campaignId: string) => Promise<string[] | null>;
   /** Someone the narrator voiced, made a GM-only npc (POST /api/v1/campaign/{id}/person); null when refused. */
   ensurePerson: (
     campaignId: string,
@@ -60,6 +62,7 @@ export const NO_WORLD: WorldReader = {
   loreSearch: async () => [],
   matching: async () => [],
   framing: async () => null,
+  knownNames: async () => null,
   advanceClock: async () => null,
   movePerson: async () => false,
   ensurePerson: async () => null,
@@ -144,6 +147,15 @@ export function wikiReader(request: Request): WorldReader {
     const found: unknown = Reflect.get(Object(await answer.json().catch(() => null)), 'campaign_framing');
     return found !== null && typeof found === 'object' ? (found as CampaignFraming) : null;
   };
+  const knownNames = async (campaignId: string): Promise<string[] | null> => {
+    const answer = await fetch(`${origin}/api/v1/campaign/${encodeURIComponent(campaignId)}/known_names`, {
+      headers: cookie === null ? {} : { cookie },
+      signal: request.signal,
+    }).catch(() => null);
+    if (answer === null || !answer.ok) return null;
+    const party: unknown = Reflect.get(Object(Reflect.get(Object(await answer.json().catch(() => null)), 'known_names')), 'party');
+    return Array.isArray(party) ? party.map(String) : null;
+  };
   const post = async (path: string, body: unknown): Promise<unknown> => {
     const answer = await fetch(`${origin}${path}`, {
       method: 'POST',
@@ -191,5 +203,17 @@ export function wikiReader(request: Request): WorldReader {
       ? { person_id: personId, campaign_id: campaignId }
       : null;
   };
-  return { campaign, byIds, documents, loreSearch, matching, framing, advanceClock, movePerson, ensurePerson, cardPerson };
+  return {
+    campaign,
+    byIds,
+    documents,
+    loreSearch,
+    matching,
+    framing,
+    knownNames,
+    advanceClock,
+    movePerson,
+    ensurePerson,
+    cardPerson,
+  };
 }

@@ -39,6 +39,7 @@ import {
 import { branchTo } from '~/features/chat/branch';
 import { aiCast, sessionStartIndex, sessionsSummary } from '~/features/chat/play';
 import { groupStops } from '~/features/chat/group';
+import { namingFor } from '~/features/chat/naming';
 import { genMessages } from '~/features/prompt/gen';
 import { clarifyNeed, clarifyQuestions, shouldAsk } from '~/features/chat/clarify';
 import { mapQuestions, movers, seatPlace } from '~/features/world/mapStep';
@@ -273,6 +274,9 @@ export async function generationInputs(
   const wanted = [...chatFields.character_ids, ...(playingId === null ? [] : [playingId])];
   const elsewhere = await world.byIds([...new Set(wanted.filter((id) => !heldPersons.has(id)))]);
   const allEntities = [...campaignEntities, ...elsewhere];
+  // Who the party knows by name, and how everyone else is described (naming.ts namingFor, the twin of the server's
+  // WikiReads.naming_for): the prompt names no one the party hasn't learned.
+  const naming = wikiCampaign === null ? [] : namingFor(allEntities, await world.knownNames(wikiCampaign));
   const castIds = worldCast(allEntities, chatFields.character_ids).map((character) => character.id);
   // Narrating (A20), the GM speaks, so no character is named as the speaker.
   // Translating reads no cast, so it needs no speaker.
@@ -503,6 +507,7 @@ export async function generationInputs(
       injections: chatFields.injections,
       forbid: body.forbid,
       narrate_wide: body.narrate_wide === true,
+      naming,
       // Grounded state (features/chat/dispositions.ts): who is here and the stances this voice reads.
       scene: sceneState(
         [

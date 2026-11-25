@@ -104,3 +104,27 @@ export function describedPeople<P extends ActionPerson>(people: readonly P[], ca
     return { ...person, aliases: [...new Set([...(person.aliases ?? []), ...extra])] };
   });
 }
+
+/**
+ * Each person of the world as the party may name them, the twin of the server's WikiReads.naming_for: known when
+ * any PC of the party knows of them (the wiki's known_names, `party`; the PCs know each other). Without that read
+ * (null), everyone is known, as before.
+ */
+export function namingFor(
+  entities: readonly { id: string; kind: string; name: string }[],
+  party: readonly string[] | null,
+): (NamedPerson & { id: string })[] {
+  const knows = party === null ? null : new Set(party);
+  return entities.flatMap((entity) => {
+    if (entity.kind !== 'person' || entity.name === '') return [];
+    const unnamedAs: unknown = Reflect.get(Object(entity), 'unnamed_as');
+    return [
+      {
+        id: entity.id,
+        name: entity.name,
+        unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
+        known: knows === null || knows.has(entity.id),
+      },
+    ];
+  });
+}

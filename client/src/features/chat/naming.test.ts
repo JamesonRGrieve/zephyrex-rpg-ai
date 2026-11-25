@@ -6,7 +6,7 @@ import cases from '../../../../contract/naming-cases.json';
 import promptCases from '../../../../contract/prompt-cases.json';
 import { type PromptInput, assemblePrompt } from '~/features/prompt/assemble';
 import { type ActionRun, actionLines } from './actionLines';
-import { type NamedPerson, caption, describedPeople, shownName, shownText } from './naming';
+import { type NamedPerson, caption, describedPeople, namingFor, shownName, shownText } from './naming';
 
 const cast = cases.cast as NamedPerson[];
 
@@ -57,5 +57,18 @@ describe('naming (contract/naming-cases.json)', () => {
     expect(result.messages.filter((message) => message.role !== 'system')).toEqual(one.history_out);
     // The whole prompt: the cast and narrator rules, every card and lore entry.
     expect(one.absent.filter((name) => result.messages.some((message) => message.content.includes(name)))).toEqual([]);
+  });
+
+  it('names the world as the party may: known when the party knows of them, everyone without the read', () => {
+    const world = [
+      { id: 'del', kind: 'person', name: 'Delphine Halloway', unnamed_as: 'the hooded woman' },
+      { id: 'q', kind: 'person', name: 'Quentin Ashford', unnamed_as: 'a tall man' },
+      { id: 'inn', kind: 'location', name: 'The Gilded Gull' },
+    ];
+    expect(namingFor(world, ['q'])).toEqual([
+      { id: 'del', name: 'Delphine Halloway', unnamed_as: 'the hooded woman', known: false },
+      { id: 'q', name: 'Quentin Ashford', unnamed_as: 'a tall man', known: true },
+    ]);
+    expect(namingFor(world, null).every((one) => one.known)).toBe(true);
   });
 });
