@@ -27,7 +27,8 @@ def _figure(phrase: str, place: str = "") -> dict[str, str] | None:
     words = _bare(phrase).split()
     while words and words[-1] in NPC_AUTHOR["stop_words"]:
         words.pop()
-    if not words:
+    # A thing, not a person: the bar, the door, the portrait (contract npc_author.not_people).
+    if not words or words[-1] in NPC_AUTHOR["not_people"]:
         return None
     role = " ".join(words)
     name = "The " + " ".join(word[:1].upper() + word[1:] for word in words)
