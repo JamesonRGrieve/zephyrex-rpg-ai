@@ -282,7 +282,11 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
   if (gm) await page.getByRole('button', { name: 'The GM' }).click();
   else {
     await page.getByLabel('Find a character').fill(seat);
-    await page.getByRole('list', { name: 'Seats' }).getByRole('button', { name: new RegExp(seat) }).first().click();
+    await page
+      .getByRole('list', { name: 'Seats' })
+      .getByRole('button', { name: new RegExp(seat) })
+      .first()
+      .click();
   }
   const shown = `Your seat: ${gm ? 'the GM' : seat}`;
   await expect(page.getByRole('button', { name: shown })).toBeVisible({ timeout: 60_000 });
@@ -369,7 +373,8 @@ for (const [slug, script] of scripts) {
       const switched = turn.seat === undefined ? undefined : await switchSeat(page, report.chat, turn.seat, people.persons);
       if (switched !== undefined) {
         // The seat's own location is what map_step moves from now on (none in the GM's seat).
-        seatId = turn.seat?.toUpperCase() === 'GM' ? null : (people.persons.find((one) => one.name === turn.seat)?.id ?? null);
+        seatId =
+          turn.seat?.toUpperCase() === 'GM' ? null : (people.persons.find((one) => one.name === turn.seat)?.id ?? null);
         expect(switched.same_chat, `the seat switch to ${turn.seat} kept the chat`).toBe(true);
         expect(switched.lost, `the seat switch to ${turn.seat} lost no story line`).toEqual([]);
         expect(switched.recorded, `the seat switch to ${turn.seat} is recorded as the play`).toBe(true);
