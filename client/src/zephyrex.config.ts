@@ -100,11 +100,16 @@ const OAUTH_LABEL = process.env.NEXT_PUBLIC_OAUTH_LABEL || 'Zephyrex';
 const config: ZephyrexConfig = {
   server: {
     // Same-origin: the browser calls `/api/v1/...` on this app, answered by its own lite handlers
-    // or, in the hosted build, proxied to server/ (next.config.js).
+    // or, in the hosted build, proxied to server/ by the framework middleware at runtime (RPG_AI_SERVER_URI).
     baseUrl: '/api',
     ...(HOSTED
       ? { upstreamUrl: process.env.RPG_AI_SERVER_URI || 'http://127.0.0.1:2000' }
-      : { upstreamUrl: process.env.API_UPSTREAM_URL || `http://127.0.0.1:${process.env.PORT || DEFAULT_PORT}/api` }),
+      : {
+          upstreamUrl: process.env.API_UPSTREAM_URL || `http://127.0.0.1:${process.env.PORT || DEFAULT_PORT}/api`,
+          // The lite edition answers /api/v1 with its own route handlers: the middleware's runtime proxy would send them
+          // back to itself (client-framework cd1a4894's opt-out); the upstream still serves the session check.
+          proxyApi: false,
+        }),
   },
   app: {
     name: APP_NAME,
