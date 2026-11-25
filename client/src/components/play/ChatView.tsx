@@ -833,7 +833,6 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     });
   };
 
-
   /** Stops whatever is being read (the operator, 2026-11-23: "There's no stop button for the voice"). */
   const stopReading = () => {
     reading.current += 1;
@@ -1422,12 +1421,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   };
   const sendSpoken = (phrase: string, items: readonly { kind: string; text: string }[]) => {
     const sorted = items as readonly VoicedItem[];
-    const queued = (sorted.length === 0 ? [{ kind: 'do' as const, speakerId: null, targetId: null, text: phrase }] : sorted).map(
-      fromVoice,
-    );
+    const queued = (
+      sorted.length === 0 ? [{ kind: 'do' as const, speakerId: null, targetId: null, text: phrase }] : sorted
+    ).map(fromVoice);
     const names = new Map<string, string>([...castById.values()].map((one): [string, string] => [one.id, one.name]));
     const mine = queued.map((line) =>
-      line.kind !== 'ooc' && line.speakerId === null && play.playingId !== null ? { ...line, speakerId: play.playingId } : line,
+      line.kind !== 'ooc' && line.speakerId === null && play.playingId !== null
+        ? { ...line, speakerId: play.playingId }
+        : line,
     );
     const story = formatLines(
       mine.filter((line) => line.kind !== 'ooc'),
