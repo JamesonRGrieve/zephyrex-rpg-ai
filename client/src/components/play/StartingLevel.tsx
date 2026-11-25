@@ -3,7 +3,7 @@
 /**
  * A scenario's starting level, for its GM (the operator, 2026-11-24: "add a starting-level slider to the
  * scenarios, and build the pregens up to level 4 for now"; "as high as the builder supports"). The range is
- * the VTT's (POST /v1/builder/levels: the pack's maximum); the level is the campaign's starting_level, and
+ * the VTT's (POST /v1/builder/levels: the campaign's own cap, else the pack's maximum); the level is the campaign's starting_level, and
  * the pregens are built up to it (POST /v1/builder/pregens) when it changes. Shown only when the VTT answers
  * with a range above 1: a campaign with no pack, or a reader who isn't its GM, sees nothing.
  */
@@ -20,9 +20,13 @@ export interface Levels {
 
 /** The VTT's answer, read; null when it isn't one. */
 export function readLevels(answer: unknown): Levels | null {
-  const max = Reflect.get(Object(answer), 'max_level');
+  const pack = Reflect.get(Object(answer), 'max_level');
+  // The campaign's own cap, held within the pack's (the operator, 2026-11-25: a one-shot's starting level is
+  // "supposed to be selectable 1-4, not constant 4"; VTT 0f3e816's starting_level_max). An older VTT has none.
+  const cap = Reflect.get(Object(answer), 'starting_level_max');
   const at = Reflect.get(Object(answer), 'starting_level');
-  if (typeof max !== 'number' || max < 1) return null;
+  if (typeof pack !== 'number' || pack < 1) return null;
+  const max = typeof cap === 'number' && cap >= 1 ? Math.min(cap, pack) : pack;
   return { maxLevel: max, startingLevel: typeof at === 'number' && at >= 1 ? Math.min(at, max) : 1 };
 }
 
