@@ -52,3 +52,15 @@ def test_whoever_the_line_brings_in_to_attack_is_an_attacker() -> None:
     assert attackers(saved, [*people, {"id": "bren", "name": "Brenna Ashdown"}]) == ["thing"]
     # A line that fights no one makes no attacker.
     assert attackers("A bloated drowned thing drifts past the ferry, face down.", people) == []
+
+
+def test_a_figure_an_authored_person_already_is_isnt_someone_new() -> None:
+    # The scenario suite, 2026-11-25 (chat 5942a1f3): "nods to the suit of plate" offered "the suit" as a new person
+    # beside the authored The Watchful Suit; and someone the party sees as "a woman in a grey hood" is her.
+    people = [
+        {"id": "suit", "name": "The Watchful Suit"},
+        {"id": "siora", "name": "Siora", "unnamed_as": "a woman in a grey hood"},
+    ]
+    assert npc_figures("Seraphine Dusk nods to the suit of plate at the top of the stairs.", people) == []
+    assert npc_figures("Seraphine Dusk walks up to the woman by the fire.", people) == []
+    assert [one["role"] for one in npc_figures("Seraphine Dusk walks up to the barkeep.", people)] == ["barkeep"]

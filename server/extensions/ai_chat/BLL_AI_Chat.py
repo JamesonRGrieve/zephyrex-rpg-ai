@@ -5212,7 +5212,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             *([{"id": playing_id, "name": actor}] if playing_id is not None else []),
             # The campaign's people, not a setting's canon (an SRD "Guard" is not the gate's guard).
             *(
-                {"id": entity["id"], "name": entity["name"]}
+                {"id": entity["id"], "name": entity["name"], "unnamed_as": entity.get("unnamed_as")}
                 for entity in context["world"]
                 if entity.get("kind") == "person" and not entity.get("deleted") and not entity.get("canon")
             ),

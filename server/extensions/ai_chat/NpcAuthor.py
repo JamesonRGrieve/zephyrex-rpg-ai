@@ -76,12 +76,22 @@ def attackers(line: str, people: Sequence[Mapping[str, Any]]) -> list[str]:
 
 
 def npc_figures(line: str, people: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
-    """The figures the line addresses or approaches who aren't people yet: {phrase, name, role}."""
+    """The figures the line addresses or approaches who aren't people yet: {phrase, name, role}. A figure whose every
+    word is in a person's name or how the party sees them is that person (the scenario suite, 2026-11-25: "the suit
+    of plate" was offered as someone new beside the authored The Watchful Suit)."""
     present = {_bare(str(person["name"])) for person in people}
+    worded = [
+        set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
+        for person in people
+    ]
     found: list[dict[str, str]] = []
 
+    def known(role: str) -> bool:
+        words = set(re.findall(r"[\w']+", role.lower()))
+        return role in present or (bool(words) and any(words <= one for one in worded))
+
     def keep(one: dict[str, str] | None) -> None:
-        if one is None or one["role"] in present or any(other["role"] == one["role"] for other in found):
+        if one is None or known(one["role"]) or any(other["role"] == one["role"] for other in found):
             return
         found.append(one)
 

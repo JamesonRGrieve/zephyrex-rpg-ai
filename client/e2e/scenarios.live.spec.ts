@@ -157,7 +157,10 @@ async function replays(page: Page, call: Call, key: string, expected: string): P
 /** The turn's calls held to its expectations. */
 async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null, asked: boolean): Promise<Verdict[]> {
   const verdicts: Verdict[] = [];
-  const of = (purpose: string) => made.filter((call) => call.purpose === purpose && call.status !== 'running');
+  // A failed try (a timeout) is retried as its own record: only the calls that answered are judged; a turn whose every
+  // try failed reads as not asked (the scenario suite, 2026-11-25: a 12 s timeout, then "no fight", was scored a miss).
+  const of = (purpose: string) =>
+    made.filter((call) => call.purpose === purpose && call.status !== 'running' && call.status !== 'failed');
   for (const [purpose, expected] of Object.entries(turn.expect)) {
     if (purpose === 'clarify') {
       const got = asked ? 'ambiguous' : 'none';

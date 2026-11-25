@@ -33,7 +33,9 @@ from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 
 #: The scene a decision model read, as kept: its first characters.
-STATE_CHARACTERS = 600
+# The whole scene a decision read, so a replay asks the same thing (the scenario suite, 2026-11-25: replays of a
+# 600-character tail disagreed with the original calls).
+STATE_CHARACTERS = 6000
 #: What feedback may say.
 REASON_CHARACTERS = 200
 NOTE_CHARACTERS = 4000

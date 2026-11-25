@@ -70,7 +70,7 @@
       "questions": {
         "roll": {
           "type": "choice",
-          "instructions": "Kord just acted. Does the game's rules call for a test of that action? Pick the characteristic or skill the rules would test, or no roll when the action needs none.",
+          "instructions": "Kord just acted. Most actions need no check: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Pick the characteristic or skill the rules would test only when the outcome is uncertain and failing it would matter; otherwise pick no roll.",
           "criteria": [
             "No roll",
             "Agility",
@@ -155,7 +155,7 @@
       "questions": {
         "roll": {
           "type": "choice",
-          "instructions": "Kord just acted. Does the outcome need a roll? Pick one only when the outcome is truly uncertain and something real is at stake; otherwise pick no roll, and the story decides.",
+          "instructions": "Kord just acted. Most actions need no roll: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Pick one only when the outcome is truly uncertain and something real is at stake; otherwise pick no roll, and the story decides.",
           "criteria": [
             "No roll",
             "Agility",
