@@ -73,6 +73,7 @@ import { type Command, COMMAND_HELP, parseCommand } from '~/features/chat/comman
 import { type CharacterVoice, speak, speechSupport, stopSpeaking, voiceFrom, voiceOf } from '~/features/speech/voice';
 import { listenOnce } from '~/features/speech/screenless';
 import { useScreenless } from '~/features/speech/useScreenless';
+import { readLines } from './StructuredLines';
 import { structuredVoiceParts, voiceParts } from '~/features/speech/voiceActing';
 import { hasVoiceModel, prefetchSpeech, speakOnServer, stopServerSpeech } from '~/features/speech/serverVoice';
 import { DEFAULT_USER_NAME, splitReasoning } from '~/features/prompt/assemble';

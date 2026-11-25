@@ -6,7 +6,18 @@
  * structured lines (docs/DESIGN.md, Structured lines). As the GM, each item also names who speaks:
  * any character, or the narrator.
  */
-import { ArrowDown, ArrowUp, LoaderCircle, MessageSquareQuote, MessagesSquare, Mic, MicOff, Send, Sparkles, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  LoaderCircle,
+  MessageSquareQuote,
+  MessagesSquare,
+  Mic,
+  MicOff,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { TargetPicker } from './TargetPicker';
 import { Button } from 'zephyrex/ui/button';
@@ -119,6 +130,7 @@ export function LineQueue({
   tools = null,
   onDraft,
   options,
+  onVoice,
 }: {
   /** The seat's character: every item is theirs. Null for the GM, who picks a speaker per item. */
   me: QueueMember | null;
