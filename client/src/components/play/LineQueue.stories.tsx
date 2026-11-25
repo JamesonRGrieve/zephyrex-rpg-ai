@@ -65,3 +65,23 @@ export const OutOfGame: Story = {
     await expect(args.onSend).not.toHaveBeenCalled();
   },
 };
+
+/**
+ * A Do and an out-of-game question sent together are one turn (the operator, 2026-11-25: "these are one turn the same
+ * as speech and action"): both go in one send, never an out-of-game send of its own beside the story line (the fork).
+ */
+export const ActionWithQuestion: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Do' }));
+    await userEvent.type(canvas.getByLabelText('What is done'), 'enters the tavern, soaking wet.');
+    await userEvent.click(canvas.getByRole('button', { name: 'Out of game' }));
+    await userEvent.type(canvas.getByLabelText('Out of game'), 'Should I roll perception?');
+    await userEvent.click(canvas.getByRole('button', { name: 'Send (2)' }));
+    await expect(args.onSend).toHaveBeenCalledTimes(1);
+    await expect(args.onSend).toHaveBeenCalledWith('Tessaly Kord enters the tavern, soaking wet.', [
+      'Should I roll perception?',
+    ]);
+    await expect(args.onOutOfGame).not.toHaveBeenCalled();
+  },
+};

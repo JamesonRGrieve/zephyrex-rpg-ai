@@ -38,4 +38,23 @@ describe('useAppendChain', () => {
     });
     expect(made.map((one) => one.parent_id)).toEqual(['leaf', 'm1', 'm2']);
   });
+
+  it('chains an action and a GM message sent at the same moment (the fork, again, 2026-11-25 06:48:10Z)', async () => {
+    let next = 0;
+    const made: { id: string; parent_id: string | null }[] = [];
+    // A slow server: each save answers later, so two sent together overlap as they did in play.
+    const create = async (fields: { parent_id?: string | null }) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const one = { id: `m${(next += 1)}`, parent_id: fields.parent_id ?? null };
+      made.push(one);
+      return one;
+    };
+    const { result } = renderHook(() => useAppendChain(create));
+    await act(async () => {
+      const first = await result.current({ parent_id: 'leaf' });
+      // Both against the same leaf, sent together without waiting: the action and the GM question.
+      await Promise.all([result.current({ parent_id: first.id }), result.current({ parent_id: first.id })]);
+    });
+    expect(made.map((one) => one.parent_id)).toEqual(['leaf', 'm1', 'm2']);
+  });
 });

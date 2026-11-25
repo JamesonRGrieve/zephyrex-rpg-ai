@@ -86,7 +86,8 @@ export function Composer({
   writing: boolean;
   disabled?: boolean;
   /** `images` (A44): pictures attached to the line, as data URLs. */
-  onSend: (text: string, channel: ComposerChannel, images?: string[]) => void;
+  /** `questions`: out-of-game lines sent with a story line, answered by the GM in the same turn. */
+  onSend: (text: string, channel: ComposerChannel, images?: string[], questions?: readonly string[]) => void;
   onStop: () => void;
   /** Writes the person's own next line for them to edit and send (Impersonate). */
   onImpersonate?: () => Promise<string | null>;
@@ -311,7 +312,7 @@ export function Composer({
             present={queue.present}
             options={speechOptions}
             disabled={disabled}
-            onSend={(lines) => onSend(lines, 'ic')}
+            onSend={(lines, questions) => onSend(lines, 'ic', undefined, questions)}
             // Out of game is also where a slash command or script is typed (A37).
             onOutOfGame={(line) => runLine(line, 'gm')}
             onDraft={setDraft}

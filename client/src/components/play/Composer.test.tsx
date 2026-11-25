@@ -17,7 +17,9 @@ describe('Composer', () => {
     expect(box).toHaveValue('');
   });
 
-  it('queues Say, Do and Out of game items: the story lines as one message, out of game to the GM', async () => {
+  // One turn (the operator, 2026-11-25: "these are one turn the same as speech and action"): the out-of-game question
+  // goes with the story lines in one send; two sends forked the chat (06:48:10Z).
+  it('queues Say, Do and Out of game items and sends them as one turn: the story lines and the question for the GM', async () => {
     const onSend = vi.fn();
     const tess = { id: 'tess', name: 'Tessaly Kord' };
     const wren = { id: 'wren', name: 'Wren' };
@@ -41,11 +43,13 @@ describe('Composer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Out of game' }));
     await userEvent.type(screen.getByLabelText('Out of game'), 'pizza?');
     await userEvent.click(screen.getByRole('button', { name: /^Send/ }));
+    expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend).toHaveBeenCalledWith(
       'Tessaly Kord (to Wren, whispers): "Quiet."\nTessaly Kord listens at the wall.',
       'ic',
+      undefined,
+      ['pizza?'],
     );
-    expect(onSend).toHaveBeenCalledWith('pizza?', 'gm');
   });
 
   it('fills the box with the line Impersonate writes, for the person to edit and send', async () => {

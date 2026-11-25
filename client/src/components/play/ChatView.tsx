@@ -1504,7 +1504,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         const turn = aiTurn(encounter, aiRuns);
         if (turn === null || turn.personId === null) break;
         const taken = await during(`${turn.name}'s turn`, combatTurn(chat.id, encounter.id, turn.personId));
-        if (taken !== null && taken.reason !== 'not its turn') {
+        // A roll line only for what the VTT did, or a combatant who chose to hold (the operator, 2026-11-25: "Wtf was
+        // that roll holds line about?"): "no action" (no one to strike) or "no decision model" was written as
+        // "Corin Ashvale holds.", a turn no one took.
+        if (taken !== null && (taken.acted || taken.reason === 'holds')) {
           const names = taken.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
@@ -2140,7 +2143,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setLeafId(saved.id);
   };
 
-  const send = async (text: string, channel: ComposerChannel, images: string[] = []) => {
+  const send = async (text: string, channel: ComposerChannel, images: string[] = [], questions: readonly string[] = []) => {
     // A campaign chat's line is its seat's: never sent before the play state is read, or it would be saved
     // as no one's (the combat integration run, 2026-11-23: a line sent just after the page opened).
     if (chat.campaign_id && !play.loaded) {
@@ -2168,6 +2171,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (channel === 'gm') await askGm(saved);
     // Paused (A25): the story waits; the line is kept for when the table resumes.
     else if (channel === 'ic' && !chat.paused) await playRound(saved, [...branch, saved]);
+    // A turn is one turn (the operator, 2026-11-25: "these are one turn the same as speech and action"): what the
+    // person asked the GM out of game, sent with their story line, follows that line's round in the same chain and is
+    // answered there, never a second turn of its own beside it.
+    for (const question of questions) {
+      const asked = await append({ chat_id: chat.id, parent_id: saved.id, role: 'user', channel: 'gm', swipes: [question] });
+      setLeafId(asked.id);
+      await askGm(asked);
+    }
   };
 
   /**
@@ -2995,7 +3006,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           writing={busy}
           // Not before the seat's character is known: a line would be saved as "You" (the run's first line).
           disabled={list.data === undefined || (play.isCampaign && play.playingId !== null && !castById.has(play.playingId))}
-          onSend={(text, channel, images) => void send(text, channel, images)}
+          onSend={(text, channel, images, questions) => void send(text, channel, images, questions)}
           onStop={stopAll}
           onImpersonate={chat.character_ids.length > 0 ? impersonate : undefined}
           onNarrate={chat.character_ids.length > 0 ? () => void narrate() : undefined}
