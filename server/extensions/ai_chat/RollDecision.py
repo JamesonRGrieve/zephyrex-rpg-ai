@@ -50,8 +50,17 @@ def roll_questions(
     for option in [*options["characteristics"], *options["skills"]]:
         if option["name"] not in picks:
             picks[option["name"]] = {"kind": "test", "name": option["slug"], "label": option["name"]}
+    # Each option with what it covers, when the system's options have descriptions (contract decide_roll.$descriptions).
+    known = dict(DECIDE_ROLL["descriptions"])
+    told = {
+        **{str(option["name"]): str(option.get("description") or "") for option in [*options["characteristics"], *options["skills"]]},
+    }
+    described = {name: told.get(name) or str(known.get(name) or "") for name in picks}
+    criteria: Any = (
+        described if any(text for name, text in described.items() if name != DECIDE_ROLL["none"]) else list(picks)
+    )
     questions = {
-        "roll": {"type": "choice", "instructions": instructions, "criteria": list(picks)},
+        "roll": {"type": "choice", "instructions": instructions, "criteria": criteria},
         "difficulty": {
             "type": "choice",
             "instructions": DECIDE_ROLL["difficulty"],

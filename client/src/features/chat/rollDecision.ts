@@ -64,9 +64,19 @@ export function rollQuestions(
   for (const option of [...options.characteristics, ...options.skills]) {
     if (!(option.name in picks)) picks[option.name] = { kind: 'test', name: option.slug, label: option.name };
   }
+  // Each option with what it covers, when the system's options have descriptions (contract decide_roll.$descriptions).
+  const known: Record<string, string> = DECIDE_ROLL.descriptions;
+  const told = new Map(
+    [...options.characteristics, ...options.skills].map((option) => [
+      option.name,
+      (Reflect.get(Object(option), 'description') as string | undefined) ?? '',
+    ]),
+  );
+  const described = Object.fromEntries(Object.keys(picks).map((name) => [name, told.get(name) || known[name] || '']));
+  const anyDescribed = Object.entries(described).some(([name, text]) => name !== DECIDE_ROLL.none && text !== '');
   return {
     questions: {
-      roll: { type: 'choice', instructions, criteria: Object.keys(picks) },
+      roll: { type: 'choice', instructions, criteria: anyDescribed ? described : Object.keys(picks) },
       difficulty: {
         type: 'choice',
         instructions: DECIDE_ROLL.difficulty,

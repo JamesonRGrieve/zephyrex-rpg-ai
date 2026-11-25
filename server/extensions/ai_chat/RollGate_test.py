@@ -33,7 +33,8 @@ def test_speech_alone_is_never_rolled() -> None:
 def test_an_action_without_an_attempt_word_is_still_asked_with_no_roll_offered() -> None:
     assert not is_attempt(FEELING)
     questions, picks = roll_questions(OPTIONS, "narrative", "Seraphine Dusk", is_attempt(FEELING))
-    assert questions["roll"]["criteria"][0] == NO_ROLL and "Perception" in questions["roll"]["criteria"]
+    offered = list(questions["roll"]["criteria"])
+    assert offered[0] == NO_ROLL and "Perception" in offered
     assert picks[NO_ROLL] == {"kind": "none"}
 
 
@@ -41,4 +42,13 @@ def test_a_plain_attempt_has_the_model_pick_the_test_outright() -> None:
     climbing = "Garrow Blackthorn tries to climb the ivy to the upper window."
     assert is_attempt(climbing)
     questions, _picks = roll_questions(OPTIONS, "narrative", "Garrow Blackthorn", is_attempt(climbing))
-    assert NO_ROLL not in questions["roll"]["criteria"]
+    assert NO_ROLL not in list(questions["roll"]["criteria"])
+
+
+def test_each_option_says_what_it_covers() -> None:
+    # The scenario suite, 2026-11-25: a Rogue's every action was rolled as Sleight of Hand among 25 bare names.
+    questions, _picks = roll_questions(OPTIONS, "mechanical", "Fennick Quill", False)
+    criteria = questions["roll"]["criteria"]
+    assert isinstance(criteria, dict)
+    assert criteria[NO_ROLL].startswith("nothing uncertain is attempted")
+    assert "noticing" in criteria["Perception"] and criteria["Wisdom"]
