@@ -438,10 +438,11 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
   // instead of straight into the chat"; closing at push showed the list while the chat page loaded).
   const [opening, setOpening] = useState<string | null>(null);
   const pathname = usePathname();
+  // Once: closing the sheet unmounts the start, so nothing here needs resetting.
+  const arrived = useRef(false);
   useEffect(() => {
-    if (opening !== null && pathname === opening) {
-      setOpening(null);
-      setStarting(false);
+    if (opening !== null && pathname === opening && !arrived.current) {
+      arrived.current = true;
       onStarted();
     }
   }, [opening, pathname, onStarted]);

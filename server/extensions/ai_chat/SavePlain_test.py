@@ -19,7 +19,8 @@ class _Messages:
 
 
 def _owner(messages: _Messages) -> Any:
-    return SimpleNamespace(_manager=lambda _manager: messages)
+    # The turn's lines go under its leaf (no newer line below it here: BLL_AI_Chat.newest_below).
+    return SimpleNamespace(_manager=lambda _manager: messages, _append_under=lambda _chat_id, leaf_id: leaf_id)
 
 
 def _asked(mode: str) -> Any:

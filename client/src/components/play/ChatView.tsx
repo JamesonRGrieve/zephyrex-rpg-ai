@@ -155,6 +155,7 @@ import { decideRoll, makeRoll } from '~/features/chat/rollStep';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
 import { describedPeople } from '~/features/chat/naming';
+import { useAppendChain } from '~/features/chat/useAppendChain';
 import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, worldTick } from '~/features/chat/mapStep';
 import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/authorNpc';
 import { fetchSpeechOptions } from '~/features/chat/speechOptions';
@@ -346,32 +347,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const scripts = scriptList.data ?? [];
   const quickList = quickReplies.useList();
   const { create, update, remove } = messages.useActions();
-  /**
-   * One line of story at a time (the operator, 2026-11-25: "putting an action and a GM message in the same turn put
-   * each on a fork of the conversation"): a line meant to follow `parent_id` follows the newest line this page has
-   * written below it, so a GM question sent while the round narrates, and the narration after it, chain instead of
-   * both hanging off the action. Edits, interjections and regenerations fork on purpose and use `create` itself.
-   */
-  const parentOf = useRef(new Map<string, string | null>());
-  const tip = useRef<string | null>(null);
-  const append: typeof create = async (fields) => {
-    const wanted = fields.parent_id ?? null;
-    let parent = wanted;
-    if (wanted !== null && tip.current !== null) {
-      // The newest line written here, when it descends from the one asked for.
-      for (let at: string | null = tip.current; at !== null; at = parentOf.current.get(at) ?? null) {
-        if (at === wanted) {
-          parent = tip.current;
-          break;
-        }
-        if (!parentOf.current.has(at)) break;
-      }
-    }
-    const saved = await create({ ...fields, parent_id: parent });
-    parentOf.current.set(saved.id, parent);
-    tip.current = saved.id;
-    return saved;
-  };
+  // A line meant to follow another follows the newest line written below it (useAppendChain: the fork, 2026-11-25).
+  const append = useAppendChain(create);
   const { update: updateChat } = chats.useActions();
   const client = useClient();
   const reply = useReply();
@@ -1240,7 +1217,6 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // The hold follows the stream's own end (an outside event this effect syncs to), so it is set here; deriving it
     // in render would read lastParts during render and lose the reply between the stream's end and the saved lines.
     if (writingAfter !== null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
       setHeld(null);
       return;
     }
@@ -1248,9 +1224,6 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
       setHeld({ parts: lastParts.current, list: list.data, speakerId: before.speakerId });
   }, [writingAfter, reply.state.status, list.data]);
-  useEffect(() => {
-    if (held !== null && list.data !== held.list) setHeld(null);
-  }, [list.data, held]);
   /**
    * A story reply, kept whole and in character (the operator, 2026-11-21): a reply that steps out of
    * the story ("I apologize… let me continue") is written once more with that span forbidden, and every
@@ -1400,8 +1373,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (writing && streamParts.some((part) => part.text.trim() !== '')) lastParts.current = streamParts;
   });
   // While the round goes on (or the list hasn't caught up), the reply shows as it last stood.
-  const shownParts = writingAfter !== null ? streamParts : (held?.parts ?? []);
-  const shownSpeaker = writingAfter?.speakerId ?? held?.speakerId ?? null;
+  // Held only until the list changes (the saved lines have landed): worked out here, not set from an effect.
+  const stillHeld = held !== null && held.list === list.data ? held : null;
+  const shownParts = writingAfter !== null ? streamParts : (stillHeld?.parts ?? []);
+  const shownSpeaker = writingAfter?.speakerId ?? stillHeld?.speakerId ?? null;
   const roundRunning = writing || writingAfter !== null || roundStep !== null;
   const readProcessing = processing.mutate;
   useEffect(() => {
