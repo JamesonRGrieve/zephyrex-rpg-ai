@@ -82,6 +82,30 @@ export const AScreenBlock: Story = {
   },
 };
 
+/**
+ * Someone the party knows only by sight (the operator, 2026-11-25: "NPCs should have generic descriptions unless
+ * the player knows their name"): the stored lines name Delphine Halloway; her caption, the target and the text
+ * show "the hooded woman" until a PC learns it.
+ */
+export const AStrangerByDescription: Story = {
+  args: {
+    speaker: 'Narrator',
+    naming: [{ name: 'Delphine Halloway', unnamed_as: 'the hooded woman', known: false }],
+    lines: [
+      { kind: 'narrate', text: 'Delphine sets down her cup.' },
+      { kind: 'say', speaker: 'Delphine Halloway', target: 'Quentin Ashford', manner: 'speak', text: 'Sit.' },
+      { kind: 'say', speaker: 'Quentin Ashford', target: 'Delphine Halloway', manner: 'speak', text: 'Gladly.' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('The hooded woman sets down her cup.')).toBeInTheDocument();
+    await expect(canvas.getByText('The hooded woman · to Quentin Ashford')).toBeInTheDocument();
+    await expect(canvas.getByText('Quentin Ashford · to the hooded woman')).toBeInTheDocument();
+    await expect(canvas.queryByText(/Delphine/u)).not.toBeInTheDocument();
+  },
+};
+
 const MANNERS: ShownLine[] = [
   { kind: 'say', speaker: 'Osk', target: null, manner: 'speak', text: 'Hold the line.' },
   { kind: 'say', speaker: 'Osk', target: 'Wren', manner: 'whisper', text: 'Watch the door.' },

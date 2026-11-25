@@ -1,0 +1,61 @@
+// @vitest-environment node
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** A person the party doesn't know by name is shown by their description (contract/naming-cases.json). */
+import { describe, expect, it } from 'vitest';
+import cases from '../../../../contract/naming-cases.json';
+import promptCases from '../../../../contract/prompt-cases.json';
+import { type PromptInput, assemblePrompt } from '~/features/prompt/assemble';
+import { type ActionRun, actionLines } from './actionLines';
+import { type NamedPerson, caption, describedPeople, shownName, shownText } from './naming';
+
+const cast = cases.cast as NamedPerson[];
+
+describe('naming (contract/naming-cases.json)', () => {
+  it.each(cases.shown)('%s is shown as %s', (name, shown) => {
+    expect(shownName(name, cast)).toBe(shown);
+  });
+
+  it.each(cases.captions)('caption %j', (text, shown) => {
+    expect(caption(text)).toBe(shown);
+  });
+
+  it.each(cases.texts)('the story the model reads: %s', (text, shown) => {
+    expect(shownText(text, cast)).toBe(shown);
+  });
+
+  it('makes a description an alias', () => {
+    expect(describedPeople(cases.people, cast).map((one) => one.aliases)).toEqual(cases.described_aliases);
+  });
+
+  it('stores a line the narrator writes by description by name', () => {
+    const runs = [
+      {
+        speaker_id: null,
+        speaker_name: null,
+        lines: [
+          { kind: 'narrate', manner: null, target_id: null, target_name: null, text: 'The hooded woman sets down her cup.' },
+        ],
+      },
+    ] as unknown as ActionRun[];
+    const { runs: out } = actionLines(runs, describedPeople(cases.people, cast));
+    expect(out.map((run) => [run.speaker_id, run.lines.map((line) => line.kind)])).toEqual([['del', ['do']]]);
+  });
+
+  it('reads the history back naming no one the party does not know', () => {
+    const one = cases.prompt;
+    const characters = promptCases.characters as unknown as Record<string, PromptInput['characters'][number]>;
+    const result = assemblePrompt({
+      characters: one.characters.flatMap((key) => characters[key] ?? []),
+      speaker_id: one.speaker_id,
+      persona: one.persona,
+      author_note: '',
+      history: one.history as unknown as PromptInput['history'],
+      context_tokens: 8192,
+      max_tokens: 400,
+      naming: one.naming as NamedPerson[],
+    });
+    expect(result.messages.filter((message) => message.role !== 'system')).toEqual(one.history_out);
+    // The whole prompt: the cast and narrator rules, every card and lore entry.
+    expect(one.absent.filter((name) => result.messages.some((message) => message.content.includes(name)))).toEqual([]);
+  });
+});

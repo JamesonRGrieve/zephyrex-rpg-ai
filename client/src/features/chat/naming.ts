@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * A person the party doesn't know by name is shown by how they look until any PC learns it (the operator,
+ * 2026-11-25: "NPCs should have generic descriptions unless the player knows their name which gets replaced as
+ * names are learned").
+ *
+ * Stored lines keep the real name, so a line already saved re-labels once the name is learned; the name gives way
+ * to its description only where it is shown: captions, and the story history the model reads, so the narrator
+ * never sees a name the party hasn't heard. Going the other way, a description the narrator writes is that person
+ * (an alias), so what is stored names them. Pure; held to contract/naming-cases.json with ai_chat/Naming.py.
+ */
+import { type ActionPerson, shortNames } from './actionLines';
+
+/** One of the cast as the viewing party knows them: `known` when any PC in the chat's party knows the name. */
+export interface NamedPerson {
+  name: string;
+  unnamed_as: string | null;
+  known: boolean;
+}
+
+const ORDINALS = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const ARTICLES = ['a', 'an', 'the'];
+
+/** The second and later of a shared description, told apart: "a dockhand", "a second dockhand". */
+function nth(described: string, count: number): string {
+  const ordinal = ORDINALS[count - 2] ?? `${count}th`;
+  const gap = described.indexOf(' ');
+  const article = gap < 0 ? '' : described.slice(0, gap);
+  const rest = gap < 0 ? '' : described.slice(gap + 1);
+  if (ARTICLES.includes(article.toLowerCase()) && rest !== '')
+    return `${article.toLowerCase() === 'the' ? 'the' : 'a'} ${ordinal} ${rest}`;
+  return `${ordinal} ${described}`;
+}
+
+/**
+ * Each person the party knows only by sight (by lower-case name) and the description they're shown by; when two
+ * share one, the second and later carry an ordinal, in cast order, so the narrator and the parser can tell them
+ * apart ("a dockhand", "a second dockhand").
+ */
+export function descriptions(cast: readonly NamedPerson[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const person of cast) {
+    const described = (person.unnamed_as ?? '').trim();
+    const name = person.name.trim().toLowerCase();
+    if (person.known || described === '' || name === '' || out.has(name)) continue;
+    const count = (counts.get(described.toLowerCase()) ?? 0) + 1;
+    counts.set(described.toLowerCase(), count);
+    out.set(name, count === 1 ? described : nth(described, count));
+  }
+  return out;
+}
+
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/** A label as it opens a caption or sentence: its first letter upper case ("The hooded woman"). */
+export function caption(text: string): string {
+  return text.slice(0, 1).toUpperCase() + text.slice(1);
+}
+
+/** How a person is shown: their description while the party doesn't know their name, else the name. */
+export function shownName(name: string, cast: readonly NamedPerson[]): string {
+  return descriptions(cast).get(name.trim().toLowerCase()) ?? name;
+}
+
+const forms = (name: string): string[] => [name, ...shortNames(name)];
+
+/**
+ * A text with every name the party doesn't know (whole, first or last) given as that person's description,
+ * capitalised where it opens a sentence, a line or a speech; a form a known person shares is left alone.
+ */
+export function shownText(text: string, cast: readonly NamedPerson[]): string {
+  const shown = descriptions(cast);
+  const names = cast.map((one) => one.name.trim());
+  const known = new Set(names.filter((name) => !shown.has(name.toLowerCase())).flatMap(forms));
+  const swaps = new Map<string, string>();
+  for (const name of names) {
+    const described = shown.get(name.toLowerCase()) ?? '';
+    if (described === '') continue;
+    for (const form of forms(name))
+      if (form.trim() !== '' && !known.has(form) && !swaps.has(form)) swaps.set(form, described);
+  }
+  if (swaps.size === 0) return text;
+  const alternatives = [...swaps.keys()].sort((a, b) => b.length - a.length).map(escaped);
+  const pattern = new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gu');
+  return text.replace(pattern, (match: string, at: number) => {
+    const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
+    const described = swaps.get(match) ?? match;
+    return before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;
+  });
+}
+
+/**
+ * People to read a reply against, each with their description among their aliases (as written and as a sentence
+ * opens it), so "The hooded woman (to Quentin): ..." is stored as Delphine Halloway's line.
+ */
+export function describedPeople<P extends ActionPerson>(people: readonly P[], cast: readonly NamedPerson[]): P[] {
+  const byName = new Map(cast.map((one) => [one.name.trim().toLowerCase(), one]));
+  const shown = descriptions(cast);
+  return people.map((person) => {
+    const name = person.name.trim().toLowerCase();
+    const described = (shown.get(name) ?? byName.get(name)?.unnamed_as ?? '').trim();
+    const extra = described === '' ? [] : [described, caption(described)];
+    return { ...person, aliases: [...new Set([...(person.aliases ?? []), ...extra])] };
+  });
+}

@@ -42,6 +42,7 @@ import {
 } from '~/contract';
 import type { DepthInsert, LoreResult } from '~/features/lore/activate';
 import { applyRegex, type RegexScript } from '~/features/chat/regex';
+import { type NamedPerson, shownText } from '~/features/chat/naming';
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
 import { renderStoryString } from './instruct';
 import { oneLine } from './party';
@@ -164,6 +165,8 @@ export interface PromptInput {
   scene?: string;
   /** Three turns undecided: the narrator carries the moment, prompted wide (prompt.narrate_wide). */
   narrate_wide?: boolean;
+  /** The cast as the viewing party knows them (features/chat/naming.ts): the story read back names no one they don't. */
+  naming?: readonly NamedPerson[];
   group?: {
     card_mode?: (typeof GROUP_SETTINGS.card_modes)[number];
     join_prefix?: string;
@@ -889,10 +892,17 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
       .join('\n\n');
   const beforeSystem = injected('before');
   const afterSystem = injected('after');
-  const system: ModelMessage = {
+  // Whom the party knows only by sight (naming.ts) the whole prompt names by how they look: the story read back
+  // with its "Name (to ...)" heads, the cast and narrator rules, every card and lore entry. The model can't leak a
+  // name it never saw. The speaker knows their own.
+  const own = (namesById.get(speaker.id) ?? '').trim().toLowerCase();
+  const seen = (input.naming ?? []).map((one) => (one.name.trim().toLowerCase() === own ? { ...one, known: true } : one));
+  const sighted = (message: ModelMessage): ModelMessage =>
+    seen.length === 0 ? message : { ...message, content: shownText(message.content, seen) };
+  const system: ModelMessage = sighted({
     role: 'system',
     content: [beforeSystem, core, afterSystem].filter((part) => part !== '').join('\n\n'),
-  };
+  });
   const note = fill(
     [
       personaAt === 'note_top' ? personaLine : '',
@@ -943,7 +953,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
       const content = capped(fill(entry.content), entry.max_tokens);
       return content === '' ? [] : [{ depth: entry.depth, message: { role: entry.role, content } }];
     }),
-  ];
+  ].map((insert) => ({ ...insert, message: sighted(insert.message) }));
   const mode = input.mode ?? 'reply';
   const instructions = sectionText('post_history', speaker.post_history_instructions);
   // "Start reply with" (audit gap 3): the reply's opening, as the last message (not when continuing).
@@ -954,7 +964,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     // Continuing (audit gap 3): a nudge not to repeat what's there, just before the message carried on.
     ...(mode === 'continue' ? [{ role: 'system' as const, content: fill(PROMPT.continue_nudge) }] : []),
     ...(prefill === '' ? [] : [{ role: 'assistant' as const, content: prefill }]),
-  ];
+  ].map(sighted);
   // An X-carded turn (A25) stays in the chat but out of what the model reads.
   const storyTurns = input.history.filter(
     (turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true,
@@ -972,7 +982,8 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     })
     .map((turn) =>
       historyMessage(turn, speaker.id, namesById, group, names.user, narrating, input.template?.include_names === true),
-    );
+    )
+    .map(sighted);
 
   const budget = input.context_tokens - input.max_tokens;
   const cost = (messages: readonly ModelMessage[]) =>

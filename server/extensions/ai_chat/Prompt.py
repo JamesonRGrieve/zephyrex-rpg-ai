@@ -30,6 +30,7 @@ from typing import Any
 from zephyrex.extensions.ai_character.Contract import CONTRACT, PROMPT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Instruct import render_story_string  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Macros import MacroContext, expand_all, expand_macros  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import shown_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
 
@@ -546,6 +547,7 @@ def assemble_prompt(
     style: str = "",
     scene: str = "",
     narrate_wide: bool = False,
+    naming: Sequence[Mapping[str, Any]] = (),
 ) -> Assembled:
     narrating = mode == "narrate"
     # Narrating (A20), the GM speaks: no character is the speaker, and every character is named.
@@ -799,6 +801,18 @@ def assemble_prompt(
         )
         for turn in story_turns
     ]
+    # Whom the party knows only by sight (Naming.py) the whole prompt names by how they look: the story read
+    # back with its "Name (to ...)" heads, the cast and narrator rules, every card and lore entry. The model
+    # can't leak a name it never saw. The speaker knows their own.
+    own = names_by_id.get(speaker["id"], "").strip().lower()
+    seen = [{**one, "known": True} if str(one.get("name") or "").strip().lower() == own else one for one in naming]
+    if seen:
+
+        def sighted(message: dict[str, str]) -> dict[str, str]:
+            return {**message, "content": shown_text(message["content"], seen)}
+
+        system, turns, after = sighted(system), [sighted(one) for one in turns], [sighted(one) for one in after]
+        inserts = [(depth, sighted(message)) for depth, message in inserts]
 
     budget = context_tokens - max_tokens
     used = sum(estimate_tokens(message) for message in [system, *after, *(message for _depth, message in inserts)])

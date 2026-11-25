@@ -57,6 +57,7 @@ import { splitReasoning } from '~/features/prompt/assemble';
 import { initials } from '../characters/CharacterTile';
 import { CodeRunner } from './CodeRunner';
 import { Coloured, ScreenBlock } from './ScreenBlock';
+import { type NamedPerson, caption, shownName, shownText } from '~/features/chat/naming';
 import { readLines, StructuredLines } from './StructuredLines';
 
 export interface MessageView {
@@ -308,9 +309,12 @@ export function MessageItem({
   labels = null,
   decisions = [],
   names = [],
+  naming = [],
   ...actions
 }: {
   message: MessageView;
+  /** The cast as the party knows them (features/chat/naming.ts): whom they know only by sight is shown so. */
+  naming?: readonly NamedPerson[];
   /** The cast's names, for reading structured lines (docs/DESIGN.md, Structured lines). */
   names?: readonly string[];
   writing?: boolean;
@@ -340,17 +344,20 @@ export function MessageItem({
   const [flagReason, setFlagReason] = useState('');
   const editId = useId();
   const label = CHANNEL_LABEL[message.channel];
+  // The operator, 2026-11-25: "NPCs should have generic descriptions unless the player knows their name which gets
+  // replaced as names are learned." The message keeps the real name; it gives way here, so a learned one shows at once.
+  const speaker = caption(shownName(message.speaker, naming));
   const tableTalk = message.channel === 'ooc' || message.channel === 'gm';
   const lastSwipe = message.swipe.index === message.swipe.count - 1;
   if (message.xCarded === true) {
     return (
       <article
-        aria-label={`${message.speaker}, X-carded`}
+        aria-label={`${speaker}, X-carded`}
         className='flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground'
       >
         <span>
           <X className='mr-1 inline size-4' aria-hidden />
-          {message.speaker}’s message was X-carded: it is out of the story.
+          {speaker}’s message was X-carded: it is out of the story.
         </span>
         {actions.onXCard !== undefined && (
           <Button type='button' variant='ghost' className='h-11 shrink-0' onClick={() => actions.onXCard?.('')}>
@@ -365,7 +372,7 @@ export function MessageItem({
 
   return (
     <article
-      aria-label={`${message.speaker}${label === null ? '' : `, ${label.toLowerCase()}`}${message.hidden === true ? ', hidden from the model' : ''}`}
+      aria-label={`${speaker}${label === null ? '' : `, ${label.toLowerCase()}`}${message.hidden === true ? ', hidden from the model' : ''}`}
       aria-busy={writing}
       className={cn(
         'group flex gap-3',
@@ -388,13 +395,13 @@ export function MessageItem({
       {!tableTalk && layout !== 'document' && (
         <Avatar className='size-10 shrink-0'>
           {message.avatar !== null && <AvatarImage src={message.avatar} alt='' />}
-          <AvatarFallback>{initials(message.speaker)}</AvatarFallback>
+          <AvatarFallback>{initials(speaker)}</AvatarFallback>
         </Avatar>
       )}
       <div className='min-w-0 flex-1'>
         <header className='flex flex-wrap items-center gap-x-2'>
           <span className={cn('min-w-0 font-semibold [overflow-wrap:anywhere]', tableTalk && 'text-xs')}>
-            {tableTalk ? (mine ? 'You' : 'GM') : message.speaker}
+            {tableTalk ? (mine ? 'You' : 'GM') : speaker}
           </span>
           {message.hidden === true && (
             <span className='inline-flex items-center gap-1 text-xs text-muted-foreground'>
@@ -422,7 +429,7 @@ export function MessageItem({
                       aria-label='Being written'
                       className='rounded-md border border-dashed border-muted-foreground/40 px-3 py-2'
                     >
-                      <StoryText text={message.text} writing />
+                      <StoryText text={shownText(message.text, naming)} writing />
                     </div>
                   );
                 const { reasoning, reply } = splitReasoning(message.text);
@@ -431,11 +438,11 @@ export function MessageItem({
                     ? labelledLines(labels, message.speaker)
                     : readLines(reply, [message.speaker, ...names]);
                 return structured === null ? (
-                  <StoryText text={message.text} writing={writing} />
+                  <StoryText text={shownText(message.text, naming)} writing={writing} />
                 ) : (
                   <>
                     {reasoning !== '' && <Reasoning text={reasoning} writing={false} />}
-                    <StructuredLines lines={structured} speaker={message.speaker} />
+                    <StructuredLines lines={structured} speaker={message.speaker} naming={naming} />
                   </>
                 );
               })()
@@ -449,7 +456,7 @@ export function MessageItem({
                       <img
                         referrerPolicy='no-referrer'
                         src={url}
-                        alt={`Picture ${index + 1} from ${message.speaker}`}
+                        alt={`Picture ${index + 1} from ${speaker}`}
                         className='max-h-40 max-w-full rounded-md border object-contain'
                       />
                     </a>
@@ -550,7 +557,7 @@ export function MessageItem({
             }}
           >
             <label htmlFor={`${editId}-interject`} className='text-sm font-medium'>
-              Before {message.speaker} does that…
+              Before {speaker} does that…
             </label>
             <Textarea
               id={`${editId}-interject`}
@@ -719,7 +726,7 @@ export function MessageItem({
                   variant='ghost'
                   size='icon'
                   className='size-9'
-                  aria-label={`More for ${message.speaker}'s message`}
+                  aria-label={`More for ${speaker}'s message`}
                 >
                   <Ellipsis aria-hidden />
                 </Button>

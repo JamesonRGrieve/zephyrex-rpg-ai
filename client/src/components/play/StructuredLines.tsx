@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import { type ActionKind, actionKind } from '~/features/chat/actionKind';
 import { screenBlocks } from '~/features/chat/markup';
+import { type NamedPerson, caption, shownName, shownText } from '~/features/chat/naming';
 import type { ReactElement } from 'react';
 import { cn } from '~/lib/utils';
 import { Linked } from './EntityLinks';
@@ -228,16 +229,29 @@ const MANNER_LABEL: Record<Manner, string | null> = {
   voxcast: 'voxcast',
 };
 
-export function StructuredLines({ lines, speaker }: { lines: readonly ShownLine[]; speaker: string }): ReactElement {
+export function StructuredLines({
+  lines,
+  speaker,
+  naming = [],
+}: {
+  lines: readonly ShownLine[];
+  speaker: string;
+  /** The cast as the party knows them: whom they know only by sight is shown so, by caption and in the text. */
+  naming?: readonly NamedPerson[];
+}): ReactElement {
+  // The operator, 2026-11-25: "NPCs should have generic descriptions unless the player knows their name which gets
+  // replaced as names are learned." Lines keep the real name; it gives way here, so a learned name shows at once.
+  const named = (name: string): string => shownName(name, naming);
+  const told = (text: string): string => shownText(text, naming);
   return (
     <div className='grid gap-2'>
       {withScreens(lines).map((line, index) => {
         // Lines have no identity beyond their place in the message.
         const key = index;
-        if (line.kind === 'screen') return <ScreenBlock key={key} title={line.title} text={line.text} />;
+        if (line.kind === 'screen') return <ScreenBlock key={key} title={told(line.title)} text={told(line.text)} />;
         const other = line.kind !== 'narrate' && line.speaker.toLowerCase() !== speaker.toLowerCase();
         if (line.kind === 'say') {
-          const tag = [MANNER_LABEL[line.manner], line.target === null ? null : `to ${line.target}`]
+          const tag = [MANNER_LABEL[line.manner], line.target === null ? null : `to ${named(line.target)}`]
             .filter((part) => part !== null)
             .join(', ');
           return (
@@ -246,11 +260,11 @@ export function StructuredLines({ lines, speaker }: { lines: readonly ShownLine[
                 <figcaption className='flex items-center gap-1 px-1 text-xs text-muted-foreground'>
                   {line.manner === 'vox' && <Radio className='size-3.5' aria-hidden />}
                   {line.manner === 'voxcast' && <RadioTower className='size-3.5' aria-hidden />}
-                  {[other ? line.speaker : null, tag === '' ? null : tag].filter(Boolean).join(' · ')}
+                  {[other ? caption(named(line.speaker)) : null, tag === '' ? null : tag].filter(Boolean).join(' · ')}
                 </figcaption>
               )}
               <blockquote className={cn('relative mb-1.5 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
-                <Linked text={line.text} />
+                <Linked text={told(line.text)} />
                 <span aria-hidden className={cn('absolute -bottom-[7px] left-4 size-3 rotate-45', TAIL[line.manner])} />
               </blockquote>
             </figure>
@@ -269,21 +283,21 @@ export function StructuredLines({ lines, speaker }: { lines: readonly ShownLine[
               <span>
                 {(other || owned) && (
                   <span className='font-medium'>
-                    {line.speaker}
+                    {caption(named(line.speaker))}
                     {owned ? '' : ' '}
                   </span>
                 )}
                 <span className='italic'>
-                  <Linked text={other || owned ? line.text : capitalised(line.text)} />
+                  <Linked text={told(other || owned ? line.text : capitalised(line.text))} />
                 </span>
-                {line.target !== null && <span className='ml-1 text-xs text-muted-foreground'>→ {line.target}</span>}
+                {line.target !== null && <span className='ml-1 text-xs text-muted-foreground'>→ {named(line.target)}</span>}
               </span>
             </p>
           );
         }
         return (
           <p key={key} className='[overflow-wrap:anywhere]'>
-            <Linked text={line.text} />
+            <Linked text={told(line.text)} />
           </p>
         );
       })}

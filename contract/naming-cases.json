@@ -1,0 +1,227 @@
+{
+  "$comment": "A person the party doesn't know by name is shown by their description until any PC learns it; stored lines keep the real name (the operator, 2026-11-25: \"NPCs should have generic descriptions unless the player knows their name which gets replaced as names are learned\"). ai_chat/Naming.py and features/chat/naming.ts. cast is per person, known already worked out for the viewing party.",
+  "cast": [
+    {
+      "name": "Delphine Halloway",
+      "unnamed_as": "the hooded woman",
+      "known": false
+    },
+    {
+      "name": "Bram Holloway",
+      "unnamed_as": "the broad-shouldered man",
+      "known": true
+    },
+    {
+      "name": "Old Hesk",
+      "unnamed_as": null,
+      "known": false
+    },
+    {
+      "name": "Tam Quickfoot",
+      "unnamed_as": "the halfling courier",
+      "known": false
+    },
+    {
+      "name": "Tam Brightwater",
+      "unnamed_as": "the river guide",
+      "known": true
+    },
+    {
+      "name": "Joss Varne",
+      "unnamed_as": "a dockhand",
+      "known": false
+    },
+    {
+      "name": "Pell Ostry",
+      "unnamed_as": "a dockhand",
+      "known": false
+    },
+    {
+      "name": "Wim Carrow",
+      "unnamed_as": "a dockhand",
+      "known": false
+    },
+    {
+      "name": "Ida Marsh",
+      "unnamed_as": "the hooded woman",
+      "known": false
+    }
+  ],
+  "shown": [
+    [
+      "Delphine Halloway",
+      "the hooded woman"
+    ],
+    [
+      "delphine halloway",
+      "the hooded woman"
+    ],
+    [
+      "Bram Holloway",
+      "Bram Holloway"
+    ],
+    [
+      "Old Hesk",
+      "Old Hesk"
+    ],
+    [
+      "Quentin Ashford",
+      "Quentin Ashford"
+    ],
+    [
+      "Joss Varne",
+      "a dockhand"
+    ],
+    [
+      "Pell Ostry",
+      "a second dockhand"
+    ],
+    [
+      "Wim Carrow",
+      "a third dockhand"
+    ],
+    [
+      "Ida Marsh",
+      "the second hooded woman"
+    ]
+  ],
+  "captions": [
+    [
+      "the hooded woman",
+      "The hooded woman"
+    ],
+    [
+      "Bram Holloway",
+      "Bram Holloway"
+    ],
+    [
+      "",
+      ""
+    ]
+  ],
+  "texts": [
+    [
+      "Delphine Halloway (to Quentin Ashford): \"Sit.\"",
+      "The hooded woman (to Quentin Ashford): \"Sit.\""
+    ],
+    [
+      "Quentin Ashford (to Delphine Halloway): \"Is this seat taken?\"",
+      "Quentin Ashford (to the hooded woman): \"Is this seat taken?\""
+    ],
+    [
+      "Narrator: Delphine sets down her cup and watches Bram.",
+      "Narrator: The hooded woman sets down her cup and watches Bram."
+    ],
+    [
+      "Delphine Halloway's spine stiffens.",
+      "The hooded woman's spine stiffens."
+    ],
+    [
+      "Rain drums on the roof. Halloway looks up.",
+      "Rain drums on the roof. The hooded woman looks up."
+    ],
+    [
+      "Bram (to Delphine): \"Delphine, enough.\"",
+      "Bram (to the hooded woman): \"The hooded woman, enough.\""
+    ],
+    [
+      "Old Hesk grunts.",
+      "Old Hesk grunts."
+    ],
+    [
+      "Tam Quickfoot hands a letter to Tam Brightwater.",
+      "The halfling courier hands a letter to Tam Brightwater."
+    ],
+    [
+      "Quickfoot grins; Tam shrugs.",
+      "The halfling courier grins; Tam shrugs."
+    ],
+    [
+      "Joss Varne nods to Pell Ostry.",
+      "A dockhand nods to a second dockhand."
+    ]
+  ],
+  "people": [
+    {
+      "id": "del",
+      "name": "Delphine Halloway",
+      "aliases": [
+        "Del"
+      ]
+    },
+    {
+      "id": "hesk",
+      "name": "Old Hesk",
+      "aliases": []
+    }
+  ],
+  "described_aliases": [
+    [
+      "Del",
+      "the hooded woman",
+      "The hooded woman"
+    ],
+    []
+  ],
+  "prompt": {
+    "$comment": "The story history read back to a voice names no one the party knows only by sight; the speaker knows their own name. (System-prompt naming is the narrator prompt's, apart.)",
+    "characters": [
+      "ada",
+      "bram"
+    ],
+    "speaker_id": "c-ada",
+    "persona": {
+      "name": "Sam",
+      "description": ""
+    },
+    "naming": [
+      {
+        "name": "Bram",
+        "unnamed_as": "the cook",
+        "known": false
+      },
+      {
+        "name": "Ada",
+        "unnamed_as": "the engineer",
+        "known": false
+      }
+    ],
+    "history": [
+      {
+        "role": "character",
+        "channel": "ic",
+        "speaker_character_id": "c-bram",
+        "content": "Soup's on, Ada."
+      },
+      {
+        "role": "narrator",
+        "channel": "ic",
+        "speaker_character_id": null,
+        "content": "Bram ladles a bowl."
+      },
+      {
+        "role": "character",
+        "channel": "ic",
+        "speaker_character_id": "c-ada",
+        "content": "Ada (to Bram): \"Thanks.\""
+      }
+    ],
+    "history_out": [
+      {
+        "role": "user",
+        "content": "The cook: Soup's on, Ada."
+      },
+      {
+        "role": "user",
+        "content": "Narrator: The cook ladles a bowl."
+      },
+      {
+        "role": "assistant",
+        "content": "Ada (to the cook): \"Thanks.\""
+      }
+    ],
+    "absent": [
+      "Bram"
+    ]
+  }
+}
