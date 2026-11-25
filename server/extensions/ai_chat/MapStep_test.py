@@ -98,3 +98,23 @@ def test_the_first_scene_a_server_sees_for_a_chat_is_no_banner() -> None:
     assert not banner_due(None, {"id": "s1"})
     assert not banner_due("s1", {"id": "s1"})
     assert banner_due("s1", {"id": "s2"})
+
+
+def test_the_town_around_the_tavern_is_offered_only_when_the_line_leaves() -> None:
+    # The scenario suite, 2026-11-25 (The Tavern Start): ducking a brawl inside The Leaning Lantern moved Fennick to
+    # Harrowgate, the town that holds it, and back, and out again.
+    from zephyrex.extensions.ai_chat.MapStep import map_questions  # type: ignore[import-not-found]
+
+    locations = [
+        {"id": "harrowgate", "name": "Harrowgate", "kind": "location", "parent_id": None},
+        {"id": "lantern", "name": "The Leaning Lantern", "kind": "location", "parent_id": "harrowgate"},
+        {"id": "customs", "name": "Harrowgate Customs House", "kind": "location", "parent_id": "harrowgate"},
+    ]
+    persons = [{"id": "f", "name": "Fennick Quill", "kind": "person", "location_id": "lantern"}]
+    ducking, _picks, _stay = map_questions([{"id": "f", "action": "ducks under the nearest table."}], persons, locations)
+    offered = ducking["f"]["criteria"] if "f" in ducking else []
+    assert "Harrowgate" not in offered
+    assert all(not label.startswith("Stay at") or "in Harrowgate" in label for label in offered)
+    leaving, _picks, _stay = map_questions([{"id": "f", "action": "leaves the tavern for the street."}], persons, locations)
+    if "f" in leaving:
+        assert any(label.startswith("Stay at The Leaning Lantern, in Harrowgate") for label in leaving["f"]["criteria"])

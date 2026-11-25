@@ -932,6 +932,9 @@
   "map_step": {
     "$comment": "The map follows the story (the operator, 2026-11-21: \"The GM needs to update the map based on what I say in narrative mode\"). Free first: only the latest round's do lines with a movement word make anyone a mover. Each mover's options are real places only (stay, around where they are, and any place the line names; world_tick's options), one decide question each; the GM's account applies the moves (the VTT's pilot_token when loaded, else the wiki's move_person). features/world/mapStep.ts, ai_chat/MapStep.py, contract/map-step-cases.json.",
     "instructions": "After this, where is {{name}}? {{action}} Pick the place the story now puts them, or stay.",
+    "$exit_words": "A place that holds the one they're in (the town around the tavern) is offered only when the line leaves (the scenario suite, 2026-11-25, The Tavern Start: ducking a brawl inside The Leaning Lantern moved Fennick to Harrowgate, and back, and out again). Staying names where it is within: Stay at The Leaning Lantern, in Harrowgate.",
+    "exit_words": ["leave", "leaves", "left", "leaving", "exit", "exits", "outside", "out", "outdoors", "depart", "departs", "go out", "goes out", "steps out", "heads out"],
+    "stay_within": "{{place}}, in {{parent}}",
     "scene": {
       "$comment": "Who the round's lines take off the scene or bring onto it (the operator, 2026-11-23: \"the DM correctly moves people on the map, triggering their presence updates\"; live chat ebff200f: \"Old Hesk … poles the ferry back across the river into the rain\" from the GM's seat moved no one). Everyone the lines name, whoever wrote them: on the scene, asked whether they're still here; off it, whether they've arrived. The decision model picks only these; the VTT moves the tokens (place_person, remove_person_from_scene). No one named, no call.",
       "stay_question": "After these lines, is {{name}} still in this scene, or have they left it?",

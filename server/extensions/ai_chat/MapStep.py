@@ -48,12 +48,27 @@ def map_questions(
         options = tick_options(
             {**person, "routine": None, "motivations": [mover["action"]]}, locations, {"day": 1, "time": "00:00"}
         )
+        # A place that holds the one they're in is offered only when the line leaves (contract map_step.$exit_words).
+        holding: set[str] = set()
+        at = real.get(here) if here is not None else None
+        while at is not None and at.get("parent_id") and str(at["parent_id"]) not in holding:
+            holding.add(str(at["parent_id"]))
+            at = real.get(at["parent_id"])
+        words = set(re.findall(r"[\w']+", str(mover["action"]).lower()))
+        leaves = any(set(str(one).split()) <= words for one in MAP_STEP["exit_words"])
+        options = [id_ for id_ in options if leaves or id_ not in holding]
         if len(options) < (1 if here is None else 2):
             continue
         labels: dict[str, str] = {}
         for id_ in options:
             place = str(real[id_]["name"]) if id_ in real else id_
-            label, count = (f"Stay at {place}" if id_ == here else place), 2
+            parent = real.get((real.get(id_) or {}).get("parent_id")) if id_ == here else None
+            shown = (
+                str(MAP_STEP["stay_within"]).replace("{{place}}", place).replace("{{parent}}", str(parent["name"]))
+                if parent is not None
+                else place
+            )
+            label, count = (f"Stay at {shown}" if id_ == here else place), 2
             while label in labels:
                 label, count = f"{place} ({count})", count + 1
             labels[label] = id_
