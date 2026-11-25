@@ -5530,16 +5530,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         async for piece in self._save_runs(asked, context, result["runs"], people, outcome):
             yield piece
 
-    def _save_plain(self, asked: GenerateRequest, context: dict[str, Any], text: str, seat_name: str) -> str:
+    def _save_plain(self, asked: GenerateRequest, context: dict[str, Any], text: str, seat_name: str) -> str | None:
         """A plain reply saved as one line under the turn's leaf (the narrator's, or the speaker's), cut where
-        it would have the seat act (seat_cut), then `saved {messages}` as a structured turn's."""
+        it would have the seat act (seat_cut), then `saved {messages}` as a structured turn's. None when the cut
+        leaves nothing: an empty `saved` told the page the turn was kept, so it neither wrote it again nor kept
+        it, and the reply vanished (prod, Konnor's chat ca46ae31, 2026-11-25: no narrator reply saved in a whole
+        session of the seat's own actions). With no `saved`, the page asks again with that opening forbidden."""
         narrating = asked.mode == "narrate" or context.get("speaker_id") is None
         thinking, reply = split_reasoning(text)
         # No banner (the server's, on a scene change only) and no code fence (the operator, 2026-11-24).
         reply = story_reply(reply)
         kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
         if not kept:
-            return frame("saved", {"messages": []})
+            return None
         whole = plain_dashes(f"<think>{thinking}</think>{kept}" if thinking else kept)
         role = "narrator" if narrating else "character"
         speaker = None if narrating else str(context["speaker_id"])
@@ -6214,9 +6217,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             ):
                                 yield piece
                         else:
-                            yield self._save_plain(
+                            plain = self._save_plain(
                                 body.generate, _context, str(flags["thought"]) + str(flags["told"]), seat_name
                             )
+                            if plain is not None:
+                                yield plain
                 yield frame("done", {"dropped": assembled.dropped, **({"stalled": True} if flags["stalled"] else {})})
             except httpx.TimeoutException:
                 # Said as it is (build60's live run, 2026-11-24: a turn queued behind another on a one-at-a-time
@@ -6224,6 +6229,18 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 yield frame("error", {"detail": "The model didn't answer in time; it may be busy with another turn"})
             except httpx.HTTPError:
                 yield frame("error", {"detail": "The model stopped mid-reply"})
+            except asyncio.CancelledError:
+                # Stop keeps what was written (Konnor's play on prod, 2026-11-25: "the stop button broke
+                # continuity"): a server turn stopped mid-reply saves the text so far, cut at the seat's own act as
+                # a whole reply is, so the next turn reads it. Nothing is yielded once cancelled.
+                if body.generate.server_save and not flags["saved"] and str(flags["told"]).strip():
+                    try:
+                        self._save_plain(
+                            body.generate, _context, str(flags["thought"]) + str(flags["told"]), seat_name
+                        )
+                    except Exception:  # a stopped turn's save never hides the stop itself
+                        pass
+                raise
             finally:
                 if not pending.done():
                     pending.cancel()

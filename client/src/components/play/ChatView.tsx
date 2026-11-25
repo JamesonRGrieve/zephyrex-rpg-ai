@@ -1265,8 +1265,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   // novel including both acting and speaking for my character"): the moment a line opens with the
   // seat's name, the reply stops there; what came before is kept, and the save cuts at the seat.
   const streamSeat = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
+  // Once per reply: the effect runs again as the stream grows, and every run sent another stop (two turn_stops a
+  // turn in prod's log, 2026-11-25).
+  const seatStopped = useRef(false);
+  const listRef = useRef(list);
+  listRef.current = list;
   useEffect(() => {
-    if (streamText === '' || streamSeat === '') return;
+    if (streamText === '') seatStopped.current = false;
+    if (streamText === '' || streamSeat === '' || seatStopped.current) return;
     const first = streamSeat.split(/\s+/)[0] ?? '';
     const forms = first.length >= 3 && first !== streamSeat ? [streamSeat, first] : [streamSeat];
     // Only the seat's own turn stops it: a structured line in their name (`Name:`, `Name (to …)`,
@@ -1283,7 +1289,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       .split('\n')
       .slice(1)
       .map((line) => line.trim());
-    if (lines.some(opens)) reply.stop();
+    if (lines.some(opens)) {
+      // On a server turn the stop reaches the server, which keeps what came before the seat's line (cut there,
+      // as a whole reply is) and saves it (Konnor's play on prod, 2026-11-25: every narration that reached
+      // "Fennick Quill (to …)" was stopped before its save, and none was kept). The list is read again once
+      // the server has saved it.
+      seatStopped.current = true;
+      reply.stop();
+      window.setTimeout(() => void listRef.current.mutate(), 2000);
+    }
   }, [streamText, streamSeat, reply]);
   const streamItems = reply.state.status === 'writing' ? (reply.state.items ?? []) : [];
   const streamParts: StreamPart[] = (() => {
@@ -1352,7 +1366,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     void client
       .post('/v1/ai_chat/turn_stop', { turn_stop: { chat_id: chat.id } })
       .catch(() => undefined)
-      .finally(() => void processing.mutate());
+      // The server keeps what a stopped turn had written (Konnor's play, 2026-11-25: Stop broke continuity):
+      // the list is read again so the kept part shows, and the next turn follows from it.
+      .finally(() => {
+        void processing.mutate();
+        void list.mutate();
+      });
   };
   /**
    * After the narrator's turn the map follows the story, and every 6 rounds the world ticks
