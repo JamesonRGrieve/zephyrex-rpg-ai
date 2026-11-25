@@ -9,12 +9,3 @@ describe('the npc author cases both twins run', () => {
     expect(npcFigures(line, cases.people)).toEqual(figures);
   });
 });
-
-// The operator, 2026-11-25: "it's authoring an NPC for... The bar. Not the barkeep." Twin of NpcAuthor_test.
-describe('npcFigures and things', () => {
-  it('meets no one in a thing approached, and the barkeep still', () => {
-    const people = [{ id: 'f', name: 'Fennick Quill' }];
-    expect(npcFigures('Fennick Quill walks up to the bar and orders an ale.', people)).toEqual([]);
-    expect(npcFigures('Fennick Quill walks up to the barkeep.', people).map((one) => one.role)).toEqual(['barkeep']);
-  });
-});

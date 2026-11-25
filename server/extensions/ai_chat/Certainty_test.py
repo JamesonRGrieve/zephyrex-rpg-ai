@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Large actions need a confident decision (the operator, 2026-11-25: "Perhaps large actions like npc creation should
+require a higher certainty?", of the wooden bar authored as an NPC at 0.504 against none)."""
+
+from __future__ import annotations
+
+from zephyrex.extensions.ai_chat.BLL_AI_Chat import certain  # type: ignore[import-not-found]
+
+
+def test_a_coin_flip_authors_no_one_and_starts_no_fight() -> None:
+    assert not certain({"choice": "the bar", "probability": 0.504}, "npc_needed")
+    assert not certain({"choice": "a fight starts", "probability": 0.65}, "Combat: start")
+
+
+def test_a_confident_decision_acts() -> None:
+    assert certain({"choice": "the barkeep", "probability": 0.86}, "npc_needed")
+    assert certain({"choice": "a fight starts", "probability": 0.93}, "Combat: start")
+
+
+def test_a_purpose_with_no_level_or_an_answer_with_no_probability_stands() -> None:
+    assert certain({"choice": "Perception", "probability": 0.3}, "needs_roll")
+    assert certain({"choice": "a fight starts"}, "Combat: start")

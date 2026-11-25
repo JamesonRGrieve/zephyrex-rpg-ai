@@ -1048,10 +1048,7 @@
     "cues": ["walk up to", "walks up to", "walked up to", "go up to", "goes up to", "approach", "approaches", "talk to", "talks to", "speak to", "speaks to", "ask", "asks", "greet", "greets", "call to", "calls to", "call out to", "calls out to", "wave at", "waves at", "nod to", "nods to", "hail", "hails", "turn to", "turns to", "sit with", "sits with", "order from", "orders from", "buy from", "buys from", "signal", "signals", "pay", "pays", "tell", "tells"],
     "stop_words": ["and", "but", "with", "for", "to", "then", "who", "while", "as", "if", "again", "about"],
     "places": ["at", "by", "behind", "near", "from", "of", "in"],
-    "$not_people": "Things a line may approach that are never a person (the operator, 2026-11-25: \"it's authoring an NPC for... The bar. Not the barkeep. The physical fucking wooden bar.\"): a figure whose last word is one of these is no one to author. And a near tie between a figure and none (the model at 0.504 against 0.496) is none: min_margin.",
-    "not_people": ["bar", "counter", "table", "tables", "door", "doors", "doorway", "fire", "fireplace", "hearth", "window", "windows", "stairs", "staircase", "steps", "wall", "walls", "bed", "chest", "desk", "shelf", "shelves", "gate", "well", "fountain", "altar", "statue", "portrait", "painting", "chair", "stool", "bench", "cart", "wagon", "boat", "ship", "map", "board", "notice", "sign", "piano", "box", "crate", "barrel", "cellar", "kitchen", "room", "corner", "floor", "ceiling", "roof", "road", "path", "bridge", "river", "tree", "rock", "cave", "entrance", "exit", "hall", "gallery", "library", "study", "crypt", "tomb", "coffin", "grave", "pit", "lever", "switch", "book", "bookshelf", "diary", "letter", "note", "journal", "candle", "lamp", "lantern", "mirror", "rug", "curtain", "drawer", "cabinet", "cupboard", "fence", "post", "pillar", "column", "arch", "tower", "camp", "tent", "wagons", "stall", "market", "square", "dock", "docks", "pier", "boardwalk"],
-    "min_margin": 0.2,
-    "question": "Does {{actor}}'s latest line address or approach someone who is not yet a person in the story? Present: {{present}}. Pick the figure who must be written as a new person, or none (someone present already, or no one).",
+    "question": "Does {{actor}}'s latest line address or approach someone, a person or creature who can speak or act, who is not yet a person in the story? Present: {{present}}. Pick the figure who must be written as a new person, or none (a thing or a place, someone present already, or no one).",
     "none": "none",
     "match_question": "The line meets {{phrase}}. Is that one of these people of the campaign, not yet met in the story? Pick who it is by their description, or {{someone_new}} if none of them fits.",
     "someone_new": "someone new",
@@ -1086,6 +1083,11 @@
     "actor_question": "Line {{n}} (\"{{line}}\"): who says or does it? Read the lines before: an action that continues one (\"a second tankard follows the first\") is the same person's.",
     "target_question": "Line {{n}} (\"{{line}}\"): at whom is it said or done, if anyone present?",
     "icon_question": "Line {{n}} (\"{{line}}\"): which kind of action is it, if it is one?"
+  },
+  "decide_certainty": {
+    "$comment": "Large actions need a confident decision (the operator, 2026-11-25: \"Perhaps large actions like npc creation should require a higher certainty?\", of the wooden bar authored as an NPC at 0.504 against none). A decision that would author a person, or start a fight, acts only when its probability reaches the level here; below it, nothing happens.",
+    "npc_needed": 0.8,
+    "Combat: start": 0.75
   },
   "voice_turn": {
     "$comment": "A spoken turn sorted into the composer's items (the operator, 2026-11-25: \"A voice input needs to be parsed and then fed to the classification model to rewrite into actions, speech and GM\"): the reformat model splits the transcript, in order, into say (the seat's words), do (what the seat does) and ooc (to the GM, out of game); the player's own words kept (Reformat's faithful check), else the transcript stands as one do item to edit. VoiceTurn.py, BLL_AI_VoiceTurn.py.",

@@ -64,11 +64,3 @@ def test_a_figure_an_authored_person_already_is_isnt_someone_new() -> None:
     assert npc_figures("Seraphine Dusk nods to the suit of plate at the top of the stairs.", people) == []
     assert npc_figures("Seraphine Dusk walks up to the woman by the fire.", people) == []
     assert [one["role"] for one in npc_figures("Seraphine Dusk walks up to the barkeep.", people)] == ["barkeep"]
-
-
-def test_a_thing_approached_is_no_one_to_author() -> None:
-    # The operator, 2026-11-25: "it's authoring an NPC for... The bar. Not the barkeep. The physical fucking wooden bar."
-    people = [{"id": "f", "name": "Fennick Quill"}]
-    assert npc_figures("Fennick Quill walks up to the bar and orders an ale.", people) == []
-    assert npc_figures("Fennick Quill walks up to the door.", people) == []
-    assert [one["role"] for one in npc_figures("Fennick Quill walks up to the barkeep.", people)] == ["barkeep"]

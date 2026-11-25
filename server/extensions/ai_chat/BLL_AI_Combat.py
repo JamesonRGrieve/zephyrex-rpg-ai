@@ -156,6 +156,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             AIChatManager,
             ChatManager,
             ChatMessageManager,
+            certain,
             shown_text,
             wiki_campaign_for,
         )
@@ -215,6 +216,9 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no decision"))
         if ((answers or {}).get("fight") or {}).get("choice") != COMBAT["start_yes"]:
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no fight"))
+        # Starting a fight is a large action: only on a confident answer (contract decide_certainty).
+        if not certain((answers or {}).get("fight"), "Combat: start"):
+            return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="not sure enough of a fight"))
         if waiting is not None:
             encounter_id = waiting
         else:

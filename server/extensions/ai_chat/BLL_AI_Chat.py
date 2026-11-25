@@ -881,6 +881,14 @@ def structured_retry(body: Mapping[str, Any], seat_name: str) -> dict[str, Any]:
     return {**body, "messages": messages}
 
 
+def certain(answer: Mapping[str, Any] | None, purpose: str) -> bool:
+    """Whether a decision is sure enough to act on (contract decide_certainty): its probability at or above the level
+    for its purpose; a purpose with no level, or an answer with no probability, is taken as it is."""
+    level = CONTRACT["decide_certainty"].get(purpose)
+    probability = (answer or {}).get("probability")
+    return level is None or not isinstance(probability, (int, float)) or float(probability) >= float(level)
+
+
 #: Each speaking model's voices, read from it once an hour (contract speech.$cast).
 _VOICES: dict[str, tuple[float, list[dict[str, str]]]] = {}
 
@@ -5282,12 +5290,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         figure = next((one for one in figures if one["phrase"] == picked), None)
         if figure is None:
             return answer(False, "the decision model chose no one new")
-        # A near tie with none is none (contract npc_author.min_margin; the operator's "The physical fucking wooden bar",
-        # chosen at 0.504 against 0.496).
-        scores = chosen.get("scores") or {}
-        rival = max((float(value) for key, value in scores.items() if key != picked), default=0.0)
-        if scores and float(scores.get(picked, 0.0)) - rival < float(NPC_AUTHOR["min_margin"]):
-            return answer(False, f"too close a call on {figure['phrase']}: no one new")
+        # Authoring a person is a large action: only on a confident pick (contract decide_certainty).
+        if not certain(chosen, "npc_needed"):
+            return answer(False, f"not sure enough of {figure['phrase']} ({chosen.get('probability')}): no one new")
         matched = await self._npc_match(asked, chat, context, story_turns, latest, figure, playing_id)
         if matched is not None:
             return NpcNeededEnvelope(

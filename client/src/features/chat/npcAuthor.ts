@@ -36,8 +36,7 @@ function figure(phrase: string, place = ''): Figure | null {
     .split(/\s+/u)
     .filter((word) => word !== '');
   while (words.length > 0 && (NPC_AUTHOR.stop_words as readonly string[]).includes(words.at(-1) ?? '')) words.pop();
-  // A thing, not a person: the bar, the door, the portrait (contract npc_author.not_people; twin of NpcAuthor._figure).
-  if (words.length === 0 || (NPC_AUTHOR.not_people as readonly string[]).includes(words.at(-1) ?? '')) return null;
+  if (words.length === 0) return null;
   const role = words.join(' ');
   return { phrase: `the ${role}${place}`, name: `The ${titled(role)}`, role };
 }
