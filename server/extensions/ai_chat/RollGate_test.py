@@ -16,6 +16,7 @@ NO_ROLL = CONTRACT["decide_roll"]["none"]
 OPTIONS = {
     "characteristics": [{"name": "Wisdom", "slug": "wisdom"}],
     "skills": [{"name": "Perception", "slug": "perception"}, {"name": "Religion", "slug": "religion"}],
+    "difficulties": [{"slug": "easy"}, {"slug": "medium"}, {"slug": "hard"}],
 }
 FEELING = (
     "Seraphine Dusk kneels briefly to press a palm to the dusty floorboards, feeling for cold spots or disturbances."
