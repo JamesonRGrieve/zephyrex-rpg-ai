@@ -22,13 +22,17 @@ export function clarifyNeed(
     `\\b(?:${CLARIFY.object_prepositions.join('|')})\\s+(?:${CLARIFY.object_determiners.join('|')})\\s+[\\p{L}'-]+`,
     'iu',
   );
+  // A thing the act names directly ("Investigates the paper"; the operator, 2026-11-25: asked again "despite being very
+  // specific"): a non-possessive determiner and a noun. Never "his knife": a possessive is the actor's own.
+  const thing = new RegExp(`\\b(?:${CLARIFY.thing_determiners.join('|')})\\s+[\\p{L}'-]+`, 'iu');
   const item = items.find(
     (one) =>
       one.kind === 'do' &&
       one.speaker_id === seatId &&
       one.target_id === null &&
       one.target_name === null &&
-      !named.test(one.text),
+      !named.test(one.text) &&
+      !thing.test(one.text),
   );
   return item === undefined ? null : { action: item.text };
 }

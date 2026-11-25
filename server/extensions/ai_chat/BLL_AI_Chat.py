@@ -5592,7 +5592,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             chat_id=context["chat"].id,
             parent_id=self._append_under(context["chat"].id, asked.leaf_id),
             role=role,
-            channel="ic",
+            # The table GM's answer is the GM's, out of the story (the operator, 2026-11-25: "That also should've been
+            # a GM response not a narrator one"): a table turn saves on the gm channel.
+            channel="gm" if asked.mode == "table" else "ic",
             speaker_character_id=speaker,
             swipes=[whole],
             generated=True,
@@ -5664,7 +5666,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 chat_id=chat.id,
                 parent_id=parent,
                 role="narrator" if run["speaker_id"] is None else "character",
-                channel="ic",
+                channel="gm" if asked.mode == "table" else "ic",
                 speaker_character_id=run["speaker_id"],
                 swipes=[text],
                 generated=True,
@@ -6250,8 +6252,6 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         # you): ...") is still that person's own line, never narration (the operator's test-play,
                         # 2026-11-24, chat 64e11be8).
                         own = None if body.generate.mode == "narrate" else _context.get("speaker_id")
-                        voiced = credited_runs(
-                            str(flags["told"]),
                         # Nothing is credited to someone who isn't here (chat d219ba90, 05:07: a reply opening on
                         # "Captain Vessa Doyle", who wasn't there): on a VTT scene, only those with a token on it, and
                         # the voice itself.
@@ -6261,6 +6261,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             for one in people
                             if tokens is None or str(one["id"]) in tokens or (own and str(one["id"]) == str(own))
                         ]
+                        voiced = credited_runs(
+                            str(flags["told"]),
                             described_people(here, _context.get("naming") or []),
                             str(own) if own else None,
                             multi,

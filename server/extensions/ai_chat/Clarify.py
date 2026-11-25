@@ -27,6 +27,9 @@ def clarify_need(
         rf"\b(?:{'|'.join(CLARIFY['object_prepositions'])})\s+(?:{'|'.join(CLARIFY['object_determiners'])})\s+[^\W\d_][\w'-]*",
         re.IGNORECASE,
     )
+    # A thing the act names directly ("Investigates the paper"; the operator, 2026-11-25: asked again "despite being
+    # very specific"): a non-possessive determiner and a noun. Never "his knife": a possessive is the actor's own.
+    thing = re.compile(rf"\b(?:{'|'.join(CLARIFY['thing_determiners'])})\s+[^\W\d_][\w'-]*", re.IGNORECASE)
     for item in items:
         if (
             item["kind"] == "do"
@@ -34,6 +37,7 @@ def clarify_need(
             and item["target_id"] is None
             and item.get("target_name") is None
             and not named.search(str(item["text"]))
+            and not thing.search(str(item["text"]))
         ):
             return {"action": str(item["text"])}
     return None

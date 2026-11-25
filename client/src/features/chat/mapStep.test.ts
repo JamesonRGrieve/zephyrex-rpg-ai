@@ -21,6 +21,12 @@ describe('aimAt', () => {
       ].join('\n'),
     );
   });
+
+  it('keeps no closing punctuation from a typed answer inside the aim (the operator\'s "(at The note.)")', () => {
+    expect(aimAt('Quentin Ashford Investigates the paper.', 'Quentin Ashford', 'The note. ')).toBe(
+      'Quentin Ashford (at The note) Investigates the paper.',
+    );
+  });
 });
 
 describe('mapStep', () => {

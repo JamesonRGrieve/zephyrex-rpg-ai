@@ -175,6 +175,31 @@
       "need": {
         "action": "draws his knife and lunges."
       }
+    },
+    {
+      "name": "an act on a thing it names directly needs none (the operator, 2026-11-25: \"Investigates the paper\", asked again despite being very specific)",
+      "items": [
+        {
+          "speaker_id": "que",
+          "kind": "do",
+          "manner": null,
+          "target_id": null,
+          "target_name": null,
+          "text": "Investigates the paper to determine anything unusual about it. Written hurriedly, forged, anything out of the ordinary."
+        }
+      ],
+      "seat": "que",
+      "candidates": [
+        {
+          "id": "tam",
+          "name": "Tamsin Reed"
+        },
+        {
+          "id": "mir",
+          "name": "Inspector Mira Kettle"
+        }
+      ],
+      "need": null
     }
   ],
   "questions_case": {

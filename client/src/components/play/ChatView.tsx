@@ -2111,6 +2111,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       notify('The GM didn’t answer', 'The question is kept; ask again in a moment.');
       return;
     }
+    // A server turn saved the answer itself (on the gm channel): that line is the answer, never a second copy (the
+    // operator's chat, 2026-11-25: the GM's answer stood as a narrator's story line, and a stray "I" beside it).
+    if (result.saved !== undefined) {
+      const kept = await takeSaved(result);
+      if (kept !== null) noteCost(kept.id, result);
+      return;
+    }
     const saved = await append({
       chat_id: chat.id,
       generated: true,

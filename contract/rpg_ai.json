@@ -123,7 +123,7 @@
     "mechanics_retry": "Your last reply rolled or resolved dice itself ({{note}}). Never write a roll, dice notation or a roll's result: say which test the moment calls for, if any, and stop there; the table or the VTT rolls it.",
     "narrate_seat": "{{seat_name}} is the player's character: address them as \"you\", in the second person, never by name or as \"he\", \"she\" or \"they\" (the operator, 2026-11-23). Things may happen to you: what hits, grabs or throws you, and what you perceive. Never write what you do by choice, say, think, feel, decide or know (no \"you know her as\", no \"you never quite\"). Begin with what happens or what you perceive, never with what you do; your choices are the player's.",
     "narrate_example": "For example:\nNarrator: Rain hammers the hull plates. Somewhere ahead, boots ring on steel.\n{{example}} (to everyone, whispers): \"Hold.\"\n{{example}} raises a fist and listens.\nThe Watchman steps out of the dark, lamp raised.\nThe Watchman (to {{example}}): \"Who goes there?\"\nNarrator: The footsteps stop. A cogitator flickers awake.\n[screen: Cogitator]\nSEAL BREACH - DECK C\n[/screen]",
-    "narrate_length": "Narrate at most three short paragraphs, and end the moment {{seat_name}} would act, speak, think or decide; then stop, without asking what they do.",
+    "narrate_length": "Narrate at most three short paragraphs, and end the moment {{seat_name}} would act, speak, think or decide; then stop, without asking what they do. Never ask the player what they notice, find, recognise or know: when {{seat_name}} looks into something, tell what they find (a roll's result, when there is one, decides how much).",
     "voice_grounding": "Act only on what {{char}} knows and feels: their home, their stance toward each person present, and what just happened. Never ask what {{char}} would know; never be friendly to someone {{char}} would resent without a reason.",
     "narrate_continue": "Open with what comes of the latest line; never retell what already happened.",
     "story_samplers": {"min_p": 0.05},
@@ -917,7 +917,8 @@
     "question": "Who or what is {{actor}} acting on? ({{action}})",
     "object_prepositions": ["on", "onto", "at", "into", "in", "under", "over", "against", "through", "across", "toward", "towards", "behind", "beside", "near", "upon", "inside", "off", "from"],
     "object_determiners": ["the", "a", "an", "this", "that", "his", "her", "their", "my", "its", "our", "your", "some"],
-    "threshold": 0.5
+    "threshold": 0.5,
+    "thing_determiners": ["the", "a", "an", "this", "that", "these", "those", "some"]
   },
   "map_step": {
     "$comment": "The map follows the story (the operator, 2026-11-21: \"The GM needs to update the map based on what I say in narrative mode\"). Free first: only the latest round's do lines with a movement word make anyone a mover. Each mover's options are real places only (stay, around where they are, and any place the line names; world_tick's options), one decide question each; the GM's account applies the moves (the VTT's pilot_token when loaded, else the wiki's move_person). features/world/mapStep.ts, ai_chat/MapStep.py, contract/map-step-cases.json.",
@@ -925,7 +926,8 @@
     "scene": {
       "$comment": "Who the round's lines take off the scene or bring onto it (the operator, 2026-11-23: \"the DM correctly moves people on the map, triggering their presence updates\"; live chat ebff200f: \"Old Hesk … poles the ferry back across the river into the rain\" from the GM's seat moved no one). Everyone the lines name, whoever wrote them: on the scene, asked whether they're still here; off it, whether they've arrived. The decision model picks only these; the VTT moves the tokens (place_person, remove_person_from_scene). No one named, no call.",
       "stay_question": "After these lines, is {{name}} still in this scene, or have they left it?",
-      "arrive_question": "After these lines, has {{name}} arrived in this scene?",
+      "$arrival": "A name is not a presence (the operator, 2026-11-25: \"why is the captain speaking/acting. She's not fucking there\"): Captain Vessa Doyle's name on the watch report read as her arriving (chat d219ba90, 20:16 and 05:07).",
+      "arrive_question": "After these lines, has {{name}} physically arrived in this scene, in person?",
       "stays": "still here",
       "leaves": "has left",
       "arrives": "has arrived",
@@ -934,8 +936,8 @@
       "meanings": {
         "still here": "the lines leave them in this scene",
         "has left": "the lines take them out of this scene",
-        "has arrived": "the lines bring them into this scene",
-        "not here": "they are still somewhere else"
+        "has arrived": "the lines show them coming here in person: entering, walking up, being brought in",
+        "not here": "they are still somewhere else; their name written on a paper, a report or a sign, or talk about them, does not bring them here"
       }
     },
     "movement_words": ["walk", "walks", "run", "runs", "charge", "charges", "climb", "climbs", "enter", "enters", "leave", "leaves", "head", "heads", "go", "goes", "move", "moves", "step", "steps", "follow", "follows", "cross", "crosses", "retreat", "retreats", "flee", "flees", "descend", "descends", "ascend", "ascends", "sprint", "sprints", "crawl", "crawls", "return", "returns", "approach", "approaches", "rush", "rushes", "dash", "dashes", "slip", "slips", "duck", "ducks", "jump", "jumps", "drop", "drops"]
@@ -1134,12 +1136,12 @@
     "titles": ["old", "young", "inspector", "lady", "lord", "sir", "dame", "captain", "father", "mother", "brother", "sister", "master", "mistress", "doctor", "the"],
     "world_openers": ["the", "a", "an", "this", "that", "these", "those", "it", "its", "there", "somewhere", "outside", "above", "below", "behind", "beyond", "nearby", "rain", "thunder", "wind"],
     "possessive_openers": {"his": "he", "her": "she", "their": "they"},
-    "pronoun_words": {"she": ["she", "her", "hers", "herself"], "he": ["he", "him", "his", "himself"]},
-    "irregular": {
     "$part_nouns": "A possessive credits a person only when what it owns is part of them (the operator, 2026-11-25, chat d219ba90: \"Captain Vessa Doyle's name is written in the same hand as the body of the report\" was saved as her action: \"why is the captain speaking/acting. She's not fucking there\"). One of the first three words after it is one of these; her name, a signature, a report or a seal is a thing, so the sentence is narration.",
     "part_nouns": ["face", "faces", "eyes", "eye", "gaze", "glance", "stare", "look", "expression", "smile", "grin", "frown", "scowl", "brow", "brows", "eyebrow", "eyebrows", "forehead", "jaw", "lips", "lip", "mouth", "teeth", "tongue", "nose", "nostrils", "cheeks", "cheek", "ears", "ear", "chin", "throat", "neck", "voice", "tone", "breath", "breathing", "laugh", "laughter", "head", "hair", "beard", "moustache", "shoulders", "shoulder", "spine", "back", "chest", "heart", "stomach", "gut", "arm", "arms", "elbow", "hand", "hands", "fingers", "finger", "fingertips", "knuckles", "fist", "fists", "fingernails", "nails", "wrist", "wrists", "grip", "palm", "palms", "thumb", "legs", "leg", "knees", "knee", "feet", "foot", "boots", "stance", "posture", "body", "frame", "weight", "skin", "cheekbones", "lashes", "pulse", "blood", "hackles", "tail", "wings", "claws", "mind", "thoughts", "attention", "patience", "temper", "composure", "mask", "hood", "cloak", "coat", "sleeve", "sleeves"],
     "$second_person": "A sentence of an action that opens on \"you\" is the seat's perception (\"You lean closer.\", chat d219ba90, 05:07, saved under Captain Vessa Doyle's name): narration, never a person's action.",
     "second_person": ["you", "your", "you're", "you've", "you'd", "you'll"],
+    "pronoun_words": {"she": ["she", "her", "hers", "herself"], "he": ["he", "him", "his", "himself"]},
+    "irregular": {
       "rose": "rises", "arose": "arises", "stood": "stands", "sat": "sits", "took": "takes", "gave": "gives",
       "said": "says", "went": "goes", "came": "comes", "ran": "runs", "held": "holds", "drew": "draws",
       "threw": "throws", "fell": "falls", "knelt": "kneels", "left": "leaves", "made": "makes", "saw": "sees",

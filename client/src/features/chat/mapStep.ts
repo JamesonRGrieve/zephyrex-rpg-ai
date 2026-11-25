@@ -151,12 +151,15 @@ export async function clarify(chatId: string, leafId: string): Promise<Clarify |
 /** The person's actions that named no target, aimed at `target`: `Name act…` → `Name (at Target) act…`. */
 export function aimAt(text: string, seatName: string, target: string): string {
   if (seatName === '') return text;
+  // A typed answer keeps no closing punctuation inside the aim (the operator's "(at The note.)", 2026-11-25).
+  const aim = target.trim().replace(/[\s.,;:!?]+$/u, '');
+  if (aim === '') return text;
   return text
     .split('\n')
     .map((line) => {
       if (!line.startsWith(`${seatName} `)) return line;
       const rest = line.slice(seatName.length + 1);
-      return /^[(:]/.test(rest) ? line : `${seatName} (at ${target}) ${rest}`;
+      return /^[(:]/.test(rest) ? line : `${seatName} (at ${aim}) ${rest}`;
     })
     .join('\n');
 }
