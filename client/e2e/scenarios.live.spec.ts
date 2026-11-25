@@ -40,6 +40,9 @@ interface Item {
 }
 interface Turn {
   step: string;
+  /** The seat to take before this turn: a party member's name, or "GM" (the operator, 2026-11-25: "starting
+   * character, switch to another character, switch to GM, switch back to first character … ensure continuity"). */
+  seat?: string;
   items: Item[];
   expect: Record<string, string>;
   why?: string;
@@ -268,6 +271,44 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
   return verdicts;
 }
 
+/** Takes a seat as a person would (the seat switch), and holds continuity: the same chat, nothing of the story
+ * lost, the seat shown and recorded as taken. What it found goes in the report. */
+async function switchSeat(page: Page, chatId: string, seat: string, people: { id: string; name: string }[]) {
+  const before = await page
+    .getByRole('article')
+    .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  const gm = seat.toUpperCase() === 'GM';
+  await page.getByRole('button', { name: /^Your seat:/ }).click();
+  if (gm) await page.getByRole('button', { name: 'The GM' }).click();
+  else {
+    await page.getByLabel('Find a character').fill(seat);
+    await page.getByRole('list', { name: 'Seats' }).getByRole('button', { name: new RegExp(seat) }).first().click();
+  }
+  const shown = `Your seat: ${gm ? 'the GM' : seat}`;
+  await expect(page.getByRole('button', { name: shown })).toBeVisible({ timeout: 60_000 });
+  await settled(page);
+  const after = await page
+    .getByRole('article')
+    .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  const plays = await api<{ campaign_plays: { chat_id: string; playing_id: string | null }[] }>(
+    page,
+    'GET',
+    `campaign_play?chat_id=${chatId}&limit=5`,
+  );
+  const playing = plays.campaign_plays.find((one) => one.chat_id === chatId)?.playing_id ?? null;
+  const wanted = gm ? null : (people.find((one) => one.name === seat)?.id ?? 'unknown');
+  const lost = before.filter((line) => !after.includes(line));
+  return {
+    seat,
+    same_chat: page.url().endsWith(chatId),
+    shown: true,
+    recorded: playing === wanted,
+    lines_before: before.length,
+    lines_after: after.length,
+    lost: lost.slice(0, 5),
+  };
+}
+
 for (const [slug, script] of scripts) {
   test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({
     page,
@@ -280,7 +321,15 @@ for (const [slug, script] of scripts) {
       seat: string;
       chat: string;
       started: string;
-      turns: { step: string; sent: Item[]; why?: string; lines: string[]; verdicts: Verdict[]; at: string }[];
+      turns: {
+        step: string;
+        sent: Item[];
+        why?: string;
+        lines: string[];
+        verdicts: Verdict[];
+        at: string;
+        seat?: Awaited<ReturnType<typeof switchSeat>>;
+      }[];
       summary?: Record<string, number>;
     } = { scenario: script.scenario, seat: script.seat, chat: '', started: new Date().toISOString(), turns: [] };
     const save = () => writeFileSync(out, JSON.stringify(report, null, 2));
@@ -313,9 +362,18 @@ for (const [slug, script] of scripts) {
       'GET',
       `person?campaign_id=${chat.chat.campaign_id}&limit=200`,
     );
-    const seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
+    let seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
 
     for (const turn of script.turns) {
+      // A seat switch first, its continuity held: the same chat, nothing lost, the seat recorded.
+      const switched = turn.seat === undefined ? undefined : await switchSeat(page, report.chat, turn.seat, people.persons);
+      if (switched !== undefined) {
+        // The seat's own location is what map_step moves from now on (none in the GM's seat).
+        seatId = turn.seat?.toUpperCase() === 'GM' ? null : (people.persons.find((one) => one.name === turn.seat)?.id ?? null);
+        expect(switched.same_chat, `the seat switch to ${turn.seat} kept the chat`).toBe(true);
+        expect(switched.lost, `the seat switch to ${turn.seat} lost no story line`).toEqual([]);
+        expect(switched.recorded, `the seat switch to ${turn.seat} is recorded as the play`).toBe(true);
+      }
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
       const before = await page.getByRole('article').count();
       for (const item of turn.items) await queue(page, item.kind, item.text);
