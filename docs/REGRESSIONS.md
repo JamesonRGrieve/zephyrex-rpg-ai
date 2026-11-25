@@ -58,6 +58,8 @@ what was saved, not only what the page shows).
 | A duplicate Missing Merchant after an update | wiki fdd821d | wiki's own tests | wiki |
 | After starting, the scenario list showed for seconds before the chat (operator, 2026-11-25) | 46c0992 | story `LoadingTheCampaign`; the sheet waiting for the chat page: **missing** | story, unit |
 | Feedback buttons were only in the "…" menu (operator, 2026-11-25) | 46c0992 | `MessageItem.test` | unit |
+| Picking the Rogue named the campaign "Game Master": the play was saved only after the opening's model call (operator, 2026-11-25) | f8a5a46 | **missing**: the play exists as soon as the chat does | unit |
+| A start died after its banner (an empty opening line refused) and left a campaign that wouldn't open (operator, 2026-11-25: "That half creation is a fucking problem") | pending | **missing**: a failed start leaves no chat and no playthrough; a chat holding only its banner writes its opening when opened | unit, live |
 | The "…" menu under NPC dialogue did nothing (Konnor): the lines were unsaved stream text | 214382c | **missing**: every row's menu acts on a saved message | live, db |
 | Cross-site sign-in refused on rpg.zephyrex.ai (env still .ca) | Infra env | **missing**: live sign-in from outside reaches Authentik | live |
 | New accounts on prod have no model endpoints (Konnor) | copied by hand | **missing** | live |

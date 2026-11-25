@@ -1828,7 +1828,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   // operator, 2026-11-22, of a cross-reference shown as the opening: "Completely unacceptable"): the
   // start screen asks for it once (?open=1), after the location banner.
   const opened = useRef(false);
-  const openWanted = params.get('open') === '1';
+  // Asked for (?open=1), or a campaign chat that holds only its banner: a start's opening is written when the chat
+  // opens, so a reload or a reopened link finishes it (the operator, 2026-11-25: "That half creation is a fucking
+  // problem").
+  const onlyBanner =
+    play.isCampaign && branch.length === 1 && (branch[0]?.swipes[branch[0].swipe_index ?? 0] ?? '').startsWith('[location:');
+  const openWanted = params.get('open') === '1' || onlyBanner;
   useEffect(() => {
     if (!openWanted || opened.current || list.data === undefined || branch.length !== 1 || writing) return;
     opened.current = true;

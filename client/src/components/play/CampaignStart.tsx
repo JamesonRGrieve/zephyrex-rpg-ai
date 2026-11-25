@@ -424,7 +424,7 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
   // Only the scenario's own people (and, as the wiki adds them, its setting's pregens): no cards.
   const cast = useCast(campaignId, { cards: false });
   const notes = journals.useList({ campaign_id: campaignId });
-  const { create: createChat } = chats.useActions();
+  const { create: createChat, remove: removeChat } = chats.useActions();
   const { create: createMessage } = messages.useActions();
   const { create: createPlay } = campaignPlays.useActions();
   const { create: createSession } = chatSessions.useActions();
@@ -664,38 +664,61 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
                 generated: true,
               }),
             );
+      // No written opening: none is saved here (an empty line was refused, and the start died after its banner: the
+      // operator, 2026-11-25, "That half creation is a fucking problem. That shouldn't be possible"). The chat writes
+      // the narrator's opening itself once it opens (ChatView), so the campaign is whole before any slow model call.
       const opening =
         made.current.opening ??
-        (await stalls(
-          createMessage({
-            chat_id: chat.id,
-            parent_id: banner?.id ?? null,
-            role: 'narrator',
-            channel: 'ic',
-            swipes: [story],
-            generated: true,
-          }),
-        ));
-      made.current.opening = opening;
+        (story.trim() === ''
+          ? null
+          : await stalls(
+              createMessage({
+                chat_id: chat.id,
+                parent_id: banner?.id ?? null,
+                role: 'narrator',
+                channel: 'ic',
+                swipes: [story],
+                generated: true,
+              }),
+            ));
+      if (opening !== null) made.current.opening = opening;
       setStep(3);
       // The party on the scene's map from the start, so who is present (who may speak) is real in round one.
       if ((await placeParty(chat.id)) === null)
         notify('The party is not on the map yet', 'Place their tokens from the Map before play.');
-      await stalls(createSession({ chat_id: chat.id, number: 1, start_message_id: opening.id }));
+      // Session 1 starts at the opening, else at the banner; with neither (no scene, no written opening) the chat's
+      // first line, once the narrator writes it, is where play begins.
+      const startLine = opening ?? banner;
+      if (startLine !== null) await stalls(createSession({ chat_id: chat.id, number: 1, start_message_id: startLine.id }));
       made.current = {};
       // Open the session first, then close the sheet: never a closed sheet onto nothing (the
       // operator, 2026-11-21); the scenarios list reads chats afresh.
       // Step 5: the chat page loading; the sheet stays, at this step, until the page is the chat.
       setStep(4);
       setOpening(`/play/${chat.id}`);
-      router.push(`/play/${chat.id}${situation.trim() === '' ? '?open=1' : ''}`);
+      router.push(`/play/${chat.id}${opening === null ? '?open=1' : ''}`);
       void mutate((key) => Array.isArray(key) || (typeof key === 'string' && key.startsWith('/v1/chat')));
       started = true;
     } catch (error) {
+      // Nothing half made (the operator, 2026-11-25: "That half creation is a fucking problem"): a start that fails
+      // takes back the chat and the playthrough copy it made, so no campaign is left that can't open.
+      const half = made.current;
+      made.current = {};
+      if (half.chat !== undefined) await removeChat(half.chat).catch(() => undefined);
+      if (half.copy !== undefined)
+        await client
+          .get(`/v1/campaign/${half.copy.campaign.id}`)
+          .then((seen) => {
+            const row = Object(Reflect.get(Object(seen), 'campaign'));
+            return Reflect.get(row, 'is_scenario') === true
+              ? undefined
+              : client.delete(`/v1/campaign/${half.copy?.campaign.id}`, row);
+          })
+          .catch(() => undefined);
       // Never a silent hang (the operator, 2026-11-21: "Start the campaign now hangs"): say why.
       notify(
         'The campaign was not started',
-        `${error instanceof Error ? error.message : ''} Start again to carry on from where it stopped.`.trim(),
+        `${error instanceof Error ? error.message : ''} Nothing was kept; start again.`.trim(),
       );
     } finally {
       // A start that opened its chat keeps "Starting…" until the page has moved (the effect above).
