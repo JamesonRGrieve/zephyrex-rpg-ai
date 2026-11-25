@@ -166,6 +166,21 @@ export function DeviceSettingsForm({
       )}
       <div className='flex min-h-11 items-center justify-between gap-3'>
         <div>
+          <Label htmlFor={`${tableTalkId}-screenless`}>Screenless play</Label>
+          <p className='text-xs text-muted-foreground'>
+            Play by voice alone: the campaign is read aloud from its start, and on your turn it listens, sorts what you
+            say into speech, actions and questions for the GM, reads it back and sends it. Say &quot;repeat&quot; to hear
+            the last round again, or &quot;stop listening&quot; to pause; press any key to listen again.
+          </p>
+        </div>
+        <Switch
+          id={`${tableTalkId}-screenless`}
+          checked={settings.screenless}
+          onCheckedChange={(checked) => onChange({ screenless: checked })}
+        />
+      </div>
+      <div className='flex min-h-11 items-center justify-between gap-3'>
+        <div>
           <Label htmlFor={tableTalkId}>Show table talk in chats</Label>
           <p className='text-xs text-muted-foreground'>Out-of-character messages, shown apart from the story.</p>
         </div>

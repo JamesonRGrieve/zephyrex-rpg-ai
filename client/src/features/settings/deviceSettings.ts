@@ -37,6 +37,12 @@ export interface DeviceSettings {
   customCss: string;
   /** How the narrator and the GM sound when their lines are voice-acted (NPCs have their own). */
   narratorVoice: CharacterVoice;
+  /**
+   * Screenless play (the operator, 2026-11-25: "one of my testers is functionally blind. Once the campaign starts it
+   * should speak the campaign, and on the users turn it should listen and then parse, and repeat"): the story read
+   * aloud from its start, then on each of the person's turns a spoken turn is heard, sorted and sent.
+   */
+  screenless: boolean;
 }
 
 /** The most custom CSS kept: a stylesheet, not a store for anything else. */
@@ -57,6 +63,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   autoTranslate: false,
   customCss: '',
   narratorVoice: DEFAULT_VOICE,
+  screenless: false,
 };
 
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T =>
@@ -90,6 +97,7 @@ export function parseDeviceSettings(text: string | null): DeviceSettings {
     showExpressions: Reflect.get(Object(stored), 'showExpressions') !== false,
     customCss: customCssOf(Reflect.get(Object(stored), 'customCss')),
     narratorVoice: voiceFrom(Reflect.get(Object(stored), 'narratorVoice')),
+    screenless: Reflect.get(Object(stored), 'screenless') === true,
   };
 }
 
