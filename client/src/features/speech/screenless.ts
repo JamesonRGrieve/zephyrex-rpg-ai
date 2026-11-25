@@ -52,9 +52,8 @@ interface OneShot {
 
 /** Listens for one phrase; `heard` gets its text ("" when nothing was heard). Returns a stop. */
 export function listenOnce(heard: (text: string) => void): () => void {
-  const Constructor = (Reflect.get(globalThis, 'SpeechRecognition') ?? Reflect.get(globalThis, 'webkitSpeechRecognition')) as
-    | (new () => OneShot)
-    | undefined;
+  const Constructor = (Reflect.get(globalThis, 'SpeechRecognition') ??
+    Reflect.get(globalThis, 'webkitSpeechRecognition')) as (new () => OneShot) | undefined;
   if (Constructor === undefined) {
     heard('');
     return () => undefined;

@@ -71,7 +71,8 @@ import { applyRegex, type RegexPlacement } from '~/features/chat/regex';
 import { foldersOf } from '~/features/chat/library';
 import { type Command, COMMAND_HELP, parseCommand } from '~/features/chat/commands';
 import { type CharacterVoice, speak, speechSupport, stopSpeaking, voiceFrom, voiceOf } from '~/features/speech/voice';
-import { listenOnce, readBack, SCREENLESS_HELP, spokenCommand } from '~/features/speech/screenless';
+import { listenOnce } from '~/features/speech/screenless';
+import { useScreenless } from '~/features/speech/useScreenless';
 import { structuredVoiceParts, voiceParts } from '~/features/speech/voiceActing';
 import { hasVoiceModel, prefetchSpeech, speakOnServer, stopServerSpeech } from '~/features/speech/serverVoice';
 import { DEFAULT_USER_NAME, splitReasoning } from '~/features/prompt/assemble';
@@ -1410,84 +1411,46 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
 
   /**
    * Screenless play (the operator, 2026-11-25: "one of my testers is functionally blind. Once the campaign starts it
-   * should speak the campaign, and on the users turn it should listen and then parse, and repeat"): with every line
-   * read and the round over, "Your turn"; the phrase heard is sorted (voiceTurn), read back, and sent as one turn.
-   * "repeat" reads the last round again, "stop listening" pauses until a key is pressed, "help" says what to say.
+   * should speak the campaign, and on the users turn it should listen and then parse, and repeat"): the loop is
+   * features/speech/useScreenless (tested with fakes); here, what it speaks with, hears with, sorts with and sends.
    */
   const screenless = settings.screenless && play.isCampaign;
-  const [heardState, setHeardState] = useState<'idle' | 'listening' | 'sorting' | 'paused'>('idle');
-  const listeningNow = useRef(false);
-  const screenlessPaused = useRef(false);
-  const speakNarrator = (text: string, done: () => void) => speakLine(text, settings.narratorVoice, done);
   const lastRoundStart = () => {
     const mine = [...branch].reverse().find((one) => one.role === 'user' || one.speaker_character_id === play.playingId);
     const at = mine === undefined ? 0 : branch.indexOf(mine) + 1;
     return branch[at]?.id ?? branch[0]?.id ?? null;
   };
-  const heardTurn = async (phrase: string) => {
-    listeningNow.current = false;
-    if (phrase.trim() === '') {
-      setHeardState('idle');
-      setReadingDone((n) => n + 1);
-      return;
-    }
-    const command = spokenCommand(phrase);
-    if (command === 'repeat') {
-      setHeardState('idle');
-      const from = lastRoundStart();
-      if (from !== null) readThrough(from);
-      return;
-    }
-    if (command === 'stop') {
-      screenlessPaused.current = true;
-      setHeardState('paused');
-      speakNarrator('Listening off. Press any key to listen again.', () => undefined);
-      return;
-    }
-    if (command === 'help') {
-      setHeardState('idle');
-      speakNarrator(SCREENLESS_HELP, () => setReadingDone((n) => n + 1));
-      return;
-    }
-    setHeardState('sorting');
-    const items = await voiceTurn(phrase).catch(() => [] as readonly VoicedItem[]);
-    const queued = (items.length === 0 ? [{ kind: 'do', speakerId: null, targetId: null, text: phrase }] : items).map((item) =>
-      fromVoice(item as VoicedItem),
+  const sendSpoken = (phrase: string, items: readonly { kind: string; text: string }[]) => {
+    const sorted = items as readonly VoicedItem[];
+    const queued = (sorted.length === 0 ? [{ kind: 'do' as const, speakerId: null, targetId: null, text: phrase }] : sorted).map(
+      fromVoice,
     );
-    const names = new Map<string, string>([
-      ...[...castById.values()].map((one): [string, string] => [one.id, one.name]),
-    ]);
+    const names = new Map<string, string>([...castById.values()].map((one): [string, string] => [one.id, one.name]));
     const mine = queued.map((line) =>
       line.kind !== 'ooc' && line.speakerId === null && play.playingId !== null ? { ...line, speakerId: play.playingId } : line,
     );
-    const story = formatLines(mine.filter((line) => line.kind !== 'ooc'), names);
+    const story = formatLines(
+      mine.filter((line) => line.kind !== 'ooc'),
+      names,
+    );
     const questions = mine.filter((line) => line.kind === 'ooc').map((line) => line.text);
-    speakNarrator(readBack(items.length === 0 ? [{ kind: 'do', text: phrase }] : items), () => {
-      setHeardState('idle');
-      if (story.trim() !== '') void send(story, 'ic', [], questions);
-      else for (const question of questions) void send(question, 'gm');
-    });
+    if (story.trim() !== '') void send(story, 'ic', [], questions);
+    else for (const question of questions) void send(question, 'gm');
   };
-  useEffect(() => {
-    if (!screenless || roundRunning || autoplaying.current || listeningNow.current || screenlessPaused.current) return;
-    if (heardState !== 'idle') return;
-    listeningNow.current = true;
-    speakNarrator('Your turn.', () => {
-      setHeardState('listening');
-      listenOnce((text) => void heardTurn(text));
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the loop moves on when a round or a reading ends.
-  }, [screenless, roundRunning, readingDone, heardState]);
-  useEffect(() => {
-    if (!screenless) return;
-    const resume = () => {
-      if (!screenlessPaused.current) return;
-      screenlessPaused.current = false;
-      setHeardState('idle');
-    };
-    window.addEventListener('keydown', resume);
-    return () => window.removeEventListener('keydown', resume);
-  }, [screenless]);
+  const { phase: heardState } = useScreenless({
+    enabled: screenless,
+    roundRunning,
+    reading: () => autoplaying.current || speakingStore.snapshot() !== null,
+    readingDone,
+    say: (text, done) => speakLine(text, settings.narratorVoice, done),
+    listen: listenOnce,
+    sortTurn: voiceTurn,
+    send: sendSpoken,
+    repeat: () => {
+      const from = lastRoundStart();
+      if (from !== null) readThrough(from);
+    },
+  });
   const readProcessing = processing.mutate;
   useEffect(() => {
     localBusy.current = roundRunning;
@@ -3071,9 +3034,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         {/* Screenless play's state, for a screen reader too (the operator, 2026-11-25). */}
         <p className='sr-only' aria-live='assertive'>
           {screenless
-            ? { idle: '', listening: 'Listening for your turn', sorting: 'Understanding your turn', paused: 'Listening paused' }[
-                heardState
-              ]
+            ? heardState === 'listening'
+              ? 'Listening for your turn'
+              : heardState === 'sorting'
+                ? 'Understanding your turn'
+                : heardState === 'paused'
+                  ? 'Listening paused'
+                  : ''
             : ''}
         </p>
         <Composer
