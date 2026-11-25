@@ -178,7 +178,7 @@ import {
   fightRefusal,
   nextTurn,
 } from '~/features/chat/combat';
-import { EntityLinksProvider, type LinkedEntity } from './EntityLinks';
+import { EntityLinksProvider, linkableEntities } from './EntityLinks';
 import type { Viewer } from '@zephyrex-rpg/wiki/features/viewer';
 import { useSceneBackground } from './useSceneBackground';
 import { useAutoReply } from './useAutoReply';
@@ -525,20 +525,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       }),
     [worldList.data, knownNames.data, play.playingId, chat.character_ids],
   );
-  const linkable = useMemo(
-    () =>
-      (worldList.data ?? []).flatMap((row): LinkedEntity[] => {
-        const id = Reflect.get(Object(row), 'id');
-        const name = Reflect.get(Object(row), 'name');
-        const kind = Reflect.get(Object(row), 'kind');
-        return typeof id === 'string' &&
-          typeof name === 'string' &&
-          (kind === 'person' || kind === 'location' || kind === 'item')
-          ? [{ id, name, kind }]
-          : [];
-      }),
-    [worldList.data],
-  );
+  // Whom the party knows only by sight links by how it sees them, their page opened under it (EntityLinks.tsx).
+  const linkable = useMemo(() => linkableEntities(worldList.data ?? [], naming), [worldList.data, naming]);
   // Each member's talkativeness (gap 7): with no one named, who speaks up next in a group.
   const castTalk = new Map(chat.character_ids.map((id) => [id, talkativenessOf(castById.get(id)?.extensions)]));
   // A group's turn order and allow-self (audit gap 6).

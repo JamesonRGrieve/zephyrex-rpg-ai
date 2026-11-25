@@ -7,6 +7,7 @@
  */
 import type { Viewer } from '@zephyrex-rpg/wiki/features/viewer';
 import { RecordPage } from '@zephyrex-rpg/wiki/pages/RecordPage';
+import { caption, descriptions, type NamedPerson } from '~/features/chat/naming';
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo } from 'react';
 import { useDrawer } from './CanonNotice';
 
@@ -15,6 +16,31 @@ export interface LinkedEntity {
   name: string;
   /** The wiki's record kind: person, location, item. */
   kind: string;
+  /**
+   * How the party sees a person whose name it doesn't know ("a human heir"): the text links by it, and their page
+   * opens under it with the name kept from it (the operator, 2026-11-25: "Their character page should still work").
+   */
+  shownAs?: string;
+}
+
+/**
+ * The campaign's people, places and items as the story's links: each by name, but a person the party knows only by
+ * sight by how it sees them ("a human heir", and "A human heir" as a sentence opens), as shownText writes them, their
+ * page opened under that with the name kept from it (the operator, 2026-11-25: "If they're a character they should be
+ * tagged and act as one, if we don't know their name. Their character page should still work").
+ */
+export function linkableEntities(rows: readonly unknown[], naming: readonly NamedPerson[]): LinkedEntity[] {
+  const seen = descriptions(naming);
+  return rows.flatMap((row): LinkedEntity[] => {
+    const id = Reflect.get(Object(row), 'id');
+    const name = Reflect.get(Object(row), 'name');
+    const kind = Reflect.get(Object(row), 'kind');
+    if (typeof id !== 'string' || typeof name !== 'string') return [];
+    if (kind !== 'person' && kind !== 'location' && kind !== 'item') return [];
+    const shownAs = kind === 'person' ? seen.get(name.trim().toLowerCase()) : undefined;
+    if (shownAs === undefined) return [{ id, name, kind }];
+    return [...new Set([shownAs, caption(shownAs)])].map((label) => ({ id, name: label, kind, shownAs }));
+  });
 }
 
 const Entities = createContext<{ campaignId: string; entities: readonly LinkedEntity[]; viewer: Viewer } | null>(null);
@@ -63,7 +89,18 @@ export function Linked({ text }: { text: string }): ReactElement {
         key={`${match.index}-${entity.id}`}
         type='button'
         className='underline decoration-dotted underline-offset-2 hover:text-primary'
-        onClick={() => drawer.open(<RecordPage world={known.campaignId} kind={entity.kind} id={entity.id} viewer={known.viewer} />, entity.name)}
+        onClick={() =>
+          drawer.open(
+            <RecordPage
+              world={known.campaignId}
+              kind={entity.kind}
+              id={entity.id}
+              viewer={known.viewer}
+              {...(entity.shownAs === undefined ? {} : { shownAs: entity.shownAs })}
+            />,
+            entity.shownAs === undefined ? entity.name : caption(entity.shownAs),
+          )
+        }
       >
         {match[0]}
       </button>,
