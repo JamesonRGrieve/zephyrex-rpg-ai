@@ -160,8 +160,75 @@ def parse_player_lines(text: str, people: Sequence[Mapping[str, Any]]) -> list[d
     return items
 
 
+_QUOTE = re.compile('["\u201c\u201d]')
+_SUBJECT = re.compile(r"^(?:he|she|they|it)\s+", re.IGNORECASE)
+_POSSESSIVE = re.compile(r"^(?:his|her|their|its)\s+", re.IGNORECASE)
+
+
+def with_beats(items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Speech with an action inside it (``"…And because…" He glances back at the portrait. ", things that die…"``)
+    split into its speech, the action and the rest of its speech (the operator, 2026-11-25: "Garrows line is mangled":
+    stored as one say with a second pair of quotes around it). An action told by its speaker's pronoun is theirs
+    ("glances back…", "'s hand…"); any other is the narrator's."""
+    out: list[dict[str, Any]] = []
+    for item in items:
+        text = str(item.get("text") or "").strip()
+        if item.get("kind") != "say" or not _QUOTE.search(text.strip('"\u201c\u201d')):
+            out.append(dict(item))
+            continue
+        inner = text[1:] if _QUOTE.match(text) else text
+        inner = inner[:-1] if inner and _QUOTE.match(inner[-1]) else inner
+        parts = _QUOTE.split(inner)
+        if len(parts) % 2 == 0:
+            # Unbalanced: nothing to split by.
+            out.append(dict(item))
+            continue
+        for index, part in enumerate(parts):
+            piece = part.strip()
+            if index % 2 == 0:
+                said = piece.lstrip(",;:-\u2014 ").strip()
+                if said:
+                    out.append({**item, "text": said[0].upper() + said[1:]})
+            elif piece:
+                if _SUBJECT.match(piece):
+                    out.append(
+                        {
+                            **item,
+                            "kind": "do",
+                            "target_id": None,
+                            "target_name": None,
+                            "manner": None,
+                            "text": _SUBJECT.sub("", piece),
+                        }
+                    )
+                elif _POSSESSIVE.match(piece):
+                    out.append(
+                        {
+                            **item,
+                            "kind": "do",
+                            "target_id": None,
+                            "target_name": None,
+                            "manner": None,
+                            "text": "'s " + _POSSESSIVE.sub("", piece),
+                        }
+                    )
+                else:
+                    out.append(
+                        {
+                            **item,
+                            "kind": "narrate",
+                            "target_id": None,
+                            "target_name": None,
+                            "manner": None,
+                            "text": piece,
+                        }
+                    )
+    return out
+
+
 def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]]) -> str:
     """Items as lines again: what parse_player_lines reads back."""
+    items = with_beats(items)
 
     def name(id_: str | None) -> str:
         return next((str(person["name"]).strip() for person in people if person["id"] == id_), "")

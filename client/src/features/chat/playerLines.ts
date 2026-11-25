@@ -170,9 +170,40 @@ export function parsePlayerLines(text: string, people: readonly Person[]): Playe
 }
 
 /** Items as lines again: what parsePlayerLines reads back. */
+/**
+ * Speech with an action inside it ("…And because…" He glances back at the portrait. ", things that die…") split
+ * into its speech, the action and the rest of its speech (the operator, 2026-11-25: "Garrows line is mangled"). An
+ * action told by its speaker's pronoun is theirs; any other is the narrator's. Twin of PlayerLines.with_beats.
+ */
+export function withBeats(items: readonly PlayerLine[]): PlayerLine[] {
+  const quote = /["“”]/u;
+  return items.flatMap((item): PlayerLine[] => {
+    const text = item.text.trim();
+    if (item.kind !== 'say' || !quote.test(text.replace(/^["“”]+|["“”]+$/gu, ''))) return [item];
+    let inner = quote.test(text.charAt(0)) ? text.slice(1) : text;
+    inner = inner !== '' && quote.test(inner.charAt(inner.length - 1)) ? inner.slice(0, -1) : inner;
+    const parts = inner.split(/["“”]/u);
+    if (parts.length % 2 === 0) return [item];
+    return parts.flatMap((part, index): PlayerLine[] => {
+      const piece = part.trim();
+      if (index % 2 === 0) {
+        const said = piece.replace(/^[,;:\-— ]+/u, '').trim();
+        return said === '' ? [] : [{ ...item, text: said.charAt(0).toUpperCase() + said.slice(1) }];
+      }
+      if (piece === '') return [];
+      const beat = { ...item, target_id: null, target_name: null, manner: null };
+      if (/^(?:he|she|they|it)\s+/iu.test(piece))
+        return [{ ...beat, kind: 'do', text: piece.replace(/^(?:he|she|they|it)\s+/iu, '') }];
+      if (/^(?:his|her|their|its)\s+/iu.test(piece))
+        return [{ ...beat, kind: 'do', text: `'s ${piece.replace(/^(?:his|her|their|its)\s+/iu, '')}` }];
+      return [{ ...beat, kind: 'narrate', text: piece }];
+    });
+  });
+}
+
 export function formatPlayerLines(items: readonly PlayerLine[], people: readonly Person[]): string {
   const name = (id: string | null): string => people.find((person) => person.id === id)?.name.trim() ?? '';
-  return items
+  return withBeats(items)
     .map((item) => {
       const who = name(item.speaker_id);
       if (item.kind === 'narrate' || who === '') return `${PLAYER_LINES.narrator}: ${item.text}`;

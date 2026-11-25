@@ -712,7 +712,9 @@ export function narrateRule(persona: PromptPersona | null, characters: readonly 
     .replaceAll('{{seat}}', `${seatName} (${marks.join('; ')})`)
     .replaceAll('{{seat_name}}', seatName)
     .replaceAll('{{example}}', example)
-    .replaceAll('{{names}}', names.join(', '));
+    .replaceAll('{{names}}', names.join(', '))
+    // The lite edition has no game systems: the base speech forms only, never vox (PromptManners on the server).
+    .replaceAll('{{manner_forms}}', '');
   // Small models follow a worked example far better than a rule (the play-test).
   // The play-test: a whole novel, acting and speaking for the person's character.
   const length = `${PROMPT.narrate_length.replaceAll('{{seat_name}}', seatName)} ${PROMPT.narrate_continue}`;

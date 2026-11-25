@@ -254,10 +254,20 @@ def structured_runs(
     return {"runs": runs, "cut": False}
 
 
+def _capital(text: str) -> str:
+    """The text with its first letter a capital (after any opening quote or markup)."""
+    match = re.search(r"[A-Za-z]", text)
+    if match is None or not match.group().islower() or text[: match.start()].strip(" \"'\u201c*_([") != "":
+        return text
+    return text[: match.start()] + match.group().upper() + text[match.end() :]
+
+
 def run_text(run: Mapping[str, Any], people: Sequence[Mapping[str, Any]]) -> str:
     """A run's saved text: the narrator's prose as paragraphs, anyone else's as their structured lines."""
     if run["speaker_id"] is None and run["speaker_name"] is None:
-        return "\n\n".join(line["text"] for line in run["lines"])
+        # A sentence opens with a capital, even one opening on a description (the operator's 2026-11-25 chat: "a human
+        # heir to ashgrove manor swallows hard").
+        return "\n\n".join(_capital(str(line["text"])) for line in run["lines"])
     known = [*people, {"id": "", "name": run["speaker_name"] or ""}] if run["speaker_id"] is None else list(people)
     return str(format_player_lines([{**line, "speaker_id": run["speaker_id"] or ""} for line in run["lines"]], known))
 

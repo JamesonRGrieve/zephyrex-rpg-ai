@@ -34,6 +34,7 @@ def test_the_decision_models_question(case: dict[str, Any]) -> None:
         case["player"],
         case.get("reachable"),
         case.get("after_person", False),
+        case.get("on_vox", False),
     )
     assert (question, picks) == (case["question"], case["picks"])
 

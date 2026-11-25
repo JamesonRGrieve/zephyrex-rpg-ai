@@ -93,6 +93,7 @@ def turn_question(
     player: str,
     reachable: Sequence[str] | None = None,
     after_person: bool = False,
+    on_vox: bool = False,
 ) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
     """The decision model's question, and what each of its options picks. With ``reachable``, only those
     cast members are options; after the person's own line there is no pause, so someone answers."""
@@ -115,7 +116,9 @@ def turn_question(
         picks[DECIDE_TURN["gm"]] = {"kind": "gm"}
     if not after_person:
         picks[fill(DECIDE_TURN["pause"][seat])] = {"kind": "pause"}
-    instructions = fill(DECIDE_TURN["instructions"][seat]) + ("" if reachable is None else PRESENCE["rule"])
+    # "On vox" only when someone is (the operator, 2026-11-25: "The decision model prompts are mentioning vox in DnD").
+    rule = PRESENCE["rule_vox"] if on_vox else PRESENCE["rule"]
+    instructions = fill(DECIDE_TURN["instructions"][seat]) + ("" if reachable is None else rule)
     question = {"type": "choice", "instructions": instructions, "criteria": list(picks)}
     return question, picks
 

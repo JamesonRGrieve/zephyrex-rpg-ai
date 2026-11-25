@@ -28,6 +28,12 @@ def frame_from_framing(framing: Mapping[str, Any] | None) -> dict[str, Any] | No
     genre = ": ".join(part for part in named if part)
     themes = [str(style).strip() for style in framing.get("play_styles") or [] if str(style).strip()]
     gm_style = str(framing.get("gm_notes") or "").strip()
-    if not premise and not genre and not themes and not gm_style:
+    # The campaign's game system (wiki aa73fc8): which speech forms its prompts offer (vox only in 40k).
+    system = framing.get("game_system")
+    slug = str(system.get("slug") or "") if isinstance(system, Mapping) else ""
+    if not premise and not genre and not themes and not gm_style and not slug:
         return None
-    return {"premise": "\n\n".join(premise), "genre": genre, "themes": themes, "gm_style": gm_style}
+    frame: dict[str, Any] = {"premise": "\n\n".join(premise), "genre": genre, "themes": themes, "gm_style": gm_style}
+    if slug:
+        frame["system"] = slug
+    return frame

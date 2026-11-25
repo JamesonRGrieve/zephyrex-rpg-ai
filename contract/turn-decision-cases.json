@@ -184,7 +184,7 @@
       "after_person": true,
       "question": {
         "type": "choice",
-        "instructions": "You choose who speaks next in a roleplay where the player plays Calloway. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Calloway is addressed, it's Calloway's moment to act, or a choice is Calloway's to make. Never let another character answer or act for Calloway. Only the characters listed as present or on vox can speak; nobody else is in the scene.",
+        "instructions": "You choose who speaks next in a roleplay where the player plays Calloway. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Calloway is addressed, it's Calloway's moment to act, or a choice is Calloway's to make. Never let another character answer or act for Calloway. Only the characters listed as present can speak; nobody else is in the scene.",
         "criteria": [
           "Vardane",
           "Ilsa Marrow",
@@ -204,6 +204,59 @@
           "kind": "gm"
         }
       }
+    },
+    {
+      "name": "someone on vox: the rule says present or on vox",
+      "cast": [
+        {
+          "id": "hal",
+          "name": "Halleran Voss"
+        },
+        {
+          "id": "var",
+          "name": "Vardane"
+        },
+        {
+          "id": "kord",
+          "name": "Kord"
+        },
+        {
+          "id": "ilsa",
+          "name": "Ilsa Marrow"
+        }
+      ],
+      "muted": [],
+      "seated": null,
+      "seat": "character",
+      "player": "Calloway",
+      "reachable": [
+        "var",
+        "ilsa"
+      ],
+      "after_person": true,
+      "question": {
+        "type": "choice",
+        "instructions": "You choose who speaks next in a roleplay where the player plays Calloway. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Calloway is addressed, it's Calloway's moment to act, or a choice is Calloway's to make. Never let another character answer or act for Calloway. Only the characters listed as present or on vox can speak; nobody else is in the scene.",
+        "criteria": [
+          "Vardane",
+          "Ilsa Marrow",
+          "The GM interjects"
+        ]
+      },
+      "picks": {
+        "Vardane": {
+          "kind": "character",
+          "id": "var"
+        },
+        "Ilsa Marrow": {
+          "kind": "character",
+          "id": "ilsa"
+        },
+        "The GM interjects": {
+          "kind": "gm"
+        }
+      },
+      "on_vox": true
     }
   ],
   "pick_cases": [

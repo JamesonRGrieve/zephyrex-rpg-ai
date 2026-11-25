@@ -219,16 +219,17 @@ const BUBBLE: Record<Manner, string> = {
     'rounded-md border-2 border-emerald-500/70 bg-emerald-50 px-3 py-2 font-mono text-sm uppercase dark:bg-emerald-950',
 };
 /**
- * The speech bubble's tail at its bottom left (the operator, 2026-11-21: "Those aren't speech bubbles
- * there's no tick to the bottom left"): a square turned 45°, bordered on its outer sides, in the
- * bubble's own fill and border.
+ * The speech bubble's tail at its bottom left (the operator, 2026-11-21: "Those aren't speech bubbles there's no tick
+ * to the bottom left"), slanting down and to the left so it comes from the portrait column (the operator, 2026-11-25:
+ * "The speach tick should be to the bottom left not straight down"): in the bubble's own fill and outline, its base
+ * laid over the bubble's edge so no seam shows.
  */
 const TAIL: Record<Manner, string> = {
-  speak: 'border-b-2 border-r-2 border-foreground/40 bg-card dark:border-foreground/60',
-  whisper: 'border-b-2 border-r-2 border-dashed border-foreground/35 bg-muted dark:border-foreground/50',
-  shout: 'border-b-2 border-r-2 border-destructive/70 bg-card',
-  vox: 'border-b-2 border-r-2 border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950',
-  voxcast: 'border-b-2 border-r-2 border-emerald-500/70 bg-emerald-50 dark:bg-emerald-950',
+  speak: 'fill-card stroke-foreground/40 dark:stroke-foreground/60',
+  whisper: 'fill-muted stroke-foreground/35 [stroke-dasharray:3_2] dark:stroke-foreground/50',
+  shout: 'fill-card stroke-destructive/70',
+  vox: 'fill-emerald-50 stroke-emerald-500/50 dark:fill-emerald-950',
+  voxcast: 'fill-emerald-50 stroke-emerald-500/70 dark:fill-emerald-950',
 };
 const MANNER_LABEL: Record<Manner, string | null> = {
   speak: null,
@@ -272,10 +273,18 @@ export function StructuredLines({
                   {[other ? caption(named(line.speaker)) : null, tag === '' ? null : tag].filter(Boolean).join(' · ')}
                 </figcaption>
               )}
-              <blockquote className={cn('relative mb-2.5 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
+              <blockquote className={cn('relative mb-4 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
                 <Linked text={told(line.text)} />
-                {/* A larger tick (the operator, 2026-11-25: "Make the bubble tick a little larger"): 16px, sitting half out. */}
-                <span aria-hidden className={cn('absolute -bottom-[10px] left-4 size-4 rotate-45', TAIL[line.manner])} />
+                {/* From the bubble's lower edge to a point below and left of it, toward the speaker's portrait. */}
+                <svg
+                  aria-hidden
+                  data-tail
+                  viewBox='0 0 26 16'
+                  className={cn('absolute top-full left-2 -mt-0.5 h-4 w-[26px] overflow-visible', TAIL[line.manner])}
+                >
+                  <path d='M11 -1 L24 -1 L1 15 Z' className='stroke-none' />
+                  <path d='M11 0 L1 15 L24 0' fill='none' strokeWidth={2} strokeLinejoin='round' />
+                </svg>
               </blockquote>
             </figure>
           );
@@ -404,8 +413,15 @@ export function actsWith(rest: string): boolean {
   const word = (words[0] ?? '').replace(/[^\p{L}'-]/gu, '');
   if (word === '') return false;
   if (/ly$/i.test(word)) return actsWith(words.slice(1).join(' '));
+  // A negated or helped verb is an action too (the operator, 2026-11-25: "Missing action blocks still": "Seraphine
+  // Dusk doesn't step in." showed as plain text).
+  if (AUXILIARY.test(word.replace(/[’]/g, "'"))) return true;
   return /(?:s|ed)$/i.test(word) || IRREGULAR.test(word);
 }
+
+/** A verb's helper or its negation, opening an action: "doesn't step in", "can't look away", "never moves". */
+const AUXILIARY =
+  /^(?:doesn't|didn't|don't|does|did|won't|wouldn't|will|would|can't|cannot|can|couldn't|could|isn't|wasn't|is|was|hasn't|hadn't|has|had|mustn't|must|shouldn't|should|might|may|never|still|just|barely|nearly|almost)$/i;
 
 /** Words that keep a later sentence on the actor (she, his, them…), not the scene's. */
 const ACTOR_WORDS = /^(?:she|he|they|it|her|his|their|its|him|them|then|and|but|still)\b/i;

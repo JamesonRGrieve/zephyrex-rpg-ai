@@ -60,3 +60,24 @@ def speech_manners(
         "present": [{"id": str(one["id"]), "name": str(one["name"])} for one in present],
         "remote": remote,
     }
+
+
+def prompt_manners(system: str | None) -> list[str]:
+    """The manners a prompt offers (the operator, 2026-11-25: "The decision model prompts are mentioning vox in DnD
+    campaigns"): the base three, then the system's own that a line can carry (player_lines.manners: vox and voxcast in
+    40k); with the system unknown, the base alone."""
+    family = SPEECH_OPTIONS["families"].get(system) if system is not None else None
+    carried = set(CONTRACT["player_lines"]["manners"])
+    extra = [str(one["id"]) for one in SPEECH_OPTIONS["manners"].get(family, []) if one["id"] in carried]
+    return [*(str(one["id"]) for one in SPEECH_OPTIONS["base"]), *extra]
+
+
+def manner_forms(manners: list[str]) -> str:
+    """A say line's forms beyond the base for the narrator's rule: ``; vox to X; voxcast`` in 40k, nothing in 5e."""
+    forms = {"vox": "vox to X", "voxcast": "voxcast"}
+    return "".join(f"; {forms[one]}" for one in manners if one in forms)
+
+
+def manners_listed(manners: list[str]) -> str:
+    """The manners for a structured turn's instruction: ``speak, whisper, shout, vox or voxcast``."""
+    return manners[0] if len(manners) == 1 else f"{', '.join(manners[:-1])} or {manners[-1]}"

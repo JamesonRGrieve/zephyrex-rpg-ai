@@ -749,6 +749,8 @@ export function MessageItem({
                 </Button>
               </>
             )}
+            {/* Opened by a finished tap on touch, never by a touch that starts a scroll: the shared trigger's own
+                (client-framework 61142b8; the operator, 2026-11-25, "Tap-hold to scroll opens the menu"). */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button

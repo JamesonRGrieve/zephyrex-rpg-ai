@@ -107,6 +107,7 @@ export function turnQuestion(
   player: string,
   reachable: readonly string[] | null = null,
   afterPerson = false,
+  onVox = false,
 ): { question: DecideQuestion; picks: Record<string, TurnPick> } {
   const fill = (text: string) => text.replaceAll('{{player}}', player);
   const picks: Record<string, TurnPick> = {};
@@ -119,7 +120,9 @@ export function turnQuestion(
   }
   if (seat !== 'gm') picks[DECIDE_TURN.gm] = { kind: 'gm' };
   if (!afterPerson) picks[fill(DECIDE_TURN.pause[seat])] = { kind: 'pause' };
-  const instructions = fill(DECIDE_TURN.instructions[seat]) + (reachable === null ? '' : PRESENCE.rule);
+  // "On vox" only when someone is (the operator, 2026-11-25: "The decision model prompts are mentioning vox in DnD").
+  const rule = onVox ? PRESENCE.rule_vox : PRESENCE.rule;
+  const instructions = fill(DECIDE_TURN.instructions[seat]) + (reachable === null ? '' : rule);
   return { question: { type: 'choice', instructions, criteria: Object.keys(picks) }, picks };
 }
 

@@ -27,6 +27,18 @@ what was saved, not only what the page shows).
 | The drowned thing came out friendly: the saved line opens with its speaker's name (build60 live) | 954a72b | `NpcAuthor_test` | unit |
 | The VTT refused every combat turn ("no rules pack") and the round turned over with no one acting | 954a72b | `CombatTurn_test`; the page answering a refused turn: **missing** | unit |
 | A combat check failed on an attitude given as a record | 17de098 | `CombatTurn_test` | unit |
+| "The half-orc's hand clenches into a fist" started a fight of the party and a neutral constable; each AI turn had no one to strike and showed "Corin Ashvale holds." (operator, 2026-11-25: "Wtf was that roll holds line about?") | pending | `MayFight_test`; the sharper start question: a prompt case **missing**; "holds" only for a real hold: **missing** client test | unit |
+| The fork, again: an action and a GM question sent together each read the same tip (operator, 2026-11-25: "THE FORK BUG IS STILL FUCKING PRESENT") | this round | `useAppendChain.test` (simultaneous sends; fails on build71) | unit |
+| An action and an out-of-game question were two turns, not one (operator: "these are one turn the same as speech and action") | this round | `Composer.test` (one send; fails on build71), `LineQueue` story `ActionWithQuestion` | unit, story |
+| "Garrow Blackthorn cuts in sharply." alone started a fight: the start question read one line | this round | `CombatStartState_test` (fails on build71) | unit |
+| A fight with no foe started (party plus neutrals) | this round | `MayFight_test`, `CombatTurn_test` | unit |
+| Vox offered in a 5e campaign's prompts (operator: "mentioning vox in DnD campaigns") | this round | `PromptManners_test`, turn-decision case `someone on vox` | unit, contract |
+| Pronouns guessed (operator: "It thinks seraphine is male") | this round | `Pronouns_test`; wiki 4d765774 gives gender | unit |
+| An unnamed person in view had their beats credited to someone else (Bastian's "he grips the doorframe" as Seraphine's) | this round | `SeenByDescription_test` | unit |
+| Speech with an action inside was stored with two pairs of quotes (operator: "Garrows line is mangled") | this round | `BeatSplit_test`, `playerLines.test` | unit, twin |
+| "Seraphine Dusk doesn't step in." showed as plain text (operator: "Missing action blocks still") | this round | `HauntedLines.test` (the stored lines) | unit |
+| The ⋯ menu opened on a touch that started a scroll (operator: "Tap-hold to scroll opens the menu") | client-framework 61142b8 | `MessageItem.test` (fails on the old framework) | unit |
+| A turn held the one worker's loop 47 s and a start timed out behind it | this round, server-framework f2a4d453 (pending push) | `Abilities_test`; framework `OffLoop_test` | unit |
 | A fight never checked / a roll never fired for a line sent before the account had models (Konnor) | endpoints copied | **missing**: an account with no endpoints is told so before play, never a silent no-op | live |
 | "The combat decision was dumb" (Konnor, 2026-11-25) | **open** | **missing** | live |
 | A model's reply that rolled dice itself | Mechanics.py | `Mechanics_test`, `EP_AI_test` | unit |

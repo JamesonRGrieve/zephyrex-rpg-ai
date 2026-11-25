@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ADA_REPLY, TABLE_TALK, USER_LINE } from './fixtures';
@@ -55,6 +55,16 @@ describe('MessageItem', () => {
     expect(send).toHaveBeenCalledWith('bad', 'Wrong speaker', 'three NPCs spoke as one');
     await userEvent.click(screen.getByRole('button', { name: 'Good reply' }));
     expect(send).toHaveBeenCalledWith('good', '', '');
+  });
+
+  // The operator, 2026-11-25: "Tap-hold to scroll opens the menu on the 3 dots which is not standard UI".
+  it('opens the "…" menu on a finished tap, never on a touch that starts a scroll', async () => {
+    render(<MessageItem message={ADA_REPLY} onXCard={vi.fn()} />);
+    const more = screen.getByRole('button', { name: "More for Ada Vance's message" });
+    fireEvent.pointerDown(more, { pointerType: 'touch', button: 0 });
+    expect(screen.queryByRole('menuitem', { name: 'X-card' })).not.toBeInTheDocument();
+    fireEvent.click(more);
+    expect(await screen.findByRole('menuitem', { name: 'X-card' })).toBeInTheDocument();
   });
 
   it('X-cards from the menu, and shows an X-carded message as out of the story with a way back', async () => {

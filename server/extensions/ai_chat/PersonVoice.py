@@ -21,7 +21,10 @@ def person_character(person: Mapping[str, Any]) -> dict[str, Any]:
     personality = str(voice.get("personality") or "").strip()
     speech = str(voice.get("speech") or "").strip()
     examples = [str(example).strip() for example in voice.get("examples") or []]
+    # Their gender, for their pronouns (Pronouns.py); only when their record has one.
+    gender = {"gender": str(person["gender"])} if person.get("gender") else {}
     return {
+        **gender,
         "id": person["id"],
         "name": person["name"],
         "description": str(person.get("summary") or "").strip(),

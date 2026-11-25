@@ -1300,6 +1300,7 @@ export async function nextTurn(nextRequest: NextRequest): Promise<Response> {
       player,
       [...present, ...vox],
       afterPerson,
+      vox.length > 0,
     );
     const named = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? '').filter((name) => name !== '');
     const state = turnState(

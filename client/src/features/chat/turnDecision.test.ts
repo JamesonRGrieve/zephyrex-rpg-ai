@@ -22,7 +22,8 @@ describe('the turn decision cases both twins run', () => {
     const { cast, muted, seated, seat, player, question, picks } = one;
     const reachable = 'reachable' in one ? one.reachable : null;
     const afterPerson = 'after_person' in one ? one.after_person : false;
-    expect(turnQuestion(cast, muted, seated, seat as TurnSeat, player, reachable, afterPerson)).toEqual({
+    const onVox = 'on_vox' in one ? one.on_vox : false;
+    expect(turnQuestion(cast, muted, seated, seat as TurnSeat, player, reachable, afterPerson, onVox)).toEqual({
       question,
       picks,
     });

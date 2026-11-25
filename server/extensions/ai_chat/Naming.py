@@ -99,3 +99,28 @@ def described_people(people: Sequence[Mapping[str, Any]], cast: Sequence[Mapping
         extra = [one for one in dict.fromkeys([described.strip(), caption(described.strip())]) if one]
         out.append({**person, "aliases": list(dict.fromkeys([*aliases, *extra]))})
     return out
+
+
+def seen_by_description(
+    prose: str,
+    cast: Sequence[Mapping[str, Any]],
+    world: Sequence[Mapping[str, Any]],
+    listed: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """The people the prose shows by how they look ("a human heir to ashgrove manor stands frozen at the threshold"),
+    not yet among ``listed``: in view, so what they do is theirs (the operator, 2026-11-25: Lord Bastian's "he grips
+    the doorframe" was credited to Seraphine Dusk). A name alone brings no one in (chat d219ba90's captain, named on a
+    document)."""
+    told = prose.casefold()
+    have = {str(one.get("id")) for one in listed}
+    by_name = {str(one.get("name") or "").strip().lower(): one for one in cast}
+    found: list[dict[str, Any]] = []
+    for name, described in descriptions(cast).items():
+        person = by_name.get(name) or {}
+        who = str(person.get("id") or "")
+        if not who or who in have or described.casefold() not in told:
+            continue
+        entity = next((one for one in world if str(one.get("id")) == who), None)
+        found.append({**(entity or {}), "id": who, "name": str(person.get("name") or "")})
+        have.add(who)
+    return found

@@ -60,3 +60,27 @@ describe('a banner with where it is', () => {
     );
   });
 });
+
+// The operator, 2026-11-25: "Garrows line is mangled" (chat 921f190d f846853b); twin of BeatSplit_test.
+describe('formatPlayerLines with an action inside the speech', () => {
+  const garrow = [{ id: 'g', name: 'Garrow Blackthorn' }];
+  const say = (text: string) => ({
+    speaker_id: 'g',
+    kind: 'say' as const,
+    manner: 'speak' as const,
+    target_id: null,
+    target_name: null,
+    text,
+  });
+  it('splits it into speech, the speaker’s action and speech', () => {
+    const said = '"We’re here. And because..." He glances back at the portrait. ", things that die badly come back."';
+    expect(formatPlayerLines([say(said)], garrow).split('\n')).toEqual([
+      'Garrow Blackthorn (to everyone): "We’re here. And because..."',
+      'Garrow Blackthorn glances back at the portrait.',
+      'Garrow Blackthorn (to everyone): "Things that die badly come back."',
+    ]);
+  });
+  it('keeps plain speech in one pair of quotes', () => {
+    expect(formatPlayerLines([say('"Stay close."')], garrow)).toBe('Garrow Blackthorn (to everyone): "Stay close."');
+  });
+});

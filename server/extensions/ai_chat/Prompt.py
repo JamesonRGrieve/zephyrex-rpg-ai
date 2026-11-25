@@ -32,7 +32,9 @@ from zephyrex.extensions.ai_chat.Instruct import render_story_string  # type: ig
 from zephyrex.extensions.ai_chat.Macros import MacroContext, expand_all, expand_macros  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import shown_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
 
 PERSONA: dict[str, Any] = CONTRACT["persona"]
 GROUP_SETTINGS: dict[str, Any] = CONTRACT["group_settings"]
@@ -436,7 +438,7 @@ def _line_of(character: Mapping[str, Any], user: str) -> str:
     """A character's one-line, its own name and the person's filled in (no macro side effects)."""
     description = str(character.get("description") or "")
     filled = description.replace("{{char}}", str(character["name"]).strip()).replace("{{user}}", user)
-    line: str = one_line(filled)
+    line: str = with_pronouns(character, one_line(filled))
     return line
 
 
@@ -459,7 +461,12 @@ def cast_rule(
     return template.replace("{{names}}", ", ".join(names)) if names else ""
 
 
-def narrate_rule(persona: Mapping[str, Any] | None, characters: Sequence[Mapping[str, Any]], solo: bool = False) -> str:
+def narrate_rule(
+    persona: Mapping[str, Any] | None,
+    characters: Sequence[Mapping[str, Any]],
+    solo: bool = False,
+    system: str | None = None,
+) -> str:
     """The narrator's rule: never the person's seat (named first, as the player); any other cast member
     only in an @@Name interlude, each named with how they look. ``solo`` (the chat's multi_actor off: the
     operator, 2026-11-24, "each character turn (/narrator) is one model call"): it voices no one."""
@@ -484,6 +491,7 @@ def narrate_rule(persona: Mapping[str, Any] | None, characters: Sequence[Mapping
         .replace("{{seat_name}}", seat_name)
         .replace("{{example}}", example)
         .replace("{{names}}", ", ".join(names))
+        .replace("{{manner_forms}}", manner_forms(prompt_manners(system)))
     )
     # Small models follow a worked example far better than a rule (the play-test).
     example_text = str(PROMPT["narrate_example"]).replace("{{example}}", example)
@@ -492,6 +500,9 @@ def narrate_rule(persona: Mapping[str, Any] | None, characters: Sequence[Mapping
     # No [location:] line: the banner's place is server truth (map_step's seat_location; the operator,
     # 2026-11-21: "it cited the old location").
     markup = str(PROMPT["narrate_markup"])
+    # Their pronouns, kept to (Pronouns.py): only when someone has them, so a cast with none reads as before.
+    pronouns = pronoun_rule([*voiced, *([persona] if persona is not None else [])])
+    rule = f"{rule} {pronouns}" if pronouns else rule
     return f"{rule} {seat_rule} {length} {PROMPT['narrate_targets']} {markup}\n{example_text}"
 
 
@@ -601,7 +612,9 @@ def assemble_prompt(
     if system_prompt.strip():
         main = system_prompt
     elif narrating:
-        ruled = narrate_rule(persona, characters, (group_modes or {}).get("multi_actor") is False)
+        ruled = narrate_rule(
+            persona, characters, (group_modes or {}).get("multi_actor") is False, (frame or {}).get("system")
+        )
         if narrate_wide:
             # No one was chosen to act next (three undecided turns): the narrator carries the moment.
             ruled = f"{ruled} {PROMPT['narrate_wide']}"

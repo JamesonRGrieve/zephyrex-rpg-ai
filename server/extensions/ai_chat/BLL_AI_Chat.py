@@ -63,6 +63,7 @@ from zephyrex.extensions.ai_character.Contract import (  # type: ignore[import-n
     PROMPT,
     SAMPLER_RANGES,
 )
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.ActionLines import (  # type: ignore[import-not-found]
     ACTIONS,
     action_lines,
@@ -112,7 +113,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.Naming import described_people  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import described_people, seen_by_description  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
     NARRATOR_STYLE,
     may_narrate,
@@ -167,6 +168,7 @@ from zephyrex.extensions.ai_chat.Prompt import (  # type: ignore[import-not-foun
     table_gm_prompt,
     translate_prompt,
 )
+from zephyrex.extensions.ai_chat.Pronouns import with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-found]
     REFORMAT,
     check_questions,
@@ -196,7 +198,11 @@ from zephyrex.extensions.ai_chat.Speech import (  # type: ignore[import-not-foun
     speech_body,
     speech_url,
 )
-from zephyrex.extensions.ai_chat.SpeechOptions import speech_manners  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.SpeechOptions import (  # type: ignore[import-not-found]
+    manners_listed,
+    prompt_manners,
+    speech_manners,
+)
 from zephyrex.extensions.ai_chat.StatusLine import status_messages  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Structured import (  # type: ignore[import-not-found]
     STRUCTURED,
@@ -882,7 +888,12 @@ def structured_request(body: Mapping[str, Any], context: Mapping[str, Any]) -> d
     # A voice's turn is that character's items alone; the narrator's credits everyone.
     speaker = next((one["name"] for one in context.get("cast") or [] if one["id"] == context.get("speaker_id")), None)
     template = STRUCTURED["voice_instruction"] if speaker is not None else STRUCTURED["instruction"]
-    content = str(template).replace("{{seat_name}}", seat or "the player").replace("{{char}}", str(speaker or ""))
+    content = (
+        str(template)
+        .replace("{{seat_name}}", seat or "the player")
+        .replace("{{char}}", str(speaker or ""))
+        .replace("{{manners}}", manners_listed(prompt_manners(context.get("system"))))
+    )
     instruction = {"role": "system", "content": content}
     messages = list(body.get("messages") or [])
     last = max((index for index, message in enumerate(messages) if message.get("role") == "user"), default=-1)
@@ -3586,6 +3597,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # The wiki's world as this voice may know it, for decided turns' presence.
             "world": entities,
             "naming": naming,
+            # The campaign's game system: the speech forms a structured turn offers.
+            "system": (frame or {}).get("system"),
         }
         # Where a turn's seconds go (the operator, 2026-11-22: about two minutes before the first token).
         logger.info("inputs %s (%s): %.1fs", body.mode, purpose, time.monotonic() - started)
@@ -4274,6 +4287,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             player,
             [*reach["present"], *reach["vox"]],
             after_person,
+            bool(reach["vox"]),
         )
         place = next((location["name"] for location in locations if location["id"] == at), None)
 
@@ -4766,6 +4780,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         here = {str(one["id"]) for one in present}
         cast = [one for one in context["cast"] if tokens is None or str(one["id"]) in here]
         people = list({str(one["id"]): one for one in [*cast, *present]}.values())
+        # Someone the prose shows by how they look is in view, token or not (the operator, 2026-11-25: Lord Bastian,
+        # "a human heir to ashgrove manor" at the threshold, had his "he grips the doorframe" credited to Seraphine,
+        # the only one listed it could go to). A name alone (a name on a document) still brings no one in.
+        people += seen_by_description(prose, context.get("naming") or [], context["world"], people)
         if seat_name and context["playing_id"] is not None:
             people.append({"id": str(context["playing_id"]), "name": seat_name})
         names = [str(one["name"]) for one in people]
@@ -4781,8 +4799,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             str(entity["id"]): entity for entity in context["world"] if entity.get("kind") in ("person", "pc", "npc")
         }
         who = {
-            str(one["name"]): one_line(
-                str((known.get(str(one["id"])) or {}).get("summary") or one.get("description") or "")
+            # With their pronouns first (Pronouns.py), so "he" is never credited to her.
+            str(one["name"]): with_pronouns(
+                {**one, **(known.get(str(one["id"])) or {})},
+                one_line(str((known.get(str(one["id"])) or {}).get("summary") or one.get("description") or "")),
             )
             for one in people
         }
@@ -4891,8 +4911,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 applied = await place_in_scene(self.model_registry, requester, wiki, person_id, seat) is not None
             elif remove is not None:
                 try:
-                    done = remove(requester, str(scene["id"]), person_id)
-                    done = await done if inspect.isawaitable(done) else done
+                    done = await call_ability(remove, requester, str(scene["id"]), person_id)
                     applied = bool(done.get("removed")) if isinstance(done, dict) else False
                 except HTTPException:
                     applied = False
@@ -5754,8 +5773,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             )
 
         async def called(ability: Any, *args: Any) -> Any:
-            answer = ability(*args)
-            return await answer if inspect.isawaitable(answer) else answer
+            return await call_ability(ability, *args)
 
         builder = await called(read, requester, asked.person_id)
         if not isinstance(builder, Mapping):

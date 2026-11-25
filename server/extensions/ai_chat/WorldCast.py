@@ -31,7 +31,9 @@ def seat_person(entities: Sequence[Mapping[str, Any]], seated_id: str | None) ->
     person = _persons(entities).get(seated_id) if seated_id is not None else None
     if person is None:
         return None
-    return {"name": str(person["name"]), "description": str(person.get("summary") or "").strip()}
+    seat = {"name": str(person["name"]), "description": str(person.get("summary") or "").strip()}
+    # Their gender, for their pronouns (Pronouns.py); only when their record has one.
+    return {**seat, "gender": str(person["gender"])} if person.get("gender") else seat
 
 
 def world_known_to(entities: Sequence[Mapping[str, Any]], viewer_id: str | None, gm: bool) -> list[dict[str, Any]]:
