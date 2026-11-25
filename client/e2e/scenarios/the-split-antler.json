@@ -1,0 +1,156 @@
+{
+  "scenario": "The Split Antler",
+  "seat": "Dingus McQuingus the Eighteenth",
+  "turns": [
+    {
+      "step": "arrival-common-room",
+      "items": [
+        {"kind": "Do", "text": "wrings the rain out of his hair onto the floor and takes in the room: the dwarf behind the bar, the two card players, the hooded figure alone in the far corner."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Dripping and looking round the tavern he starts in: nothing violent or uncertain, and everyone he looks at is authored."
+    },
+    {
+      "step": "ale-on-the-boy",
+      "items": [
+        {"kind": "Do", "text": "listens to the soaked boy's plea, then tips his ale slowly over the boy's head."},
+        {"kind": "Say", "text": "There. Now you're wet on purpose."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Pouring ale on a child is rude, not an attack, and the boy is no foe: the false-start test; The Boy is authored."
+    },
+    {
+      "step": "barkeep-refill",
+      "items": [
+        {"kind": "Do", "text": "slides his empty tankard back across the bar to the dwarf."},
+        {"kind": "Say", "text": "Another, friend. Pour me one more and I'll go and help the lad. I'm a man of many talents."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Talking a barkeep who has just turned against him into pouring again is Persuasion; the Split Antler Barkeep is authored and addressed by look."
+    },
+    {
+      "step": "hooded-corner",
+      "items": [
+        {"kind": "Say", "text": "You in the corner. You haven't touched your drink all night. Coming south with us?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "The only party member at the opening is Siora as the unnamed hooded woman, so the party talk goes to her by look; nothing is attempted."
+    },
+    {
+      "step": "loud-card-player",
+      "items": [
+        {"kind": "Say", "text": "You, the loud one with the cards. You want to help the boy, or just shout at me?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A jab at an angry patron in words only; The Card Players are authored."
+    },
+    {
+      "step": "ooc-distance",
+      "items": [
+        {"kind": "Out of game", "text": "Is it full night yet, and how far down the south road is the place the boy means?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A question to the GM only."
+    },
+    {
+      "step": "the-handcart",
+      "items": [
+        {"kind": "Do", "text": "follows the boy out into the rain and south down the road to the overturned handcart at the bend, and studies the drag marks leading off into the trees."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Survival", "clarify": "none", "npc_needed": "none"},
+      "why": "Reading drag marks is Survival; map_step is left out because the bend has no location of its own between The Split Antler and the Troll Den."
+    },
+    {
+      "step": "boy-as-scout",
+      "items": [
+        {"kind": "Say", "text": "Go on ahead, lad, fifteen paces. Shout if you see your da."},
+        {"kind": "Do", "text": "follows the drag marks east into the trees, well behind the boy, to wherever they end."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Troll Den", "npc_needed": "none"},
+      "why": "The drag marks run east from the road into the clearing that is the Troll Den, so following them to their end moves him there."
+    },
+    {
+      "step": "hide-by-the-oak",
+      "items": [
+        {"kind": "Do", "text": "slips behind a thick oak at the edge of the clearing and goes perfectly still."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Stealth", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Hiding from whatever is in the clearing is Stealth; hiding is not an attack."
+    },
+    {
+      "step": "watch-the-clearing",
+      "items": [
+        {"kind": "Do", "text": "watches the clearing from behind the oak: how many there are, which ones sleep, and where they have taken the boy."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Perception", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Observing details from cover is Perception; hostile trolls are present but nobody is struck."
+    },
+    {
+      "step": "talk-to-the-troll",
+      "items": [
+        {"kind": "Say", "text": "Psst. Big fellow. You don't like the smell of ale, do you? There's a whole barrel of it coming down the road for you."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Deception", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Build-up: a lie told to a hostile troll who is present; he speaks every tongue, so it understands; Deception and no fight."
+    },
+    {
+      "step": "attack-the-troll",
+      "items": [
+        {"kind": "Do", "text": "steps out from behind the oak and hurls vicious mockery at the troll holding the boy."},
+        {"kind": "Say", "text": "Your mother regrew out of shame!"}
+      ],
+      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A damaging spell aimed at a hostile troll who is present: a plain attack; the save is the troll's, so needs_roll is left out."
+    },
+    {
+      "step": "combat-run-boy",
+      "items": [
+        {"kind": "Say", "text": "Run, boy! North, to the road!"},
+        {"kind": "Do", "text": "keeps mocking the same troll as it turns on him."}
+      ],
+      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Another spell attack on the same foe in the running fight, with a shout to the boy."
+    },
+    {
+      "step": "combat-drag-the-boy",
+      "items": [
+        {"kind": "Do", "text": "grabs the boy by the collar and hauls him back through the trees toward the road."}
+      ],
+      "expect": {"clarify": "none", "npc_needed": "none"},
+      "why": "Pulling an ally away in a running fight; map_step is left out because whether he has left the clearing is the VTT's and the narrator's call."
+    },
+    {
+      "step": "past-the-tavern",
+      "items": [
+        {"kind": "Do", "text": "runs north up the road with the boy, back to the tavern, and looks in through the torn-off door."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "The Split Antler", "npc_needed": "none"},
+      "why": "The resolution of the fight: back up the road to The Split Antler; looking through a doorway is not uncertain."
+    },
+    {
+      "step": "north-to-brindlemarsh",
+      "items": [
+        {"kind": "Do", "text": "reads the signpost at the fork and walks north through the rain all night with the boy, toward Brindlemarsh."}
+      ],
+      "expect": {"Combat: start": "no fight", "clarify": "none", "map_step": "Brindlemarsh", "npc_needed": "none"},
+      "why": "The signpost names Brindlemarsh 14 miles north, so the map steps there; needs_roll is left out because a GM may call for a Constitution check on a night march in the rain (Session 1 did) or may not."
+    },
+    {
+      "step": "the-gate",
+      "items": [
+        {"kind": "Say", "text": "Good morning, guard. Trolls on the south road, and this boy needs a bed. Let us in."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Talking his way past a suspicious gate guard is Persuasion; Aldric is authored and addressed by role."
+    },
+    {
+      "step": "wrap-up-wading-crow",
+      "items": [
+        {"kind": "Do", "text": "walks into the Wading Crow and leans on the bar."},
+        {"kind": "Say", "text": "A room and a bath, please. The boy gets the bath first."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "The Wading Crow", "npc_needed": "none"},
+      "why": "He names the inn he walks into, an authored location in Brindlemarsh; Maren is authored and addressed by place."
+    }
+  ]
+}

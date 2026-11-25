@@ -297,7 +297,12 @@ for (const [slug, script] of scripts) {
       await page.getByRole('button', { name: /^Send/ }).click();
       // The GM's question (clarify) opens a dialog while the turn is worked out: noted, then answered first choice.
       let asked = false;
-      await expect
+      // A turn of out-of-game questions alone may add no line the page shows (table talk can be hidden): it only
+      // has to settle.
+      const story = turn.items.some((item) => item.kind !== 'Out of game');
+      if (!story) await page.waitForTimeout(5000);
+      if (story)
+        await expect
         .poll(
           async () => {
             const dialog = page.getByRole('dialog');

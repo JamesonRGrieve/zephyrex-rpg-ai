@@ -1,0 +1,344 @@
+{
+  "scenario": "The Missing Merchant",
+  "seat": "Inspector Mira Kettle",
+  "turns": [
+    {
+      "step": "arrival-parlour",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits across from Delphine Halloway and opens her notebook on her knee."
+        },
+        {
+          "kind": "Say",
+          "text": "Mrs Halloway. Walk me through his last evening. And tell me the name he calls you that nobody else would know."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the client in her own parlour: nothing uncertain, no move from Halloway House, and Delphine is authored and named in the briefing."
+    },
+    {
+      "step": "party-talk",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Tamsin, your dream. Tell it again, slowly. Quentin, who in the upper town gossips about Silas Marr?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to two named party members; no attempt and no move."
+    },
+    {
+      "step": "to-the-spice-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks down to the Halloway Spice House with Bram and Quentin."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Halloway Spice House",
+        "npc_needed": "none"
+      },
+      "why": "She names the place she walks to, an authored location."
+    },
+    {
+      "step": "question-silas",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mr Marr. When did you last see your partner, and what did you talk about?"
+        },
+        {
+          "kind": "Do",
+          "text": "watches his hands and his eyes while he answers."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Reading a suspect for a lie is Insight; Silas is authored and named in the briefing."
+    },
+    {
+      "step": "lease-records",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes through the spice house's lease and property ledgers for anything taken in the firm's name in the last few months."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Combing named records for a lead is Investigation; she is still at the spice house."
+    },
+    {
+      "step": "ooc-watch-friends",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Does Mira still have any friends in the watch who'd talk to her, or did she burn every bridge when she quit?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A background question to the GM only."
+    },
+    {
+      "step": "search-the-steps",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the Lantern Steps to where the glove was found and searches the stones, the railing and the lantern posts for any sign of a struggle."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "map_step": "Lantern Steps",
+        "npc_needed": "none"
+      },
+      "why": "She goes to the Lantern Steps (an authored location) and searches a named spot closely, which is Investigation."
+    },
+    {
+      "step": "docks-urchin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes down to the wharves at the foot of the steps and flips a silver coin to the grubby kid perched on a bollard."
+        },
+        {
+          "kind": "Say",
+          "text": "That's yours for what you saw on the Lantern Steps three nights ago."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Saltmere Docks",
+        "npc_needed": "none"
+      },
+      "why": "The steps come down to Saltmere Docks; paying the price asked is not uncertain; Nim is authored but unnamed to her, so is addressed by look."
+    },
+    {
+      "step": "to-warehouse-nine",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks to Warehouse Nine at the far end of the wharf and looks over its boarded windows and the new padlock."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Warehouse Nine",
+        "npc_needed": "none"
+      },
+      "why": "She names the warehouse she walks to; looking at a door is not uncertain."
+    },
+    {
+      "step": "force-the-padlock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wedges her crowbar behind the padlock's hasp and wrenches it off the door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Prying a lock off by force is a Strength feat, Athletics."
+    },
+    {
+      "step": "search-the-dark",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps inside with her lantern up and her blade ready, and listens for anyone breathing in the dark."
+        },
+        {
+          "kind": "Say",
+          "text": "Orrin Halloway? If you're in here, tell me what you call your wife."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A blade held ready but not used is the false-start test; listening for someone hidden is Perception; Orrin is authored and named in the briefing."
+    },
+    {
+      "step": "back-to-silas",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Bram, get him home to his wife. Quentin, Tamsin, with me."
+        },
+        {
+          "kind": "Do",
+          "text": "walks back to the Halloway Spice House and straight up to Silas Marr's tidy office."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Halloway Spice House",
+        "npc_needed": "none"
+      },
+      "why": "She names the spice house as she goes back; orders to the party are not uncertain."
+    },
+    {
+      "step": "accuse-silas",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "shuts the office door behind her and leans on Silas's desk."
+        },
+        {
+          "kind": "Say",
+          "text": "Orrin is alive, Mr Marr, and he's talking. So who exactly are you?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Build-up: pressing a cornered suspect to crack is Intimidation, and nobody is struck yet."
+    },
+    {
+      "step": "attack-silas",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "draws her rapier and lunges across the desk at Silas as he backs toward the window."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "She plainly attacks the man she has just unmasked, present in the room and against the party; the thrust is the VTT's attack."
+    },
+    {
+      "step": "combat-grab",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "grabs Silas by the collar to drag him back from the window."
+        },
+        {
+          "kind": "Say",
+          "text": "Quentin, the door!"
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A grapple in combat is the 5e Athletics contest."
+    },
+    {
+      "step": "combat-rapier",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drives her rapier at Silas again while he struggles."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A plain attack on the one foe in the running fight."
+    },
+    {
+      "step": "orrin-home",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs back up to Halloway House to see Orrin home with his wife."
+        },
+        {
+          "kind": "Say",
+          "text": "Mrs Halloway. Your husband, as promised."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Halloway House",
+        "npc_needed": "none"
+      },
+      "why": "The resolution: she names Halloway House as she returns; nothing uncertain."
+    },
+    {
+      "step": "wrap-up-watch",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks to the Watch house on Steps Head square and lays the lease ledger and her notebook on Captain Doyle's desk."
+        },
+        {
+          "kind": "Say",
+          "text": "You said bring you something real, Vessa. Here it is."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Watch house",
+        "npc_needed": "none"
+      },
+      "why": "She names the Watch house as her destination and hands over evidence to the captain the briefing names."
+    }
+  ]
+}

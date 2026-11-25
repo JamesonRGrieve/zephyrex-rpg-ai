@@ -1,0 +1,160 @@
+{
+  "scenario": "Through the Old Woods",
+  "seat": "Rowan Hale",
+  "turns": [
+    {
+      "step": "arrival-edge",
+      "items": [
+        {"kind": "Do", "text": "turns to look for the path behind them, finds only trees, and fixes his eyes on the pale light bobbing ahead."},
+        {"kind": "Say", "text": "Stay close, all of you. And nobody gives the wood a name."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Looking about and a warning to the party: nothing violent or uncertain, and the party starts in The Elderwood."
+    },
+    {
+      "step": "party-talk",
+      "items": [
+        {"kind": "Say", "text": "Briar, you know the old stories. Tobin, you know the edge of this wood better than anyone. Do we follow those lights or not?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A question to two named party members; nobody acts."
+    },
+    {
+      "step": "track-the-child",
+      "items": [
+        {"kind": "Do", "text": "kneels where the child's small footprints stop and searches the ground round about for any further sign of which way she went."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Survival", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Reading tracks on the ground is Survival; the footprints that stop are in the hook, not a secret."
+    },
+    {
+      "step": "to-the-heart",
+      "items": [
+        {"kind": "Do", "text": "leaves the lights alone and takes the widest path deeper in, toward the heart of the wood."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "The Turning Glade", "npc_needed": "none"},
+      "why": "The Turning Glade lies at the Elderwood's heart, so heading there moves the party to it; walking is not uncertain."
+    },
+    {
+      "step": "sprite",
+      "items": [
+        {"kind": "Do", "text": "bows low to the thumb-sized sprite with dragonfly wings."},
+        {"kind": "Say", "text": "Good evening, little one. We're lost, and a child is lost with us. What would you take for a way out?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A polite question to a fey; Thistle is authored and addressed by look, since Rowan does not know his name."
+    },
+    {
+      "step": "kindness-to-the-oak",
+      "items": [
+        {"kind": "Do", "text": "sheathes his sword, kneels at the roots of the great oak and sets the trampled white mushrooms back in their ring."},
+        {"kind": "Say", "text": "Lady of the oak, we mean your wood no harm. A little girl is lost in it. Will you show us the way to her?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Winning a guarded dryad's help by courtesy is Persuasion; Sylvara is authored and addressed by where she lives."
+    },
+    {
+      "step": "ooc-oath",
+      "items": [
+        {"kind": "Out of game", "text": "Does Rowan's oath forbid him from lying to the fey outright, or only from breaking his word?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A rules question to the GM only."
+    },
+    {
+      "step": "to-the-cottage",
+      "items": [
+        {"kind": "Do", "text": "takes the new path that has opened off the glade, to the crooked cottage with the smoking chimney."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Granny Nettle's Cottage", "npc_needed": "none"},
+      "why": "He walks to the cottage, an authored location reached from the glade."
+    },
+    {
+      "step": "rag-doll",
+      "items": [
+        {"kind": "Do", "text": "picks up the rag doll from the cottage step and looks it over closely, seam by seam."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Investigation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Close study of one object for clues is Investigation; Pip's rag doll is in the hook."
+    },
+    {
+      "step": "greet-the-old-woman",
+      "items": [
+        {"kind": "Do", "text": "keeps his hand well away from his sword as the old woman opens the door."},
+        {"kind": "Say", "text": "Good evening, grandmother. We're looking for a little girl who carried a doll like this one. No tea for us, thank you kindly."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A courteous refusal at the door: nothing uncertain; Granny Nettle is authored and addressed as he sees her."
+    },
+    {
+      "step": "read-her",
+      "items": [
+        {"kind": "Say", "text": "You live a long way from anyone, grandmother. Do many lost children find their way to you?"},
+        {"kind": "Do", "text": "watches her face closely while she answers."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Insight", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Judging whether a sweet old woman means them harm is Insight."
+    },
+    {
+      "step": "round-the-back",
+      "items": [
+        {"kind": "Say", "text": "Kestrel, keep her talking."},
+        {"kind": "Do", "text": "slips round the back of the cottage, quiet as he can in mail, looking for another way in."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Stealth", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Moving unseen is Stealth; circling the same cottage is not a new location."
+    },
+    {
+      "step": "listen-for-pip",
+      "items": [
+        {"kind": "Do", "text": "presses his ear to the boards at the back of the cottage and listens."},
+        {"kind": "Say", "text": "Pip? Pip Ashby, can you hear me?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Perception", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Listening for a faint hidden voice is Perception."
+    },
+    {
+      "step": "attack-the-witch",
+      "items": [
+        {"kind": "Say", "text": "Give the child back, witch!"},
+        {"kind": "Do", "text": "draws his sword and strikes at the old woman."}
+      ],
+      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "He plainly attacks the old woman, present and now his foe; the blow is the VTT's attack."
+    },
+    {
+      "step": "combat-smite",
+      "items": [
+        {"kind": "Do", "text": "swings at the old woman again, calling on his oath to drive the blow home."}
+      ],
+      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A plain attack on the one foe in the running fight."
+    },
+    {
+      "step": "combat-guard-the-door",
+      "items": [
+        {"kind": "Say", "text": "Briar, Tobin, get the child out!"},
+        {"kind": "Do", "text": "plants himself in the doorway with his shield up, between the old woman and the way out, and swings at her as she comes."}
+      ],
+      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Holding the door and attacking the same foe; the order goes to named party members."
+    },
+    {
+      "step": "home-to-bramblecote",
+      "items": [
+        {"kind": "Do", "text": "carries Pip out of the wood to Bramblecote and knocks at her mother's door."},
+        {"kind": "Say", "text": "Elda. She's safe. She's asleep, that's all."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Bramblecote", "npc_needed": "none"},
+      "why": "The resolution: he names Bramblecote and walks there; Elda is authored and named in the briefing."
+    },
+    {
+      "step": "wrap-up-elda",
+      "items": [
+        {"kind": "Say", "text": "Elda, you said it was always going to come for her. What did you mean?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A gentle question using her own words from the hook: no attempt, no move."
+    }
+  ]
+}

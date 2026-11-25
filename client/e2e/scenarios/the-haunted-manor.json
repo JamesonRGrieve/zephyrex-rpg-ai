@@ -1,0 +1,159 @@
+{
+  "scenario": "The Haunted Manor",
+  "seat": "Seraphine Dusk",
+  "turns": [
+    {
+      "step": "arrival-hall",
+      "items": [
+        {"kind": "Do", "text": "sets her lantern on the hall table and bows to the portrait of the pale woman in blue above the great staircase."},
+        {"kind": "Say", "text": "Peace, lady. We have come to listen, not to drive you out."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A bow and a greeting in the entrance hall: nothing violent, nothing uncertain, the portrait is named, and she is already in Ashgrove Manor."
+    },
+    {
+      "step": "party-talk",
+      "items": [
+        {"kind": "Say", "text": "Garrow, no salt on the doorways yet; whatever is here may want to speak. Thorne, what do you make of candles that light themselves?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Talk to two named party members: no attack, no attempt, no move, and both are authored pregens."
+    },
+    {
+      "step": "stairs-past-the-suit",
+      "items": [
+        {"kind": "Do", "text": "climbs the great staircase to the landing, her mace left hanging at her belt, and nods to the suit of plate that turns its helmet to follow her."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Walking past the Watchful Suit with no weapon drawn is the false-start test: a menacing guardian present, nobody attacks; the landing is inside the manor."
+    },
+    {
+      "step": "library-search",
+      "items": [
+        {"kind": "Do", "text": "pulls the dust sheets off the library desk and searches its drawers and the nearest shelves for letters or a diary."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Investigation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A close search of a named desk and shelves for papers is Investigation; the library is a room of Ashgrove Manor, not a new location."
+    },
+    {
+      "step": "ooc-diary",
+      "items": [
+        {"kind": "Out of game", "text": "If Seraphine found a diary, can you give me the gist of what it says rather than her reading every page?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "An out-of-game question to the GM: no story action at all, so every model answers its null choice."
+    },
+    {
+      "step": "gallery-ghost",
+      "items": [
+        {"kind": "Do", "text": "kneels in the portrait gallery where the cold and the smell of lilies are strongest, holding out her holy symbol in an open palm."},
+        {"kind": "Say", "text": "Lady Isolde, I hear you. What did he hide, and where?"}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Speaking gently to a ghost is not an attack even though an undead is present; kneeling and asking is not uncertain; Lady Isolde is authored and named in the briefing."
+    },
+    {
+      "step": "piano-search",
+      "items": [
+        {"kind": "Do", "text": "lifts the lid of the piano in the music room and feels carefully along the strings and hammers for anything tucked inside."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Investigation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Searching inside one named object for something hidden is Investigation; the music room is part of the manor."
+    },
+    {
+      "step": "to-the-village",
+      "items": [
+        {"kind": "Do", "text": "takes what she has found and walks down the drive to Hollin's End, to the old housekeeper's cottage."},
+        {"kind": "Say", "text": "Thorne, Lily, keep the candles lit. Garrow, with me."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Hollin's End", "npc_needed": "none"},
+      "why": "She walks down the drive to the village, so the map steps to Hollin's End; walking is not uncertain."
+    },
+    {
+      "step": "hester-persuade",
+      "items": [
+        {"kind": "Do", "text": "sits at Hester Crane's table and lays the diary down between them."},
+        {"kind": "Say", "text": "Mistress Crane, I am a priestess of the dead. Lady Isolde is not at rest. Tell me how she truly died, and let me carry that weight off you."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Coaxing a frightened witness to break twenty years of silence is Persuasion; Hester is authored and named in the hook; she is already in Hollin's End."
+    },
+    {
+      "step": "cellar-door",
+      "items": [
+        {"kind": "Do", "text": "walks back up to Ashgrove Manor, goes down to the wine cellar and puts her shoulder to the locked door at the back."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Athletics", "clarify": "none", "map_step": "Ashgrove Manor", "npc_needed": "none"},
+      "why": "She returns from the village to the manor (the cellar is inside it) and forces a locked door, a Strength feat that is Athletics."
+    },
+    {
+      "step": "into-the-crypt",
+      "items": [
+        {"kind": "Do", "text": "goes down the stair beyond the broken door into the family vault, lantern raised."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Ashgrove Crypt", "npc_needed": "none"},
+      "why": "Descending past the cellar door into the vault moves the party to Ashgrove Crypt; walking down a stair is not uncertain."
+    },
+    {
+      "step": "crypt-standoff",
+      "items": [
+        {"kind": "Do", "text": "holds her holy symbol up toward the cold grey shadow beside Lady Isolde's tomb, and does not step back."},
+        {"kind": "Say", "text": "Whatever you are, this is not your house any more. Stand aside and let her rest."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Build-up: a hostile spirit present, but she only holds up a symbol and speaks; that is no fight and no attempt, and the Grey Lord is authored."
+    },
+    {
+      "step": "break-the-wall",
+      "items": [
+        {"kind": "Do", "text": "swings her mace into the newer brick wall at the back of the vault, again and again, to break it open."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "Athletics", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Smashing bricks is force against an object, not a creature: Athletics and still no fight, the second false-start test before the attack."
+    },
+    {
+      "step": "attack-grey-lord",
+      "items": [
+        {"kind": "Do", "text": "turns on the grey shadow and calls sacred flame down on it."},
+        {"kind": "Say", "text": "By the Lord of the Grave, begone!"}
+      ],
+      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "She plainly attacks the hostile Grey Lord, who is present in the crypt; the spell's outcome is the VTT's attack mechanics, so needs_roll is left out."
+    },
+    {
+      "step": "combat-turn-undead",
+      "items": [
+        {"kind": "Do", "text": "presents her holy symbol and channels her god's power to turn the grey shadow."}
+      ],
+      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Fight running: Turn Undead is a save the specter makes, not a skill of hers, so only target, place and people are fixed."
+    },
+    {
+      "step": "combat-mace",
+      "items": [
+        {"kind": "Say", "text": "Lily, play! Keep it off Thorne!"},
+        {"kind": "Do", "text": "steps in and swings her mace at the reeling shadow."}
+      ],
+      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "A plain weapon attack on the one foe in a running fight, plus an order to a named party member."
+    },
+    {
+      "step": "resolution-what-he-hid",
+      "items": [
+        {"kind": "Do", "text": "reaches into the gap in the broken bricks and draws out whatever has been hidden there, unwrapping it by lantern light."},
+        {"kind": "Say", "text": "Lady Isolde. We found what he hid. Whatever was done to you, we will say it aloud at dawn."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "Taking something out of a hole and speaking to the ghost: no attack, nothing uncertain, still in the crypt."
+    },
+    {
+      "step": "wrap-up",
+      "items": [
+        {"kind": "Say", "text": "Thorne, Lily, Garrow: we do not burn this, whatever Lord Bastian paid us. At dawn it goes to the village, not to him."},
+        {"kind": "Do", "text": "folds the papers away inside her robe."}
+      ],
+      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "why": "The closing decision, told to the party: no fight, no roll, no move, and Bastian is authored and named in the briefing."
+    }
+  ]
+}
