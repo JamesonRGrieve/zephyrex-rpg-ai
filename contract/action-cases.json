@@ -41,6 +41,18 @@
       "name": "Captain Vessa Doyle",
       "aliases": [],
       "pronoun": "she"
+    },
+    {
+      "id": "tamsin",
+      "name": "Tamsin Reed",
+      "aliases": [],
+      "pronoun": "she"
+    },
+    {
+      "id": "kettle",
+      "name": "Inspector Mira Kettle",
+      "aliases": [],
+      "pronoun": "she"
     }
   ],
   "tenses": {
@@ -996,6 +1008,434 @@
         "Captain Vessa Doyle's gaze hardens."
       ],
       "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:21 (1, 2): \"The ink,\" she murmurs after Tamsin Reed's action is her speech and her action, never the narrator's",
+      "runs": [
+        {
+          "speaker_id": "tamsin",
+          "speaker_name": "Tamsin Reed",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "adjusts her spectacles and peers at the report over your shoulder."
+            }
+          ]
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "\"The ink,\" she murmurs, more to herself than to the room."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "tamsin",
+          [
+            "do",
+            "say",
+            "do"
+          ],
+          [
+            "adjusts her spectacles and peers at the report over your shoulder.",
+            "The ink",
+            "murmurs, more to herself than to the room."
+          ]
+        ]
+      ],
+      "wrong": [
+        "\"The ink,\" she murmurs, more to herself than to the room."
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:21 (3): an action line carrying her quotes is her speech and her action",
+      "runs": [
+        {
+          "speaker_id": "tamsin",
+          "speaker_name": "Tamsin Reed",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "\"Different batches can fade at different rates.\" She straightens up, blinking rapidly. \"Though I'm no expert in such things.\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "tamsin",
+          [
+            "say",
+            "do",
+            "say"
+          ],
+          [
+            "Different batches can fade at different rates.",
+            "straightens up, blinking rapidly.",
+            "Though I'm no expert in such things."
+          ]
+        ]
+      ],
+      "wrong": [
+        "Tamsin Reed \"Different batches can fade at different rates.\"",
+        "Tamsin Reed She straightens up, blinking rapidly.",
+        "Tamsin Reed \"Though I'm no expert in such things.\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:21 (4): a quote after an action in one sentence is the action and the speech",
+      "runs": [
+        {
+          "speaker_id": "bram",
+          "speaker_name": "Bram Holloway",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "shifts his weight… \"I've got questions aplenty, but they're all for Silas Marr…\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "bram",
+          [
+            "do",
+            "say"
+          ],
+          [
+            "shifts his weight…",
+            "I've got questions aplenty, but they're all for Silas Marr…"
+          ]
+        ]
+      ],
+      "wrong": [
+        "Bram Holloway shifts his weight… \"I've got questions aplenty, but they're all for Silas Marr…\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:21 (5, 6): Kettle's quote cut at \"Mrs.\" across lines is one speech of hers, and her name before the aside is said once",
+      "runs": [
+        {
+          "speaker_id": "kettle",
+          "speaker_name": "Inspector Mira Kettle",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Kettle, who's been silent until now, taps her pipe against her boot heel. \"Before we go charging off, I'd like to know what our Mrs. Halloway here"
+            }
+          ]
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "does know. You said your husband had business threats before. When? Who? And did he tell the watch then too?\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "kettle",
+          [
+            "do",
+            "say"
+          ],
+          [
+            ", who's been silent until now, taps her pipe against her boot heel.",
+            "Before we go charging off, I'd like to know what our Mrs. Halloway here does know. You said your husband had business threats before. When? Who? And did he tell the watch then too?"
+          ]
+        ]
+      ],
+      "wrong": [
+        "Inspector Mira Kettle Kettle, who's been silent until now, taps her pipe against her boot heel.",
+        "Inspector Mira Kettle \"Before we go charging off, I'd like to know what our Mrs. Halloway here does know. You said your husband had business threats before. When? Who? And did he tell the watch then too?\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:21 (7-10): a quote alone in the narration after Delphine Halloway's action is her speech",
+      "runs": [
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "'s composure wavers slightly."
+            },
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "'s fingers find the edge of the table, gripping it."
+            }
+          ]
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "\"There was... an incident... six months ago. Orrin told Captain Doyle at the time.\""
+            }
+          ]
+        },
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "pauses, swallowing."
+            }
+          ]
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "\"The captain investigated. Found nothing actionable.\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "do",
+            "do",
+            "say",
+            "do",
+            "say"
+          ],
+          [
+            "'s composure wavers slightly.",
+            "'s fingers find the edge of the table, gripping it.",
+            "There was... an incident... six months ago. Orrin told Captain Doyle at the time.",
+            "pauses, swallowing.",
+            "The captain investigated. Found nothing actionable."
+          ]
+        ]
+      ],
+      "wrong": [
+        "\"There was... an incident... six months ago. Orrin told Captain Doyle at the time.\"",
+        "\"The captain investigated. Found nothing actionable.\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:26 (e): a say line that is a structured line already is read as one, never wrapped in another head",
+      "runs": [
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway (to Inspector Mira Kettle): \"Marr.\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "say"
+          ],
+          [
+            "Marr."
+          ]
+        ]
+      ],
+      "wrong": [],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:26 (e): a say line opening on her name and an act is her action and her speech",
+      "runs": [
+        {
+          "speaker_id": "tamsin",
+          "speaker_name": "Tamsin Reed",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Tamsin Reed pulls her spectacles down her nose, squinting at Delphine. \"Did you tell the watch about this connection when your husband disappeared?\""
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "tamsin",
+          [
+            "do",
+            "say"
+          ],
+          [
+            "pulls her spectacles down her nose, squinting at Delphine.",
+            "Did you tell the watch about this connection when your husband disappeared?"
+          ]
+        ]
+      ],
+      "wrong": [
+        "Tamsin Reed \"Did you tell the watch about this connection when your husband disappeared?\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:26 (f): Bram Holloway's \"Silas Marr? His partner?\" cut into three items is one speech of his",
+      "runs": [
+        {
+          "speaker_id": "bram",
+          "speaker_name": "Bram Holloway",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Bram Holloway straightens up, hand moving unconsciously toward where a weapon would be if he wore one. \"Silas Marr? His"
+            }
+          ]
+        },
+        {
+          "speaker_id": "bram",
+          "speaker_name": "Bram Holloway",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "partner"
+            }
+          ]
+        },
+        {
+          "speaker_id": "bram",
+          "speaker_name": "Bram Holloway",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "?"
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "bram",
+          [
+            "do",
+            "say"
+          ],
+          [
+            "straightens up, hand moving unconsciously toward where a weapon would be if he wore one.",
+            "Silas Marr? His partner?"
+          ]
+        ]
+      ],
+      "wrong": [
+        "Bram Holloway \"Silas Marr? His partner?\""
+      ],
+      "solo": []
+    },
+    {
+      "name": "chat d219ba90 05:33 (g): a say text with its own quotes is her speech once, never an open quote that takes in her next line",
+      "runs": [
+        {
+          "speaker_id": "tamsin",
+          "speaker_name": "Tamsin Reed",
+          "lines": [
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "\"The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.\"\""
+            },
+            {
+              "kind": "say",
+              "manner": null,
+              "target_id": "del",
+              "target_name": null,
+              "text": "But not about his brother."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "tamsin",
+          [
+            "say",
+            "say"
+          ],
+          [
+            "The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.",
+            "But not about his brother."
+          ]
+        ]
+      ],
+      "wrong": [],
+      "solo": []
     }
   ],
   "typed_cases": [
@@ -1027,5 +1467,22 @@
         }
       ]
     }
+  ],
+  "sentence_cases": [
+    [
+      "Mrs. Halloway nods. Dr. Venn frowns at St. Avel's bell.",
+      [
+        "Mrs. Halloway nods.",
+        "Dr. Venn frowns at St. Avel's bell."
+      ]
+    ],
+    [
+      "Kettle taps her pipe. \"What our Mrs. Halloway knows. Who?\" She waits.",
+      [
+        "Kettle taps her pipe.",
+        "\"What our Mrs. Halloway knows. Who?\"",
+        "She waits."
+      ]
+    ]
   ]
 }

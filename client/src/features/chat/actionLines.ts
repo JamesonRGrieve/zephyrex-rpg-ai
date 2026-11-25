@@ -14,7 +14,7 @@
  * nearest person named whose own pronoun doesn't say otherwise.
  */
 import { ACTION_LINES } from '~/contract';
-import { formatPlayerLines } from './playerLines';
+import { bareSpeech, formatPlayerLines, parsePlayerLines } from './playerLines';
 
 export interface ActionPerson {
   id: string;
@@ -46,6 +46,47 @@ type Placed = ActionLine & { speaker_id: string | null };
 // A sentence ends at . ! or ?, or one with a closing quote after it, before the next one opens.
 const BOUNDARY = /(?<=[.!?]["”]?)\s+(?=["“(A-Z])/g;
 const QUOTED = /["“]([^"”]*)["”]?/g;
+const ABBREVIATIONS: readonly string[] = ACTION_LINES.abbreviations;
+
+/** Whether a text leaves a quote open: an odd count of straight quotes, or more opening curly ones. */
+function openQuote(text: string): boolean {
+  return (text.split('"').length - 1) % 2 === 1 || text.split('“').length > text.split('”').length;
+}
+
+/**
+ * The runs with a quote the formatter cut across lines made whole again: a line that leaves a quote open takes in
+ * the lines after it up to the one that closes it (the operator, 2026-11-25, chat d219ba90: "Quotes in this last
+ * turn are all mangled": Inspector Mira Kettle's "...what our Mrs. Halloway here" | "does know. ...?\"" saved as
+ * her line and a narrator's).
+ */
+export function quotesWhole(runs: readonly ActionRun[]): ActionRun[] {
+  const out: ActionRun[] = [];
+  let held: ActionLine | null = null;
+  for (const run of runs) {
+    const kept: ActionLine[] = [];
+    for (const given of run.lines) {
+      // A say line's own quotes are taken off once ("\"The watch report says...\"\"", chat d219ba90 05:33): they
+      // never leave a quote open.
+      const line = given.kind === 'say' ? { ...given, text: bareSpeech(given.text) } : given;
+      const text = line.text.trim();
+      if (held !== null) {
+        // A say line is quoted already: with no quote of its own, it ends the open one (Bram Holloway's "Silas
+        // Marr? His" | partner | "?", chat d219ba90 05:26).
+        const closes = line.kind === 'say' && !/["“”]/u.test(text);
+        const joined = text + (closes ? '"' : '');
+        const gap = /^[?.!,;:…"”]/u.test(joined) ? '' : ' ';
+        held.text = `${held.text}${gap}${joined}`.trim();
+        if (closes || openQuote(text)) held = null;
+        continue;
+      }
+      const copy = { ...line };
+      kept.push(copy);
+      if (openQuote(text)) held = copy;
+    }
+    if (kept.length > 0) out.push({ ...run, lines: kept });
+  }
+  return out;
+}
 const VOWELS = 'aeiou';
 // A screen block (`[screen: Title]` ... `[/screen]`) is shown as written, a line of it each (build60's live run,
 // 2026-11-24, chat d219ba90: the Watch Report's lines split into sentences and joined into one paragraph).
@@ -84,13 +125,59 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\
  * A text's sentences, never split inside quoted speech (live run, build58: Hesk's "...what they owe. That
  * miller's got himself into..." split at "That", a world opener, and half his speech went to the narrator).
  */
+/**
+ * The runs with a line that is a structured line already read as one, never wrapped in another head (the operator,
+ * 2026-11-25, chat d219ba90 05:26, "More mangled quotes": a say line `Delphine Halloway (to Inspector Mira Kettle):
+ * "Marr."` saved as Delphine Halloway (to everyone): "Delphine Halloway (to ...): "Marr.""). A say line opening on a
+ * present person's head (`Name (to X): ...`, `Name: ...`) or on their name and an act with a quote after it (`Name
+ * straightens up... "..."`) is that person's line or lines; each is a run of its own.
+ */
+export function reheaded(runs: readonly ActionRun[], people: readonly ActionPerson[]): ActionRun[] {
+  const known = people.filter((one) => one.name.trim() !== '').map((one) => ({ id: one.id, name: one.name }));
+  const names = new Map(known.map((one) => [one.id, one.name]));
+  const out: (ActionRun & { from: ActionRun | null })[] = [];
+  for (const run of runs) {
+    for (const line of run.lines) {
+      const text = line.text.trim();
+      const opened = [...known]
+        .sort((a, b) => b.name.length - a.name.length)
+        .find((one) => {
+          if (line.kind !== 'say' || !text.startsWith(one.name)) return false;
+          const rest = text.slice(one.name.length);
+          return /^\s*(\([^)]*\)\s*)?:/u.test(rest) || (/^\s+[a-z]/u.test(rest) && /["“]/u.test(text));
+        });
+      const items = opened === undefined ? [] : parsePlayerLines(text, known);
+      if (items.length === 0) {
+        const last = out.at(-1);
+        if (last !== undefined && last.speaker_id === run.speaker_id && last.from === run) last.lines.push({ ...line });
+        else out.push({ ...run, lines: [{ ...line }], from: run });
+        continue;
+      }
+      for (const item of items) {
+        const speaker = item.speaker_id === null || item.speaker_id === '' ? null : item.speaker_id;
+        const read: ActionLine = {
+          kind: item.kind,
+          manner: item.manner,
+          target_id: item.target_id,
+          target_name: item.target_name,
+          text: item.text,
+        };
+        out.push({ speaker_id: speaker, speaker_name: speaker === null ? null : (names.get(speaker) ?? null), lines: [read], from: null });
+      }
+    }
+  }
+  return out.map((run) => ({ speaker_id: run.speaker_id, speaker_name: run.speaker_name, lines: run.lines }));
+}
+
 export function sentences(text: string): string[] {
   const found: string[] = [];
   let start = 0;
   for (const boundary of text.matchAll(BOUNDARY)) {
     const head = text.slice(0, boundary.index);
-    const straight = head.split('"').length - 1;
-    if (straight % 2 === 1 || head.split('“').length > head.split('”').length) continue;
+    if (openQuote(head)) continue;
+    // Never after an abbreviation ("our Mrs. Halloway", chat d219ba90, 2026-11-25).
+    const last = /([\w.]+)\.["”]?$/u.exec(head)?.[1]?.toLowerCase();
+    if (last !== undefined && ABBREVIATIONS.includes(last)) continue;
     found.push(text.slice(start, boundary.index));
     start = boundary.index + boundary[0].length;
   }
@@ -309,6 +396,46 @@ function ownWords(line: ActionLine, sentence: string, speaker: string, people: r
 }
 
 /** An action's words with its first verb in the present: "rose from her seat." rises from her seat. */
+/**
+ * A quote-led sentence of a person's (`"The ink," she murmurs, more to herself...`) as their lines: the quoted words
+ * their speech, and a tag after it with them as subject their action; a tag about anyone else is narration.
+ */
+function said(line: ActionLine, sentence: string, speaker: string, people: readonly ActionPerson[]): Placed[] {
+  const quoted = [...sentence.matchAll(QUOTED)]
+    .map((part) => (part[1] ?? '').trim())
+    .filter((part) => part !== '')
+    .join(' ')
+    .replace(/[,;: ]+$/, '');
+  const tail = sentence.replace(QUOTED, '').replace(/^[ ,;:]+|[ ,;:]+$/g, '');
+  const lines: Placed[] =
+    quoted === '' ? [] : [{ ...line, speaker_id: speaker, kind: 'say', manner: line.manner ?? null, text: quoted }];
+  if (tail === '') return lines;
+  const blank = { manner: null, target_id: null, target_name: null };
+  const [actor, rest, owned] = who(tail, people, [speaker]);
+  if (actor === speaker && /^[\w']/.test(rest))
+    return [...lines, { ...blank, speaker_id: speaker, kind: 'do', text: owned ? rest : action(rest) }];
+  return [...lines, { ...blank, speaker_id: null, kind: 'narrate', text: tail }];
+}
+
+/**
+ * Whose a quote in the narration is: the person its tag makes the subject ("she murmurs"), else, with no tag, the
+ * person whose line it follows (Delphine Halloway's "There was... an incident..." after her own action, chat
+ * d219ba90); null when the tag is about no one present, or nothing of a person's comes before it.
+ */
+function quoteSpeaker(
+  sentence: string,
+  people: readonly ActionPerson[],
+  recent: readonly string[],
+  lines: readonly Placed[],
+): string | null {
+  const tail = sentence.replace(QUOTED, '').replace(/^[ ,;:]+|[ ,;:]+$/g, '');
+  if (tail !== '') return who(tail, people, recent)[0];
+  const before = lines.at(-1);
+  return before !== undefined && before.speaker_id !== null && (before.kind === 'do' || before.kind === 'say')
+    ? before.speaker_id
+    : null;
+}
+
 function action(rest: string): string {
   const first = /^(\w+)([\s\S]*)/.exec(rest);
   return first === null ? rest : `${present(first[1] ?? '')}${first[2] ?? ''}`;
@@ -347,7 +474,7 @@ export function actionLines(
   // Which lines are a screen block's, and whether one is open.
   const screen = new Set<number>();
   let onScreen = false;
-  for (const run of runs) {
+  for (const run of reheaded(quotesWhole(runs), people)) {
     // In a character's own run, "he" or "she" first means that character.
     if (run.speaker_id !== null) recent.push(run.speaker_id);
     const speaker = run.speaker_id;
@@ -364,6 +491,16 @@ export function actionLines(
             continue;
           }
           for (const sentence of sentences(piece)) {
+            if (speaker === null && /^\s*["“]/u.test(sentence)) {
+              // A quote in the narration is the speech of whom its tag names, or of whoever just acted.
+              const voice = quoteSpeaker(sentence, people, recent, lines);
+              if (voice !== null) {
+                wrong.push(sentence.trim());
+                lines.push(...said(line, sentence, voice, people));
+                recent.push(voice);
+                continue;
+              }
+            }
             const [actor, rest, owned] = who(sentence, people, recent);
             if (actor === null || !(owned || /^\w/.test(rest)) || rest.startsWith('"') || rest.startsWith('“')) {
               // In a character's own run, a sentence without a person as subject is their words unless it opens
@@ -399,7 +536,23 @@ export function actionLines(
         // Old Hesk's own turn) is narration, never the actor's action; the rest stay one action line.
         const parts = sentences(text);
         let own: string[] = [];
-        for (const sentence of parts.length > 0 ? parts : [text]) {
+        for (const whole of parts.length > 0 ? parts : [text]) {
+          // An action carrying a quote is the action and the person's speech (chat d219ba90: "Tamsin Reed
+          // \"Different batches can fade...\" She straightens up" saved as one action line).
+          const marks = ['"', '“'].map((mark) => whole.indexOf(mark)).filter((at) => at >= 0);
+          if (marks.length > 0) {
+            const at = Math.min(...marks);
+            const before = whole.slice(0, at).trim().replace(/[,:;]+$/, '').trim();
+            if (before !== '') own.push(before);
+            if (own.length > 0) {
+              lines.push(ownLine(line, speaker, own.join(' '), people, names, wrong));
+              own = [];
+            }
+            wrong.push(`${names.get(speaker) ?? ''} ${whole}`.trim());
+            lines.push(...said(line, whole.slice(at), speaker, people));
+            continue;
+          }
+          const sentence = whole;
           // The seat's perception ("You lean closer.") and a thing of someone's in the stored form ("'s name is
           // written ...") are narration, never this person's action.
           const thing = /^['’]s\s+([\s\S]*)/u.exec(sentence);
@@ -454,6 +607,15 @@ function ownLine(
   wrong: string[],
 ): Placed {
   const [actor, rest] = who(text, people, [speaker]);
+  // Their own name before an aside ("Kettle, who's been silent until now, taps her pipe", chat d219ba90) is the
+  // name the stored form already gives: stored "Inspector Mira Kettle, who's been silent...", never "Kettle Kettle".
+  const name = names.get(speaker) ?? '';
+  for (const form of [...new Set([name, ...shortNames(name)])].filter((one) => one !== '').sort((a, b) => b.length - a.length)) {
+    if (new RegExp(`^${escape(form)},\\s`, 'u').test(text)) {
+      wrong.push(`${name} ${text}`.trim());
+      return { ...line, speaker_id: speaker, text: text.slice(form.length) };
+    }
+  }
   const fixed = action(actor === speaker ? rest : text);
   if (fixed !== text) wrong.push(`${names.get(speaker) ?? ''} ${text}`.trim());
   return { ...line, speaker_id: speaker, text: fixed };

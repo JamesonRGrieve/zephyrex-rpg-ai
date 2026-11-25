@@ -63,6 +63,16 @@ def _unquote(text: str) -> str:
     return trimmed[1:-1] if re.fullmatch(r"[\"“][^\"“”]*[\"”]", trimmed) else trimmed
 
 
+def bare_speech(text: str) -> str:
+    """A say line's words with any quotes of their own taken off once, so the stored line has exactly one pair (the
+    operator, 2026-11-25, chat d219ba90 05:33, "Even more quote mangling": Tamsin Reed's line was stored with two
+    pairs at the start and three at the end). Speech with a quote inside it (an action between two quotes) keeps
+    them; a single-quoted citation inside it ('business partner reports no recent disputes.') stays as it is."""
+    trimmed = text.strip()
+    inner = trimmed.strip('"\u201c\u201d').strip()
+    return trimmed if re.search('["\u201c\u201d]', inner) else inner
+
+
 def _target(name: str, people: Sequence[Mapping[str, Any]]) -> str | None:
     return None if name.strip().lower() == PLAYER_LINES["everyone"] else _named(name, people)
 
@@ -162,7 +172,8 @@ def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Map
         whom = (name(item["target_id"]) if item["target_id"] is not None else "") or (item.get("target_name") or "")
         if item["kind"] == "narrate" or not who:
             lines.append(f"{PLAYER_LINES['narrator']}: {item['text']}")
-        elif item["kind"] == "do" and re.match(r"['\u2019]s\s", str(item["text"])):
+        elif item["kind"] == "do" and re.match(r"['\u2019]s\s|,\s", str(item["text"])):
+            # A possessive, or an aside on the name ("Inspector Mira Kettle, who's been silent..."), joins it.
             lines.append(f"{who}{item['text']}")
         elif item["kind"] == "do":
             lines.append(f"{who} (at {whom}) {item['text']}" if whom else f"{who} {item['text']}")
@@ -177,7 +188,7 @@ def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Map
                 paren = f"to {to}, {PLAYER_LINES['manner_words'][manner]}"
             else:
                 paren = f"to {to}"
-            lines.append(f'{who} ({paren}): "{item["text"]}"')
+            lines.append(f'{who} ({paren}): "{bare_speech(str(item["text"]))}"')
     return "\n".join(lines)
 
 

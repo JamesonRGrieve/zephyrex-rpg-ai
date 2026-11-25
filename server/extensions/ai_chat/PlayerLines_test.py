@@ -32,6 +32,9 @@ def test_formatting_what_it_parses() -> None:
     assert parse_player_lines(owned["text"], CASES["people"]) == owned["items"]
     targets = CASES["target_format_case"]
     assert format_player_lines(targets["items"], CASES["people"]) == targets["text"]
+    # A say text that carries its own quotes is stored with exactly one pair (chat d219ba90 05:33).
+    quoted = CASES["quoted_format_case"]
+    assert format_player_lines(quoted["items"], quoted["people"]) == quoted["text"]
 
 
 @pytest.mark.parametrize("case", CASES["speaker_cases"], ids=[case["line"] for case in CASES["speaker_cases"]])

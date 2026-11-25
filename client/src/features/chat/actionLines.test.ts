@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/action-cases.json';
-import { type ActionRun, actedParts, actionLines, present } from './actionLines';
+import { type ActionRun, actedParts, actionLines, present, sentences } from './actionLines';
 
 const shape = (runs: readonly ActionRun[]): unknown[] =>
   runs.map((run) => [run.speaker_id, run.lines.map((line) => line.kind), run.lines.map((line) => line.text)]);
@@ -24,6 +24,13 @@ describe('action lines (contract/action-cases.json)', () => {
     expect(wrong).toEqual(one.wrong);
     // Multi-actor off: a narration keeps only the narrator's own lines (the action is cut, never narration).
     expect(shape(runs.filter((run) => run.speaker_id === null))).toEqual(one.solo);
+  });
+});
+
+describe('sentences (contract/action-cases.json sentence_cases)', () => {
+  it.each(cases.sentence_cases.map((one) => [one[0] as string, one[1] as string[]] as const))('%s', (text, split) => {
+    // Never inside a quote, never after an abbreviation ("our Mrs. Halloway", chat d219ba90).
+    expect(sentences(text)).toEqual(split);
   });
 });
 

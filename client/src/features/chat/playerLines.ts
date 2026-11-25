@@ -67,6 +67,18 @@ function opening(line: string, people: readonly Person[]): { id: string; rest: s
  * after it ("…tonight." She plants her hammer. "Sit.") keeps its quotes (build37: the first lost its
  * opening quote, the last its closing one).
  */
+/**
+ * A say line's words with any quotes of their own taken off once, so the stored line has exactly one pair (the
+ * operator, 2026-11-25, chat d219ba90 05:33, "Even more quote mangling": Tamsin Reed (to everyone): ""The watch
+ * report says..."""). Speech with a quote inside it (an action between two quotes) keeps them; a single-quoted
+ * citation inside it ('business partner reports no recent disputes.') stays as it is.
+ */
+export function bareSpeech(text: string): string {
+  const trimmed = text.trim();
+  const inner = trimmed.replace(/^["“”]+|["“”]+$/gu, '').trim();
+  return /["“”]/u.test(inner) ? trimmed : inner;
+}
+
 const unquote = (text: string): string => {
   const trimmed = text.trim();
   return /^["“][^"“”]*["”]$/u.test(trimmed) ? trimmed.slice(1, -1) : trimmed;
@@ -165,7 +177,8 @@ export function formatPlayerLines(items: readonly PlayerLine[], people: readonly
       const who = name(item.speaker_id);
       if (item.kind === 'narrate' || who === '') return `${PLAYER_LINES.narrator}: ${item.text}`;
       const whom = (item.target_id === null ? '' : name(item.target_id)) || (item.target_name ?? '');
-      if (item.kind === 'do' && /^['’]s\s/u.test(item.text)) return `${who}${item.text}`;
+      // A possessive, or an aside on the name ("Inspector Mira Kettle, who's been silent..."), joins it.
+      if (item.kind === 'do' && /^(?:['’]s|,)\s/u.test(item.text)) return `${who}${item.text}`;
       if (item.kind === 'do') return whom === '' ? `${who} ${item.text}` : `${who} (at ${whom}) ${item.text}`;
       const to = whom || PLAYER_LINES.everyone;
       const manner = item.manner ?? 'speak';
@@ -177,7 +190,7 @@ export function formatPlayerLines(items: readonly PlayerLine[], people: readonly
             : manner === 'whisper' || manner === 'shout'
               ? `to ${to}, ${PLAYER_LINES.manner_words[manner]}`
               : `to ${to}`;
-      return `${who} (${paren}): "${item.text}"`;
+      return `${who} (${paren}): "${bareSpeech(item.text)}"`;
     })
     .join('\n');
 }

@@ -478,5 +478,37 @@
       }
     ],
     "text": "Tessaly Kord's mechadendrite twitches."
+  },
+  "quoted_format_case": {
+    "$comment": "The operator, 2026-11-25, chat d219ba90 05:33: \"Even more quote mangling\". A say text that carries its own quotes is stored with exactly one pair; the single-quoted citation inside stays as it is.",
+    "people": [
+      {
+        "id": "tamsin",
+        "name": "Tamsin Reed"
+      },
+      {
+        "id": "del",
+        "name": "Delphine Halloway"
+      }
+    ],
+    "items": [
+      {
+        "speaker_id": "tamsin",
+        "kind": "say",
+        "manner": null,
+        "target_id": null,
+        "target_name": null,
+        "text": "\"The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.\"\""
+      },
+      {
+        "speaker_id": "tamsin",
+        "kind": "say",
+        "manner": null,
+        "target_id": "del",
+        "target_name": null,
+        "text": "But not about his brother."
+      }
+    ],
+    "text": "Tamsin Reed (to everyone): \"The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.\"\nTamsin Reed (to Delphine Halloway): \"But not about his brother.\""
   }
 }

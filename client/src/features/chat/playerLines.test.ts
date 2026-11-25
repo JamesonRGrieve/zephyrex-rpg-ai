@@ -21,6 +21,9 @@ describe('the structured lines cases both twins run', () => {
     const owned = cases.possessive_format_case;
     expect(formatPlayerLines(owned.items as PlayerLine[], cases.people)).toBe(owned.text);
     expect(parsePlayerLines(owned.text, cases.people)).toEqual(owned.items);
+    // A say text that carries its own quotes is stored with exactly one pair (chat d219ba90 05:33).
+    const quoted = cases.quoted_format_case;
+    expect(formatPlayerLines(quoted.items as PlayerLine[], quoted.people)).toBe(quoted.text);
     expect(formatPlayerLines(cases.target_format_case.items as PlayerLine[], cases.people)).toBe(
       cases.target_format_case.text,
     );

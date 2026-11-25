@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.PlayerLines import bare_speech, parse_player_lines  # type: ignore[import-not-found]
 
 ACTIONS: dict[str, Any] = CONTRACT["action_lines"]
 # A sentence ends at . ! or ?, or one with a closing quote after it, before the next one opens.
@@ -31,6 +32,85 @@ _SCREEN_OPEN = re.compile(r"\[screen(?::[^\]\n]*)?\]", re.IGNORECASE)
 _SCREEN_CLOSE = re.compile(r"\[/screen\]", re.IGNORECASE)
 
 
+def _open_quote(text: str) -> bool:
+    """Whether a text leaves a quote open: an odd count of straight quotes, or more opening curly ones."""
+    return text.count('"') % 2 == 1 or text.count("“") > text.count("”")
+
+
+def quotes_whole(runs: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The runs with a quote the formatter cut across lines made whole again: a line that leaves a quote open takes
+    in the lines after it up to the one that closes it (the operator, 2026-11-25, chat d219ba90: "Quotes in this
+    last turn are all mangled": Inspector Mira Kettle's "...what our Mrs. Halloway here" | "does know. ...?\""
+    saved as her line and a narrator's)."""
+    out: list[dict[str, Any]] = []
+    held: dict[str, Any] | None = None
+    for run in runs:
+        kept: list[dict[str, Any]] = []
+        for line in run.get("lines") or []:
+            text = str(line.get("text") or "").strip()
+            # A say line's own quotes are taken off once ("\"The watch report says...\"\"", chat d219ba90 05:33):
+            # they never leave a quote open.
+            if line.get("kind") == "say":
+                text = bare_speech(text)
+                line = {**line, "text": text}
+            if held is not None:
+                # A say line is quoted already: with no quote of its own, it ends the open one (Bram Holloway's
+                # "Silas Marr? His" | partner | "?", chat d219ba90 05:26).
+                closes = line.get("kind") == "say" and not re.search(r"[\"“”]", text)
+                joined = text + ('"' if closes else "")
+                gap = "" if re.match(r"[?.!,;:…\"”]", joined) else " "
+                held["text"] = f"{held['text']}{gap}{joined}".strip()
+                if closes or _open_quote(text):
+                    held = None
+                continue
+            kept.append(dict(line))
+            if _open_quote(text):
+                held = kept[-1]
+        if kept:
+            out.append({**run, "lines": kept})
+    return out
+
+
+def reheaded(runs: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The runs with a line that is a structured line already read as one, never wrapped in another head (the
+    operator, 2026-11-25, chat d219ba90 05:26, "More mangled quotes": a say line "Delphine Halloway (to Inspector
+    Mira Kettle): \"Marr.\"" saved as Delphine Halloway (to everyone): "Delphine Halloway (to ...): "Marr.""). A
+    say line opening on a present person's head ("Name (to X): ...", "Name: ...") or on their name and an act with a
+    quote after it ("Name straightens up... \"...\"") is that person's line or lines; each is a run of its own."""
+    known = [{"id": str(one["id"]), "name": str(one["name"])} for one in people if str(one.get("name") or "").strip()]
+    out: list[dict[str, Any]] = []
+    for run in runs:
+        for line in run.get("lines") or []:
+            text = str(line.get("text") or "").strip()
+            opened = next(
+                (
+                    one
+                    for one in sorted(known, key=lambda one: -len(one["name"]))
+                    if line.get("kind") == "say"
+                    and text.startswith(one["name"])
+                    and (
+                        re.match(r"\s*(\([^)]*\)\s*)?:", text[len(one["name"]) :])
+                        or (re.match(r"\s+[a-z]", text[len(one["name"]) :]) and re.search(r"[\"“]", text))
+                    )
+                ),
+                None,
+            )
+            items = parse_player_lines(text, known) if opened is not None else []
+            if not items:
+                if out and out[-1]["speaker_id"] == run.get("speaker_id") and out[-1].get("_from") is run:
+                    out[-1]["lines"].append(dict(line))
+                else:
+                    out.append({**run, "lines": [dict(line)], "_from": run})
+                continue
+            names = {one["id"]: one["name"] for one in known}
+            for item in items:
+                speaker = item.get("speaker_id") or None
+                read = {key: item.get(key) for key in ("kind", "manner", "target_id", "target_name", "text")}
+                named = names.get(str(speaker)) if speaker is not None else None
+                out.append({"speaker_id": speaker, "speaker_name": named, "lines": [read], "_from": None})
+    return [{key: value for key, value in run.items() if key != "_from"} for run in out]
+
+
 def sentences(text: str) -> list[str]:
     """A text's sentences, never split inside quoted speech (live run, build58: Hesk's "...what they owe. That
     miller's got himself into..." split at "That", a world opener, and half his speech went to the narrator)."""
@@ -38,7 +118,11 @@ def sentences(text: str) -> list[str]:
     start = 0
     for boundary in _BOUNDARY.finditer(text):
         head = text[: boundary.start()]
-        if head.count('"') % 2 == 1 or head.count("“") > head.count("”"):
+        if _open_quote(head):
+            continue
+        # Never after an abbreviation ("our Mrs. Halloway", chat d219ba90, 2026-11-25).
+        last = re.search(r"([\w.]+)\.[\"”]?$", head)
+        if last is not None and last.group(1).lower() in ACTIONS["abbreviations"]:
             continue
         found.append(text[start : boundary.start()])
         start = boundary.end()
@@ -226,6 +310,40 @@ def _own_words(
     return [*lines, {**blank, "speaker_id": speaker, "kind": "do", "text": rest if owned else _action(rest)}]
 
 
+def _said(
+    line: Mapping[str, Any], sentence: str, speaker: str, people: Sequence[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """A quote-led sentence of a person's (``"The ink," she murmurs, more to herself...``) as their lines: the quoted
+    words their speech, and a tag after it with them as subject their action; a tag about anyone else is narration."""
+    blank = {"manner": None, "target_id": None, "target_name": None}
+    quoted = " ".join(part.strip() for part in _QUOTED.findall(sentence) if part.strip()).rstrip(",;: ")
+    tail = _QUOTED.sub("", sentence).strip(" ,;:")
+    said = {**line, "speaker_id": speaker, "kind": "say", "manner": line.get("manner") or None}
+    lines = [{**said, "text": quoted}] if quoted else []
+    if not tail:
+        return lines
+    actor, rest, owned = _who(tail, people, [speaker])
+    if actor == speaker and re.match(r"[\w']", rest):
+        return [*lines, {**blank, "speaker_id": speaker, "kind": "do", "text": rest if owned else _action(rest)}]
+    return [*lines, {**blank, "speaker_id": None, "kind": "narrate", "text": tail}]
+
+
+def _quote_speaker(
+    sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[str], lines: Sequence[Mapping[str, Any]]
+) -> str | None:
+    """Whose a quote in the narration is: the person its tag makes the subject ("she murmurs"), else, with no tag,
+    the person whose line it follows (Delphine Halloway's "There was... an incident..." after her own action, chat
+    d219ba90); None when the tag is about no one present, or nothing of a person's comes before it."""
+    tail = _QUOTED.sub("", sentence).strip(" ,;:")
+    if tail:
+        actor, _rest, _owned = _who(tail, people, recent)
+        return actor
+    before = lines[-1] if lines else None
+    if before is not None and before.get("speaker_id") is not None and before.get("kind") in ("do", "say"):
+        return str(before["speaker_id"])
+    return None
+
+
 def _action(rest: str) -> str:
     """An action's words with its first verb in the present: "rose from her seat." rises from her seat."""
     first = re.match(r"(\w+)(.*)", rest, re.DOTALL)
@@ -256,7 +374,7 @@ def action_lines(
     # Which lines are a screen block's, and whether one is open.
     screen: set[int] = set()
     on_screen = False
-    for run in runs:
+    for run in reheaded(quotes_whole(runs), people):
         # In a character's own run, "he" or "she" first means that character.
         if run.get("speaker_id") is not None:
             recent.append(str(run["speaker_id"]))
@@ -273,6 +391,14 @@ def action_lines(
                         lines.append({**line, "speaker_id": None, "kind": "narrate", "text": piece})
                         continue
                     for sentence in sentences(piece):
+                        if speaker is None and sentence.lstrip()[:1] in ('"', "\u201c"):
+                            # A quote in the narration is the speech of whom its tag names, or of whoever just acted.
+                            voice = _quote_speaker(sentence, people, recent, lines)
+                            if voice is not None:
+                                wrong.append(sentence.strip())
+                                lines.extend(_said(line, sentence, voice, people))
+                                recent.append(voice)
+                                continue
                         actor, rest, owned = _who(sentence, people, recent)
                         if actor is None or not (owned or re.match(r"\w", rest)) or rest[:1] in ('"', "\u201c"):
                             # In a character's own run, a sentence without a person as subject is their words unless it
@@ -311,7 +437,21 @@ def action_lines(
                 # A sentence of it that opens on the world ("The ferry bumps against the post", live run 2026-11-24,
                 # in Old Hesk's own turn) is narration, never the actor's action; the rest stay one action line.
                 own_part: list[str] = []
-                for sentence in sentences(text) or [text]:
+                for whole in sentences(text) or [text]:
+                    # An action carrying a quote is the action and the person's speech (chat d219ba90: "Tamsin Reed
+                    # \"Different batches can fade...\" She straightens up" saved as one action line).
+                    at = min((whole.find(mark) for mark in ('"', "\u201c") if mark in whole), default=-1)
+                    if at >= 0:
+                        before = whole[:at].strip().rstrip(",:;").strip()
+                        if before:
+                            own_part.append(before)
+                        if own_part:
+                            lines.append(_own_line(line, speaker, " ".join(own_part), people, names, wrong))
+                            own_part = []
+                        wrong.append(f"{names.get(str(speaker), '')} {whole}".strip())
+                        lines.extend(_said(line, whole[at:], str(speaker), people))
+                        continue
+                    sentence = whole
                     # The seat's perception ("You lean closer.") and a thing of someone's in the stored form ("'s name
                     # is written ...") are narration, never this person's action.
                     thing = re.match(r"['\u2019]s\s+(.*)", sentence, re.DOTALL)
@@ -359,6 +499,14 @@ def _own_line(
 ) -> dict[str, Any]:
     """An action line of the speaker's, its own subject taken off and its first verb in the present."""
     actor, rest, _owned = _who(text, people, [str(speaker)])
+    # Their own name before an aside ("Kettle, who's been silent until now, taps her pipe", chat d219ba90) is the
+    # name the stored form already gives: stored "Inspector Mira Kettle, who's been silent...", never "Kettle Kettle".
+    name = names.get(str(speaker), "")
+    for form in sorted({name, *short_names(name)} - {""}, key=len, reverse=True):
+        if re.match(rf"{re.escape(form)},\s", text):
+            fixed = text[len(form) :]
+            wrong.append(f"{name} {text}".strip())
+            return {**line, "speaker_id": speaker, "text": fixed}
     fixed = _action(rest if actor == str(speaker) else text)
     if fixed != text:
         wrong.append(f"{names.get(str(speaker), '')} {text}".strip())

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.ActionLines import action_lines, present  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.ActionLines import action_lines, present, sentences  # type: ignore[import-not-found]
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "action-cases.json").read_text())
 
@@ -33,3 +33,8 @@ def test_every_action_is_an_action_line(case: dict[str, Any]) -> None:
     # Multi-actor off: a narration keeps only the narrator's own lines (the action is cut, never narration).
     solo = [run for run in runs if run["speaker_id"] is None]
     assert _shape(solo) == case["solo"]
+
+
+@pytest.mark.parametrize(("text", "split"), CASES["sentence_cases"])
+def test_a_sentence_never_ends_inside_a_quote_or_after_an_abbreviation(text: str, split: list[str]) -> None:
+    assert sentences(text) == split
