@@ -314,6 +314,31 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
   };
 }
 
+/** The map after a turn (the operator, 2026-11-25: "MAPS ARE STILL FUCKING BROKEN"): the campaign's current scene,
+ * whether it has its art, and whether any two tokens share a square. Reported per turn; two on one square fails. */
+async function mapState(page: Page, campaignId: string) {
+  const scene = (
+    await api<{ scene: { id: string; name: string; background_url?: string | null; grid_size?: number } | null }>(
+      page,
+      'POST',
+      'scene/current',
+      { current: { campaign_id: campaignId } },
+    )
+  ).scene;
+  if (scene === null) return { scene: null, art: false, tokens: 0, stacked: [] as string[] };
+  const tokens = (
+    await api<{ scene_tokens: { name: string; x: number; y: number }[] }>(page, 'GET', `scene/${scene.id}/tokens`)
+  ).scene_tokens;
+  const grid = scene.grid_size ?? 100;
+  const at = new Map<string, string[]>();
+  for (const one of tokens) {
+    const square = `${Math.floor(one.x / grid)},${Math.floor(one.y / grid)}`;
+    at.set(square, [...(at.get(square) ?? []), one.name]);
+  }
+  const stacked = [...at.values()].filter((names) => names.length > 1).map((names) => names.join(' + '));
+  return { scene: scene.name, art: Boolean(scene.background_url), tokens: tokens.length, stacked };
+}
+
 for (const [slug, script] of scripts) {
   test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({
     page,
@@ -334,6 +359,7 @@ for (const [slug, script] of scripts) {
         verdicts: Verdict[];
         at: string;
         seat?: Awaited<ReturnType<typeof switchSeat>>;
+        map?: Awaited<ReturnType<typeof mapState>>;
       }[];
       summary?: Record<string, number>;
     } = { scenario: script.scenario, seat: script.seat, chat: '', started: new Date().toISOString(), turns: [] };
@@ -407,6 +433,8 @@ for (const [slug, script] of scripts) {
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
       const verdicts = await judge(page, turn, made, seatId, asked);
+      const map = await mapState(page, chat.chat.campaign_id).catch(() => undefined);
+      if (map !== undefined) expect(map.stacked, `${turn.step}: no two tokens on one square`).toEqual([]);
       const lines = await page
         .getByRole('article')
         .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
@@ -417,6 +445,8 @@ for (const [slug, script] of scripts) {
         lines: lines.slice(before),
         verdicts,
         at: new Date().toISOString(),
+        ...(switched === undefined ? {} : { seat: switched }),
+        ...(map === undefined ? {} : { map }),
       });
       save();
     }
