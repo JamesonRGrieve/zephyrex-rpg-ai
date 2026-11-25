@@ -289,7 +289,7 @@ for (const [slug, script] of scripts) {
         name: new RegExp(`^Start a campaign of ${script.scenario.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
       })
       .first()
-      .click();
+      .click({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Start the campaign' })).toBeVisible({ timeout: 60_000 });
     await page.getByRole('radio', { name: /A character/ }).click();
     await page.getByLabel('Find a character').fill(script.seat);
