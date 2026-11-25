@@ -1084,6 +1084,12 @@
     "target_question": "Line {{n}} (\"{{line}}\"): at whom is it said or done, if anyone present?",
     "icon_question": "Line {{n}} (\"{{line}}\"): which kind of action is it, if it is one?"
   },
+  "voice_turn": {
+    "$comment": "A spoken turn sorted into the composer's items (the operator, 2026-11-25: \"A voice input needs to be parsed and then fed to the classification model to rewrite into actions, speech and GM\"): the reformat model splits the transcript, in order, into say (the seat's words), do (what the seat does) and ooc (to the GM, out of game); the player's own words kept (Reformat's faithful check), else the transcript stands as one do item to edit. VoiceTurn.py, BLL_AI_VoiceTurn.py.",
+    "instruction": "This is what a player said aloud during a roleplaying game, playing {{seat}}. Split it, in order, into items. kind \"say\": what {{seat}} says in character, their words alone, no quotes; with target, whom it's said to (one of: {{names}}) or null for everyone. kind \"do\": what {{seat}} does, starting with a verb, without their name (\"draws her sword and steps to the door\"); target as for say. kind \"ooc\": anything the player says to the game master outside the story (rules, rolls, the table, a question about the game). Turn \"I\" and \"my\" in a do into the verb form (\"I open the door\" is \"opens the door\"); keep the player's own words otherwise: add nothing, drop nothing.",
+    "gm_instruction": "This is what the game master said aloud during a roleplaying game. Split it, in order, into items. kind \"say\": a character speaking, their words alone, no quotes, with speaker (one of: {{names}}) and target or null. kind \"do\": what a character does, starting with a verb, without their name, with speaker. kind \"narrate\": the game master describing the world. kind \"ooc\": anything said to the players outside the story. Keep the game master's own words: add nothing, drop nothing.",
+    "kinds": ["say", "do", "ooc", "narrate"]
+  },
   "pronouns": {
     "$comment": "Each person's pronouns from their own record (the operator, 2026-11-25: \"It's misgendering characters. It thinks seraphine is male. Need pronoun enforcement.\"): their gender, read as pronouns, stated with them in the prompt and the formatter's list; the rule only when someone has them. A gender not listed here states none.",
     "by_gender": {

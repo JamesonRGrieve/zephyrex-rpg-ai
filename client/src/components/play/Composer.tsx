@@ -26,7 +26,7 @@ import { isScript } from '~/features/chat/stscript';
 import { PICTURE_TYPES, pictureFromFile } from '~/features/media/picture';
 import { Textarea } from 'zephyrex/ui/textarea';
 import { cn } from '~/lib/utils';
-import { LineQueue, type QueueMember, type SpeechOptions } from './LineQueue';
+import { LineQueue, type QueueMember, type SpeechOptions, type VoicedItem } from './LineQueue';
 import { CanonNotice, type CanonNoticeValue } from './CanonNotice';
 
 /** A story line is checked against canon once it is this long, this long after the last keystroke. */
@@ -82,6 +82,7 @@ export function Composer({
   queue,
   speechOptions,
   seatSwitch = null,
+  onVoice,
 }: {
   writing: boolean;
   disabled?: boolean;
@@ -117,6 +118,8 @@ export function Composer({
   speechOptions?: SpeechOptions;
   /** Changing seat, beside Say and Do (a campaign's SeatSwitch). */
   seatSwitch?: ReactNode;
+  /** A spoken phrase sorted into queued items (LineQueue's onVoice). */
+  onVoice?: (phrase: string) => Promise<readonly VoicedItem[]>;
 }): ReactElement {
   // A quick reply that fills on opening the chat (A38) is the box's first text.
   const [text, setText] = useState(() => fillOn(quickReplies, 'chat_open')?.text ?? '');
@@ -316,6 +319,7 @@ export function Composer({
             // Out of game is also where a slash command or script is typed (A37).
             onOutOfGame={(line) => runLine(line, 'gm')}
             onDraft={setDraft}
+            onVoice={onVoice}
             tools={
               <>
                 {seatSwitch}

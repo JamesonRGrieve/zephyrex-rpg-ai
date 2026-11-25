@@ -6,11 +6,12 @@
  * structured lines (docs/DESIGN.md, Structured lines). As the GM, each item also names who speaks:
  * any character, or the narrator.
  */
-import { ArrowDown, ArrowUp, MessageSquareQuote, MessagesSquare, Send, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, LoaderCircle, MessageSquareQuote, MessagesSquare, Mic, MicOff, Send, Sparkles, X } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { TargetPicker } from './TargetPicker';
 import { Button } from 'zephyrex/ui/button';
 import { Input } from 'zephyrex/ui/input';
+import { useDictation } from '~/features/speech/useDictation';
 import { cn } from '~/lib/utils';
 
 export interface QueueMember {
@@ -22,6 +23,22 @@ export type QueuedLine =
   | { kind: 'say'; speakerId: string | null; targetId: string | null; targetName?: string; manner?: Manner; text: string }
   | { kind: 'do'; speakerId: string | null; targetId?: string | null; targetName?: string; text: string }
   | { kind: 'ooc'; speakerId: null; text: string };
+
+/** An item of a spoken turn as the server sorted it (voice_turn): say, do, out of game, or (the GM's) narration. */
+export interface VoicedItem {
+  kind: 'say' | 'do' | 'ooc' | 'narrate';
+  speakerId: string | null;
+  targetId: string | null;
+  text: string;
+}
+
+/** A sorted item as a queued line: narration is the narrator's Do (the GM's seat), out of game is Out of game. */
+export function fromVoice(item: VoicedItem): QueuedLine {
+  if (item.kind === 'ooc') return { kind: 'ooc', speakerId: null, text: item.text };
+  if (item.kind === 'say') return { kind: 'say', speakerId: item.speakerId, targetId: item.targetId, text: item.text };
+  if (item.kind === 'narrate') return { kind: 'do', speakerId: null, text: item.text };
+  return { kind: 'do', speakerId: item.speakerId, targetId: item.targetId, text: item.text };
+}
 
 /** How a line is said (the operator, 2026-11-21), chosen per Say item. */
 export type Manner = string;
@@ -120,8 +137,23 @@ export function LineQueue({
   onDraft?: (lines: string) => void;
   /** The speaker's ways of speaking and remote listeners (speech_options); the base three without. */
   options?: SpeechOptions;
+  /**
+   * A spoken phrase sorted into items (the operator, 2026-11-25: "A voice input needs to be parsed and then fed to the
+   * classification model to rewrite into actions, speech and GM"): the server's voice_turn. Without it, or when it
+   * fails, the phrase is one Do item to edit.
+   */
+  onVoice?: (phrase: string) => Promise<readonly VoicedItem[]>;
 }): ReactElement {
   const [held, setQueue] = useState<QueuedLine[]>([]);
+  const [sorting, setSorting] = useState(false);
+  const voiced = async (phrase: string) => {
+    setSorting(true);
+    const items = await (onVoice?.(phrase) ?? Promise.resolve([])).catch(() => [] as readonly VoicedItem[]);
+    setSorting(false);
+    const lines: QueuedLine[] = items.length === 0 ? [{ kind: 'do', speakerId: null, text: phrase }] : items.map(fromVoice);
+    setQueue((now) => [...now, ...lines]);
+  };
+  const dictation = useDictation((phrase) => void voiced(phrase));
   // A character's seat speaks only as that character: an item made a moment before the seat changed
   // (the local UI check, 2026-11-22: a Say item stayed the narrator's after the seat became Gus) is theirs.
   const meId = me?.id ?? null;
@@ -336,6 +368,26 @@ export function LineQueue({
           >
             <MessagesSquare className='size-4' aria-hidden />
             <span className='max-sm:sr-only'>Out of game</span>
+          </Button>
+        )}
+        {dictation.supported && (
+          <Button
+            type='button'
+            variant={dictation.listening ? 'secondary' : 'outline'}
+            className='h-11 shrink-0 px-2.5 max-sm:w-11 max-sm:px-0'
+            aria-label={dictation.listening ? 'Stop speaking your turn' : 'Speak your turn'}
+            aria-pressed={dictation.listening}
+            aria-busy={sorting}
+            disabled={disabled || sorting}
+            onClick={dictation.toggle}
+          >
+            {sorting ? (
+              <LoaderCircle className='size-4 animate-spin' aria-hidden />
+            ) : dictation.listening ? (
+              <MicOff className='size-4' aria-hidden />
+            ) : (
+              <Mic className='size-4' aria-hidden />
+            )}
           </Button>
         )}
         {tools}

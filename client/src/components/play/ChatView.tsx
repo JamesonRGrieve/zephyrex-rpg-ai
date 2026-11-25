@@ -104,6 +104,7 @@ import {
   connectionProfiles,
 } from '~/features/data/records';
 import { ChatSettings, type LoreSettingsValue } from './ChatSettings';
+import type { VoicedItem } from './LineQueue';
 import { Composer } from './Composer';
 import { ScenarioPlay } from '~/components/campaign/ScenarioPlay';
 import { BranchTree } from './BranchTree';
@@ -2959,6 +2960,26 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         )}
         <Composer
           seatSwitch={seatSwitch}
+          onVoice={async (phrase) => {
+            // A spoken turn sorted by the server's reformat model into say, do and out of game (voice_turn).
+            const answer = await client.post('/v1/ai_chat/voice_turn', { voice_turn: { chat_id: chat.id, text: phrase } });
+            const rows = Reflect.get(Object(Reflect.get(Object(answer), 'voice_turn')), 'items');
+            return (Array.isArray(rows) ? rows : []).flatMap((row): VoicedItem[] => {
+              const kind = Reflect.get(Object(row), 'kind');
+              const text = Reflect.get(Object(row), 'text');
+              if (typeof text !== 'string' || !['say', 'do', 'ooc', 'narrate'].includes(String(kind))) return [];
+              const speaker = Reflect.get(Object(row), 'speaker_id');
+              const target = Reflect.get(Object(row), 'target_id');
+              return [
+                {
+                  kind: kind as VoicedItem['kind'],
+                  speakerId: typeof speaker === 'string' ? speaker : null,
+                  targetId: typeof target === 'string' ? target : null,
+                  text,
+                },
+              ];
+            });
+          }}
           speechOptions={speechOptions.data ?? undefined}
           queue={
             // Every chat's turn is queued Say, Do and Out of game items (the operator, 2026-11-21: the
