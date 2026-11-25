@@ -1217,10 +1217,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     wasWriting.current = writingAfter;
     // The hold follows the stream's own end (an outside event this effect syncs to), so it is set here; deriving it
     // in render would read lastParts during render and lose the reply between the stream's end and the saved lines.
-    if (writingAfter !== null) {
-      setHeld(null);
-      return;
-    }
+    // While a reply is written the stream shows, not the hold; a new hold replaces the old, and a hold is let go
+    // once the list moves (stillHeld), so nothing need clear it here.
+    if (writingAfter !== null) return;
     if (before !== null && reply.state.status !== 'failed' && lastParts.current.some((part) => part.text.trim() !== ''))
       // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
       setHeld({ parts: lastParts.current, list: list.data, speakerId: before.speakerId });

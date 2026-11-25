@@ -178,11 +178,15 @@ export function readLines(text: string, names: readonly string[], typed = false)
     }
     // An action told by its possessive (`Delphine Halloway's spine stiffens`, build60's live run, 2026-11-24).
     const owner = known.find(
-      (name) => line.toLowerCase().startsWith(name.toLowerCase()) && /^['’]s\s/u.test(line.slice(name.length)),
+      (name) => line.toLowerCase().startsWith(name.toLowerCase()) && /^(?:['’]s|,)\s/u.test(line.slice(name.length)),
     );
     if (owner !== undefined) {
       structured += 1;
-      return { kind: 'do', speaker: owner, target: null, text: `'s ${line.slice(owner.length + 2).trim()}` };
+      // An aside on the name ("Inspector Mira Kettle, who's been silent until now, taps her pipe") is theirs too.
+      const after = line.slice(owner.length);
+      return after.startsWith(',')
+        ? { kind: 'do', speaker: owner, target: null, text: `, ${after.slice(1).trim()}` }
+        : { kind: 'do', speaker: owner, target: null, text: `'s ${line.slice(owner.length + 2).trim()}` };
     }
     const actor = known.find((name) => line.toLowerCase().startsWith(`${name.toLowerCase()} `));
     if (actor !== undefined) {
@@ -202,12 +206,15 @@ export function readLines(text: string, names: readonly string[], typed = false)
   return structured === 0 ? null : shown.flatMap(withSpeechApart).flatMap((line) => (typed ? [line] : actionApart(line)));
 }
 
-// Opaque fills, so the tail can sit over the bubble's edge without a seam.
+// Opaque fills, so the tail can sit over the bubble's edge without a seam. The outline is the text colour, faded, at
+// two pixels, so it reads plainly as speech in both themes (the operator, 2026-11-25: "more visible and obviously
+// speech, especially in dark mode").
 const BUBBLE: Record<Manner, string> = {
-  speak: 'rounded-2xl border bg-card px-3 py-2',
-  whisper: 'rounded-2xl border border-dashed bg-muted px-3 py-1.5 text-sm italic text-muted-foreground',
+  speak: 'rounded-2xl border-2 border-foreground/40 bg-card px-3 py-2 dark:border-foreground/60',
+  whisper:
+    'rounded-2xl border-2 border-dashed border-foreground/35 bg-muted px-3 py-1.5 text-sm italic text-muted-foreground dark:border-foreground/50',
   shout: 'rounded-lg border-2 border-destructive/70 bg-card px-3 py-2 text-lg font-bold uppercase tracking-wide',
-  vox: 'rounded-md border border-emerald-500/50 bg-emerald-50 px-3 py-2 font-mono text-sm dark:bg-emerald-950',
+  vox: 'rounded-md border-2 border-emerald-500/50 bg-emerald-50 px-3 py-2 font-mono text-sm dark:bg-emerald-950',
   voxcast:
     'rounded-md border-2 border-emerald-500/70 bg-emerald-50 px-3 py-2 font-mono text-sm uppercase dark:bg-emerald-950',
 };
@@ -217,10 +224,10 @@ const BUBBLE: Record<Manner, string> = {
  * bubble's own fill and border.
  */
 const TAIL: Record<Manner, string> = {
-  speak: 'border-b border-r bg-card',
-  whisper: 'border-b border-r border-dashed bg-muted',
+  speak: 'border-b-2 border-r-2 border-foreground/40 bg-card dark:border-foreground/60',
+  whisper: 'border-b-2 border-r-2 border-dashed border-foreground/35 bg-muted dark:border-foreground/50',
   shout: 'border-b-2 border-r-2 border-destructive/70 bg-card',
-  vox: 'border-b border-r border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950',
+  vox: 'border-b-2 border-r-2 border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950',
   voxcast: 'border-b-2 border-r-2 border-emerald-500/70 bg-emerald-50 dark:bg-emerald-950',
 };
 const MANNER_LABEL: Record<Manner, string | null> = {
@@ -265,9 +272,10 @@ export function StructuredLines({
                   {[other ? caption(named(line.speaker)) : null, tag === '' ? null : tag].filter(Boolean).join(' · ')}
                 </figcaption>
               )}
-              <blockquote className={cn('relative mb-1.5 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
+              <blockquote className={cn('relative mb-2.5 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
                 <Linked text={told(line.text)} />
-                <span aria-hidden className={cn('absolute -bottom-[7px] left-4 size-3 rotate-45', TAIL[line.manner])} />
+                {/* A larger tick (the operator, 2026-11-25: "Make the bubble tick a little larger"): 16px, sitting half out. */}
+                <span aria-hidden className={cn('absolute -bottom-[10px] left-4 size-4 rotate-45', TAIL[line.manner])} />
               </blockquote>
             </figure>
           );
@@ -275,7 +283,7 @@ export function StructuredLines({
         if (line.kind === 'do') {
           // An action told by its possessive shows its actor's name whoever's message it is: "Delphine Halloway's
           // spine stiffens", never "'s spine stiffens".
-          const owned = /^['’]s\s/u.test(line.text);
+          const owned = /^(?:['’]s|,)\s/u.test(line.text);
           return (
             <p
               key={key}
