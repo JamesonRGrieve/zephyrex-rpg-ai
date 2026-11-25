@@ -183,6 +183,7 @@ from zephyrex.extensions.ai_chat.Regex import compile_find  # type: ignore[impor
 from zephyrex.extensions.ai_chat.Remembering import forget_chat, memories_for  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
     is_attempt,
+    is_speech,
     roll_pick,
     roll_questions,
 )
@@ -4375,12 +4376,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ),
             None,
         )
-        # The play-test: a laugh about a fireplace got a roll. No attempt, no roll, and no model call.
-        if acted is None or not is_attempt(acted["content"]):
+        # Speech alone is never rolled, and needs no model call. Any action is put to the decision model: a plain
+        # attempt (an attempt word) has it pick the test; any other action may also be no roll (the play-test: a laugh
+        # about a fireplace got a roll), never skipped unasked (the operator, 2026-11-25: "a roll should've been
+        # triggered and didn't").
+        if acted is None or is_speech(acted["content"]):
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
-        # The VTT's tests only once there is an attempt to test (a read per turn otherwise).
         options = await test_options(self.model_registry, str(self.requester.id), asked.character_id)
-        questions, picks = roll_questions(options, mode, actor, True)
+        questions, picks = roll_questions(options, mode, actor, is_attempt(acted["content"]))
         # No system, no roll (the operator: mechanics are never a model's).
         if not questions:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))

@@ -54,7 +54,7 @@ import { thinkSplitter, thinkingFields, thinkingMode, type ThinkingMode } from '
 import { frameFromFraming } from '~/features/prompt/campaignFraming';
 import { frameFor } from '~/lib/frameCopy';
 import { parsePlayerLines, stripMarkup } from '~/features/chat/playerLines';
-import { isAttempt, rollPick, rollQuestions } from '~/features/chat/rollDecision';
+import { isAttempt, isSpeech, rollPick, rollQuestions } from '~/features/chat/rollDecision';
 import { oneLine, partyBriefing, partyOf, partyText } from '~/features/prompt/party';
 import { systemsBeforeLastUser } from '~/features/prompt/systemOrder';
 import {
@@ -1388,10 +1388,16 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
           story.has(turn.channel) &&
           (asked.character_id === playingId ? byPerson(turn, playingId) : turn.speaker_character_id === asked.character_id),
       );
-    // The play-test: a laugh about a fireplace got a roll. No attempt, no roll, and no model call.
-    if (acted === undefined || !isAttempt(acted.content))
+    // Speech alone is never rolled; any action goes to the decision model, a plain attempt picking the test and any
+    // other able to be no roll (the operator, 2026-11-25: "a roll should've been triggered and didn't").
+    if (acted === undefined || isSpeech(acted.content))
       return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
-    const { questions, picks } = rollQuestions(options, frame?.resolutionMode ?? 'narrative', actor, true);
+    const { questions, picks } = rollQuestions(
+      options,
+      frame?.resolutionMode ?? 'narrative',
+      actor,
+      isAttempt(acted.content),
+    );
     const state = turnState(
       prompt.history
         .filter((turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true)

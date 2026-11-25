@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Every action reaches the decision model; only speech is never rolled (the operator, 2026-11-25: "a roll should've
+been triggered and didn't": Seraphine's "kneels to press a palm to the dusty floorboards, feeling for cold spots" had
+no attempt word, so the model was never asked)."""
+
+from __future__ import annotations
+
+from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
+    is_attempt,
+    is_speech,
+    roll_questions,
+)
+
+NO_ROLL = CONTRACT["decide_roll"]["none"]
+OPTIONS = {
+    "characteristics": [{"name": "Wisdom", "slug": "wisdom"}],
+    "skills": [{"name": "Perception", "slug": "perception"}, {"name": "Religion", "slug": "religion"}],
+}
+FEELING = (
+    "Seraphine Dusk kneels briefly to press a palm to the dusty floorboards, feeling for cold spots or disturbances."
+)
+
+
+def test_speech_alone_is_never_rolled() -> None:
+    assert is_speech('Seraphine Dusk (to everyone): "Stay close."')
+    assert is_speech('A (to B): "One."\nA (to everyone, shouts): "Two."')
+    assert not is_speech(FEELING)
+    assert not is_speech('Seraphine Dusk (to everyone): "Stay close."\nSeraphine Dusk draws her mace.')
+
+
+def test_an_action_without_an_attempt_word_is_still_asked_with_no_roll_offered() -> None:
+    assert not is_attempt(FEELING)
+    questions, picks = roll_questions(OPTIONS, "narrative", "Seraphine Dusk", is_attempt(FEELING))
+    assert questions["roll"]["criteria"][0] == NO_ROLL and "Perception" in questions["roll"]["criteria"]
+    assert picks[NO_ROLL] == {"kind": "none"}
+
+
+def test_a_plain_attempt_has_the_model_pick_the_test_outright() -> None:
+    climbing = "Garrow Blackthorn tries to climb the ivy to the upper window."
+    assert is_attempt(climbing)
+    questions, _picks = roll_questions(OPTIONS, "narrative", "Garrow Blackthorn", is_attempt(climbing))
+    assert NO_ROLL not in questions["roll"]["criteria"]

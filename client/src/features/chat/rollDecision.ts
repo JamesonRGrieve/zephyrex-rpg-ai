@@ -23,12 +23,23 @@ export type RollPick =
 
 type Option = { kind: 'none' } | { kind: 'test'; name: string; label: string };
 
+/** Whether a line is only speech (`Name (to X): "…"` on every line): words alone are never rolled. */
+export function isSpeech(line: string): boolean {
+  const lines = line
+    .split('\n')
+    .map((one) => one.trim())
+    .filter((one) => one !== '');
+  return lines.length > 0 && lines.every((one) => /^[^"“(]*\([^)]*\)\s*:/u.test(one));
+}
+
 /**
- * Whether a line attempts something uncertain (the operator's play-test: "tries to slice the door's
+ * Whether a line plainly attempts something uncertain, which decides only whether "no roll" is offered, never
+ * whether the decision model is asked (the operator, 2026-11-25: "a roll should've been triggered and didn't").
+ * Earlier: (the operator's play-test: "tries to slice the door's
  * cogitator" got no roll): a do line, not speech, with an attempt word in it. No model call.
  */
 export function isAttempt(line: string): boolean {
-  if (/^[^"“(]*\([^)]*\)\s*:/u.test(line.trim())) return false;
+  if (isSpeech(line)) return false;
   const words = line.toLowerCase().split(/[^\p{L}']+/u);
   return DECIDE_ROLL.attempt_words.some((word) => words.includes(word));
 }

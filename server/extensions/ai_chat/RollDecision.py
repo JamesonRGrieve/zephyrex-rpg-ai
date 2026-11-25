@@ -17,9 +17,18 @@ from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[i
 DECIDE_ROLL: dict[str, Any] = CONTRACT["decide_roll"]
 
 
+def is_speech(line: str) -> bool:
+    """Whether a line is only speech (``Name (to X): "…"`` on every line): words alone are never rolled."""
+    lines = [one.strip() for one in line.split("\n") if one.strip()]
+    return bool(lines) and all(re.match(r"[^\"“(]*\([^)]*\)\s*:", one) for one in lines)
+
+
 def is_attempt(line: str) -> bool:
-    """Whether a line attempts something uncertain: a do line, not speech, with an attempt word in it."""
-    if re.match(r"[^\"“(]*\([^)]*\)\s*:", line.strip()):
+    """Whether a line plainly attempts something uncertain: a do line, not speech, with an attempt word in it. It
+    decides only whether "no roll" is offered (the model picks the test outright), never whether the model is asked
+    (the operator, 2026-11-25: "a roll should've been triggered and didn't": "kneels to press a palm to the dusty
+    floorboards, feeling for cold spots" had no attempt word, so no decision model was ever asked)."""
+    if is_speech(line):
         return False
     words = re.split(r"[^\w']+|[\d_]+", line.lower())
     return any(word in words for word in DECIDE_ROLL["attempt_words"])
