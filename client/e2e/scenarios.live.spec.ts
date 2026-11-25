@@ -192,7 +192,11 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
       }
       const { got, margin } = answerOf(call, 'roll', expected);
       const ok =
-        expected === 'any' ? got !== 'No roll' && got !== '(no answer)' : expected === 'none' ? got === 'No roll' : got.toLowerCase() === expected.toLowerCase();
+        expected === 'any'
+          ? got !== 'No roll' && got !== '(no answer)'
+          : expected === 'none'
+            ? got === 'No roll'
+            : got.toLowerCase() === expected.toLowerCase();
       verdicts.push({
         purpose,
         expected,
@@ -208,7 +212,16 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
     if (purpose === 'map_step') {
       const call = of('map_step').find((one) => seatId !== null && one.questions.some((q) => q.key === seatId)) ?? null;
       if (call === null || seatId === null) {
-        verdicts.push({ purpose, expected, got: 'not asked', ok: expected === 'stay', call_id: null, margin: null, replays: [], state: '' });
+        verdicts.push({
+          purpose,
+          expected,
+          got: 'not asked',
+          ok: expected === 'stay',
+          call_id: null,
+          margin: null,
+          replays: [],
+          state: '',
+        });
         continue;
       }
       const { got, margin } = answerOf(call, seatId, expected);
@@ -226,7 +239,8 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
       continue;
     }
     // A choice purpose with one question: Combat: start (fight), npc_needed (npc), next_turn (next).
-    const key = purpose === 'Combat: start' ? 'fight' : purpose === 'npc_needed' ? 'npc' : (of(purpose)[0]?.questions[0]?.key ?? '');
+    const key =
+      purpose === 'Combat: start' ? 'fight' : purpose === 'npc_needed' ? 'npc' : (of(purpose)[0]?.questions[0]?.key ?? '');
     const found = of(purpose);
     if (found.length === 0) {
       const quiet = expected === 'no fight' || expected === 'none';
@@ -252,7 +266,9 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
 }
 
 for (const [slug, script] of scripts) {
-  test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({ page }, testInfo) => {
+  test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({
+    page,
+  }, testInfo) => {
     test.setTimeout((script.turns.length + 4) * TURN);
     const out = testInfo.outputPath(`scenario-${slug}.json`);
     mkdirSync(dirname(out), { recursive: true });
@@ -269,13 +285,19 @@ for (const [slug, script] of scripts) {
     await signIn(page);
     await page.goto('/campaigns');
     await page
-      .getByRole('button', { name: new RegExp(`^Start a campaign of ${script.scenario.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })
+      .getByRole('button', {
+        name: new RegExp(`^Start a campaign of ${script.scenario.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      })
       .first()
       .click();
     await expect(page.getByRole('button', { name: 'Start the campaign' })).toBeVisible({ timeout: 60_000 });
     await page.getByRole('radio', { name: /A character/ }).click();
     await page.getByLabel('Find a character').fill(script.seat);
-    await page.getByRole('group', { name: 'Characters to play' }).getByRole('button', { name: new RegExp(script.seat) }).first().click();
+    await page
+      .getByRole('group', { name: 'Characters to play' })
+      .getByRole('button', { name: new RegExp(script.seat) })
+      .first()
+      .click();
     await page.getByRole('button', { name: 'Start the campaign' }).click();
     await expect(page).toHaveURL(/\/play\/[\w-]+$/, { timeout: 15 * 60_000 });
     report.chat = page.url().split('/').pop() ?? '';
@@ -303,25 +325,32 @@ for (const [slug, script] of scripts) {
       if (!story) await page.waitForTimeout(5000);
       if (story)
         await expect
-        .poll(
-          async () => {
-            const dialog = page.getByRole('dialog');
-            if (await dialog.isVisible().catch(() => false)) {
-              asked = true;
-              await dialog.getByRole('button').first().click();
-            }
-            return page.getByRole('article').count();
-          },
-          { timeout: TURN, intervals: [2000] },
-        )
-        .toBeGreaterThan(before);
+          .poll(
+            async () => {
+              const dialog = page.getByRole('dialog');
+              if (await dialog.isVisible().catch(() => false)) {
+                asked = true;
+                await dialog.getByRole('button').first().click();
+              }
+              return page.getByRole('article').count();
+            },
+            { timeout: TURN, intervals: [2000] },
+          )
+          .toBeGreaterThan(before);
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
       const verdicts = await judge(page, turn, made, seatId, asked);
       const lines = await page
         .getByRole('article')
         .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
-      report.turns.push({ step: turn.step, sent: turn.items, why: turn.why, lines: lines.slice(before), verdicts, at: new Date().toISOString() });
+      report.turns.push({
+        step: turn.step,
+        sent: turn.items,
+        why: turn.why,
+        lines: lines.slice(before),
+        verdicts,
+        at: new Date().toISOString(),
+      });
       save();
     }
 
@@ -331,7 +360,8 @@ for (const [slug, script] of scripts) {
       checked: every.length,
       matched: every.filter((one) => one.ok).length,
       mismatched: every.filter((one) => !one.ok).length,
-      held_on_replay: every.filter((one) => !one.ok && one.replays.length > 0 && one.replays.every((r) => r === one.got)).length,
+      held_on_replay: every.filter((one) => !one.ok && one.replays.length > 0 && one.replays.every((r) => r === one.got))
+        .length,
       flipped_on_replay: every.filter((one) => !one.ok && one.replays.some((r) => r !== one.got)).length,
     };
     save();
@@ -344,6 +374,9 @@ for (const [slug, script] of scripts) {
     const children = new Map<string, number>();
     for (const row of rows.chat_messages)
       if (row.parent_id !== null) children.set(row.parent_id, (children.get(row.parent_id) ?? 0) + 1);
-    expect([...children.values()].filter((count) => count > 1), 'no fork in the story').toEqual([]);
+    expect(
+      [...children.values()].filter((count) => count > 1),
+      'no fork in the story',
+    ).toEqual([]);
   });
 }
