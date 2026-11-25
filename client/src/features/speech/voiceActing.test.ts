@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { voiceParts } from './voiceActing';
+import { structuredVoiceParts, voiceParts } from './voiceActing';
 
 const CAST = ['Mira', 'Old Tom'];
 
@@ -46,5 +46,23 @@ describe('voiceParts', () => {
     expect(voiceParts('Admiral says, "Hold."', ['Mira'])).toEqual([{ speaker: null, text: 'Admiral says, Hold.' }]);
     expect(voiceParts('MIRA shouts, "Down!"', CAST)[1]).toEqual({ speaker: 'Mira', text: 'Down!' });
     expect(voiceParts('Rain falls on the town.', CAST)).toEqual([{ speaker: null, text: 'Rain falls on the town.' }]);
+  });
+});
+
+// The operator, 2026-11-25: "Voices per character plus a narrator. Actions read by narrator, quotes by character voice."
+describe('structuredVoiceParts', () => {
+  it('reads speech in its speaker’s voice and actions and narration in the narrator’s', () => {
+    const lines = [
+      { kind: 'do' as const, speaker: 'Garrow Blackthorn', text: 'glances back at the portrait.' },
+      { kind: 'say' as const, speaker: 'Garrow Blackthorn', text: 'Things that die badly come back badly.' },
+      { kind: 'do' as const, speaker: 'Lord Bastian Ashgrove', text: "'s knuckles whiten on the doorframe." },
+      { kind: 'narrate' as const, text: 'A door creaks shut upstairs.' },
+    ];
+    const shown = (name: string) => (name === 'Lord Bastian Ashgrove' ? 'A human heir' : name);
+    expect(structuredVoiceParts(lines, shown)).toEqual([
+      { speaker: null, text: 'Garrow Blackthorn glances back at the portrait.' },
+      { speaker: 'Garrow Blackthorn', text: 'Things that die badly come back badly.' },
+      { speaker: null, text: "A human heir's knuckles whiten on the doorframe. A door creaks shut upstairs." },
+    ]);
   });
 });

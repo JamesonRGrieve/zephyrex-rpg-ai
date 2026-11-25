@@ -196,8 +196,12 @@ from zephyrex.extensions.ai_chat.Speech import (  # type: ignore[import-not-foun
     SPEECH,
     audio_data_url,
     audio_type,
+    cast_voice,
+    narrator_voice,
+    read_voices,
     speech_body,
     speech_url,
+    voices_url,
 )
 from zephyrex.extensions.ai_chat.SpeechOptions import (  # type: ignore[import-not-found]
     manners_listed,
@@ -875,6 +879,33 @@ def structured_retry(body: Mapping[str, Any], seat_name: str) -> dict[str, Any]:
     last = max((index for index, message in enumerate(messages) if message.get("role") == "user"), default=-1)
     messages = [*messages, note] if last == -1 else [*messages[:last], note, *messages[last:]]
     return {**body, "messages": messages}
+
+
+#: Each speaking model's voices, read from it once an hour (contract speech.$cast).
+_VOICES: dict[str, tuple[float, list[dict[str, str]]]] = {}
+
+
+async def _model_voices(endpoint: Any, key: str) -> list[dict[str, str]]:
+    """The voices a speaking model lists (GET voices_path, else its model entry's), cached an hour; [] when it lists
+    none, so the model's own default stands."""
+    cached = _VOICES.get(str(endpoint.id))
+    if cached is not None and time.monotonic() - cached[0] < 3600:
+        return cached[1]
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    found: list[dict[str, str]] = []
+    base = re.sub(r"/(chat/)?completions$", "", str(endpoint.base_url).rstrip("/"))
+    try:
+        async with httpx.AsyncClient(timeout=PING_TIMEOUT_SECONDS) as client:
+            for url in (voices_url(endpoint.base_url), f"{base}/models/{endpoint.model}"):
+                answer = await client.get(url, headers=headers)
+                if answer.status_code < 400:
+                    found = read_voices(answer.json())
+                    if found:
+                        break
+    except (httpx.HTTPError, ValueError):
+        found = []
+    _VOICES[str(endpoint.id)] = (time.monotonic(), found)
+    return found
 
 
 #: The modes asked as structured turns (Structured.py): the narrator's, and a character's own turn.
@@ -4133,10 +4164,20 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             )
         key = decrypt_secret(endpoint.api_key) if endpoint.api_key else ""
         voice = asked.voice
-        if voice is None and asked.speaker_id:
-            rows = world_entities_by_id(self.model_registry, str(self.requester.id), [asked.speaker_id])
-            speaker = next(iter(rows), None)
-            voice = str((speaker or {}).get("tts_voice") or "").strip() or None
+        if voice is None:
+            # A voice per character and the narrator's own (the operator, 2026-11-25): the person's tts_voice, else one
+            # of the model's voices of their gender that is theirs every time; a line with no speaker, the narrator's.
+            voices = await _model_voices(endpoint, key)
+            if asked.speaker_id:
+                rows = await asyncio.to_thread(
+                    world_entities_by_id, self.model_registry, str(self.requester.id), [asked.speaker_id]
+                )
+                speaker = next(iter(rows), None)
+                voice = str((speaker or {}).get("tts_voice") or "").strip() or None
+                if voice is None:
+                    voice = cast_voice(voices, str(asked.speaker_id), (speaker or {}).get("gender"))
+            else:
+                voice = narrator_voice(voices)
         try:
             async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
                 answer = await client.post(

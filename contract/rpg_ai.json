@@ -733,6 +733,10 @@
     "text_characters": 4096,
     "voice_characters": 64,
     "default_voice": "alloy",
+    "$cast": "A voice per character and one for the narrator (the operator, 2026-11-25: \"Voices per character plus a narrator. Actions read by narrator, quotes by character voice\"). A person with no voice of their own gets one from the model's own list (GET voices_path, else the model's entry's voices) in cast_languages, of their gender where it has one, the same every time (their id picks it); never the narrator's. A line with no speaker is the narrator's: narrator_voice when the model has it.",
+    "voices_path": "/audio/voices",
+    "cast_languages": ["en-us", "en-gb"],
+    "narrator_voice": "bm_george",
     "speed_range": [0.25, 4],
     "format": "mp3",
     "audio_bytes": 6000000

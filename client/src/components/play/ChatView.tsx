@@ -71,7 +71,7 @@ import { applyRegex, type RegexPlacement } from '~/features/chat/regex';
 import { foldersOf } from '~/features/chat/library';
 import { type Command, COMMAND_HELP, parseCommand } from '~/features/chat/commands';
 import { type CharacterVoice, speak, speechSupport, stopSpeaking, voiceFrom, voiceOf } from '~/features/speech/voice';
-import { voiceParts } from '~/features/speech/voiceActing';
+import { structuredVoiceParts, voiceParts } from '~/features/speech/voiceActing';
 import { hasVoiceModel, prefetchSpeech, speakOnServer, stopServerSpeech } from '~/features/speech/serverVoice';
 import { DEFAULT_USER_NAME, splitReasoning } from '~/features/prompt/assemble';
 import { expandMacros } from '~/features/prompt/macros';
@@ -154,7 +154,7 @@ import { MapView } from './MapView';
 import { decideRoll, makeRoll } from '~/features/chat/rollStep';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
-import { describedPeople } from '~/features/chat/naming';
+import { caption, describedPeople, shownName } from '~/features/chat/naming';
 import { useAppendChain } from '~/features/chat/useAppendChain';
 import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, worldTick } from '~/features/chat/mapStep';
 import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/authorNpc';
@@ -690,7 +690,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const npcs = running?.cast ?? [];
     const members = chat.character_ids.flatMap((id) => castById.get(id) ?? []);
     const own = characterId === null ? null : (castById.get(characterId)?.name ?? null);
-    const parts = voiceParts(text, [...members.map((one) => one.name), ...npcs.map((npc) => npc.name)], own);
+    const names = [...members.map((one) => one.name), ...npcs.map((npc) => npc.name), ...naming.map((one) => one.name)];
+    // Structured lines read by kind: speech in its speaker's voice, actions and narration in the narrator's (the
+    // operator, 2026-11-25); prose (a plain chat, an older line) by its quotes.
+    const structured = readLines(text, own === null ? names : [own, ...names]);
+    const parts =
+      structured === null
+        ? voiceParts(text, names, own)
+        : structuredVoiceParts(structured, (name) => caption(shownName(name, naming)));
     const voiceFor = (name: string | null): CharacterVoice => {
       if (name === null) return settings.narratorVoice;
       const member = members.find((one) => one.name === name);
@@ -698,7 +705,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       if (member !== undefined)
         return chat.campaign_id ? { ...voiceOf(member.extensions), speakerId: member.id } : voiceOf(member.extensions);
       const npc = npcs.find((one) => one.name === name);
-      return npc?.voice === undefined ? settings.narratorVoice : voiceFrom(npc.voice);
+      if (npc?.voice !== undefined) return voiceFrom(npc.voice);
+      // Anyone else of the campaign (an NPC met in play) speaks in their own voice too, never the narrator's.
+      const person = chat.campaign_id ? naming.find((one) => one.name === name) : undefined;
+      return person === undefined ? settings.narratorVoice : { ...settings.narratorVoice, speakerId: person.id };
     };
     return { parts, voiceFor };
   };

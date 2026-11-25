@@ -69,3 +69,34 @@ export function voiceParts(text: string, castNames: readonly string[], quoted: s
   add(null, text.slice(at));
   return parts;
 }
+
+/** A structured line as features/chat reads it (StructuredLines' ShownLine, without the import). */
+export type SpokenLine =
+  | { kind: 'say'; speaker: string; text: string }
+  | { kind: 'do'; speaker: string; text: string }
+  | { kind: 'narrate'; text: string };
+
+/**
+ * Structured lines read aloud (the operator, 2026-11-25: "Voices per character plus a narrator. Actions read by
+ * narrator, quotes by character voice"): a say in its speaker's voice, its words alone (never "Name (to X):"); a do
+ * in the narrator's, as the sentence it shows ("Garrow Blackthorn glances back at the portrait."); narration in the
+ * narrator's. `shown` gives a name as the party knows it (a description until the name is learned).
+ */
+export function structuredVoiceParts(lines: readonly SpokenLine[], shown: (name: string) => string = (name) => name): VoicePart[] {
+  const parts: VoicePart[] = [];
+  const add = (speaker: string | null, piece: string): void => {
+    const trimmed = piece.trim();
+    if (trimmed === '') return;
+    const last = parts.at(-1);
+    if (last !== undefined && last.speaker === speaker) last.text = `${last.text} ${trimmed}`;
+    else parts.push({ speaker, text: trimmed });
+  };
+  for (const line of lines) {
+    if (line.kind === 'say') add(line.speaker, line.text);
+    else if (line.kind === 'do') {
+      const joined = /^(?:['’]s\b|,)/u.test(line.text) ? '' : ' ';
+      add(null, `${shown(line.speaker)}${joined}${line.text}`);
+    } else add(null, line.text);
+  }
+  return parts;
+}
