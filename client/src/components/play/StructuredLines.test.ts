@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import cases from '../../../../contract/action-cases.json';
 import { actionApart, actsWith, readLines, withScreens } from './StructuredLines';
 
 describe('readLines', () => {
@@ -111,5 +112,13 @@ describe('withScreens', () => {
       { kind: 'screen', title: 'Watch Report', text: 'CASE FILE: HALLOWAY, O.' },
       { kind: 'narrate', text: 'She looks up.' },
     ]);
+  });
+});
+
+describe('a typed action (contract/action-cases.json typed_cases)', () => {
+  it.each(cases.typed_cases.map((one) => [one.name, one] as const))('%s', (_name, one) => {
+    // The person's own typed line keeps every sentence of its action; a generated one splits at the world.
+    expect(readLines(one.text, one.names, true)).toEqual(one.typed);
+    expect(readLines(one.text, one.names)).toEqual(one.generated);
   });
 });

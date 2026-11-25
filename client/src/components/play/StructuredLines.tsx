@@ -147,9 +147,11 @@ function readTag(tag: string): { target: string | null; manner: Manner } {
 
 /**
  * The message's lines, or null when it isn't structured (no line opens with a known name or
- * `Narrator:`), so older prose renders as before.
+ * `Narrator:`), so older prose renders as before. A person's own typed message (`typed`, never generated) keeps
+ * each action whole, every sentence of it (the operator, 2026-11-25: "Actions should also not end at the first
+ * period"); a generated action's sentence that opens on the world is narration (actionApart).
  */
-export function readLines(text: string, names: readonly string[]): ShownLine[] | null {
+export function readLines(text: string, names: readonly string[], typed = false): ShownLine[] | null {
   const known = [...names].filter((name) => name.trim() !== '').sort((a, b) => b.length - a.length);
   const lines = text.split('\n').filter((line) => line.trim() !== '');
   let structured = 0;
@@ -197,7 +199,7 @@ export function readLines(text: string, names: readonly string[]): ShownLine[] |
     }
     return { kind: 'narrate', text: line };
   });
-  return structured === 0 ? null : shown.flatMap(withSpeechApart).flatMap(actionApart);
+  return structured === 0 ? null : shown.flatMap(withSpeechApart).flatMap((line) => (typed ? [line] : actionApart(line)));
 }
 
 // Opaque fills, so the tail can sit over the bubble's edge without a seam.

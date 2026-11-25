@@ -76,6 +76,8 @@ export interface MessageView {
   swipe: { index: number; count: number };
   fork: { index: number; count: number };
   bookmarked: boolean;
+  /** The person's own words, typed, never generated: an action of theirs is shown whole. */
+  typed?: boolean;
 }
 
 export interface MessageActions {
@@ -436,7 +438,7 @@ export function MessageItem({
                 const structured =
                   labels !== null && labels !== undefined
                     ? labelledLines(labels, message.speaker)
-                    : readLines(reply, [message.speaker, ...names]);
+                    : readLines(reply, [message.speaker, ...names], message.typed === true);
                 return structured === null ? (
                   <StoryText text={shownText(message.text, naming)} writing={writing} />
                 ) : (

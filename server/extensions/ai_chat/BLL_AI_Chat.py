@@ -4758,10 +4758,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             for turn in context["history"]
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
-        present = present_people(
-            chat, context["playing_id"], context["world"], story_turns, await self._scene_tokens(chat)
-        )
-        people = list({str(one["id"]): one for one in [*context["cast"], *present]}.values())
+        tokens = await self._scene_tokens(chat)
+        present = present_people(chat, context["playing_id"], context["world"], story_turns, tokens)
+        # Nothing is credited to someone who isn't here (the operator, 2026-11-25, chat d219ba90: "why is the
+        # captain speaking/acting. She's not fucking there"): on a VTT scene, a cast member without a token on it
+        # is absent, and the narration about them stays narration.
+        here = {str(one["id"]) for one in present}
+        cast = [one for one in context["cast"] if tokens is None or str(one["id"]) in here]
+        people = list({str(one["id"]): one for one in [*cast, *present]}.values())
         if seat_name and context["playing_id"] is not None:
             people.append({"id": str(context["playing_id"]), "name": seat_name})
         names = [str(one["name"]) for one in people]
@@ -6248,7 +6252,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         own = None if body.generate.mode == "narrate" else _context.get("speaker_id")
                         voiced = credited_runs(
                             str(flags["told"]),
-                            described_people(people, _context.get("naming") or []),
+                        # Nothing is credited to someone who isn't here (chat d219ba90, 05:07: a reply opening on
+                        # "Captain Vessa Doyle", who wasn't there): on a VTT scene, only those with a token on it, and
+                        # the voice itself.
+                        tokens = await self._scene_tokens(_context["chat"])
+                        here = [
+                            one
+                            for one in people
+                            if tokens is None or str(one["id"]) in tokens or (own and str(one["id"]) == str(own))
+                        ]
+                            described_people(here, _context.get("naming") or []),
                             str(own) if own else None,
                             multi,
                             _context.get("playing_id"),

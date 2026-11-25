@@ -139,6 +139,20 @@ def antecedent(
     return None
 
 
+def _bodily(words: str) -> bool:
+    """Whether what a possessive owns is part of the person (contract action_lines.part_nouns, within its first three
+    words: "weathered face", "gaze"), not a thing of theirs ("name is written", "signature"): the operator,
+    2026-11-25, chat d219ba90, "Captain Vessa Doyle's name is written..." saved as her action."""
+    return any(word in ACTIONS["part_nouns"] for word in re.findall(r"[a-z']+", words.lower())[:3])
+
+
+def second_person(sentence: str) -> bool:
+    """Whether a sentence opens on "you": the seat's perception ("You lean closer."), narration, never a person's
+    action (chat d219ba90, 05:07, saved under Captain Vessa Doyle's name)."""
+    first = re.match(r"\W*([\w']+)", sentence)
+    return first is not None and first.group(1).lower() in ACTIONS["second_person"]
+
+
 def _who(sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[str]) -> tuple[str | None, str, bool]:
     """Whose action a sentence is, its words after the subject, and whether the subject is a possessive: a
     present person's name (whole, first name or alias) opening it, or a pronoun meaning one of ``recent``
@@ -151,6 +165,9 @@ def _who(sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[st
             match = re.match(rf"{re.escape(name)}(['\u2019]s\b)?\s+(.*)", stripped, re.DOTALL)
             if match is not None:
                 owned = match.group(1) is not None
+                if owned and not _bodily(match.group(2)):
+                    # Her name, her report, her seal: a thing of hers, told by the narrator.
+                    return None, sentence, False
                 return str(person["id"]), f"'s {match.group(2)}" if owned else match.group(2), owned
     first = re.match(r"(\w+)\s+(.*)", stripped, re.DOTALL)
     word = first.group(1).lower() if first is not None else ""
@@ -158,7 +175,7 @@ def _who(sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[st
         found = antecedent(word, recent, people)
         if found is not None:
             return found, first.group(2), False
-    if first is not None and word in ACTIONS["possessive_openers"]:
+    if first is not None and word in ACTIONS["possessive_openers"] and _bodily(first.group(2)):
         found = antecedent(ACTIONS["possessive_openers"][word], recent, people, strict=word == "their")
         if found is not None:
             return found, f"'s {first.group(2)}", True
@@ -261,7 +278,12 @@ def action_lines(
                             # In a character's own run, a sentence without a person as subject is their words unless it
                             # opens on the world ("The ferry bumps...", live run 2026-11-24) or a possessive: then it's
                             # narration.
-                            own = None if speaker is None else _own_words(line, sentence, str(speaker), people)
+                            # The seat's perception ("You lean closer.") is the narrator's, in anyone's run.
+                            own = (
+                                None
+                                if speaker is None or second_person(sentence)
+                                else _own_words(line, sentence, str(speaker), people)
+                            )
                             if own is not None:
                                 lines.extend(own)
                                 continue
@@ -290,6 +312,17 @@ def action_lines(
                 # in Old Hesk's own turn) is narration, never the actor's action; the rest stay one action line.
                 own_part: list[str] = []
                 for sentence in sentences(text) or [text]:
+                    # The seat's perception ("You lean closer.") and a thing of someone's in the stored form ("'s name
+                    # is written ...") are narration, never this person's action.
+                    thing = re.match(r"['\u2019]s\s+(.*)", sentence, re.DOTALL)
+                    if second_person(sentence) or (thing is not None and not _bodily(thing.group(1))):
+                        if own_part:
+                            lines.append(_own_line(line, speaker, " ".join(own_part), people, names, wrong))
+                            own_part = []
+                        told = sentence if thing is None else f"{names.get(str(speaker), '')}{sentence}"
+                        wrong.append(f"{names.get(str(speaker), '')} {sentence}".strip())
+                        lines.append({**line, "speaker_id": None, "kind": "narrate", "text": told})
+                        continue
                     actor, rest, owned = _who(sentence, people, [*recent, str(speaker)])
                     if owned and actor is not None:
                         # "Old Hesk's weathered face tightens" in his own turn: his action, as Old Hesk's ...

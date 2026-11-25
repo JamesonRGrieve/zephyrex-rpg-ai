@@ -35,6 +35,12 @@
       "name": "Tam Quickfoot",
       "aliases": [],
       "pronoun": "he"
+    },
+    {
+      "id": "vessa",
+      "name": "Captain Vessa Doyle",
+      "aliases": [],
+      "pronoun": "she"
     }
   ],
   "tenses": {
@@ -864,6 +870,161 @@
             "[/screen]"
           ]
         ]
+      ]
+    },
+    {
+      "name": "chat d219ba90 05:07: \"Captain Vessa Doyle's name is written...\" is a thing of hers, and \"You lean closer.\" the seat's: narration",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          null,
+          [
+            "narrate"
+          ],
+          [
+            "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+          ]
+        ]
+      ],
+      "wrong": [],
+      "solo": [
+        [
+          null,
+          [
+            "narrate"
+          ],
+          [
+            "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "chat d219ba90 05:07, as the formatter credited it: her name on the report and the seat's \"You lean closer.\" are narration, never her action",
+      "runs": [
+        {
+          "speaker_id": "vessa",
+          "speaker_name": "Captain Vessa Doyle",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "You lean closer."
+            },
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "'s name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          null,
+          [
+            "narrate"
+          ],
+          [
+            "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+          ]
+        ]
+      ],
+      "wrong": [
+        "Captain Vessa Doyle You lean closer.",
+        "Captain Vessa Doyle 's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+      ],
+      "solo": [
+        [
+          null,
+          [
+            "narrate"
+          ],
+          [
+            "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a possessive of a part of her is still her action: \"Captain Vessa Doyle's gaze hardens.\"",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Captain Vessa Doyle's gaze hardens."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "vessa",
+          [
+            "do"
+          ],
+          [
+            "'s gaze hardens."
+          ]
+        ]
+      ],
+      "wrong": [
+        "Captain Vessa Doyle's gaze hardens."
+      ],
+      "solo": []
+    }
+  ],
+  "typed_cases": [
+    {
+      "$comment": "The operator, 2026-11-25: \"Actions should also not end at the first period (see my last turn).\" Chat d219ba90, msg 6dc06eee, the seat's own typed line (generated false): one action, every sentence of it. The world-opening split stays for generated lines.",
+      "name": "a typed action of the seat's stays whole",
+      "names": [
+        "Quentin Ashford"
+      ],
+      "text": "Quentin Ashford (at The note.) Investigates the paper to determine anything unusual about it. Written hurriedly, forged, been pissed on, anything out of the ordinary.",
+      "typed": [
+        {
+          "kind": "do",
+          "speaker": "Quentin Ashford",
+          "target": "The note.",
+          "text": "Investigates the paper to determine anything unusual about it. Written hurriedly, forged, been pissed on, anything out of the ordinary."
+        }
+      ],
+      "generated": [
+        {
+          "kind": "do",
+          "speaker": "Quentin Ashford",
+          "target": "The note.",
+          "text": "Investigates the paper to determine anything unusual about it."
+        },
+        {
+          "kind": "narrate",
+          "text": "Written hurriedly, forged, been pissed on, anything out of the ordinary."
+        }
       ]
     }
   ]

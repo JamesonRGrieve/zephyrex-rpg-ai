@@ -293,6 +293,7 @@ export function messageViews(
       swipe: { index: message.swipe_index, count: message.swipes.length },
       fork: { index, count: siblings.length },
       bookmarked: message.bookmarked,
+      typed: message.role === 'user' || message.generated === false,
     };
   });
 }

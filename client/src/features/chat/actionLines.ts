@@ -58,6 +58,26 @@ const PRONOUNS: readonly string[] = ACTION_LINES.subject_pronouns;
 const WORLD_OPENERS: readonly string[] = ACTION_LINES.world_openers;
 const POSSESSIVE_OPENERS: Readonly<Record<string, string>> = ACTION_LINES.possessive_openers;
 const PRONOUN_WORDS: Readonly<Record<string, readonly string[]>> = ACTION_LINES.pronoun_words;
+const PART_NOUNS: readonly string[] = ACTION_LINES.part_nouns;
+const SECOND_PERSON: readonly string[] = ACTION_LINES.second_person;
+
+/**
+ * Whether what a possessive owns is part of the person (contract action_lines.part_nouns, within its first three
+ * words: "weathered face", "gaze"), not a thing of theirs ("name is written", "signature"): the operator,
+ * 2026-11-25, chat d219ba90, "Captain Vessa Doyle's name is written..." saved as her action.
+ */
+function bodily(words: string): boolean {
+  return (words.toLowerCase().match(/[a-z']+/g) ?? []).slice(0, 3).some((word) => PART_NOUNS.includes(word));
+}
+
+/**
+ * Whether a sentence opens on "you": the seat's perception ("You lean closer."), narration, never a person's action
+ * (chat d219ba90, 05:07, saved under Captain Vessa Doyle's name).
+ */
+export function secondPerson(sentence: string): boolean {
+  const word = /^\W*([\w']+)/u.exec(sentence)?.[1]?.toLowerCase() ?? '';
+  return SECOND_PERSON.includes(word);
+}
 
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
@@ -212,6 +232,8 @@ function who(
       const match = new RegExp(`^${escape(name)}(['’]s\\b)?\\s+([\\s\\S]*)`, 'u').exec(stripped);
       if (match !== null) {
         const owned = match[1] !== undefined;
+        // Her name, her report, her seal: a thing of hers, told by the narrator.
+        if (owned && !bodily(match[2] ?? '')) return [null, sentence, false];
         return [person.id, owned ? `'s ${match[2] ?? ''}` : (match[2] ?? ''), owned];
       }
     }
@@ -223,7 +245,7 @@ function who(
     if (found !== null) return [found, first[2] ?? '', false];
   }
   const owner = Object.hasOwn(POSSESSIVE_OPENERS, word) ? POSSESSIVE_OPENERS[word] : undefined;
-  if (first !== null && owner !== undefined) {
+  if (first !== null && owner !== undefined && bodily(first[2] ?? '')) {
     const found = antecedent(owner, recent, people, word === 'their');
     if (found !== null) return [found, `'s ${first[2] ?? ''}`, true];
   }
@@ -346,7 +368,8 @@ export function actionLines(
             if (actor === null || !(owned || /^\w/.test(rest)) || rest.startsWith('"') || rest.startsWith('“')) {
               // In a character's own run, a sentence without a person as subject is their words unless it opens
               // on the world ("The ferry bumps...", live run 2026-11-24) or a possessive: then it's narration.
-              const own = speaker === null ? null : ownWords(line, sentence, speaker, people);
+              // The seat's perception ("You lean closer.") is the narrator's, in anyone's run.
+              const own = speaker === null || secondPerson(sentence) ? null : ownWords(line, sentence, speaker, people);
               if (own !== null) {
                 lines.push(...own);
                 continue;
@@ -377,6 +400,18 @@ export function actionLines(
         const parts = sentences(text);
         let own: string[] = [];
         for (const sentence of parts.length > 0 ? parts : [text]) {
+          // The seat's perception ("You lean closer.") and a thing of someone's in the stored form ("'s name is
+          // written ...") are narration, never this person's action.
+          const thing = /^['’]s\s+([\s\S]*)/u.exec(sentence);
+          if (secondPerson(sentence) || (thing !== null && !bodily(thing[1] ?? ''))) {
+            if (own.length > 0) {
+              lines.push(ownLine(line, speaker, own.join(' '), people, names, wrong));
+              own = [];
+            }
+            wrong.push(`${names.get(speaker) ?? ''} ${sentence}`.trim());
+            lines.push({ ...line, speaker_id: null, kind: 'narrate', text: thing === null ? sentence : `${names.get(speaker) ?? ''}${sentence}` });
+            continue;
+          }
           const [actor, rest, owned] = who(sentence, people, [...recent, speaker]);
           if (owned && actor !== null) {
             // "Old Hesk's weathered face tightens" in his own turn: his action, as Old Hesk's ...
