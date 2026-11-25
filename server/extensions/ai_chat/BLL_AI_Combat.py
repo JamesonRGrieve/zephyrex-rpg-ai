@@ -38,6 +38,7 @@ def start_state(rows: Sequence[Any], line: Any, count: int | None = None) -> str
     """What the fight question reads: the story lines leading up to ``line`` along its branch, the latest last, one per
     line (the operator, 2026-11-25: "Garrow Blackthorn cuts in sharply." alone was read as a blade)."""
     from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.CombatTurn import COMBAT  # type: ignore[import-not-found]
 
     wanted = int(count if count is not None else COMBAT_START_LINES)
     by_id = {str(one.id): one for one in rows}
@@ -48,7 +49,14 @@ def start_state(rows: Sequence[Any], line: Any, count: int | None = None) -> str
             chain.append(at)
         parent = getattr(at, "parent_id", None)
         at = by_id.get(str(parent)) if parent else None
-    return "\n".join(text for text in (shown_text(one).strip() for one in reversed(chain)) if text)
+    told = [text for text in (shown_text(one).strip() for one in reversed(chain)) if text]
+    if not told:
+        return ""
+    # The line asked about, marked as the latest, after the scene before it (the scenario suite, 2026-11-25: with six
+    # unmarked lines, "attacks the white dragon wyrmling" was judged no fight against the calm lines before it).
+    before = "\n".join(told[:-1])
+    latest = f"{COMBAT['start_latest']}{told[-1]}"
+    return f"{COMBAT['start_before']}{before}\n\n{latest}" if before else latest
 
 
 def may_fight(people: Sequence[str], pcs: list[str], stances: Mapping[str, Mapping[str, Any]]) -> bool:

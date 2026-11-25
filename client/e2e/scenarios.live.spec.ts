@@ -231,7 +231,8 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
         continue;
       }
       const { got, margin } = answerOf(call, seatId, expected);
-      const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected;
+      // Already there is there: "Stay at Tinmouth" when the turn goes to Tinmouth.
+      const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected || got.startsWith(`Stay at ${expected}`);
       verdicts.push({
         purpose,
         expected,

@@ -23,12 +23,15 @@ def test_the_lines_before_it_along_its_branch_latest_last() -> None:
     ]
     state = start_state(rows, rows[3])
     assert state.split("\n") == [
+        "Before:",
         'Thorne Ashby-Marsh (to everyone): "She had many suitors, did she?"',
         "A human heir flinches at the question.",
-        "Garrow Blackthorn cuts in sharply.",
+        "",
+        "Latest line: Garrow Blackthorn cuts in sharply.",
     ]
 
 
 def test_it_holds_no_more_than_its_count() -> None:
     rows = [_line(str(index), str(index - 1) if index else None, f"Line {index}.") for index in range(10)]
-    assert start_state(rows, rows[-1], 3).split("\n") == ["Line 7.", "Line 8.", "Line 9."]
+    assert start_state(rows, rows[-1], 3).split("\n") == ["Before:", "Line 7.", "Line 8.", "", "Latest line: Line 9."]
+    assert start_state(rows[:1], rows[0]) == "Latest line: Line 0."

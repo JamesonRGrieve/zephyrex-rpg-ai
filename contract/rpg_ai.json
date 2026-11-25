@@ -1007,6 +1007,8 @@
     "$start_question": "The operator, 2026-11-25 (\"Wtf was that roll holds line about?\"): \"The half-orc's hand clenches into a fist\" started a fight with no foe in it. Anger, a threat or a brawl brewing is not yet a fight.",
     "$start_context": "The lines leading up to the latest, so a word is read in its scene (the operator, 2026-11-25, \"What did it send the decision model that it started combat?\": \"Garrow Blackthorn cuts in sharply.\", alone, was read as a blade). start_lines: how many story lines the state holds, the latest last.",
     "start_lines": 6,
+    "start_before": "Before:\n",
+    "start_latest": "Latest line: ",
     "start_question": "Does the story's latest line start a fight now: someone attacks, ambushes or strikes someone, or the GM calls for initiative? Anger, a threat, a raised voice, a clenched fist or a brawl about to break out is not yet a fight.",
     "$dispositions": "Each combatant's stance comes from their own disposition toward the others (the operator, 2026-11-24: \"Combat sides should be based on character disposition not blanket red team and blue team\"): the chat's dispositions (the story's latest) first, then the wiki's current attitude. The decision model is asked only for someone with no stance toward anyone in the fight, or someone the fight line names (the story may have turned them), choosing among the three stances; a bystander answers neutral.",
   "disposition_question": "In the fight this line starts, how does {{name}} stand toward the others?{{known}}",
