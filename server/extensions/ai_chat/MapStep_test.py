@@ -103,7 +103,7 @@ def test_the_first_scene_a_server_sees_for_a_chat_is_no_banner() -> None:
 def test_the_town_around_the_tavern_is_offered_only_when_the_line_leaves() -> None:
     # The scenario suite, 2026-11-25 (The Tavern Start): ducking a brawl inside The Leaning Lantern moved Fennick to
     # Harrowgate, the town that holds it, and back, and out again.
-    from zephyrex.extensions.ai_chat.MapStep import map_questions  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.MapStep import map_questions
 
     locations = [
         {"id": "harrowgate", "name": "Harrowgate", "kind": "location", "parent_id": None},
@@ -111,10 +111,31 @@ def test_the_town_around_the_tavern_is_offered_only_when_the_line_leaves() -> No
         {"id": "customs", "name": "Harrowgate Customs House", "kind": "location", "parent_id": "harrowgate"},
     ]
     persons = [{"id": "f", "name": "Fennick Quill", "kind": "person", "location_id": "lantern"}]
-    ducking, _picks, _stay = map_questions([{"id": "f", "action": "ducks under the nearest table."}], persons, locations)
+    ducking, _picks, _stay = map_questions(
+        [{"id": "f", "action": "ducks under the nearest table."}], persons, locations
+    )
     offered = ducking["f"]["criteria"] if "f" in ducking else []
     assert "Harrowgate" not in offered
     assert all(not label.startswith("Stay at") or "in Harrowgate" in label for label in offered)
-    leaving, _picks, _stay = map_questions([{"id": "f", "action": "leaves the tavern for the street."}], persons, locations)
+    leaving, _picks, _stay = map_questions(
+        [{"id": "f", "action": "leaves the tavern for the street."}], persons, locations
+    )
     if "f" in leaving:
         assert any(label.startswith("Stay at The Leaning Lantern, in Harrowgate") for label in leaving["f"]["criteria"])
+
+
+def test_a_place_named_outright_is_offered_however_many_are_nearby() -> None:
+    # The scenario suite, 2026-11-25 (The Split Antler): "walks into the Wading Crow" from a region with seven
+    # sibling regions offered stay and those seven (max_options 8), and no Wading Crow.
+    region = [
+        {"id": "land", "name": "The Vale", "parent_id": None},
+        {"id": "pass", "name": "North Pass Region", "parent_id": "land"},
+    ]
+    siblings = [{"id": f"r{n}", "name": f"Region {n}", "parent_id": "land"} for n in range(9)]
+    crow = [{"id": "crow", "name": "The Wading Crow", "parent_id": "r8"}]
+    locations = [*region, *siblings, *crow]
+    persons = [{"id": "pc", "name": "Dingus", "location_id": "pass"}]
+    moving = [{"id": "pc", "action": "Dingus walks into the Wading Crow and leans on the bar."}]
+    _questions, picks, _fallbacks = map_questions(moving, persons, locations)
+    assert "crow" in picks["pc"].values()
+    assert list(picks["pc"].values())[:2] == ["pass", "crow"]

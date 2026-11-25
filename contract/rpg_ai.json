@@ -835,6 +835,11 @@
       "mechanical": "{{actor}} just acted. Most actions need no check: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Pick the characteristic or skill the rules would test only when the outcome is uncertain and failing it would matter; otherwise pick no roll."
     },
     "attempt": "{{actor}} is attempting something whose outcome is uncertain. Pick the characteristic or skill the game's rules would test.",
+    "speech": {
+      "$speech": "Speech reaches the model too (the scenario suite, 2026-11-25: persuading a gate guard and lying to a troll were never asked, since 990f6a2 skipped speech unasked). Ordinary talk stays no roll.",
+      "narrative": "{{actor}} just spoke. Ordinary talk needs no roll: greeting, asking, answering, ordering a drink, telling what happened. Pick one only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and something real hangs on it; otherwise pick no roll.",
+      "mechanical": "{{actor}} just spoke. Ordinary talk needs no check: greeting, asking, answering, ordering a drink, telling what happened. Pick the skill the rules would test only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and failing would matter; otherwise pick no roll."
+    },
     "attempt_words": ["try", "tries", "tried", "trying", "attempt", "attempts", "attempting", "hack", "hacks", "slice", "slices", "pick", "picks", "climb", "climbs", "persuade", "persuades", "convince", "convinces", "attack", "attacks", "shoot", "shoots", "strike", "strikes", "sneak", "sneaks", "force", "forces", "bypass", "bypasses", "repair", "repairs", "decipher", "deciphers", "search", "searches", "lie", "lies", "bluff", "bluffs", "dodge", "dodges"],
     "difficulty": "How hard is it, given the situation?",
     "none": "No roll",
@@ -857,7 +862,7 @@
     "with": "With you: {{names}}."
   },
   "world_tick": {
-    "$comment": "NPCs piloted on the map as in-world time advances (the operator, 2026-11-21: \"Each character should have its own routine and motivations and the GM/decision agent should pilot them on the map as time advances\"). A tick runs on a scene change, a time skip, or every every_turns story turns (turn_minutes each), for the campaign's GM only. Each NPC not present and not the seat gets bounded options, all real wiki locations: stay, its routine slot now, its location's parent, children and siblings, and places its motivations name (max_options). One decide question per NPC (max_npcs); with no answer it follows its routine slot, else stays. Players know only where they last saw someone (last_seen). features/world/worldTick.ts, ai_chat/WorldTick.py, contract/world-tick-cases.json.",
+    "$comment": "NPCs piloted on the map as in-world time advances (the operator, 2026-11-21: \"Each character should have its own routine and motivations and the GM/decision agent should pilot them on the map as time advances\"). A tick runs on a scene change, a time skip, or every every_turns story turns (turn_minutes each), for the campaign's GM only. Each NPC not present and not the seat gets bounded options, all real wiki locations: stay, its routine slot now, places its motivations name (first, so the cap never cuts them), its location's parent, children and siblings (max_options). One decide question per NPC (max_npcs); with no answer it follows its routine slot, else stays. Players know only where they last saw someone (last_seen). features/world/worldTick.ts, ai_chat/WorldTick.py, contract/world-tick-cases.json.",
     "every_turns": 6,
     "turn_minutes": 10,
     "max_options": 8,
@@ -1031,7 +1036,10 @@
     "devoted": "friendly"
   },
   "start_yes": "a fight starts",
-    "start_no": "no fight"
+    "start_no": "no fight",
+    "over_question": "A fight is running. Does the story's latest line end it: one side has fled or got away, surrendered, been beaten, or the party has left the place it was fought in? A pause, a taunt, a retreat within the room or a word exchanged mid-fight does not end it.",
+    "over_yes": "the fight is over",
+    "over_no": "the fight goes on"
   },
   "battlemap": {
     "$comment": "A generated battlemap (the operator, 2026-11-23: \"The map is a real map: a top-down battlemap, never a location's illustration\"; a mast painting shown as the map: \"This isn't a fucking map\"): a campaign's current scene with no picture of its own or its place's (the VTT's current_scene background_url null) gets one drawn by the owner's image-role model, kept as an asset and set as the scene's background_url (the VTT's set_scene_background), once per scene and in the background of a turn; POST /v1/ai_chat/battlemap draws it again (the GM's Regenerate map). The place's name and summary come from the wiki.",
@@ -1089,7 +1097,7 @@
   "decide_certainty": {
     "$comment": "Large actions need a confident decision (the operator, 2026-11-25: \"Perhaps large actions like npc creation should require a higher certainty?\", of the wooden bar authored as an NPC at 0.504 against none). A decision that would author a person, or start a fight, acts only when its probability reaches the level here; below it, nothing happens.",
     "npc_needed": 0.8,
-    "Combat: start": 0.75
+    "Combat: start": 0.75, "Combat: over": 0.75
   },
   "voice_turn": {
     "$comment": "A spoken turn sorted into the composer's items (the operator, 2026-11-25: \"A voice input needs to be parsed and then fed to the classification model to rewrite into actions, speech and GM\"): the reformat model splits the transcript, in order, into say (the seat's words), do (what the seat does) and ooc (to the GM, out of game); the player's own words kept (Reformat's faithful check), else the transcript stands as one do item to edit. VoiceTurn.py, BLL_AI_VoiceTurn.py.",

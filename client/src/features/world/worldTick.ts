@@ -4,7 +4,7 @@
  * have its own routine and motivations and the GM/decision agent should pilot them on the map as
  * time advances"). On a tick, each NPC that isn't present and isn't the seat gets bounded options,
  * every one a real wiki location: stay, its routine slot now, its location's parent, children and
- * siblings, and places its motivations name. The decision model picks one per NPC; with no answer it
+ * siblings, with places its motivations name ahead of those nearby. The decision model picks one per NPC; with no answer it
  * follows its routine slot, else stays. Players know only where they last saw someone (last_seen).
  * Pure, and held to contract/world-tick-cases.json, which the SaaS server's WorldTick.py runs too.
  */
@@ -88,13 +88,14 @@ export function tickOptions(person: TickPerson, locations: readonly TickLocation
   const wanted = [
     here,
     routineSlot(person.routine, clock)?.location_id ?? null,
+    // A place named outright comes before the ones nearby, so max_options never cuts it (the scenario suite).
+    ...locations
+      .filter((location) => (person.motivations ?? []).some((motivation) => names(motivation, location)))
+      .map((location) => location.id),
     parent,
     ...locations.filter((location) => here !== null && location.parent_id === here).map((location) => location.id),
     ...locations
       .filter((location) => parent !== null && location.parent_id === parent && location.id !== here)
-      .map((location) => location.id),
-    ...locations
-      .filter((location) => (person.motivations ?? []).some((motivation) => names(motivation, location)))
       .map((location) => location.id),
   ];
   const options: string[] = [];

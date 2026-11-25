@@ -101,10 +101,9 @@
       "type": "choice",
       "instructions": "After this, where is Wren? charges down to the Galley. Pick the place the story now puts them, or stay.",
       "criteria": [
-        "Stay at the Bridge",
-        "The Ship",
-        "Enginarium",
+        "Stay at the Bridge, in The Ship",
         "Galley",
+        "Enginarium",
         "Hab Deck"
       ]
     },
@@ -118,10 +117,9 @@
   },
   "picks": {
     "wren": {
-      "Stay at the Bridge": "bridge",
-      "The Ship": "ship",
-      "Enginarium": "enginarium",
+      "Stay at the Bridge, in The Ship": "bridge",
       "Galley": "galley",
+      "Enginarium": "enginarium",
       "Hab Deck": "hab"
     },
     "tess": {

@@ -41,12 +41,29 @@ export function mapQuestions(
     const person = persons.find((one) => one.id === mover.id);
     if (person === undefined) continue;
     const here = person.location_id ?? null;
-    const options = tickOptions({ ...person, routine: null, motivations: [mover.action] }, locations, clock);
+    // A place that holds the one they're in is offered only when the line leaves (contract map_step.exit_words), as
+    // the server's map_questions (1348afd: climbing the stairs was taken as moving to the manor that holds them).
+    const holding = new Set<string>();
+    for (let at = here === null ? undefined : real.get(here); at?.parent_id && !holding.has(at.parent_id);) {
+      holding.add(at.parent_id);
+      at = real.get(at.parent_id);
+    }
+    const words = new Set(mover.action.toLowerCase().match(/[\p{L}\p{N}_']+/gu) ?? []);
+    const leaves = MAP_STEP.exit_words.some((one) => one.split(/\s+/).every((word) => words.has(word)));
+    const options = tickOptions({ ...person, routine: null, motivations: [mover.action] }, locations, clock).filter(
+      (id) => leaves || !holding.has(id),
+    );
     if (options.length < (here === null ? 1 : 2)) continue;
     const labels: Record<string, string> = {};
     for (const id of options) {
       const place = real.get(id)?.name ?? id;
-      let label = id === here ? `Stay at ${place}` : place;
+      const parentId = id === here ? real.get(id)?.parent_id : null;
+      const parent = parentId ? real.get(parentId) : undefined;
+      const shown =
+        parent === undefined
+          ? place
+          : MAP_STEP.stay_within.replaceAll('{{place}}', place).replaceAll('{{parent}}', parent.name);
+      let label = id === here ? `Stay at ${shown}` : place;
       for (let count = 2; label in labels; count += 1) label = `${place} (${count})`;
       labels[label] = id;
     }

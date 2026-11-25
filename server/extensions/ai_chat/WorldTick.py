@@ -64,17 +64,19 @@ def tick_options(
     wanted = [
         here,
         slot.get("location_id") if slot else None,
+        # A place named outright comes before the ones nearby, so max_options never cuts it (the scenario suite,
+        # 2026-11-25: "walks into the Wading Crow" offered stay and seven sibling regions, and no Wading Crow).
+        *[
+            location["id"]
+            for location in locations
+            if any(_names(str(motivation), location) for motivation in person.get("motivations") or [])
+        ],
         parent,
         *[location["id"] for location in locations if here is not None and location.get("parent_id") == here],
         *[
             location["id"]
             for location in locations
             if parent is not None and location.get("parent_id") == parent and location["id"] != here
-        ],
-        *[
-            location["id"]
-            for location in locations
-            if any(_names(str(motivation), location) for motivation in person.get("motivations") or [])
         ],
     ]
     options: list[str] = []

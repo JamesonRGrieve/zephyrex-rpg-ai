@@ -169,7 +169,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             wiki_campaign_for,
         )
         from zephyrex.extensions.ai_chat.BLL_AI_Session import play_context  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.CombatTurn import (
             COMBAT,
             answered_stances,
             combat_stances,
@@ -199,6 +199,14 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         # the GM is preparing) is started, never a reason to stop (Zephyrex RPG's live run, chat 54763f15:
         # one stuck in setup at round 0).
         if isinstance(going, dict) and going.get("id") and going.get("status") == "running":
+            # A fight ends when the story ends it (the scenario suite, 2026-11-25, The Split Antler: the fight at the
+            # troll den was still running at the town gate the next morning, so no roll was asked again). Asked of the
+            # decision model each round; ended by the VTT only on a confident answer (contract decide_certainty).
+            over = await self._over(asked, chat, requester, str(going["id"]))
+            if over:
+                return CombatCheckEnvelope(
+                    combat_check=CombatCheck(started=False, encounter_id=str(going["id"]), reason="over")
+                )
             # A line that names a combatant may turn them ("the guard surrenders", "she turns on them"): asked
             # again, and the VTT's set_disposition moves them (the operator, 2026-11-24).
             turned = await self._turned(asked, chat, wiki, going, requester)
@@ -346,6 +354,37 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
                 reason=f"the VTT couldn't start the fight: {reason}",
             )
         )
+
+    async def _over(self, asked: Any, chat: Any, requester: str, encounter_id: str) -> bool:
+        """Whether the latest line ends the running fight; if so (confidently), the VTT ends the encounter."""
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatMessageManager, certain
+        from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
+
+        ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
+        if ending is None:
+            return False
+        rows = ChatMessageManager(requester_id=requester, model_registry=self.model_registry).list(chat_id=chat.id)
+        line = next((one for one in rows if asked.leaf_id and str(one.id) == asked.leaf_id), None) or (
+            max(rows, key=lambda one: (str(one.created_at), str(one.id))) if rows else None
+        )
+        if line is None:
+            return False
+        question = {
+            "type": "choice",
+            "instructions": str(COMBAT["over_question"]),
+            "criteria": [str(COMBAT["over_no"]), str(COMBAT["over_yes"])],
+        }
+        chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
+        answers = await chats._decide("Combat: over", asked, start_state(rows, line), {"over": question})
+        answer = (answers or {}).get("over") or {}
+        if answer.get("choice") != COMBAT["over_yes"] or not certain(answer, "Combat: over"):
+            return False
+        try:
+            await _called(ending, requester, encounter_id)
+        except HTTPException:
+            return False
+        return True
 
     async def _open_choices(
         self,

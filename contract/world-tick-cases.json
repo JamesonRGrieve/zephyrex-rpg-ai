@@ -145,10 +145,10 @@
     "options": [
       "bridge",
       "galley",
+      "bay2",
       "ship",
       "enginarium",
-      "hab",
-      "bay2"
+      "hab"
     ]
   },
   "questions_case": {
@@ -162,10 +162,10 @@
         "criteria": [
           "Stay at the Bridge",
           "Galley",
+          "Bay Two",
           "The Ship",
           "Enginarium",
-          "Hab Deck",
-          "Bay Two"
+          "Hab Deck"
         ]
       }
     },
@@ -173,10 +173,10 @@
       "var": {
         "Stay at the Bridge": "bridge",
         "Galley": "galley",
+        "Bay Two": "bay2",
         "The Ship": "ship",
         "Enginarium": "enginarium",
-        "Hab Deck": "hab",
-        "Bay Two": "bay2"
+        "Hab Deck": "hab"
       }
     },
     "fallbacks": {
