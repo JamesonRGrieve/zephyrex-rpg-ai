@@ -17,6 +17,7 @@ from typing import Any, ClassVar
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
@@ -93,7 +94,6 @@ class CardPersonManager(AbstractBLLManager[Any], RouterMixin):
         summary="A character card's wiki person: its linked one, or the card imported once (then linked)",
     )
     async def card_person_route(self, body: CardPersonRequestEnvelope) -> CardPersonEnvelope:
-        import inspect
 
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_character.BLL_AI_Character import (  # type: ignore[import-not-found]
@@ -120,8 +120,7 @@ class CardPersonManager(AbstractBLLManager[Any], RouterMixin):
                 fields["avatar"] = asset
         elif card.avatar:
             fields["avatar"] = str(card.avatar)
-        made = importing(self.model_registry, requester, fields)
-        made = await made if inspect.isawaitable(made) else made
+        made = await call_ability(importing, self.model_registry, requester, fields)
         if not isinstance(made, dict) or not made.get("person_id") or not made.get("campaign_id"):
             raise HTTPException(
                 status_code=502, detail={"message": "The wiki made no person for the card", "code": "no_person"}

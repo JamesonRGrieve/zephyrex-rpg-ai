@@ -11,12 +11,12 @@ calls it after a line is saved, without waiting on it.
 
 from __future__ import annotations
 
-import inspect
 from typing import Any, ClassVar
 
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
@@ -113,8 +113,7 @@ class LearnedManager(AbstractBLLManager[Any], RouterMixin):
         kept: list[dict[str, Any]] = []
         for fact in learned(answers, about):
             try:
-                made = learn(self.model_registry, requester, text=None, learned_in=None, **fact)
-                made = await made if inspect.isawaitable(made) else made
+                made = await call_ability(learn, self.model_registry, requester, text=None, learned_in=None, **fact)
             except HTTPException:
                 continue
             kept.append({**fact, "created": bool(made.get("created")) if isinstance(made, dict) else False})

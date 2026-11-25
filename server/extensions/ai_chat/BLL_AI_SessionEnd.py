@@ -12,13 +12,13 @@ the wiki isn't loaded beside this app.
 
 from __future__ import annotations
 
-import inspect
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
@@ -75,11 +75,15 @@ class SessionEndManager(AbstractBLLManager[Any], RouterMixin):
         entities: list[dict[str, Any]] = []
         after = None
         for _ in range(WORLD_PAGES):
-            page = ability(
-                self.model_registry, str(self.requester.id), campaign_id, since=None, after=after, limit=WORLD_PAGE_SIZE
+            page = await call_ability(
+                ability,
+                self.model_registry,
+                str(self.requester.id),
+                campaign_id,
+                since=None,
+                after=after,
+                limit=WORLD_PAGE_SIZE,
             )
-            if inspect.isawaitable(page):
-                page = await page
             entities += [entity for entity in page["world_entities"] if not entity.get("deleted")]
             after = page.get("next")
             if after is None:
@@ -162,7 +166,8 @@ class SessionEndManager(AbstractBLLManager[Any], RouterMixin):
             for entity_id in report_mentions(text, entities)
         ]
         title = f"{chat.title}: {datetime.now(UTC).strftime('%Y-%m-%d')}"
-        written = write(
+        written = await call_ability(
+            write,
             self.model_registry,
             requester,
             campaign_id=wiki_campaign_id,
@@ -171,8 +176,6 @@ class SessionEndManager(AbstractBLLManager[Any], RouterMixin):
             occurred_at=datetime.now(UTC),
             mentions=mentions,
         )
-        if inspect.isawaitable(written):
-            written = await written
         # A freeform character grows with the story: the GM fills in what this session established.
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import (
             DevelopFreeformRequest,

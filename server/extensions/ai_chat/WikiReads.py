@@ -19,6 +19,7 @@ from typing import Any
 from fastapi import HTTPException
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 
 WORLD_LORE: dict[str, Any] = CONTRACT["world_lore"]
 
@@ -251,8 +252,7 @@ async def test_options(model_registry: Any, requester_id: str, person_id: str) -
     if read is None:
         return None
     try:
-        answer = read(requester_id, person_id)
-        options = await answer if inspect.isawaitable(answer) else answer
+        options = await call_ability(read, requester_id, person_id)
     except HTTPException:
         return None
     return dict(options) if isinstance(options, dict) else None
@@ -261,8 +261,7 @@ async def test_options(model_registry: Any, requester_id: str, person_id: str) -
 async def _call(ability: Any, *args: Any, **kwargs: Any) -> Any:
     """An ability's answer, awaited when it's a coroutine; None when it refuses (an HTTPException)."""
     try:
-        answer = ability(*args, **kwargs)
-        return await answer if inspect.isawaitable(answer) else answer
+        return await call_ability(ability, *args, **kwargs)
     except HTTPException:
         return None
 
