@@ -24,9 +24,45 @@ from typing import Any, ClassVar
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
+from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
+
+#: How many story lines the fight question reads (contract combat_turn.start_lines).
+COMBAT_START_LINES: int = int(CONTRACT["combat_turn"]["start_lines"])
+
+
+def start_state(rows: Sequence[Any], line: Any, count: int | None = None) -> str:
+    """What the fight question reads: the story lines leading up to ``line`` along its branch, the latest last, one per
+    line (the operator, 2026-11-25: "Garrow Blackthorn cuts in sharply." alone was read as a blade)."""
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+
+    wanted = int(count if count is not None else COMBAT_START_LINES)
+    by_id = {str(one.id): one for one in rows}
+    chain: list[Any] = []
+    at: Any = line
+    while at is not None and len(chain) < wanted:
+        if str(getattr(at, "channel", "ic") or "ic") in ("ic", "roll"):
+            chain.append(at)
+        parent = getattr(at, "parent_id", None)
+        at = by_id.get(str(parent)) if parent else None
+    return "\n".join(text for text in (shown_text(one).strip() for one in reversed(chain)) if text)
+
+
+def may_fight(people: Sequence[str], pcs: list[str], stances: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Whether a fight has a side against the party: someone on the scene (a wiki person or the VTT's alone) beyond
+    the party whose stance is hostile, or not yet settled (the VTT's own rule then decides). Everyone else in it
+    friendly or neutral is no fight."""
+    party = set(pcs)
+    for who in people:
+        if who in party:
+            continue
+        stance = stances.get(who)
+        if stance is None or str(stance.get("stance")) == "hostile":
+            return True
+    return False
 
 
 class CombatTurnRequest(PlainModel):
@@ -87,8 +123,7 @@ def _is_pc(entity: Mapping[str, Any]) -> bool:
 
 
 async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
-    answer = ability(*args, **kwargs)
-    return await answer if inspect.isawaitable(answer) else answer
+    return await call_ability(ability, *args, **kwargs)
 
 
 class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
@@ -117,7 +152,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
             CampaignFrameManager,
         )
-        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (
             AIChatManager,
             ChatManager,
             ChatMessageManager,
@@ -174,7 +209,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             "criteria": [str(COMBAT["start_yes"]), str(COMBAT["start_no"])],
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
-        answers = await chats._decide("Combat: start", asked, shown_text(line), {"fight": question})
+        answers = await chats._decide("Combat: start", asked, start_state(rows, line), {"fight": question})
         if not (answers or {}).get("fight"):
             # Not "no": the decision model gave nothing (its DecisionCall says why), so the caller may ask again.
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no decision"))
@@ -233,6 +268,12 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             )
             stood = await chats._decide("Combat: disposition", asked, said, stance_asked) if stance_asked else None
             fighting = answered_stances(stances, stood, stance_asked, pcs)
+            # No foe, no fight (the operator, 2026-11-25, "Wtf was that roll holds line about?"): a brawl among people
+            # not on the scene opened an encounter of the party and a neutral constable, and each AI turn had no one
+            # to strike. Started only when someone on the scene is, or may yet be (the VTT settles them), against the
+            # party.
+            if not may_fight([str(one) for one in people], pcs, fighting):
+                return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no foe on the scene"))
             opening: dict[str, Any] = {"scene_id": str(scene["id"]) if scene else None, "person_ids": people}
             takes = inspect.signature(start).parameters if start is not None else {}
             if fighting and "dispositions" in takes:

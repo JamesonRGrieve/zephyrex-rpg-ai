@@ -221,7 +221,8 @@ def test_a_fight_the_vtt_cant_start_is_said_and_a_stuck_one_is_started(
         return {"id": "s1"}
 
     async def people(_registry: Any, _requester: str, _campaign: str | None) -> list[str]:
-        return [brenna["id"]]
+        # The drowned thing on the scene too: a fight with no foe in it isn't started (MayFight_test).
+        return [brenna["id"], "p-drowned"]
 
     monkeypatch.setattr(WikiReads, "scene_now", scene)
     monkeypatch.setattr(WikiReads, "scene_people", people)
