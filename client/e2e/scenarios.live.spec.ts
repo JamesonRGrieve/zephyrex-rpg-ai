@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Complete runs of each D&D scenario with the decision models' expected answers for every turn (the operator,
+ * 2026-11-25: "I want your tests to include complete runs of each DnD scenario, including expected decision model
+ * results for every turn. You'll compare each mismatch to determine if it is a fault or a fluke from LLM
+ * randomness").
+ *
+ * Each e2e/scenarios/<slug>.json is played through the real page as the test user: the scenario started with its
+ * seat, then every turn's items queued and sent as one turn. After each turn the chat's decision calls since it was
+ * sent are read (GET /v1/decision_call) and held to the turn's expectations. A mismatch is asked again three times,
+ * unrecorded (POST /v1/ai_chat/decision_replay), so the report shows whether the decision holds for the same input
+ * or flips, and by how far the expected option lost.
+ *
+ * The report (scenario-<slug>.json in the test's output) is what's judged afterwards: a mismatch whose expectation is
+ * right for the state the model read is a fault; one where the narration (the narrator's own randomness) made the
+ * other answer right is a fluke. A run fails only on what is never randomness: the page breaking, a turn that never
+ * settles, a fork. Decision mismatches are reported, not failed, so one bad call doesn't hide the rest of the run.
+ *
+ * Run with PROD_SESSION (the test user's session) and LIVE_ORIGIN; SCENARIOS=slug,slug limits it.
+ */
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { api } from './support/seed';
+import { queue } from './support/turn';
+
+const SESSION = process.env.PROD_SESSION ?? '';
+const HOST = new URL(process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca').hostname;
+/** One model turn on the 72 GB narrator, cold load included. */
+const TURN = 420_000;
+const DIR = join(__dirname, 'scenarios');
+const WANTED = (process.env.SCENARIOS ?? '').split(',').filter((one) => one !== '');
+
+test.skip(SESSION === '', "PROD_SESSION: the test user's session");
+
+interface Item {
+  kind: 'Do' | 'Say' | 'Out of game';
+  text: string;
+}
+interface Turn {
+  step: string;
+  items: Item[];
+  expect: Record<string, string>;
+  why?: string;
+}
+interface Script {
+  scenario: string;
+  seat: string;
+  turns: Turn[];
+}
+interface Call {
+  id: string;
+  message_id: string | null;
+  purpose: string;
+  questions: { key: string; instructions?: string }[];
+  state: string;
+  answers: Record<string, { choice?: string; probability?: number; scores?: Record<string, number> } | null>;
+  status: string;
+  created_at: string;
+}
+interface Verdict {
+  purpose: string;
+  expected: string;
+  got: string;
+  ok: boolean;
+  call_id: string | null;
+  margin: number | null;
+  replays: string[];
+  state: string;
+  note?: string;
+}
+
+const scripts: [string, Script][] = readdirSync(DIR)
+  .filter((file) => file.endsWith('.json'))
+  .map((file): [string, Script] => [file.replace(/\.json$/, ''), JSON.parse(readFileSync(join(DIR, file), 'utf8'))])
+  .filter(([slug]) => WANTED.length === 0 || WANTED.includes(slug));
+
+async function signIn(page: Page): Promise<void> {
+  await page.context().addCookies([
+    { name: 'zx_session', value: SESSION, domain: HOST, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' },
+    {
+      name: 'zx_csrf',
+      value: randomBytes(24).toString('base64url'),
+      domain: HOST,
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'Lax',
+    },
+  ]);
+}
+
+/** Nothing is being written and the story has held still for a while. */
+async function settled(page: Page): Promise<void> {
+  const deadline = Date.now() + TURN;
+  let last = -1;
+  let still = 0;
+  while (Date.now() < deadline) {
+    const asked = page.getByRole('dialog');
+    if (await asked.isVisible().catch(() => false)) await asked.getByRole('button').first().click();
+    const writing = await page.getByRole('button', { name: 'Stop the reply' }).count();
+    const busy = await page.locator('[aria-busy="true"]').count();
+    const count = await page.getByRole('article').count();
+    still = writing === 0 && busy === 0 && count === last ? still + 1 : 0;
+    if (still >= 6) return;
+    last = count;
+    await page.waitForTimeout(2000);
+  }
+  throw new Error('The round never settled');
+}
+
+async function calls(page: Page, chatId: string): Promise<Call[]> {
+  const found: Call[] = [];
+  for (let offset = 0; offset < 5000; offset += 500) {
+    const page_ = await api<{ decision_calls: Call[] }>(
+      page,
+      'GET',
+      `decision_call?chat_id=${chatId}&offset=${offset}&limit=500`,
+    );
+    found.push(...page_.decision_calls);
+    if (page_.decision_calls.length < 500) break;
+  }
+  return found;
+}
+
+/** The answer a call gave its one question of interest, as a string, with the expected option's margin. */
+function answerOf(call: Call, key: string, expected: string): { got: string; margin: number | null } {
+  const answer = call.answers[key];
+  if (answer === null || answer === undefined) return { got: '(no answer)', margin: null };
+  if (typeof answer.choice === 'string') {
+    const scores = answer.scores ?? {};
+    const mine = scores[expected];
+    const top = typeof answer.probability === 'number' ? answer.probability : null;
+    return { got: answer.choice, margin: typeof mine === 'number' && top !== null ? top - mine : null };
+  }
+  if (typeof answer.probability === 'number') return { got: answer.probability >= 0.5 ? 'ambiguous' : 'none', margin: null };
+  return { got: JSON.stringify(answer), margin: null };
+}
+
+async function replays(page: Page, call: Call, key: string, expected: string): Promise<string[]> {
+  try {
+    const answer = await api<{ decision_replay: { replays: (Call['answers'] | null)[] } }>(
+      page,
+      'POST',
+      'ai_chat/decision_replay',
+      { decision_replay: { decision_call_id: call.id, times: 3 } },
+    );
+    return answer.decision_replay.replays.map((one) =>
+      one === null ? '(no answer)' : answerOf({ ...call, answers: one }, key, expected).got,
+    );
+  } catch (error) {
+    return [`(replay unavailable: ${String(error).slice(0, 80)})`];
+  }
+}
+
+/** The turn's calls held to its expectations. */
+async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null, asked: boolean): Promise<Verdict[]> {
+  const verdicts: Verdict[] = [];
+  const of = (purpose: string) => made.filter((call) => call.purpose === purpose && call.status !== 'running');
+  for (const [purpose, expected] of Object.entries(turn.expect)) {
+    if (purpose === 'clarify') {
+      const got = asked ? 'ambiguous' : 'none';
+      const call = of('clarify')[0] ?? null;
+      verdicts.push({
+        purpose,
+        expected,
+        got,
+        ok: got === expected,
+        call_id: call?.id ?? null,
+        margin: null,
+        replays: got !== expected && call !== null ? await replays(page, call, 'ambiguous', expected) : [],
+        state: call?.state ?? '',
+      });
+      continue;
+    }
+    if (purpose === 'needs_roll') {
+      const call = of('needs_roll').at(-1) ?? null;
+      if (call === null) {
+        verdicts.push({
+          purpose,
+          expected,
+          got: 'not asked',
+          ok: expected === 'none',
+          call_id: null,
+          margin: null,
+          replays: [],
+          state: '',
+          note: expected === 'none' ? undefined : 'no needs_roll call at all: the gate or the round never asked',
+        });
+        continue;
+      }
+      const { got, margin } = answerOf(call, 'roll', expected);
+      const ok =
+        expected === 'any' ? got !== 'No roll' && got !== '(no answer)' : expected === 'none' ? got === 'No roll' : got.toLowerCase() === expected.toLowerCase();
+      verdicts.push({
+        purpose,
+        expected,
+        got,
+        ok,
+        call_id: call.id,
+        margin,
+        replays: ok ? [] : await replays(page, call, 'roll', expected),
+        state: call.state,
+      });
+      continue;
+    }
+    if (purpose === 'map_step') {
+      const call = of('map_step').find((one) => seatId !== null && one.questions.some((q) => q.key === seatId)) ?? null;
+      if (call === null || seatId === null) {
+        verdicts.push({ purpose, expected, got: 'not asked', ok: expected === 'stay', call_id: null, margin: null, replays: [], state: '' });
+        continue;
+      }
+      const { got, margin } = answerOf(call, seatId, expected);
+      const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected;
+      verdicts.push({
+        purpose,
+        expected,
+        got,
+        ok,
+        call_id: call.id,
+        margin,
+        replays: ok ? [] : await replays(page, call, seatId, expected),
+        state: call.state,
+      });
+      continue;
+    }
+    // A choice purpose with one question: Combat: start (fight), npc_needed (npc), next_turn (next).
+    const key = purpose === 'Combat: start' ? 'fight' : purpose === 'npc_needed' ? 'npc' : (of(purpose)[0]?.questions[0]?.key ?? '');
+    const found = of(purpose);
+    if (found.length === 0) {
+      const quiet = expected === 'no fight' || expected === 'none';
+      verdicts.push({ purpose, expected, got: 'not asked', ok: quiet, call_id: null, margin: null, replays: [], state: '' });
+      continue;
+    }
+    for (const call of found) {
+      const { got, margin } = answerOf(call, key, expected);
+      const ok = expected === 'none' ? /^(none|no one|nobody)/i.test(got) : got === expected;
+      verdicts.push({
+        purpose,
+        expected,
+        got,
+        ok,
+        call_id: call.id,
+        margin,
+        replays: ok ? [] : await replays(page, call, key, expected),
+        state: call.state,
+      });
+    }
+  }
+  return verdicts;
+}
+
+for (const [slug, script] of scripts) {
+  test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({ page }, testInfo) => {
+    test.setTimeout((script.turns.length + 4) * TURN);
+    const out = testInfo.outputPath(`scenario-${slug}.json`);
+    mkdirSync(dirname(out), { recursive: true });
+    const report: {
+      scenario: string;
+      seat: string;
+      chat: string;
+      started: string;
+      turns: { step: string; sent: Item[]; why?: string; lines: string[]; verdicts: Verdict[]; at: string }[];
+      summary?: Record<string, number>;
+    } = { scenario: script.scenario, seat: script.seat, chat: '', started: new Date().toISOString(), turns: [] };
+    const save = () => writeFileSync(out, JSON.stringify(report, null, 2));
+
+    await signIn(page);
+    await page.goto('/campaigns');
+    await page
+      .getByRole('button', { name: new RegExp(`^Start a campaign of ${script.scenario.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })
+      .first()
+      .click();
+    await expect(page.getByRole('button', { name: 'Start the campaign' })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('radio', { name: /A character/ }).click();
+    await page.getByLabel('Find a character').fill(script.seat);
+    await page.getByRole('group', { name: 'Characters to play' }).getByRole('button', { name: new RegExp(script.seat) }).first().click();
+    await page.getByRole('button', { name: 'Start the campaign' }).click();
+    await expect(page).toHaveURL(/\/play\/[\w-]+$/, { timeout: 15 * 60_000 });
+    report.chat = page.url().split('/').pop() ?? '';
+    await expect(page.getByRole('button', { name: `Your seat: ${script.seat}` })).toBeVisible({ timeout: 120_000 });
+    await settled(page);
+    save();
+    const chat = await api<{ chat: { campaign_id: string } }>(page, 'GET', `chat/${report.chat}`);
+    const people = await api<{ persons: { id: string; name: string }[] }>(
+      page,
+      'GET',
+      `person?campaign_id=${chat.chat.campaign_id}&limit=200`,
+    );
+    const seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
+
+    for (const turn of script.turns) {
+      const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
+      const before = await page.getByRole('article').count();
+      for (const item of turn.items) await queue(page, item.kind, item.text);
+      await page.getByRole('button', { name: /^Send/ }).click();
+      // The GM's question (clarify) opens a dialog while the turn is worked out: noted, then answered first choice.
+      let asked = false;
+      await expect
+        .poll(
+          async () => {
+            const dialog = page.getByRole('dialog');
+            if (await dialog.isVisible().catch(() => false)) {
+              asked = true;
+              await dialog.getByRole('button').first().click();
+            }
+            return page.getByRole('article').count();
+          },
+          { timeout: TURN, intervals: [2000] },
+        )
+        .toBeGreaterThan(before);
+      await settled(page);
+      const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
+      const verdicts = await judge(page, turn, made, seatId, asked);
+      const lines = await page
+        .getByRole('article')
+        .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+      report.turns.push({ step: turn.step, sent: turn.items, why: turn.why, lines: lines.slice(before), verdicts, at: new Date().toISOString() });
+      save();
+    }
+
+    const every = report.turns.flatMap((turn) => turn.verdicts);
+    report.summary = {
+      turns: report.turns.length,
+      checked: every.length,
+      matched: every.filter((one) => one.ok).length,
+      mismatched: every.filter((one) => !one.ok).length,
+      held_on_replay: every.filter((one) => !one.ok && one.replays.length > 0 && one.replays.every((r) => r === one.got)).length,
+      flipped_on_replay: every.filter((one) => !one.ok && one.replays.some((r) => r !== one.got)).length,
+    };
+    save();
+    // What is never randomness: the chat is one line of story, no fork.
+    const rows = await api<{ chat_messages: { id: string; parent_id: string | null }[] }>(
+      page,
+      'GET',
+      `chat_message?chat_id=${report.chat}&limit=1000`,
+    );
+    const children = new Map<string, number>();
+    for (const row of rows.chat_messages)
+      if (row.parent_id !== null) children.set(row.parent_id, (children.get(row.parent_id) ?? 0) + 1);
+    expect([...children.values()].filter((count) => count > 1), 'no fork in the story').toEqual([]);
+  });
+}
