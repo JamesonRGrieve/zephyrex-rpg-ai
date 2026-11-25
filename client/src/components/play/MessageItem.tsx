@@ -719,6 +719,34 @@ export function MessageItem({
                 <FastForward aria-hidden />
               </Button>
             )}
+            {/* Feedback on each row, not a level down (the operator, 2026-11-25: "Where are the feedback buttons on
+                each row? I swear we'd implemented those"): good, or flagged with a reason and a note. */}
+            {actions.onFeedback !== undefined && (
+              <>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon'
+                  className='size-9'
+                  aria-label={actions.onFeedback.given === 'good' ? 'Marked good' : 'Good reply'}
+                  aria-pressed={actions.onFeedback.given === 'good'}
+                  onClick={() => actions.onFeedback?.send('good', '', '')}
+                >
+                  <ThumbsUp aria-hidden className={actions.onFeedback.given === 'good' ? 'fill-current' : undefined} />
+                </Button>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon'
+                  className='size-9'
+                  aria-label={actions.onFeedback.given === 'bad' ? 'Flagged; flag again' : 'Flag this reply'}
+                  aria-pressed={actions.onFeedback.given === 'bad'}
+                  onClick={() => setFlagging('')}
+                >
+                  <ThumbsDown aria-hidden className={actions.onFeedback.given === 'bad' ? 'fill-current' : undefined} />
+                </Button>
+              </>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -741,17 +769,6 @@ export function MessageItem({
                   <DropdownMenuItem onSelect={actions.onTranslate.run}>
                     <Languages aria-hidden /> {actions.onTranslate.label}
                   </DropdownMenuItem>
-                )}
-                {actions.onFeedback !== undefined && (
-                  <>
-                    <DropdownMenuItem onSelect={() => actions.onFeedback?.send('good', '', '')}>
-                      <ThumbsUp aria-hidden /> {actions.onFeedback.given === 'good' ? 'Marked good' : 'Good reply'}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setFlagging('')}>
-                      <ThumbsDown aria-hidden />{' '}
-                      {actions.onFeedback.given === 'bad' ? 'Flagged; flag again' : 'Flag this reply'}
-                    </DropdownMenuItem>
-                  </>
                 )}
                 {actions.onSpeakFrom !== undefined && (
                   <DropdownMenuItem onSelect={actions.onSpeakFrom}>

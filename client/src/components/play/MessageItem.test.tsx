@@ -47,14 +47,13 @@ describe('MessageItem', () => {
   it('flags a reply for review with an optional note, or marks it good', async () => {
     const send = vi.fn();
     render(<MessageItem message={ADA_REPLY} onFeedback={{ given: null, send }} />);
-    await userEvent.click(screen.getByRole('button', { name: "More for Ada Vance's message" }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Flag this reply' }));
+    // On the row itself, not in the "…" menu (the operator, 2026-11-25: "Where are the feedback buttons on each row?").
+    await userEvent.click(screen.getByRole('button', { name: 'Flag this reply' }));
     await userEvent.selectOptions(screen.getByLabelText('Reason'), 'Wrong speaker');
     await userEvent.type(screen.getByLabelText(/What went wrong/), 'three NPCs spoke as one');
     await userEvent.click(screen.getByRole('button', { name: 'Flag' }));
     expect(send).toHaveBeenCalledWith('bad', 'Wrong speaker', 'three NPCs spoke as one');
-    await userEvent.click(screen.getByRole('button', { name: "More for Ada Vance's message" }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Good reply' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Good reply' }));
     expect(send).toHaveBeenCalledWith('good', '', '');
   });
 

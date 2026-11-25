@@ -269,6 +269,19 @@
         ],
         "called_by": "the wiki's backend selectors and external_vtt, before each world read",
         "for": "which backend keeps a campaign (native or foundry), so every rpg-ai read above reaches the right one"
+      },
+      "known_names": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "campaign_id"
+        ],
+        "returns": "{party: [person id], by_pc: {pc id: [person id]}}",
+        "required": false,
+        "reads": [
+          "party"
+        ],
+        "for": "the names the party knows; everyone else is shown and prompted by unnamed_as (the operator, 2026-11-25)"
       }
     },
     "rpg_scene": {

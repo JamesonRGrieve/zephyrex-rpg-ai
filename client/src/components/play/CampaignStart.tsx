@@ -10,12 +10,12 @@
  * description) as the narrator's first line, which is where Session 1 starts.
  */
 import { journals, people, worlds } from '@zephyrex-rpg/wiki/features/data/records';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { notify } from 'zephyrex/hooks/useToast';
 import { useSWRConfig } from 'swr';
 import { useClient } from 'zephyrex';
 import { z } from 'zod';
-import { type ReactElement, type ReactNode, useMemo, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { StartingLevel } from './StartingLevel';
 import { createPortal } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from 'zephyrex/ui/avatar';
@@ -134,6 +134,9 @@ export const START_STEPS = [
   'Seating the party',
   'Setting the scene',
   'Opening the story',
+  // The chat page itself loading, before the sheet closes (the operator, 2026-11-25: "Add a step 5 to the
+  // progress bar for loading campaign page").
+  'Loading your campaign',
 ] as const;
 
 /** The start's progress: the step under way and a bar; the copy creeps while the server works. */
@@ -430,6 +433,18 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
   const client = useClient();
   const { mutate } = useSWRConfig();
   const [starting, setStarting] = useState(false);
+  // The chat a start opened: the sheet stays on "Starting…" until the page is that chat, then closes (the operator,
+  // 2026-11-25: "when it finishes copying the campaign, it goes back to the scenario list for several seconds
+  // instead of straight into the chat"; closing at push showed the list while the chat page loaded).
+  const [opening, setOpening] = useState<string | null>(null);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (opening !== null && pathname === opening) {
+      setOpening(null);
+      setStarting(false);
+      onStarted();
+    }
+  }, [opening, pathname, onStarted]);
   const [step, setStep] = useState(0);
   const [creep, setCreep] = useState(0);
   // The copy's own step, as the server reports it ("copying people", …).
@@ -554,6 +569,7 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
       return;
     }
     setStarting(true);
+    let started = false;
     setStep(0);
     setCreep(0);
     try {
@@ -661,9 +677,12 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
       made.current = {};
       // Open the session first, then close the sheet: never a closed sheet onto nothing (the
       // operator, 2026-11-21); the scenarios list reads chats afresh.
+      // Step 5: the chat page loading; the sheet stays, at this step, until the page is the chat.
+      setStep(4);
+      setOpening(`/play/${chat.id}`);
       router.push(`/play/${chat.id}${situation.trim() === '' ? '?open=1' : ''}`);
       void mutate((key) => Array.isArray(key) || (typeof key === 'string' && key.startsWith('/v1/chat')));
-      onStarted();
+      started = true;
     } catch (error) {
       // Never a silent hang (the operator, 2026-11-21: "Start the campaign now hangs"): say why.
       notify(
@@ -671,7 +690,8 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
         `${error instanceof Error ? error.message : ''} Start again to carry on from where it stopped.`.trim(),
       );
     } finally {
-      setStarting(false);
+      // A start that opened its chat keeps "Starting…" until the page has moved (the effect above).
+      if (!started) setStarting(false);
     }
   };
 

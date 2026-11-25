@@ -60,10 +60,23 @@ export const Copying: Story = {
     // The progress covers the whole page, rendered on the page's body.
     const canvas = within(canvasElement.ownerDocument.body);
     await expect(canvas.getByRole('progressbar', { name: 'Starting the campaign' })).toBeVisible();
-    await expect(canvas.getByText(/Copying the scenario for your campaign… \(1 of 4\)/)).toBeVisible();
+    await expect(canvas.getByText(/Copying the scenario for your campaign… \(1 of 5\)/)).toBeVisible();
     // The progress is the whole page: nothing to edit while it starts.
     await expect(canvas.queryByRole('button', { name: /Start the campaign|Starting/ })).toBeNull();
     await expect(canvas.queryByRole('radio')).toBeNull();
+  },
+};
+
+/**
+ * The last step: the chat page loading, the sheet still up (the operator, 2026-11-25: "it goes back to the scenario
+ * list for several seconds instead of straight into the chat"; "Add a step 5 to the progress bar").
+ */
+export const LoadingTheCampaign: Story = {
+  args: { starting: true, step: 4, creep: 0 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await expect(canvas.getByRole('progressbar', { name: 'Starting the campaign' })).toBeVisible();
+    await expect(canvas.getByText(/Loading your campaign… \(5 of 5\)/)).toBeVisible();
   },
 };
 

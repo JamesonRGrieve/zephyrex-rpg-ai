@@ -3042,6 +3042,24 @@ def shown_text(message: Any) -> str:
 _SPEECH: dict[tuple[str, str, str], tuple[str, dict[str, Any]]] = {}
 
 
+def newest_below(messages: Sequence[Any], leaf_id: str) -> str:
+    """The newest line that descends from `leaf_id`, following the newest child down; the leaf itself when it has
+    none. A turn saves there, so lines sent while it ran are followed rather than forked beside."""
+    children: dict[str, list[Any]] = {}
+    for message in messages:
+        if getattr(message, "deleted_at", None) is None and message.parent_id is not None:
+            children.setdefault(str(message.parent_id), []).append(message)
+    at = str(leaf_id)
+    seen = {at}
+    while children.get(at):
+        newest = max(children[at], key=lambda message: message.created_at)
+        at = str(newest.id)
+        if at in seen:
+            break
+        seen.add(at)
+    return at
+
+
 def turn_start(messages: Sequence[Any], leaf_id: str | None, playing_id: str | None) -> str | None:
     """The id of the person's latest line on the branch to ``leaf_id`` (the turn it belongs to), or None."""
     if leaf_id is None:
@@ -3216,7 +3234,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         entities = persons_for_turn(self.model_registry, str(self.requester.id), chat.id, turn, wiki_campaign, wanted)
         # Who the party knows by name, and how everyone else is described (WikiReads.naming_for): the prompt and
         # the line labels show a person the party hasn't learned by their description, never their name.
-        naming = naming_for(self.model_registry, str(self.requester.id), wiki_campaign, entities)
+        company = [*(chat.character_ids or []), *([playing_id] if playing_id else [])]
+        naming = naming_for(self.model_registry, str(self.requester.id), wiki_campaign, entities, company)
         cast = world_cast(entities, chat.character_ids or [])
         # Narrating (A20), the GM speaks, so no character is named as the speaker.
         # Translating reads no cast, so it needs no speaker.
@@ -5541,6 +5560,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         async for piece in self._save_runs(asked, context, result["runs"], people, outcome):
             yield piece
 
+    def _append_under(self, chat_id: Any, leaf_id: str | None) -> str | None:
+        """Where a turn's saved lines go: under the newest line that descends from the turn's leaf (the operator,
+        2026-11-25: "putting an action and a GM message in the same turn put each on a fork of the conversation"),
+        so a line the person sent while the turn ran, a GM question, is followed, never forked beside."""
+        if leaf_id is None:
+            return None
+        return newest_below(self._manager(ChatMessageManager).list(chat_id=chat_id), leaf_id)
+
     def _save_plain(self, asked: GenerateRequest, context: dict[str, Any], text: str, seat_name: str) -> str | None:
         """A plain reply saved as one line under the turn's leaf (the narrator's, or the speaker's), cut where
         it would have the seat act (seat_cut), then `saved {messages}` as a structured turn's. None when the cut
@@ -5559,7 +5586,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         speaker = None if narrating else str(context["speaker_id"])
         created = self._manager(ChatMessageManager).create(
             chat_id=context["chat"].id,
-            parent_id=asked.leaf_id,
+            parent_id=self._append_under(context["chat"].id, asked.leaf_id),
             role=role,
             channel="ic",
             speaker_character_id=speaker,
@@ -5605,7 +5632,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         known = list(people)
         cast = list(chat.character_ids or [])
         made: dict[str, str] = {}
-        parent = asked.leaf_id
+        parent = self._append_under(chat.id, asked.leaf_id)
         saved: list[dict[str, Any]] = []
         for index, found in enumerate(runs):
             run = found

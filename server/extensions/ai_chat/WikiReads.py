@@ -12,6 +12,7 @@ A reply is assembled synchronously, so an ability that answers asynchronously gi
 from __future__ import annotations
 
 import inspect
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -77,12 +78,17 @@ def world_entities_page(model_registry: Any, requester_id: str, campaign_id: str
 
 
 def naming_for(
-    model_registry: Any, requester_id: str, campaign_id: str | None, entities: list[dict[str, Any]]
+    model_registry: Any,
+    requester_id: str,
+    campaign_id: str | None,
+    entities: list[dict[str, Any]],
+    company: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """Each person of the world as the party may name them (the operator, 2026-11-25: "NPCs should have generic
     descriptions unless the player knows their name which gets replaced as names are learned"): {id, name,
     unnamed_as, known}. known when any PC of the party knows of them (the wiki's known_names; the PCs know each
-    other). Without the wiki's read, everyone is known, as before."""
+    other). `company` (the chat's own cast and the seat, the party's companions) is always known. Without the wiki's
+    read, everyone is known, as before."""
     persons = [one for one in entities if one.get("kind") == "person" and one.get("name")]
     read = loaded_ability(model_registry, "rpg_core", "known_names") if campaign_id is not None else None
     party: set[str] | None = None
@@ -90,7 +96,7 @@ def naming_for(
         try:
             answer = _sync(read(model_registry, requester_id, campaign_id))
             if isinstance(answer, dict):
-                party = {str(one) for one in answer.get("party") or []}
+                party = {str(one) for one in answer.get("party") or []} | {str(one) for one in company}
         except HTTPException:
             party = None
     return [
@@ -278,8 +284,10 @@ async def move_person(model_registry: Any, requester_id: str, person_id: str, lo
     sets the wiki location), else by the wiki's move_person (the GM's alone). False when refused."""
     forget_turns()
     pilot = loaded_ability(model_registry, "rpg_scene", "pilot_token")
-    if pilot is not None and await _call(pilot, requester_id, person_id, location_id=location_id) is not None:
-        return True
+    if pilot is not None:
+        # With the VTT loaded its answer stands: a refusal is a refusal, never the wiki's move, which would change the
+        # place without the map (VTT's map testing plan, 2026-11-25: the location moved while the token stayed).
+        return await _call(pilot, requester_id, person_id, location_id=location_id) is not None
     move = loaded_ability(model_registry, "rpg_core", "move_person")
     if move is None:
         return False

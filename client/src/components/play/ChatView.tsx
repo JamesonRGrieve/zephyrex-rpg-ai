@@ -346,6 +346,32 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const scripts = scriptList.data ?? [];
   const quickList = quickReplies.useList();
   const { create, update, remove } = messages.useActions();
+  /**
+   * One line of story at a time (the operator, 2026-11-25: "putting an action and a GM message in the same turn put
+   * each on a fork of the conversation"): a line meant to follow `parent_id` follows the newest line this page has
+   * written below it, so a GM question sent while the round narrates, and the narration after it, chain instead of
+   * both hanging off the action. Edits, interjections and regenerations fork on purpose and use `create` itself.
+   */
+  const parentOf = useRef(new Map<string, string | null>());
+  const tip = useRef<string | null>(null);
+  const append: typeof create = async (fields) => {
+    const wanted = fields.parent_id ?? null;
+    let parent = wanted;
+    if (wanted !== null && tip.current !== null) {
+      // The newest line written here, when it descends from the one asked for.
+      for (let at: string | null = tip.current; at !== null; at = parentOf.current.get(at) ?? null) {
+        if (at === wanted) {
+          parent = tip.current;
+          break;
+        }
+        if (!parentOf.current.has(at)) break;
+      }
+    }
+    const saved = await create({ ...fields, parent_id: parent });
+    parentOf.current.set(saved.id, parent);
+    tip.current = saved.id;
+    return saved;
+  };
   const { update: updateChat } = chats.useActions();
   const client = useClient();
   const reply = useReply();
@@ -514,11 +540,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             id,
             name,
             unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
-            known: party === null || party.has(id) || id === play.playingId,
+            // The party's companions (the chat's cast) and the seat are always known, as the server's naming_for.
+            known: party === null || party.has(id) || id === play.playingId || chat.character_ids.includes(id),
           },
         ];
       }),
-    [worldList.data, knownNames.data, play.playingId],
+    [worldList.data, knownNames.data, play.playingId, chat.character_ids],
   );
   const linkable = useMemo(
     () =>
@@ -597,7 +624,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setWritingAfter(null);
     if (result?.saved !== undefined) return takeSaved(result);
     if (result === null || result.text.trim() === '') return null;
-    const saved = await create({
+    const saved = await append({
       chat_id: chat.id,
       generated: true,
       parent_id: parentId,
@@ -837,7 +864,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     let scriptChat = chat;
     let path: ChatMessage[] = [...branch];
     const addLine = async (fields: Omit<Parameters<typeof create>[0], 'chat_id' | 'parent_id'>) => {
-      const saved = await create({ ...fields, chat_id: chat.id, parent_id: parent });
+      const saved = await append({ ...fields, chat_id: chat.id, parent_id: parent });
       parent = saved.id;
       path = [...path, saved];
       setLeafId(saved.id);
@@ -998,7 +1025,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const runCommand = async (command: Command) => {
     switch (command.name) {
       case 'sys': {
-        const saved = await create({
+        const saved = await append({
           chat_id: chat.id,
           parent_id: leaf,
           role: 'narrator',
@@ -1016,7 +1043,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           notify(`${command.character} is not in this chat`);
           return;
         }
-        const saved = await create({
+        const saved = await append({
           chat_id: chat.id,
           parent_id: leaf,
           role: 'character',
@@ -1058,7 +1085,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           notify('Nothing found', `No results for “${command.query}”.`);
           return;
         }
-        const saved = await create({
+        const saved = await append({
           chat_id: chat.id,
           parent_id: leaf,
           role: 'system',
@@ -1210,11 +1237,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   useEffect(() => {
     const before = wasWriting.current;
     wasWriting.current = writingAfter;
+    // The hold follows the stream's own end (an outside event this effect syncs to), so it is set here; deriving it
+    // in render would read lastParts during render and lose the reply between the stream's end and the saved lines.
     if (writingAfter !== null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
       setHeld(null);
       return;
     }
     if (before !== null && reply.state.status !== 'failed' && lastParts.current.some((part) => part.text.trim() !== ''))
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
       setHeld({ parts: lastParts.current, list: list.data, speakerId: before.speakerId });
   }, [writingAfter, reply.state.status, list.data]);
   useEffect(() => {
@@ -1471,7 +1502,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const names = own.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
-          const rolled = await create({
+          const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,
             role: 'system',
@@ -1502,7 +1533,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const names = taken.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
-          const rolled = await create({
+          const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,
             role: 'system',
@@ -1542,7 +1573,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         );
     if (roundRef.current === mine && shows && change.seatPlace !== null) {
       const within = change.seatChain.join(', ');
-      banner = await create({
+      banner = await append({
         chat_id: chat.id,
         generated: true,
         parent_id: leaf,
@@ -1788,7 +1819,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       if (part !== found && part.speaker_id !== null)
         // The new person joins the cast: read the cast again for their name.
         void globalMutate((key) => JSON.stringify(key ?? '').match(/person|cast|world_entity|chat/) !== null);
-      const line: ChatMessage = await create({
+      const line: ChatMessage = await append({
         chat_id: chat.id,
         generated: true,
         parent_id: parent,
@@ -1880,7 +1911,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           return true;
         }
         if (superseded()) return false;
-        const rolled = await create({
+        const rolled = await append({
           chat_id: chat.id,
           parent_id: line.id,
           role: 'system',
@@ -2068,7 +2099,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setDrawing(true);
     try {
       const drawn = await pictureOfScene(chat.id, leaf);
-      const saved = await create({
+      const saved = await append({
         chat_id: chat.id,
         generated: true,
         parent_id: leaf,
@@ -2104,7 +2135,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       notify('The GM didn’t answer', 'The question is kept; ask again in a moment.');
       return;
     }
-    const saved = await create({
+    const saved = await append({
       chat_id: chat.id,
       generated: true,
       parent_id: question.id,
@@ -2118,7 +2149,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
 
   /** A VTT roll's result, on the `roll` channel: a mechanical fact the story reads. */
   const addRoll = async (line: string) => {
-    const saved = await create({ chat_id: chat.id, parent_id: leaf, role: 'system', channel: 'roll', swipes: [line] });
+    const saved = await append({ chat_id: chat.id, parent_id: leaf, role: 'system', channel: 'roll', swipes: [line] });
     setLeafId(saved.id);
   };
 
@@ -2134,7 +2165,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       roundRef.current += 1;
       if (writing) reply.stop();
     }
-    const saved = await create({
+    const saved = await append({
       chat_id: chat.id,
       parent_id: leaf,
       // In the GM's seat, the person's story line is the GM's narration; the AI party reads it so.
