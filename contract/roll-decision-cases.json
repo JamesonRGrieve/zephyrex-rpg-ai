@@ -267,6 +267,84 @@
           "label": "Dodge"
         }
       }
+    },
+    {
+      "name": "speech: its own instructions, no roll offered (mechanical)",
+      "options": {
+        "characteristics": [
+          {
+            "slug": "agility",
+            "name": "Agility"
+          }
+        ],
+        "skills": [
+          {
+            "slug": "tech-use",
+            "name": "Tech-Use"
+          },
+          {
+            "slug": "dodge",
+            "name": "Dodge"
+          }
+        ],
+        "difficulties": [
+          {
+            "slug": "easy"
+          },
+          {
+            "slug": "challenging"
+          },
+          {
+            "slug": "hard"
+          }
+        ],
+        "default_difficulty": "challenging",
+        "has_sheet": true
+      },
+      "mode": "mechanical",
+      "actor": "Kord",
+      "questions": {
+        "roll": {
+          "type": "choice",
+          "instructions": "Kord just spoke. Ordinary talk needs no check: greeting, asking, answering, ordering a drink, telling what happened. Pick the skill the rules would test only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and failing would matter; otherwise pick no roll.",
+          "criteria": [
+            "No roll",
+            "Agility",
+            "Tech-Use",
+            "Dodge"
+          ]
+        },
+        "difficulty": {
+          "type": "choice",
+          "instructions": "How hard is it, given the situation?",
+          "criteria": [
+            "easy",
+            "challenging",
+            "hard"
+          ]
+        }
+      },
+      "picks": {
+        "No roll": {
+          "kind": "none"
+        },
+        "Agility": {
+          "kind": "test",
+          "name": "agility",
+          "label": "Agility"
+        },
+        "Tech-Use": {
+          "kind": "test",
+          "name": "tech-use",
+          "label": "Tech-Use"
+        },
+        "Dodge": {
+          "kind": "test",
+          "name": "dodge",
+          "label": "Dodge"
+        }
+      },
+      "speech": true
     }
   ],
   "pick_cases": [

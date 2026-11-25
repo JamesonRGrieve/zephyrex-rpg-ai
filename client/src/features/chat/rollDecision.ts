@@ -23,7 +23,7 @@ export type RollPick =
 
 type Option = { kind: 'none' } | { kind: 'test'; name: string; label: string };
 
-/** Whether a line is only speech (`Name (to X): "…"` on every line): words alone are never rolled. */
+/** Whether a line is only speech (`Name (to X): "…"` on every line): asked with the speech instructions. */
 export function isSpeech(line: string): boolean {
   const lines = line
     .split('\n')
@@ -46,16 +46,18 @@ export function isAttempt(line: string): boolean {
 
 /**
  * The decision model's questions (the roll, and a difficulty under a pack), and what each option picks.
- * An attempt (isAttempt) offers no "no roll": the model picks the test.
+ * An attempt (isAttempt) offers no "no roll": the model picks the test. Speech (isSpeech) has its own instructions.
  */
 export function rollQuestions(
   options: TestOptions | null,
   mode: string,
   actor: string,
   attempt = false,
+  speech = false,
 ): { questions: Record<string, DecideQuestion>; picks: Record<string, Option> } {
+  const kind = mode === 'mechanical' ? 'mechanical' : 'narrative';
   const instructions = (
-    attempt ? DECIDE_ROLL.attempt : DECIDE_ROLL.instructions[mode === 'mechanical' ? 'mechanical' : 'narrative']
+    attempt ? DECIDE_ROLL.attempt : speech ? DECIDE_ROLL.speech[kind] : DECIDE_ROLL.instructions[kind]
   ).replaceAll('{{actor}}', actor);
   // Mechanics are never a model's (the operator: "Why ... did it roll 2d8 instead of a d20"): only the
   // campaign's system's own tests, sheet or no sheet; with no system, no roll and no question.

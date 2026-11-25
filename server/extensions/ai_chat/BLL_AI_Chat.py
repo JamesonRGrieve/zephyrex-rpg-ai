@@ -4425,14 +4425,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ),
             None,
         )
-        # Speech alone is never rolled, and needs no model call. Any action is put to the decision model: a plain
-        # attempt (an attempt word) has it pick the test; any other action may also be no roll (the play-test: a laugh
-        # about a fireplace got a roll), never skipped unasked (the operator, 2026-11-25: "a roll should've been
-        # triggered and didn't").
-        if acted is None or is_speech(acted["content"]):
+        # Every story line is put to the decision model, never skipped unasked (the operator, 2026-11-25: "a roll
+        # should've been triggered and didn't"): a plain attempt (an attempt word) has it pick the test; any other
+        # action may also be no roll (the play-test: a laugh about a fireplace got a roll); speech has its own
+        # instructions, ordinary talk no roll and persuading, lying or threatening a check (the scenario suite,
+        # 2026-11-25: a gate guard persuaded and a troll lied to were never asked).
+        if acted is None:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
         options = await test_options(self.model_registry, str(self.requester.id), asked.character_id)
-        questions, picks = roll_questions(options, mode, actor, is_attempt(acted["content"]))
+        questions, picks = roll_questions(
+            options, mode, actor, is_attempt(acted["content"]), is_speech(acted["content"])
+        )
         # No system, no roll (the operator: mechanics are never a model's).
         if not questions:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))

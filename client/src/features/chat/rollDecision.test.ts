@@ -8,7 +8,8 @@ import { type TestOptions, isAttempt, lightOutcome, rollPick, rollQuestions } fr
 describe('the roll decision cases both twins run', () => {
   it.each(cases.question_cases)('$name', (one) => {
     const attempt = 'attempt' in one ? one.attempt : false;
-    expect(rollQuestions(one.options as TestOptions | null, one.mode, one.actor, attempt)).toEqual({
+    const speech = 'speech' in one ? one.speech : false;
+    expect(rollQuestions(one.options as TestOptions | null, one.mode, one.actor, attempt, speech)).toEqual({
       questions: one.questions,
       picks: one.picks,
     });

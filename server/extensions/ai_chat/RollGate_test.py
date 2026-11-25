@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Every action reaches the decision model; only speech is never rolled (the operator, 2026-11-25: "a roll should've
-been triggered and didn't": Seraphine's "kneels to press a palm to the dusty floorboards, feeling for cold spots" had
-no attempt word, so the model was never asked)."""
+"""Every story line reaches the decision model, speech with its own instructions (the operator, 2026-11-25: "a roll
+should've been triggered and didn't": Seraphine's "kneels to press a palm to the dusty floorboards, feeling for
+cold spots" had no attempt word, so the model was never asked)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ FEELING = (
 )
 
 
-def test_speech_alone_is_never_rolled() -> None:
+def test_speech_is_told_apart() -> None:
     assert is_speech('Seraphine Dusk (to everyone): "Stay close."')
     assert is_speech('A (to B): "One."\nA (to everyone, shouts): "Two."')
     assert not is_speech(FEELING)
@@ -52,3 +52,13 @@ def test_each_option_says_what_it_covers() -> None:
     assert isinstance(criteria, dict)
     assert criteria[NO_ROLL].startswith("nothing uncertain is attempted")
     assert "noticing" in criteria["Perception"] and criteria["Wisdom"]
+
+
+def test_speech_is_asked_with_no_roll_offered_and_its_own_instructions() -> None:
+    # The scenario suite, 2026-11-25: "Let us in" to a gate guard and a lie to a troll were never asked.
+    asking = 'Dingus (to Gate Guard): "Trolls on the south road, and this boy needs a bed. Let us in."'
+    assert is_speech(asking) and not is_attempt(asking)
+    questions, picks = roll_questions(OPTIONS, "mechanical", "Dingus", is_attempt(asking), is_speech(asking))
+    assert picks[NO_ROLL] == {"kind": "none"}
+    told = str(questions["roll"]["instructions"])
+    assert told.startswith("Dingus just spoke.") and "persuading, lying, threatening" in told

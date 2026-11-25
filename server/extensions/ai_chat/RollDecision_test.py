@@ -20,7 +20,9 @@ CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "roll-decisio
 
 @pytest.mark.parametrize("case", CASES["question_cases"], ids=[case["name"] for case in CASES["question_cases"]])
 def test_the_roll_questions(case: dict[str, Any]) -> None:
-    questions, picks = roll_questions(case["options"], case["mode"], case["actor"], case.get("attempt", False))
+    questions, picks = roll_questions(
+        case["options"], case["mode"], case["actor"], case.get("attempt", False), case.get("speech", False)
+    )
     assert (questions, picks) == (case["questions"], case["picks"])
 
 

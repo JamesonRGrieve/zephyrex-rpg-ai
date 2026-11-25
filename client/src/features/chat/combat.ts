@@ -140,12 +140,12 @@ export function aiTurn(encounter: Encounter, aiRuns: (personId: string) => boole
  */
 /**
  * Why a fight the story started didn't start (the VTT's own reason, e.g. "No character to roll for"), for the
- * person; null when nothing needs saying (it started, no fight was called for, one is already running, or the
+ * person; null when nothing needs saying (it started, no fight was called for, one is already running or just ended, or the
  * decision model gave nothing, which is said on its own).
  */
 export function fightRefusal(check: { started: boolean; reason: string } | null): string | null {
   if (check === null || check.started) return null;
-  return ['', 'no fight', 'already', 'no decision', 'no combat here', 'no line'].includes(check.reason)
+  return ['', 'no fight', 'already', 'over', 'no decision', 'no combat here', 'no line'].includes(check.reason)
     ? null
     : check.reason;
 }

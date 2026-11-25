@@ -35,11 +35,13 @@ def is_attempt(line: str) -> bool:
 
 
 def roll_questions(
-    options: Mapping[str, Any] | None, mode: str, actor: str, attempt: bool = False
+    options: Mapping[str, Any] | None, mode: str, actor: str, attempt: bool = False, speech: bool = False
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]]]:
     """The decision model's questions (the roll, and a difficulty under a pack), and what each option picks.
-    An attempt (is_attempt) offers no "no roll": the model picks the test."""
-    usual = DECIDE_ROLL["instructions"]["mechanical" if mode == "mechanical" else "narrative"]
+    An attempt (is_attempt) offers no "no roll": the model picks the test. Speech (is_speech) has its own
+    instructions: ordinary talk is no roll, words that try to move someone are a check."""
+    kind = "mechanical" if mode == "mechanical" else "narrative"
+    usual = DECIDE_ROLL["speech"][kind] if speech else DECIDE_ROLL["instructions"][kind]
     template = DECIDE_ROLL["attempt"] if attempt else usual
     instructions = str(template).replace("{{actor}}", actor)
     # Mechanics are never a model's: only the campaign's system's own tests, sheet or no sheet; with no
@@ -53,7 +55,10 @@ def roll_questions(
     # Each option with what it covers, when the system's options have descriptions (contract decide_roll.$descriptions).
     known = dict(DECIDE_ROLL["descriptions"])
     told = {
-        **{str(option["name"]): str(option.get("description") or "") for option in [*options["characteristics"], *options["skills"]]},
+        **{
+            str(option["name"]): str(option.get("description") or "")
+            for option in [*options["characteristics"], *options["skills"]]
+        },
     }
     described = {name: told.get(name) or str(known.get(name) or "") for name in picks}
     criteria: Any = (

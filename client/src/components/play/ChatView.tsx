@@ -2059,7 +2059,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (fight?.reason === 'no decision' && !superseded())
           fight = await during('Checking for a fight', combatCheck(chat.id, start.id));
         if (superseded()) return;
-        if (fight?.started === true) fightStarted = true;
+        // A fight running already (combat_check's "already") is one too: the line is the seat's turn in the VTT's order,
+        // never a skill roll first (the scenario suite, 2026-11-25: an arrow loosed at the bugbear mid-fight was rolled
+        // as Perception, then taken as the VTT's turn).
+        if (fight?.started === true || fight?.reason === 'already') fightStarted = true;
+        // A fight the story ended (combat_check's "over": fled, surrendered, beaten or left behind) is ended in the VTT;
+        // its order and tokens are read again, and this line's roll is asked as outside a fight.
+        if (fight?.reason === 'over')
+          void globalMutate((key) => typeof key === 'string' && /encounter|combat|token|scene/.test(key));
         if (fightRefusal(fight) !== null) notify('The fight could not start', fightRefusal(fight) ?? undefined);
         if (fight?.reason === 'no decision')
           notify(

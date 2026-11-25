@@ -1388,15 +1388,15 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
           story.has(turn.channel) &&
           (asked.character_id === playingId ? byPerson(turn, playingId) : turn.speaker_character_id === asked.character_id),
       );
-    // Speech alone is never rolled; any action goes to the decision model, a plain attempt picking the test and any
-    // other able to be no roll (the operator, 2026-11-25: "a roll should've been triggered and didn't").
-    if (acted === undefined || isSpeech(acted.content))
-      return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
+    // Every story line goes to the decision model (the operator, 2026-11-25: "a roll should've been triggered and
+    // didn't"): a plain attempt picks the test, any other action may be no roll, speech has its own instructions.
+    if (acted === undefined) return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
     const { questions, picks } = rollQuestions(
       options,
       frame?.resolutionMode ?? 'narrative',
       actor,
       isAttempt(acted.content),
+      isSpeech(acted.content),
     );
     const state = turnState(
       prompt.history

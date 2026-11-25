@@ -38,7 +38,7 @@ describe('fightRefusal', () => {
     expect(fightRefusal({ started: false, reason: "the VTT couldn't start the fight: Roll or set initiative first" })).toBe(
       "the VTT couldn't start the fight: Roll or set initiative first",
     );
-    for (const reason of ['no fight', 'already', 'no decision', ''])
+    for (const reason of ['no fight', 'already', 'over', 'no decision', ''])
       expect(fightRefusal({ started: false, reason })).toBeNull();
     expect(fightRefusal({ started: true, reason: '' })).toBeNull();
     expect(fightRefusal(null)).toBeNull();
