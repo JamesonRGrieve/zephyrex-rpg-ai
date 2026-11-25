@@ -561,6 +561,7 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
     chat?: Chat;
     opening?: ChatMessage;
     person?: { id: string };
+    played?: boolean;
   }>({});
   const start = async (choice: StartChoice) => {
     const scenario = campaign.data;
@@ -636,6 +637,13 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
           }),
         ));
       made.current.chat = chat;
+      // Who the person plays, saved with the chat, before the opening's model call (the operator, 2026-11-25: "I
+      // picked the Rogue and it named the campaign game master": the campaign list read a chat with no play as the
+      // GM's for as long as the opening took).
+      if (made.current.played !== true) {
+        await stalls(createPlay({ chat_id: chat.id, playing_id: playing }));
+        made.current.played = true;
+      }
       setStep(2);
       // What the records say of the start; nothing (or only pointers to other notes): the narrator writes it.
       const situation = openingLine(scenario, notes.data ?? []);
@@ -670,7 +678,6 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
         ));
       made.current.opening = opening;
       setStep(3);
-      await stalls(createPlay({ chat_id: chat.id, playing_id: playing }));
       // The party on the scene's map from the start, so who is present (who may speak) is real in round one.
       if ((await placeParty(chat.id)) === null)
         notify('The party is not on the map yet', 'Place their tokens from the Map before play.');
