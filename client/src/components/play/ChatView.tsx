@@ -154,6 +154,7 @@ import { MapView } from './MapView';
 import { decideRoll, makeRoll } from '~/features/chat/rollStep';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
+import { describedPeople } from '~/features/chat/naming';
 import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, worldTick } from '~/features/chat/mapStep';
 import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/authorNpc';
 import { fetchSpeechOptions } from '~/features/chat/speechOptions';
@@ -485,6 +486,40 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       notify('Feedback not saved', error instanceof Error ? error.message : undefined);
     }
   };
+  // Who the party knows by name (the wiki's known_names; the operator, 2026-11-25: "NPCs should have generic
+  // descriptions unless the player knows their name which gets replaced as names are learned"): every person of
+  // the world with their description and whether the party has learned their name. Without the read (an older
+  // wiki), everyone counts as known, as before.
+  const knownNames = useSWR(
+    chat.campaign_id ? ['rpg-ai', 'known-names', chat.campaign_id] : null,
+    async () => {
+      const answer = await client.get(`/v1/campaign/${chat.campaign_id}/known_names`);
+      const one = Object(Reflect.get(Object(answer), 'known_names') ?? answer);
+      const party = Reflect.get(one, 'party');
+      return Array.isArray(party) ? new Set(party.map(String)) : null;
+    },
+    { shouldRetryOnError: false },
+  );
+  const naming = useMemo(
+    () =>
+      (worldList.data ?? []).flatMap((row) => {
+        const id = Reflect.get(Object(row), 'id');
+        const name = Reflect.get(Object(row), 'name');
+        const kind = Reflect.get(Object(row), 'kind');
+        const unnamedAs = Reflect.get(Object(row), 'unnamed_as');
+        if (kind !== 'person' || typeof id !== 'string' || typeof name !== 'string') return [];
+        const party = knownNames.data ?? null;
+        return [
+          {
+            id,
+            name,
+            unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
+            known: party === null || party.has(id) || id === play.playingId,
+          },
+        ];
+      }),
+    [worldList.data, knownNames.data, play.playingId],
+  );
   const linkable = useMemo(
     () =>
       (worldList.data ?? []).flatMap((row): LinkedEntity[] => {
@@ -1054,7 +1089,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * the server's answer (GET /v1/ai_chat/processing, generation, formatting and decisions), or, where it
    * has none, the round this page runs. Read often while anything runs, and when the page comes back.
    */
-  const [localBusy, setLocalBusy] = useState(false);
+  // Whether this page's round runs, for the poll's interval (a ref: read when SWR schedules the next read).
+  const localBusy = useRef(false);
   const processing = useSWR(
     ['rpg-ai', 'processing', chat.id],
     async () => {
@@ -1070,7 +1106,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         return null;
       }
     },
-    { refreshInterval: (last) => (localBusy || last?.processing === true ? 1500 : 0), shouldRetryOnError: false },
+    { refreshInterval: (last) => (localBusy.current || last?.processing === true ? 1500 : 0), shouldRetryOnError: false },
   );
   /** The decision model labels a saved story line (who acts, speech or action, its icon), then it re-renders. */
   /**
@@ -1269,7 +1305,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   // turn in prod's log, 2026-11-25).
   const seatStopped = useRef(false);
   const listRef = useRef(list);
-  listRef.current = list;
+  useEffect(() => {
+    listRef.current = list;
+  });
   useEffect(() => {
     if (streamText === '') seatStopped.current = false;
     if (streamText === '' || streamSeat === '' || seatStopped.current) return;
@@ -1327,12 +1365,19 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const parts = narrateSegments(streamText, castList, seatName).filter((part) => part.text.trim() !== '');
     return parts.length === 0 ? [{ speaker_id: null, text: streamText }] : parts;
   })();
-  if (writing && streamParts.some((part) => part.text.trim() !== '')) lastParts.current = streamParts;
+  useEffect(() => {
+    if (writing && streamParts.some((part) => part.text.trim() !== '')) lastParts.current = streamParts;
+  });
   // While the round goes on (or the list hasn't caught up), the reply shows as it last stood.
   const shownParts = writingAfter !== null ? streamParts : (held?.parts ?? []);
   const shownSpeaker = writingAfter?.speakerId ?? held?.speakerId ?? null;
   const roundRunning = writing || writingAfter !== null || roundStep !== null;
-  useEffect(() => setLocalBusy(roundRunning), [roundRunning]);
+  const readProcessing = processing.mutate;
+  useEffect(() => {
+    localBusy.current = roundRunning;
+    // A round starting reads the server's state at once, so Stop shows without waiting for the next poll.
+    if (roundRunning) void readProcessing();
+  }, [roundRunning, readProcessing]);
   const busy = roundRunning || processing.data?.processing === true;
   /**
    * Always a sign that someone is writing (the operator, 2026-11-24: Mira's turn ran "it just didn't give me any
@@ -1707,7 +1752,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           // (Parity's actedParts, the twin of ActionLines.py); with multi-actor turns off a moved action is cut.
           actedParts(
             narrateSegments(result.text, castList, seatName).filter((part) => part.text.trim() !== ''),
-            castList,
+            // How the party sees whom they don't know by name, so "The hooded woman sets down…" is hers (naming.ts).
+            describedPeople(castList, naming),
             groupModes.multi_actor === false,
           );
     let parent = parentId;
@@ -2634,6 +2680,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                   <MessageItem
                     layout={settings.chatLayout}
                     names={everyName}
+                    naming={naming}
                     message={shown}
                     cost={replyCost.get(message.id)}
                     proposal={
@@ -2762,6 +2809,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                       <MessageItem
                         layout={settings.chatLayout}
                         names={everyName}
+                        naming={naming}
                         writing={last}
                         message={{
                           id: `writing-${index}`,

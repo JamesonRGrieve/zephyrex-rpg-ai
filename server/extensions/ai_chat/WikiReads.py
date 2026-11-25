@@ -76,6 +76,34 @@ def world_entities_page(model_registry: Any, requester_id: str, campaign_id: str
     return list(merged.values())
 
 
+def naming_for(
+    model_registry: Any, requester_id: str, campaign_id: str | None, entities: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Each person of the world as the party may name them (the operator, 2026-11-25: "NPCs should have generic
+    descriptions unless the player knows their name which gets replaced as names are learned"): {id, name,
+    unnamed_as, known}. known when any PC of the party knows of them (the wiki's known_names; the PCs know each
+    other). Without the wiki's read, everyone is known, as before."""
+    persons = [one for one in entities if one.get("kind") == "person" and one.get("name")]
+    read = loaded_ability(model_registry, "rpg_core", "known_names") if campaign_id is not None else None
+    party: set[str] | None = None
+    if read is not None:
+        try:
+            answer = _sync(read(model_registry, requester_id, campaign_id))
+            if isinstance(answer, dict):
+                party = {str(one) for one in answer.get("party") or []}
+        except HTTPException:
+            party = None
+    return [
+        {
+            "id": str(one["id"]),
+            "name": str(one["name"]),
+            "unnamed_as": one.get("unnamed_as") or None,
+            "known": party is None or str(one["id"]) in party,
+        }
+        for one in persons
+    ]
+
+
 def world_matching(
     model_registry: Any, requester_id: str, campaign_id: str | None, text: str
 ) -> list[dict[str, Any]] | None:

@@ -112,6 +112,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import described_people  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
     NARRATOR_STYLE,
     may_narrate,
@@ -241,6 +242,7 @@ from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-f
     forget_turns,
     lore_passages,
     move_person,
+    naming_for,
     npc_sheet,
     npc_sheet_options,
     persons_for,
@@ -3212,6 +3214,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # One read of the world per turn: the turn is the person's latest line on this branch.
         turn = turn_start(self._manager(ChatMessageManager).list(chat_id=chat.id), body.leaf_id, playing_id)
         entities = persons_for_turn(self.model_registry, str(self.requester.id), chat.id, turn, wiki_campaign, wanted)
+        # Who the party knows by name, and how everyone else is described (WikiReads.naming_for): the prompt and
+        # the line labels show a person the party hasn't learned by their description, never their name.
+        naming = naming_for(self.model_registry, str(self.requester.id), wiki_campaign, entities)
         cast = world_cast(entities, chat.character_ids or [])
         # Narrating (A20), the GM speaks, so no character is named as the speaker.
         # Translating reads no cast, so it needs no speaker.
@@ -3444,6 +3449,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # The chat's /inject injections (audit gap 5).
             chat.injections or [],
             forbid=body.forbid,
+            # Whom the party knows only by sight is named so through the whole prompt (Naming.py).
+            naming=naming,
             # Grounded state (Dispositions.py): who is here and the stances this voice reads.
             scene=scene_state(
                 [
@@ -3559,6 +3566,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             "place": background_place(entities, history, str((chat.group_settings or {}).get("scenario") or "")),
             # The wiki's world as this voice may know it, for decided turns' presence.
             "world": entities,
+            "naming": naming,
         }
         # Where a turn's seconds go (the operator, 2026-11-22: about two minutes before the first token).
         logger.info("inputs %s (%s): %.1fs", body.mode, purpose, time.monotonic() - started)
@@ -4756,7 +4764,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             for one in people
         }
         # Each with who they are, so a pronoun means someone it can (ActionLines.pronoun_of).
-        described = [{**one, "summary": who.get(str(one["name"]), "")} for one in people]
+        # And how the party sees whom they don't know by name, so "The hooded woman (to ...)" is hers (Naming.py).
+        described = described_people(
+            [{**one, "summary": who.get(str(one["name"]), "")} for one in people], context.get("naming") or []
+        )
         note = ""
         failed: list[str] = []
         result: dict[str, Any] = {}
@@ -6209,7 +6220,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         # 2026-11-24, chat 64e11be8).
                         own = None if body.generate.mode == "narrate" else _context.get("speaker_id")
                         voiced = credited_runs(
-                            str(flags["told"]), people, str(own) if own else None, multi, _context.get("playing_id")
+                            str(flags["told"]),
+                            described_people(people, _context.get("naming") or []),
+                            str(own) if own else None,
+                            multi,
+                            _context.get("playing_id"),
                         )
                         if voiced:
                             async for piece in self._save_runs(
@@ -6235,9 +6250,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 # a whole reply is, so the next turn reads it. Nothing is yielded once cancelled.
                 if body.generate.server_save and not flags["saved"] and str(flags["told"]).strip():
                     try:
-                        self._save_plain(
-                            body.generate, _context, str(flags["thought"]) + str(flags["told"]), seat_name
-                        )
+                        self._save_plain(body.generate, _context, str(flags["thought"]) + str(flags["told"]), seat_name)
                     except Exception:  # a stopped turn's save never hides the stop itself
                         pass
                 raise
