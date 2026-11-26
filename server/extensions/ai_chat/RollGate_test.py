@@ -33,8 +33,9 @@ def test_speech_is_told_apart() -> None:
 def test_an_action_without_an_attempt_word_is_still_asked_with_no_roll_offered() -> None:
     assert not is_attempt(FEELING)
     questions, picks = roll_questions(OPTIONS, "narrative", "Seraphine Dusk", is_attempt(FEELING))
-    offered = list(questions["roll"]["criteria"])
-    assert offered[0] == NO_ROLL and "Perception" in offered
+    # Whether to roll is its own yes/no question; which test is asked among the tests only.
+    assert list(questions["gate"]["criteria"]) == [NO_ROLL, CONTRACT["decide_roll"]["gate_yes"]]
+    assert NO_ROLL not in list(questions["roll"]["criteria"]) and "Perception" in list(questions["roll"]["criteria"])
     assert picks[NO_ROLL] == {"kind": "none"}
 
 
@@ -42,7 +43,7 @@ def test_a_plain_attempt_has_the_model_pick_the_test_outright() -> None:
     climbing = "Garrow Blackthorn tries to climb the ivy to the upper window."
     assert is_attempt(climbing)
     questions, _picks = roll_questions(OPTIONS, "narrative", "Garrow Blackthorn", is_attempt(climbing))
-    assert NO_ROLL not in list(questions["roll"]["criteria"])
+    assert "gate" not in questions and NO_ROLL not in list(questions["roll"]["criteria"])
 
 
 def test_each_option_says_what_it_covers() -> None:
@@ -50,7 +51,7 @@ def test_each_option_says_what_it_covers() -> None:
     questions, _picks = roll_questions(OPTIONS, "mechanical", "Fennick Quill", False)
     criteria = questions["roll"]["criteria"]
     assert isinstance(criteria, dict)
-    assert criteria[NO_ROLL].startswith("nothing uncertain is attempted")
+    assert NO_ROLL not in criteria
     assert "noticing" in criteria["Perception"] and criteria["Wisdom"]
 
 
@@ -60,5 +61,24 @@ def test_speech_is_asked_with_no_roll_offered_and_its_own_instructions() -> None
     assert is_speech(asking) and not is_attempt(asking)
     questions, picks = roll_questions(OPTIONS, "mechanical", "Dingus", is_attempt(asking), is_speech(asking))
     assert picks[NO_ROLL] == {"kind": "none"}
-    told = str(questions["roll"]["instructions"])
+    told = str(questions["gate"]["instructions"])
     assert told.startswith("Dingus just spoke.") and "persuading, lying, threatening" in told
+
+
+def test_a_roll_is_made_only_on_a_confident_yes() -> None:
+    # The operator, 2026-11-26: "What was the perception roll for?" Fennick asking the barkeep about the hearthstone was
+    # rolled as Perception at 0.19, the top of 25 options with No roll among them.
+    from zephyrex.extensions.ai_chat.RollDecision import roll_pick
+
+    asking = 'Fennick Quill (to The Barkeep, whispers): "Has anyone ever..."'
+    _questions, picks = roll_questions(OPTIONS, "mechanical", "Fennick Quill", False, is_speech(asking))
+    yes = CONTRACT["decide_roll"]["gate_yes"]
+    unsure = {"gate": {"choice": yes, "probability": 0.4}, "roll": {"choice": "Perception", "probability": 0.19}}
+    assert roll_pick(unsure, picks, OPTIONS) == {"kind": "none"}
+    assert roll_pick({"gate": {"choice": NO_ROLL, "probability": 0.9}}, picks, OPTIONS) == {"kind": "none"}
+    sure = {
+        "gate": {"choice": yes, "probability": 0.85},
+        "roll": {"choice": "Perception"},
+        "difficulty": {"choice": "hard"},
+    }
+    assert (roll_pick(sure, picks, OPTIONS) or {}).get("name") == "perception"

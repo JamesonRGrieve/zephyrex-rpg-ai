@@ -109,6 +109,8 @@ export const DECIDE_TURN = contract.decide_turn;
 export const ACTION_LINES = contract.action_lines;
 /** Whether an action needs a roll, by the decision model: its questions and the light dice style. */
 export const DECIDE_ROLL = contract.decide_roll;
+/** Large decisions act only at a confident probability (a roll's yes among them). */
+export const DECIDE_CERTAINTY = contract.decide_certainty;
 /** A campaign's opening: the seat's told position. */
 export const OPENING = contract.opening;
 /** NPCs piloted on the map as in-world time advances: the tick's bounds and texts. */

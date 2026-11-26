@@ -132,6 +132,7 @@ from zephyrex.extensions.ai_chat.NativeApis import (  # type: ignore[import-not-
 )
 from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
     NPC_AUTHOR,
+    known_people,
     npc_entry,
     npc_figures,
     npc_writing,
@@ -5277,19 +5278,28 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if deciding is None:
             return answer(False, "no decision model")
         present = ", ".join(str(one["name"]) for one in context["cast"]) or "no one"
+        # Everyone already in the story, by name and as they're described unnamed, so a figure who is one of them under
+        # another name is told apart from someone new (the operator, 2026-11-26: "The new npc check needs a 'another
+        # name for an existing character' option, with a character list injection in the context").
         question = {
             "type": "choice",
-            "instructions": str(NPC_AUTHOR["question"]).replace("{{actor}}", actor).replace("{{present}}", present),
-            "criteria": [figure["phrase"] for figure in figures] + [str(NPC_AUTHOR["none"])],
+            "instructions": str(NPC_AUTHOR["question"])
+            .replace("{{actor}}", actor)
+            .replace("{{present}}", present)
+            .replace("{{known}}", str(NPC_AUTHOR["known"])),
+            "criteria": [figure["phrase"] for figure in figures] + [str(NPC_AUTHOR["known"]), str(NPC_AUTHOR["none"])],
         }
+        scene = "\n".join(str(turn["content"]) for turn in story_turns[-6:])
         answers = await self._decide(
             "npc_needed",
             asked,
-            "\n".join(str(turn["content"]) for turn in story_turns[-6:]),
+            str(NPC_AUTHOR["known_list"]).replace("{{people}}", known_people(known)) + "\n\n" + scene,
             {"npc": question},
         )
         chosen = (answers or {}).get("npc") or {}
         picked = chosen.get("choice")
+        if picked == NPC_AUTHOR["known"]:
+            return answer(False, "another name for someone already in the story")
         figure = next((one for one in figures if one["phrase"] == picked), None)
         if figure is None:
             return answer(False, "the decision model chose no one new")

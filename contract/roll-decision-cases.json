@@ -68,11 +68,18 @@
       "mode": "mechanical",
       "actor": "Kord",
       "questions": {
-        "roll": {
+        "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Most actions need no check: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Pick the characteristic or skill the rules would test only when the outcome is uncertain and failing it would matter; otherwise pick no roll.",
+          "instructions": "Kord just acted. Does it need a check? Most actions need none: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Answer a roll only when the outcome is uncertain and failing it would matter; otherwise no roll.",
           "criteria": [
             "No roll",
+            "a roll"
+          ]
+        },
+        "roll": {
+          "type": "choice",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "criteria": [
             "Agility",
             "Tech-Use",
             "Dodge"
@@ -153,11 +160,18 @@
       "mode": "hybrid",
       "actor": "Kord",
       "questions": {
-        "roll": {
+        "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Most actions need no roll: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Pick one only when the outcome is truly uncertain and something real is at stake; otherwise pick no roll, and the story decides.",
+          "instructions": "Kord just acted. Does it need a roll? Most actions need none: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Answer a roll only when the outcome is truly uncertain and something real is at stake; otherwise no roll, and the story decides.",
           "criteria": [
             "No roll",
+            "a roll"
+          ]
+        },
+        "roll": {
+          "type": "choice",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "criteria": [
             "Agility",
             "Tech-Use",
             "Dodge"
@@ -304,11 +318,18 @@
       "mode": "mechanical",
       "actor": "Kord",
       "questions": {
-        "roll": {
+        "gate": {
           "type": "choice",
-          "instructions": "Kord just spoke. Ordinary talk needs no check: greeting, asking, answering, ordering a drink, telling what happened. Pick the skill the rules would test only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and failing would matter; otherwise pick no roll.",
+          "instructions": "Kord just spoke. Do the words need a check? Ordinary talk needs none: greeting, asking, answering, ordering a drink, telling what happened. Answer a roll only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and failing would matter; otherwise no roll.",
           "criteria": [
             "No roll",
+            "a roll"
+          ]
+        },
+        "roll": {
+          "type": "choice",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "criteria": [
             "Agility",
             "Tech-Use",
             "Dodge"
@@ -351,6 +372,10 @@
     {
       "name": "a roll: the test and the difficulty named",
       "answers": {
+        "gate": {
+          "choice": "a roll",
+          "probability": 0.9
+        },
         "roll": {
           "choice": "Tech-Use"
         },
@@ -370,6 +395,10 @@
     {
       "name": "a roll with no usable difficulty: the pack's default",
       "answers": {
+        "gate": {
+          "choice": "a roll",
+          "probability": 0.9
+        },
         "roll": {
           "choice": "Dodge"
         },
@@ -389,8 +418,9 @@
     {
       "name": "no roll",
       "answers": {
-        "roll": {
-          "choice": "No roll"
+        "gate": {
+          "choice": "No roll",
+          "probability": 0.8
         }
       },
       "pack": true,
@@ -401,6 +431,10 @@
     {
       "name": "an option that isn't one: undecided",
       "answers": {
+        "gate": {
+          "choice": "a roll",
+          "probability": 0.9
+        },
         "roll": {
           "choice": "Juggling"
         }
@@ -412,6 +446,35 @@
       "name": "no answer: undecided",
       "answers": null,
       "pack": true,
+      "pick": null
+    },
+    {
+      "name": "a yes that isn't sure enough (below decide_certainty's needs_roll: gate): no roll",
+      "pack": true,
+      "answers": {
+        "gate": {
+          "choice": "a roll",
+          "probability": 0.4
+        },
+        "roll": {
+          "choice": "Dodge"
+        },
+        "difficulty": {
+          "choice": "hard"
+        }
+      },
+      "pick": {
+        "kind": "none"
+      }
+    },
+    {
+      "name": "no answer to whether to roll: undecided",
+      "pack": true,
+      "answers": {
+        "roll": {
+          "choice": "Dodge"
+        }
+      },
       "pick": null
     }
   ],
@@ -486,6 +549,10 @@
     {
       "name": "a 5e character with no sheet: an Athletics test, which the VTT rolls on a d20",
       "answers": {
+        "gate": {
+          "choice": "a roll",
+          "probability": 0.9
+        },
         "roll": {
           "choice": "Athletics"
         },

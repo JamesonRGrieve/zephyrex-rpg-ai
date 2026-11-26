@@ -8,7 +8,12 @@ from typing import Any
 
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.NpcAuthor import attackers, npc_figures  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
+    NPC_AUTHOR,
+    attackers,
+    known_people,
+    npc_figures,
+)
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "npc-author-cases.json").read_text())
 
@@ -64,3 +69,20 @@ def test_a_figure_an_authored_person_already_is_isnt_someone_new() -> None:
     assert npc_figures("Seraphine Dusk nods to the suit of plate at the top of the stairs.", people) == []
     assert npc_figures("Seraphine Dusk walks up to the woman by the fire.", people) == []
     assert [one["role"] for one in npc_figures("Seraphine Dusk walks up to the barkeep.", people)] == ["barkeep"]
+
+
+def test_the_people_already_in_the_story_are_listed_by_name_and_description() -> None:
+    # The operator, 2026-11-26: the Leaning Lantern had a Barkeep and a The Barkeep; the check needs the people listed.
+    known = [
+        {"id": "a", "name": "Antler", "unnamed_as": "a dwarf barkeep"},
+        {"id": "b", "name": "Ysolde Varrin", "unnamed_as": "a woman in a grey hood"},
+        {"id": "c", "name": "Fennick Quill"},
+        {"id": "a", "name": "Antler", "unnamed_as": "a dwarf barkeep"},
+    ]
+    assert known_people(known) == "Antler (a dwarf barkeep); Ysolde Varrin (a woman in a grey hood); Fennick Quill"
+    assert known_people([]) == "no one"
+
+
+def test_the_check_offers_another_name_for_someone_already_in_the_story() -> None:
+    assert NPC_AUTHOR["known"] == "another name for someone already in the story"
+    assert "{{known}}" in NPC_AUTHOR["question"] and "{{people}}" in NPC_AUTHOR["known_list"]

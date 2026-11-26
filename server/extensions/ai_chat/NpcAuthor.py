@@ -138,3 +138,16 @@ def npc_entry(fields: Mapping[str, str]) -> str:
     if fields.get("motive"):
         parts.append(f"## What they want\n\n{fields['motive']}")
     return "\n\n".join(part for part in parts if part)
+
+
+def known_people(known: Sequence[Mapping[str, Any]]) -> str:
+    """The people already in the story for the decision model: each once, by name, with how they're described before
+    they're named ("Antler (a dwarf barkeep)"). "no one" when there are none."""
+    seen: dict[str, str] = {}
+    for person in known:
+        name = str(person.get("name") or "").strip()
+        if not name or name in seen:
+            continue
+        unnamed = str(person.get("unnamed_as") or "").strip()
+        seen[name] = f"{name} ({unnamed})" if unnamed and unnamed.lower() != name.lower() else name
+    return "; ".join(seen.values()) or "no one"

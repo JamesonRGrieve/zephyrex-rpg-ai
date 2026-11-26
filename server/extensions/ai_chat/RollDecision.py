@@ -37,40 +37,43 @@ def is_attempt(line: str) -> bool:
 def roll_questions(
     options: Mapping[str, Any] | None, mode: str, actor: str, attempt: bool = False, speech: bool = False
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]]]:
-    """The decision model's questions (the roll, and a difficulty under a pack), and what each option picks.
-    An attempt (is_attempt) offers no "no roll": the model picks the test. Speech (is_speech) has its own
-    instructions: ordinary talk is no roll, words that try to move someone are a check."""
+    """The decision model's questions, and what each option picks. An attempt (is_attempt) is asked only which test
+    (and how hard). Any other line is first asked whether it needs a roll at all, a yes/no question ("gate") with
+    speech's or action's instructions, and which test separately, among the tests only: a roll is made on a confident
+    yes (roll_pick; the operator, 2026-11-26: a question to the barkeep was rolled as Perception at 0.19 of 25)."""
     kind = "mechanical" if mode == "mechanical" else "narrative"
-    usual = DECIDE_ROLL["speech"][kind] if speech else DECIDE_ROLL["instructions"][kind]
-    template = DECIDE_ROLL["attempt"] if attempt else usual
-    instructions = str(template).replace("{{actor}}", actor)
+    gate = str(DECIDE_ROLL["speech"][kind] if speech else DECIDE_ROLL["instructions"][kind]).replace("{{actor}}", actor)
+    which = str(DECIDE_ROLL["attempt"] if attempt else DECIDE_ROLL["skill"]).replace("{{actor}}", actor)
     # Mechanics are never a model's: only the campaign's system's own tests, sheet or no sheet; with no
     # system, no roll and no question.
     if options is None:
         return {}, {}
     picks: dict[str, dict[str, str]] = {} if attempt else {DECIDE_ROLL["none"]: {"kind": "none"}}
+    tests: dict[str, dict[str, str]] = {}
     for option in [*options["characteristics"], *options["skills"]]:
-        if option["name"] not in picks:
-            picks[option["name"]] = {"kind": "test", "name": option["slug"], "label": option["name"]}
+        if option["name"] not in tests:
+            tests[option["name"]] = {"kind": "test", "name": option["slug"], "label": option["name"]}
+    picks.update(tests)
     # Each option with what it covers, when the system's options have descriptions (contract decide_roll.$descriptions).
     known = dict(DECIDE_ROLL["descriptions"])
     told = {
-        **{
-            str(option["name"]): str(option.get("description") or "")
-            for option in [*options["characteristics"], *options["skills"]]
-        },
+        str(option["name"]): str(option.get("description") or "")
+        for option in [*options["characteristics"], *options["skills"]]
     }
-    described = {name: told.get(name) or str(known.get(name) or "") for name in picks}
-    criteria: Any = (
-        described if any(text for name, text in described.items() if name != DECIDE_ROLL["none"]) else list(picks)
-    )
-    questions = {
-        "roll": {"type": "choice", "instructions": instructions, "criteria": criteria},
-        "difficulty": {
+    described = {name: told.get(name) or str(known.get(name) or "") for name in tests}
+    criteria: Any = described if any(described.values()) else list(tests)
+    questions: dict[str, dict[str, Any]] = {}
+    if not attempt:
+        questions["gate"] = {
             "type": "choice",
-            "instructions": DECIDE_ROLL["difficulty"],
-            "criteria": [difficulty["slug"] for difficulty in options["difficulties"]],
-        },
+            "instructions": gate,
+            "criteria": [str(DECIDE_ROLL["none"]), str(DECIDE_ROLL["gate_yes"])],
+        }
+    questions["roll"] = {"type": "choice", "instructions": which, "criteria": criteria}
+    questions["difficulty"] = {
+        "type": "choice",
+        "instructions": DECIDE_ROLL["difficulty"],
+        "criteria": [difficulty["slug"] for difficulty in options["difficulties"]],
     }
     return questions, picks
 
@@ -79,6 +82,16 @@ def roll_pick(
     answers: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]], options: Mapping[str, Any] | None
 ) -> dict[str, str] | None:
     """What the answers pick, or None when the roll question named no option."""
+    # Asked first whether to roll at all (picks offer no roll): a roll only on a confident yes
+    # (decide_certainty's "needs_roll: gate").
+    if DECIDE_ROLL["none"] in picks:
+        gate = (answers or {}).get("gate")
+        if not isinstance(gate, Mapping) or "choice" not in gate:
+            return None
+        sure = float(CONTRACT["decide_certainty"]["needs_roll: gate"])
+        probability = gate.get("probability")
+        if gate["choice"] != DECIDE_ROLL["gate_yes"] or (isinstance(probability, (int, float)) and probability < sure):
+            return {"kind": "none"}
     answer = (answers or {}).get("roll")
     if not isinstance(answer, Mapping) or "choice" not in answer:
         return None

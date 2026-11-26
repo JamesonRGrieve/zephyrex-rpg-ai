@@ -6,7 +6,7 @@
  * caller rolls it through the VTT, posts the result as a roll line, and the narrator narrates it.
  * Pure, and held to contract/roll-decision-cases.json, which the SaaS server's RollDecision.py runs too.
  */
-import { DECIDE_ROLL } from '~/contract';
+import { DECIDE_CERTAINTY, DECIDE_ROLL } from '~/contract';
 import type { DecideAnswer, DecideQuestion } from '~/features/decide/decide';
 
 /** The VTT's test_options for a character (the parts a decision reads). */
@@ -45,8 +45,10 @@ export function isAttempt(line: string): boolean {
 }
 
 /**
- * The decision model's questions (the roll, and a difficulty under a pack), and what each option picks.
- * An attempt (isAttempt) offers no "no roll": the model picks the test. Speech (isSpeech) has its own instructions.
+ * The decision model's questions, and what each option picks. An attempt (isAttempt) is asked only which test (and how
+ * hard). Any other line is first asked whether it needs a roll at all ("gate", with speech's or action's instructions),
+ * and which test separately, among the tests only: a roll is made on a confident yes (rollPick; the operator,
+ * 2026-11-26: a question to the barkeep was rolled as Perception at 0.19 of 25).
  */
 export function rollQuestions(
   options: TestOptions | null,
@@ -56,16 +58,16 @@ export function rollQuestions(
   speech = false,
 ): { questions: Record<string, DecideQuestion>; picks: Record<string, Option> } {
   const kind = mode === 'mechanical' ? 'mechanical' : 'narrative';
-  const instructions = (
-    attempt ? DECIDE_ROLL.attempt : speech ? DECIDE_ROLL.speech[kind] : DECIDE_ROLL.instructions[kind]
-  ).replaceAll('{{actor}}', actor);
+  const gate = (speech ? DECIDE_ROLL.speech[kind] : DECIDE_ROLL.instructions[kind]).replaceAll('{{actor}}', actor);
+  const which = (attempt ? DECIDE_ROLL.attempt : DECIDE_ROLL.skill).replaceAll('{{actor}}', actor);
   // Mechanics are never a model's (the operator: "Why ... did it roll 2d8 instead of a d20"): only the
   // campaign's system's own tests, sheet or no sheet; with no system, no roll and no question.
   if (options === null) return { questions: {}, picks: {} };
-  const picks: Record<string, Option> = attempt ? {} : { [DECIDE_ROLL.none]: { kind: 'none' } };
+  const tests: Record<string, Option> = {};
   for (const option of [...options.characteristics, ...options.skills]) {
-    if (!(option.name in picks)) picks[option.name] = { kind: 'test', name: option.slug, label: option.name };
+    if (!(option.name in tests)) tests[option.name] = { kind: 'test', name: option.slug, label: option.name };
   }
+  const picks: Record<string, Option> = attempt ? { ...tests } : { [DECIDE_ROLL.none]: { kind: 'none' }, ...tests };
   // Each option with what it covers, when the system's options have descriptions (contract decide_roll.$descriptions).
   const known: Record<string, string> = DECIDE_ROLL.descriptions;
   const told = new Map(
@@ -74,11 +76,14 @@ export function rollQuestions(
       (Reflect.get(Object(option), 'description') as string | undefined) ?? '',
     ]),
   );
-  const described = Object.fromEntries(Object.keys(picks).map((name) => [name, told.get(name) || known[name] || '']));
-  const anyDescribed = Object.entries(described).some(([name, text]) => name !== DECIDE_ROLL.none && text !== '');
+  const described = Object.fromEntries(Object.keys(tests).map((name) => [name, told.get(name) || known[name] || '']));
+  const anyDescribed = Object.values(described).some((text) => text !== '');
   return {
     questions: {
-      roll: { type: 'choice', instructions, criteria: anyDescribed ? described : Object.keys(picks) },
+      ...(attempt
+        ? {}
+        : { gate: { type: 'choice', instructions: gate, criteria: [DECIDE_ROLL.none, DECIDE_ROLL.gate_yes] } }),
+      roll: { type: 'choice', instructions: which, criteria: anyDescribed ? described : Object.keys(tests) },
       difficulty: {
         type: 'choice',
         instructions: DECIDE_ROLL.difficulty,
@@ -95,6 +100,15 @@ export function rollPick(
   picks: Readonly<Record<string, Option>>,
   options: TestOptions | null,
 ): RollPick | null {
+  // Asked first whether to roll at all (picks offer no roll): a roll only on a confident yes
+  // (decide_certainty's "needs_roll: gate").
+  if (DECIDE_ROLL.none in picks) {
+    const gate = answers?.gate;
+    if (gate === undefined || gate === null || !('choice' in gate)) return null;
+    const sure = DECIDE_CERTAINTY['needs_roll: gate'];
+    if (gate.choice !== DECIDE_ROLL.gate_yes || (typeof gate.probability === 'number' && gate.probability < sure))
+      return { kind: 'none' };
+  }
   const answer = answers?.roll;
   if (answer === undefined || answer === null || !('choice' in answer)) return null;
   const option = picks[answer.choice];
