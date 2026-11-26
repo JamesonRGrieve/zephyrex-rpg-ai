@@ -356,6 +356,17 @@ async def _post(
 
     # Where a turn's seconds go (the operator, 2026-11-22: about two minutes before the first token).
     started = time.monotonic()
+    # Dispatch and answer each logged to the millisecond (the operator, 2026-11-26: "ms timestamps for everything for
+    # debugging so we can see exactly how long each request takes. Dispatch and response, and how things are being
+    # ordered"); loguru stamps each line's time in ms.
+    logger.info(
+        "decide %s: dispatched %s (%s questions, state %s chars) after %d ms queued",
+        model,
+        ",".join(questions),
+        len(questions),
+        len(state),
+        queued_ms,
+    )
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             answer = await client.post(
@@ -365,19 +376,19 @@ async def _post(
                 json=with_extra_body(decide_request(model, state, questions), extra),
             )
     except httpx.TimeoutException:
-        logger.info("decide %s: no answer in %.1fs", model, time.monotonic() - started)
+        logger.info("decide %s: no answer in %d ms", model, int((time.monotonic() - started) * 1000))
         waited = f"no answer in {timeout:.0f} s ({len(questions)} questions)"
         return None, {"kind": "timeout", "detail": waited}, {}, queued_ms
     except httpx.HTTPError as failed:
-        logger.info("decide %s: unreachable after %.1fs", model, time.monotonic() - started)
+        logger.info("decide %s: unreachable after %d ms", model, int((time.monotonic() - started) * 1000))
         unreachable = {"kind": "unreachable", "detail": type(failed).__name__}
         return None, unreachable, {}, queued_ms
     logger.info(
-        "decide %s: %s questions, HTTP %s in %.1fs",
+        "decide %s: answered %s, HTTP %s in %d ms",
         model,
-        len(questions),
+        ",".join(questions),
         answer.status_code,
-        time.monotonic() - started,
+        int((time.monotonic() - started) * 1000),
     )
     if answer.status_code >= 400:
         refused = f"HTTP {answer.status_code}: {answer.text[:500]}"

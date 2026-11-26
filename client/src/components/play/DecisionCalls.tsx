@@ -37,6 +37,7 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { clock } from '~/features/debug/requestTimeline';
 import { cn } from '~/lib/utils';
 import { useDrawer } from './CanonNotice';
 
@@ -53,6 +54,8 @@ export interface DecisionCall {
   error: Record<string, unknown> | null;
   model: string | null;
   ms: number | null;
+  /** Of ms, how long it waited for a decide slot before it was sent. */
+  queuedMs?: number | null;
   createdAt: string;
 }
 
@@ -173,16 +176,37 @@ export function readDecisionCall(row: unknown): (DecisionCall & { messageId: str
     }),
     attempt: typeof at('attempt') === 'number' ? (at('attempt') as number) : 1,
     // The server's `status` (each try's own row, written while it runs), or the older `state`.
-    state: typeof at('status') === 'string' ? (at('status') as string) : typeof at('state') === 'string' ? (at('state') as string) : 'done',
+    state:
+      typeof at('status') === 'string'
+        ? (at('status') as string)
+        : typeof at('state') === 'string'
+          ? (at('state') as string)
+          : 'done',
     answers: answers !== null && typeof answers === 'object' ? (answers as Record<string, unknown>) : null,
     error: error !== null && typeof error === 'object' ? (error as Record<string, unknown>) : null,
     model: typeof at('model') === 'string' ? (at('model') as string) : null,
     ms: typeof at('ms') === 'number' ? (at('ms') as number) : null,
+    queuedMs: typeof at('queued_ms') === 'number' ? (at('queued_ms') as number) : null,
     createdAt: typeof createdAt === 'string' ? createdAt : '',
   };
 }
 
 const exact = (value: unknown) => JSON.stringify(value, null, 2);
+
+/**
+ * When a call was asked, sent (after its wait for a decide slot) and answered, to the millisecond (the operator,
+ * 2026-11-26: "ms timestamps for everything ... Dispatch and response"), from the server's created_at, queued_ms and ms.
+ */
+export function callTimes(call: Pick<DecisionCall, 'createdAt' | 'ms' | 'queuedMs'>): string {
+  // The server's timestamps are UTC without a zone mark.
+  const asked = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(call.createdAt) ? call.createdAt : `${call.createdAt}Z`);
+  if (Number.isNaN(asked)) return 'Times not recorded';
+  const parts = [`asked ${clock(asked)}`];
+  if (call.queuedMs !== undefined && call.queuedMs !== null)
+    parts.push(`sent ${clock(asked + call.queuedMs)} (queued ${call.queuedMs} ms)`);
+  if (call.ms !== null) parts.push(`answered ${clock(asked + call.ms)} (${call.ms} ms)`);
+  return parts.join(' · ');
+}
 
 function CallDetail({ call }: { call: DecisionCall }): ReactElement {
   return (
@@ -191,6 +215,7 @@ function CallDetail({ call }: { call: DecisionCall }): ReactElement {
         {call.model ?? 'Model not recorded'}
         {call.ms !== null && ` · ${(call.ms / 1000).toFixed(1)} s`} · {failed(call) ? 'failed' : call.state}
       </p>
+      <p className='font-mono text-xs text-muted-foreground tabular-nums'>{callTimes(call)}</p>
       {call.error !== null && (
         <pre className='overflow-x-auto rounded-md border border-destructive p-2 text-xs whitespace-pre-wrap text-destructive'>
           {exact(call.error)}
@@ -237,7 +262,9 @@ function CallDetail({ call }: { call: DecisionCall }): ReactElement {
                 )}
                 <details className='text-xs'>
                   <summary className='cursor-pointer text-muted-foreground'>Exact answer</summary>
-                  <pre className='mt-1 overflow-x-auto whitespace-pre-wrap'>{answer === undefined ? 'None' : exact(answer)}</pre>
+                  <pre className='mt-1 overflow-x-auto whitespace-pre-wrap'>
+                    {answer === undefined ? 'None' : exact(answer)}
+                  </pre>
                 </details>
               </dd>
             </div>
@@ -260,10 +287,7 @@ export function DecisionCalls({ calls }: { calls: readonly DecisionCall[] }): Re
         const label = `${call.purpose}${call.attempt > 1 ? `, try ${call.attempt}` : ''}${bad ? ', failed' : ''}`;
         return (
           // Each slides in from the side as it arrives (the operator, 2026-11-24).
-          <li
-            key={call.id}
-            className='animate-in fade-in slide-in-from-left-4 duration-300 motion-reduce:animate-none'
-          >
+          <li key={call.id} className='animate-in fade-in slide-in-from-left-4 duration-300 motion-reduce:animate-none'>
             <button
               type='button'
               aria-label={label}

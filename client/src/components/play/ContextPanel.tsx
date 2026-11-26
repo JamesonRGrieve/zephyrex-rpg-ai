@@ -26,6 +26,7 @@ import { useClient } from 'zephyrex';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from 'zephyrex/ui/accordion';
 import { Button } from 'zephyrex/ui/button';
 import { PersonVoice } from './PersonVoice';
+import { RequestTimeline } from './RequestTimeline';
 import { type LucideIcon, Volume2 } from 'lucide-react';
 import { type Presence, presentCast } from '~/features/chat/turnDecision';
 
@@ -279,6 +280,12 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
             <AccordionTrigger>This chat</AccordionTrigger>
             <AccordionContent>
               <ChatActions />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value='requests'>
+            <AccordionTrigger>Requests</AccordionTrigger>
+            <AccordionContent>
+              <RequestTimeline />
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value='here'>

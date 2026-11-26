@@ -7,6 +7,10 @@ import { SidebarMain } from 'zephyrex/components/appwrapper/src/SidebarMain';
 import { CustomStyle } from '~/components/settings/CustomCss';
 import { PullToRefresh } from '~/components/common/PullToRefresh';
 import config from '~/zephyrex.config';
+import { installRequestTimeline } from '~/features/debug/requestTimeline';
+
+// Every request the page makes is timed from the first one (the operator, 2026-11-26: "ms timestamps for everything").
+if (typeof window !== 'undefined') installRequestTimeline(window);
 
 /**
  * The framework shell and its sidebars, imported on the client: the config carries the logo
