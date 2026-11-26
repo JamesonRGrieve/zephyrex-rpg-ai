@@ -126,25 +126,28 @@ export function Composer({
   const [channel, setChannel] = useState<ComposerChannel>(() => fillOn(quickReplies, 'chat_open')?.channel ?? 'ic');
   // The story line's canon notice, checked a moment after the person stops typing; shown only while
   // the box still holds the line it was checked for.
-  const [canon, setCanon] = useState<{ line: string; notice: CanonNoticeValue | null } | null>(null);
+  // Each line checked once (the operator, 2026-11-26: "Established canon is looping hard"): a line already checked is
+  // answered from here, never asked again however often the page re-renders.
+  const [checked, setChecked] = useState<ReadonlyMap<string, CanonNoticeValue | null>>(new Map());
   const checking = onCheckCanon !== undefined && channel === 'ic';
   // With the queue, the line checked is the queued items as they will be sent.
   const [draft, setDraft] = useState('');
   const line = (queue !== undefined ? draft : text).trim();
+  const known = checked.has(line);
   useEffect(() => {
-    if (!checking || line.length < CANON_MIN_CHARACTERS || line.startsWith('/')) return;
+    if (!checking || known || line.length < CANON_MIN_CHARACTERS || line.startsWith('/')) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void onCheckCanon?.(line, controller.signal).then((notice) => {
-        if (!controller.signal.aborted) setCanon({ line, notice });
+        if (!controller.signal.aborted) setChecked((before) => new Map(before).set(line, notice));
       });
     }, CANON_DELAY_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [line, checking, onCheckCanon]);
-  const canonNotice = checking && canon !== null && canon.line === line ? canon.notice : null;
+  }, [line, checking, known, onCheckCanon]);
+  const canonNotice = checking ? (checked.get(line) ?? null) : null;
 
   // After each reply (A38): adjusted during render when the count moves, React's pattern for state
   // that follows a prop. An after-reply quick reply only ever fills (the contract refuses a send).

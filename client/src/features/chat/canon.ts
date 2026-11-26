@@ -58,8 +58,8 @@ export function canonState(speaker: string, line: string, facts: readonly CanonF
 export function canonQuestions(facts: readonly CanonFact[]): Record<string, DecideQuestion> {
   const titles = [...new Set(facts.slice(0, cases.max_facts).map((fact) => fact.title))];
   return {
-    established: { type: 'score', instructions: cases.questions.established, criteria: cases.established_levels },
-    universe: { type: 'score', instructions: cases.questions.universe, criteria: cases.universe_levels },
+    established: { type: 'choice', instructions: cases.questions.established, criteria: cases.established_levels },
+    universe: { type: 'choice', instructions: cases.questions.universe, criteria: cases.universe_levels },
     fact: { type: 'choice', instructions: cases.questions.fact, criteria: [...titles, NONE] },
   };
 }
@@ -84,18 +84,22 @@ export function canonVerdict(
   facts: readonly CanonFact[],
   line = '',
 ): CanonVerdict {
-  const level = (key: 'established' | 'universe'): number => {
+  // How sure the model is of the line breaking canon on a question: its probability for the second option
+  // (contradicts, flagrant), 0 for the first or no answer; no probability counts as sure.
+  const sure = (key: 'established' | 'universe'): number => {
     const answer = answers[key];
-    return answer !== null && answer !== undefined && 'index' in answer ? answer.index : 0;
+    const levels = key === 'established' ? cases.established_levels : cases.universe_levels;
+    if (answer === null || answer === undefined || !('choice' in answer) || answer.choice !== levels[1]) return 0;
+    return typeof answer.probability === 'number' ? answer.probability : 1;
   };
   const chosen = answers.fact;
   const title =
     chosen !== null && chosen !== undefined && 'choice' in chosen && chosen.choice !== NONE ? chosen.choice : null;
   const fact = title === null ? null : (facts.find((one) => one.title === title) ?? null);
   const verdict: CanonLevel =
-    level('universe') >= cases.red_at_universe
+    sure('universe') >= cases.red_at
       ? 'red'
-      : level('established') >= cases.yellow_at_established || level('universe') >= cases.yellow_at_universe
+      : sure('established') >= cases.contradicts_at || sure('universe') >= cases.flagrant_at
         ? 'yellow'
         : 'none';
   if (verdict === 'none') return { level: 'none', fact: null, record_name: null, record_id: null };

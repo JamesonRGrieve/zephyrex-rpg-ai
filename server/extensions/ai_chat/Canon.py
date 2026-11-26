@@ -33,11 +33,11 @@ def canon_questions(facts: Sequence[Mapping[str, str]]) -> dict[str, dict[str, A
     questions = _CASES["questions"]
     return {
         "established": {
-            "type": "score",
+            "type": "choice",
             "instructions": questions["established"],
             "criteria": _CASES["established_levels"],
         },
-        "universe": {"type": "score", "instructions": questions["universe"], "criteria": _CASES["universe_levels"]},
+        "universe": {"type": "choice", "instructions": questions["universe"], "criteria": _CASES["universe_levels"]},
         "fact": {"type": "choice", "instructions": questions["fact"], "criteria": [*titles, NONE]},
     }
 
@@ -60,16 +60,22 @@ def canon_verdict(answers: Mapping[str, Any], facts: Sequence[Mapping[str, str]]
     contradiction, else none; with the fact it picked in its record's own words. Why goes with it after
     (canon_notice)."""
 
-    def level(key: str) -> int:
+    def sure(key: str) -> float:
+        """How sure the model is of the line breaking canon on this question: its probability for the second
+        option (contradicts, flagrant), 0 for the first or no answer. No probability counts as sure."""
         answer = answers.get(key)
-        return int(answer["index"]) if isinstance(answer, Mapping) and "index" in answer else 0
+        levels = _CASES["established_levels" if key == "established" else "universe_levels"]
+        if not isinstance(answer, Mapping) or answer.get("choice") != levels[1]:
+            return 0.0
+        probability = answer.get("probability")
+        return float(probability) if isinstance(probability, (int, float)) else 1.0
 
     chosen = answers.get("fact")
     title = chosen["choice"] if isinstance(chosen, Mapping) and chosen.get("choice") not in (None, NONE) else None
     fact = next((one for one in facts if one["title"] == title), None) if title is not None else None
-    if level("universe") >= _CASES["red_at_universe"]:
+    if sure("universe") >= _CASES["red_at"]:
         verdict = "red"
-    elif level("established") >= _CASES["yellow_at_established"] or level("universe") >= _CASES["yellow_at_universe"]:
+    elif sure("established") >= _CASES["contradicts_at"] or sure("universe") >= _CASES["flagrant_at"]:
         verdict = "yellow"
     else:
         return {"level": "none", "fact": None, "record_name": None, "record_id": None}

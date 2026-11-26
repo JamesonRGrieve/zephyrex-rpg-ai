@@ -8,23 +8,18 @@
   "no_facts": "(none listed: judge by what anyone in this setting would know)",
   "line_heading": "The line to check:",
   "questions": {
-    "established": "Does the line contradict the established canon listed above (facts, names, who is alive, what has happened)?",
-    "universe": "Does the line show the speaker ignorant of, or flatly contradicting, something any character in this setting would know (its gods, its great institutions, basic facts of its universe)?",
+    "established": "Does the line contradict the established canon listed above: a fact, a name, who is alive, or what has happened? Answer contradicts only when the line states or shows something a listed fact says is otherwise. A silly, crude or unusual action is not a contradiction.",
+    "universe": "Does the line show the speaker ignorant of, or flatly contradicting, something any character in this setting would know (its gods, its great institutions, the basic facts of its universe)? Answer flagrant only for a plain break of the setting; an odd, crude or unlikely action is not one.",
     "fact": "Which listed fact does the line conflict with most?"
   },
   "established_levels": [
     "consistent",
-    "uncertain",
     "contradicts"
   ],
   "universe_levels": [
     "consistent",
-    "odd",
     "flagrant"
   ],
-  "yellow_at_established": 2,
-  "yellow_at_universe": 1,
-  "red_at_universe": 2,
   "cases": [
     {
       "name": "consistent: no notice",
@@ -36,12 +31,12 @@
       ],
       "answers": {
         "established": {
-          "level": "consistent",
-          "index": 0
+          "choice": "consistent",
+          "probability": 0.9
         },
         "universe": {
-          "level": "consistent",
-          "index": 0
+          "choice": "consistent",
+          "probability": 0.9
         },
         "fact": {
           "choice": "none of them"
@@ -65,12 +60,12 @@
       ],
       "answers": {
         "established": {
-          "level": "contradicts",
-          "index": 2
+          "choice": "contradicts",
+          "probability": 0.9
         },
         "universe": {
-          "level": "flagrant",
-          "index": 2
+          "choice": "flagrant",
+          "probability": 0.9
         },
         "fact": {
           "choice": "The Omnissiah"
@@ -94,12 +89,12 @@
       ],
       "answers": {
         "established": {
-          "level": "contradicts",
-          "index": 2
+          "choice": "contradicts",
+          "probability": 0.85
         },
         "universe": {
-          "level": "consistent",
-          "index": 0
+          "choice": "consistent",
+          "probability": 0.9
         },
         "fact": {
           "choice": "Osric"
@@ -118,12 +113,12 @@
       "facts": [],
       "answers": {
         "established": {
-          "level": "consistent",
-          "index": 0
+          "choice": "consistent",
+          "probability": 0.9
         },
         "universe": {
-          "level": "odd",
-          "index": 1
+          "choice": "flagrant",
+          "probability": 0.55
         },
         "fact": {
           "choice": "none of them"
@@ -165,12 +160,12 @@
       ],
       "answers": {
         "established": {
-          "level": "contradicts",
-          "index": 2
+          "choice": "contradicts",
+          "probability": 0.9
         },
         "universe": {
-          "level": "consistent",
-          "index": 0
+          "choice": "consistent",
+          "probability": 0.9
         },
         "fact": {
           "choice": "Mags"
@@ -182,6 +177,35 @@
         "record_name": "Mags",
         "record_id": "p-mags"
       }
+    },
+    {
+      "name": "a contradiction it isn't sure of (below contradicts_at): no notice",
+      "facts": [
+        {
+          "title": "Osric",
+          "text": "Osric died when the Vigil Ledger was destroyed in Session 6."
+        }
+      ],
+      "answers": {
+        "established": {
+          "choice": "contradicts",
+          "probability": 0.45
+        },
+        "universe": {
+          "choice": "consistent",
+          "probability": 0.9
+        },
+        "fact": {
+          "choice": "Osric"
+        }
+      },
+      "verdict": {
+        "level": "none",
+        "fact": null,
+        "record_name": null,
+        "record_id": null
+      },
+      "line": "Osric waves from the bar."
     }
   ],
   "why_prompt": "You check one line of a roleplay against its campaign's canon.\nThe canon: {{fact}}\nIn one sentence, say exactly what the line gets wrong: name who or what, and give both versions, the canon's and the line's. For example: \"Mags is the barkeep of the Leaning Lantern in the scenario; this line has her running the Split Antler.\" If the line doesn't contradict it, answer only NONE.",
@@ -246,5 +270,9 @@
         "reason": ""
       }
     }
-  ]
+  ],
+  "contradicts_at": 0.6,
+  "flagrant_at": 0.5,
+  "red_at": 0.7,
+  "$levels": "Each question is a two-way choice answered with its probability (the operator, 2026-11-26: \"Established canon is looping hard and not evaluating\": on three-step scores the decision model answered the middle, uncertain and odd, every time, which never warns). Yellow: contradicts at contradicts_at or more, or flagrant at flagrant_at up to red_at; red: flagrant at red_at or more. An answer with no probability counts as sure."
 }

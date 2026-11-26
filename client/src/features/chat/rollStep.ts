@@ -65,6 +65,26 @@ async function post(path: string, body: object): Promise<unknown> {
   return response.json();
 }
 
+/**
+ * What follows a test's numbers: its degrees only where the system has them (the operator, 2026-11-26: "DnD doesn't
+ * have a degree's of success mechanic"; the VTT's d20 test reports none), and the natural roll, a d20's 20 or 1 (the
+ * operator: "There's also no natural 20 mechanic implemented for DnD") or a percentile's 1 or 100.
+ */
+export function testTail(result: {
+  degrees?: number | null;
+  natural?: 'success' | 'failure' | null;
+  natural_roll?: number | null;
+}): string {
+  const degrees = typeof result.degrees === 'number' ? `, ${result.degrees} degree${result.degrees === 1 ? '' : 's'}` : '';
+  const natural =
+    typeof result.natural_roll === 'number' && (result.natural_roll === 20 || result.natural_roll === 1)
+      ? `, a natural ${result.natural_roll}`
+      : result.natural
+        ? `, a natural ${result.natural === 'success' ? '1' : '100'}`
+        : '';
+  return `${degrees}${natural}`;
+}
+
 /** Rolls the decided roll and answers the roll line: who rolled what, and how it fell. */
 export async function makeRoll(
   roll: NeededRoll,
@@ -84,8 +104,9 @@ export async function makeRoll(
     onResult?.(raw);
     const answer = Reflect.get(Object(raw), 'test') as Record<string, unknown>;
     const outcome = answer.success === true ? 'succeeds' : 'fails';
-    const degrees = typeof answer.degrees === 'number' ? `, ${answer.degrees} degree${answer.degrees === 1 ? '' : 's'}` : '';
-    return `${who}: ${roll.label}. Rolled ${String(answer.roll)} against ${String(answer.target)}: ${outcome}${degrees}.`;
+    // Degrees only where the system has them, and a d20's natural 20 or 1 (the operator, 2026-11-26).
+    const tail = testTail(answer as Parameters<typeof testTail>[0]);
+    return `${who}: ${roll.label}. Rolled ${String(answer.roll)} against ${String(answer.target)}: ${outcome}${tail}.`;
   }
   let total: number | null = null;
   try {

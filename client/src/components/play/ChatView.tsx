@@ -72,6 +72,7 @@ import { foldersOf } from '~/features/chat/library';
 import { type Command, COMMAND_HELP, parseCommand } from '~/features/chat/commands';
 import { type CharacterVoice, speak, speechSupport, stopSpeaking, voiceFrom, voiceOf } from '~/features/speech/voice';
 import { listenOnce } from '~/features/speech/screenless';
+import { timeStep } from '~/features/debug/requestTimeline';
 import { useScreenless } from '~/features/speech/useScreenless';
 import { readLines } from './StructuredLines';
 import { structuredVoiceParts, voiceParts } from '~/features/speech/voiceActing';
@@ -541,6 +542,18 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const found = personaList.data ?? [];
     return found.find((one) => one.id === chat.persona_id) ?? found.find((one) => one.is_default) ?? null;
   }, [personaList.data, chat.persona_id]);
+  // The draft's check, one function across renders: a new one each render restarted the Composer's check every time
+  // the page re-rendered (the operator, 2026-11-26: "Established canon is looping hard").
+  const draftSpeaker =
+    play.playingId === null
+      ? chat.seat === 'gm'
+        ? 'The GM'
+        : (persona?.name ?? 'The player')
+      : (castById.get(play.playingId)?.name ?? 'The player');
+  const checkDraft = useCallback(
+    (text: string, signal: AbortSignal) => checkLine(text, draftSpeaker, signal),
+    [checkLine, draftSpeaker],
+  );
   const { settings } = useDeviceSettings();
   const [browserSpeaks] = useState(() => speechSupport().speak);
   // Read aloud by this device, or by a model set to speak (A29).
@@ -1221,9 +1234,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   }, [decisionList.data, list.data]);
   const during = async <T,>(label: string, work: Promise<T>): Promise<T> => {
     setRoundStep(label);
+    // Each step on the request timeline beside its requests, to the millisecond (the operator, 2026-11-26).
+    const ended = timeStep(label);
     try {
       return await work;
     } finally {
+      ended();
       setRoundStep((now) => (now === label ? null : now));
     }
   };
@@ -3092,17 +3108,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               ],
             }
           }
-          onCheckCanon={(text, signal) =>
-            checkLine(
-              text,
-              play.playingId === null
-                ? chat.seat === 'gm'
-                  ? 'The GM'
-                  : (persona?.name ?? 'The player')
-                : (castById.get(play.playingId)?.name ?? 'The player'),
-              signal,
-            )
-          }
+          onCheckCanon={checkDraft}
           writing={busy}
           // Not before the seat's character is known: a line would be saved as "You" (the run's first line).
           disabled={list.data === undefined || (play.isCampaign && play.playingId !== null && !castById.has(play.playingId))}

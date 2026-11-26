@@ -7,6 +7,7 @@
  * line on the `roll` channel, a mechanical fact the story reads. The model never makes up a roll.
  */
 import { DiceTray, type RollResult, type TestResult } from '@zephyrex/vtt-play';
+import { testTail } from '~/features/chat/rollStep';
 import { type ReactElement, useState } from 'react';
 import { ChoiceChip } from 'zephyrex/ui/choice-chip';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'zephyrex/ui/sheet';
@@ -20,9 +21,7 @@ export interface Roller {
 export function rollLine(name: string, result: TestResult | RollResult): string {
   if (!('degrees' in result)) return `${name} rolls ${result.formula}: ${result.total}.`;
   const outcome = result.success ? 'succeeds' : 'fails';
-  const degrees = `${result.degrees} degree${result.degrees === 1 ? '' : 's'}`;
-  const natural = result.natural ? `, a natural ${result.natural === 'success' ? '1' : '100'}` : '';
-  return `${name} ${outcome}: rolled ${result.roll} against ${result.target}, ${degrees}${natural}.`;
+  return `${name} ${outcome}: rolled ${result.roll} against ${result.target}${testTail(result as Parameters<typeof testTail>[0])}.`;
 }
 
 export function RollSheet({

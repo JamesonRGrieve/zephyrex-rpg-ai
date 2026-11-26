@@ -6139,6 +6139,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ended = 0
             last = time.monotonic()
             heard = False
+            # The stream's first output and its end, to the millisecond (the operator, 2026-11-26: "ms timestamps
+            # for everything ... Dispatch and response"); loguru stamps each line's time in ms.
+            opened = time.monotonic()
+            logger.info("generate %s (chat %s): stream opened", body.generate.mode, body.generate.chat_id)
 
             def prose(delta: str) -> list[str]:
                 """A piece of prose as a delta, stopped at the blank line after the runaway paragraph limit
@@ -6207,6 +6211,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     break
                 delta = joiner.take(payload)
                 if delta is not None:
+                    if not heard:
+                        logger.info(
+                            "generate %s (chat %s): first output after %d ms",
+                            body.generate.mode,
+                            body.generate.chat_id,
+                            int((time.monotonic() - opened) * 1000),
+                        )
                     heard = True
                     for piece in parts(splitter.take(delta)):
                         yield piece
@@ -6222,6 +6233,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     yield piece
             # The prose this pass told (no thinking): what the reformat model reads.
             flags["told"] = told
+            logger.info(
+                "generate %s (chat %s): stream ended after %d ms, %d chars%s",
+                body.generate.mode,
+                body.generate.chat_id,
+                int((time.monotonic() - opened) * 1000),
+                len(told),
+                " (stalled)" if flags["stalled"] else "",
+            )
 
         async def events() -> AsyncIterator[str]:
             # The reply begins with its prefill, so what's kept is the whole reply.

@@ -19,3 +19,18 @@ describe('rollLine', () => {
     );
   });
 });
+
+describe('a d20 test', () => {
+  // The operator, 2026-11-26: "DnD doesn't have a degree's of success mechanic." / "There's also no natural 20
+  // mechanic implemented for DnD." The VTT's d20 test reports degrees null and its natural 20 or 1 (VTT a1490af8).
+  it('says no degrees, and names a natural 20 or 1', () => {
+    const d20 = { success: false, roll: 11, target: 25, degrees: null, natural: null, mechanic: 'd20', natural_roll: null };
+    expect(rollLine('Fennick', d20 as never)).toBe('Fennick fails: rolled 11 against 25.');
+    expect(rollLine('Fennick', { ...d20, success: true, roll: 27, natural_roll: 20 } as never)).toBe(
+      'Fennick succeeds: rolled 27 against 25, a natural 20.',
+    );
+    expect(rollLine('Fennick', { ...d20, roll: 4, natural_roll: 1 } as never)).toBe(
+      'Fennick fails: rolled 4 against 25, a natural 1.',
+    );
+  });
+});
