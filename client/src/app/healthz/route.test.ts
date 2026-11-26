@@ -13,9 +13,11 @@ describe('GET /healthz', () => {
   });
 
   it('is outside the auth proxy, which still covers the app pages', () => {
-    const [matcher] = config.matcher;
-    const pattern = new RegExp(`^${matcher}$`);
+    // The page pattern (the last; the API paths come first for the hosted build's runtime proxy).
+    const pages = config.matcher.at(-1) ?? '';
+    const pattern = new RegExp(`^${pages}$`);
     expect(pattern.test('/healthz')).toBe(false);
     expect(pattern.test('/play')).toBe(true);
+    expect(config.matcher.some((one) => one.includes('healthz') && !one.includes('?!'))).toBe(false);
   });
 });
