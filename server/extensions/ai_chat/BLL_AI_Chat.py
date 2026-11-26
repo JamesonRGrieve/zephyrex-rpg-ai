@@ -4281,6 +4281,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         player = persona["name"] if persona is not None else DEFAULT_USER_NAME
         seat = turn_seat(chat.seat, playing_id is not None)
         names = {character["id"]: character["name"] for character in context["cast"]}
+        # The seat's own lines under the seat's name, never the narrator's (the operator, 2026-11-26: a decision state
+        # read "Narrator: Fennick Quill (to The Barkeep): ..." for the player's own line). The seat isn't in the cast.
+        if playing_id is not None:
+            names.setdefault(playing_id, player)
         story = set(PROMPT["story_channels"])
         story_turns = [
             turn
@@ -4400,6 +4404,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         persona = context["persona"]
         player = persona["name"] if persona is not None else DEFAULT_USER_NAME
         names = {character["id"]: character["name"] for character in context["cast"]}
+        # The seat's own lines under the seat's name, never the narrator's (the operator, 2026-11-26: a decision state
+        # read "Narrator: Fennick Quill (to The Barkeep): ..." for the player's own line). The seat isn't in the cast.
+        if playing_id is not None:
+            names.setdefault(playing_id, player)
         actor = player if asked.character_id == playing_id else names.get(asked.character_id)
         if actor is None:
             raise HTTPException(
