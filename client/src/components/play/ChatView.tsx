@@ -530,10 +530,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
             // The seat is always known, as the server's naming_for; the chat's cast is everyone who has spoken, so it
             // never makes a name known (the operator, 2026-11-26).
-            known:
-              party === null ||
-              party.has(id) ||
-              id === play.playingId,
+            known: party === null || party.has(id) || id === play.playingId,
           },
         ];
       }),
