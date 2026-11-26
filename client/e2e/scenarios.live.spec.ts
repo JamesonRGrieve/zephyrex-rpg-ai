@@ -19,7 +19,7 @@
  * Run with PROD_SESSION (the test user's session) and LIVE_ORIGIN; SCENARIOS=slug,slug limits it.
  */
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { api } from './support/seed';
@@ -364,6 +364,56 @@ for (const [slug, script] of scripts) {
     test.setTimeout((script.turns.length + 4) * TURN);
     const out = testInfo.outputPath(`scenario-${slug}.json`);
     mkdirSync(dirname(out), { recursive: true });
+    // Every AI-chat request as the browser saw it (a trace never records a turn's stream: the build82 suite,
+    // 2026-11-26, left no record of why a saved turn never showed): start, response, end or failure, each timed.
+    const netLog = testInfo.outputPath('ai-chat-network.log');
+    const note = (line: string) => appendFileSync(netLog, `${new Date().toISOString().slice(11, 23)} ${line}\n`);
+    const short = (url: string) => url.replace(/^.*\/v1\//, '');
+    const watched = (url: string) => url.includes('/ai_chat/') && !url.includes('/ai_chat/processing');
+    page.on('request', (request) => {
+      if (watched(request.url())) note(`START ${request.method()} ${short(request.url())}`);
+    });
+    page.on('response', (response) => {
+      if (watched(response.url())) note(`HEADERS ${response.status()} ${short(response.url())}`);
+    });
+    page.on('requestfinished', (request) => {
+      if (watched(request.url())) note(`FINISHED ${short(request.url())}`);
+    });
+    page.on('requestfailed', (request) => {
+      if (watched(request.url())) note(`FAILED ${short(request.url())} ${request.failure()?.errorText ?? ''}`);
+    });
+    page.on('console', (message) => note(`CONSOLE ${message.type()} ${message.text().slice(0, 300)}`));
+    page.on('pageerror', (error) => note(`PAGEERROR ${error.message.slice(0, 300)}`));
+    // What the renderer itself sends and receives, by the DevTools protocol (nothing in the page can hide a
+    // request from it): each AI-chat request's start, response, data arriving, end or failure.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    const cdpUrls = new Map<string, string>();
+    cdp.on('Network.requestWillBeSent', (event) => {
+      if (!watched(event.request.url)) return;
+      cdpUrls.set(event.requestId, short(event.request.url).slice(0, 80));
+      note(`CDP START ${event.request.method} ${short(event.request.url).slice(0, 80)}`);
+    });
+    cdp.on('Network.responseReceived', (event) => {
+      const url = cdpUrls.get(event.requestId);
+      if (url !== undefined) note(`CDP HEADERS ${event.response.status} ${url}`);
+    });
+    const dataSeen = new Set<string>();
+    cdp.on('Network.dataReceived', (event) => {
+      const url = cdpUrls.get(event.requestId);
+      if (url !== undefined && url.includes('turn_stream') && !dataSeen.has(event.requestId)) {
+        dataSeen.add(event.requestId);
+        note(`CDP FIRST DATA ${url}`);
+      }
+    });
+    cdp.on('Network.loadingFinished', (event) => {
+      const url = cdpUrls.get(event.requestId);
+      if (url !== undefined) note(`CDP FINISHED ${url}`);
+    });
+    cdp.on('Network.loadingFailed', (event) => {
+      const url = cdpUrls.get(event.requestId);
+      if (url !== undefined) note(`CDP FAILED ${event.errorText} ${event.canceled === true ? 'canceled' : ''} ${url}`);
+    });
     const report: {
       scenario: string;
       seat: string;

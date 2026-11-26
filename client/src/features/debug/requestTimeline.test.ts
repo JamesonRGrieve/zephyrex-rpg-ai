@@ -25,6 +25,27 @@ describe('requestTimeline', () => {
     expect(entry.headersAt ?? 0).toBeLessThanOrEqual(entry.endedAt ?? 0);
   });
 
+  it.each([204, 205, 304])(
+    'passes a %i on as it came, though the browser gave it a body stream (a Response with one throws)',
+    async (status) => {
+      // The build82 suite, 2026-11-26: the turn's 204 came with a body stream, was rebuilt, threw, and the page's post
+      // settled as nothing, so the turn the server ran and saved was never shown.
+      const answered = {
+        status,
+        statusText: '',
+        type: 'basic',
+        ok: status < 300,
+        body: new ReadableStream<Uint8Array>(),
+        headers: new Headers(),
+      } as unknown as Response;
+      const fetched = timedFetch((async () => answered) as unknown as typeof fetch, ORIGIN);
+      const response = await fetched(`${ORIGIN}/api/v1/ai_chat/turn`, { method: 'POST' });
+      expect(response).toBe(answered);
+      expect(requestTimeline.snapshot()[0]).toMatchObject({ kind: 'request', status, error: null });
+      expect((requestTimeline.snapshot()[0] as TimedRequest).endedAt).not.toBeNull();
+    },
+  );
+
   it('keeps a failed request with its error, and passes the failure on', async () => {
     const fetched = timedFetch((async () => Promise.reject(new Error('offline'))) as unknown as typeof fetch, ORIGIN);
     await expect(fetched('/api/v1/chat')).rejects.toThrow('offline');

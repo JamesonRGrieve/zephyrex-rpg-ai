@@ -89,9 +89,22 @@ function pathOf(input: RequestInfo | URL, origin: string): string {
   }
 }
 
+/**
+ * Statuses that never carry a body (the Fetch standard's null body statuses): a Response built with a body and one of
+ * them throws. A browser can still hand back a body stream for one (the build82 suite, 2026-11-26: every turn's 204,
+ * rebuilt here, threw; the page's post settled as nothing and the turn the server ran and saved was never shown).
+ */
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
+
 /** A response whose body's end is marked; the response itself as it came when its body can't be followed. */
 function followed(response: Response, ended: () => void): Response {
-  if (response.body === null || response.type === 'opaque' || response.status < 200 || response.status > 599) {
+  if (
+    response.body === null ||
+    response.type === 'opaque' ||
+    NULL_BODY_STATUSES.has(response.status) ||
+    response.status < 200 ||
+    response.status > 599
+  ) {
     ended();
     return response;
   }
