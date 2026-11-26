@@ -443,7 +443,9 @@ for (const [slug, script] of scripts) {
             },
             { timeout: TURN, intervals: [2000] },
           )
-          .toBeGreaterThan(before);
+          // The seat's own line and the story's answer to it (the build80 run, 2026-11-26: the seat's line alone
+          // passed this, and the turn was judged while the story, queued on a busy tier, was still to come).
+          .toBeGreaterThan(before + 1);
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
       const verdicts = await judge(page, turn, made, seatId, asked);

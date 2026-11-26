@@ -4,7 +4,16 @@
  * The campaign's map (the operator, 2026-11-21: "Quick swap between chat and map"): the VTT's view of
  * the campaign's current scene, as the person may see it. A campaign with no scene says so.
  */
-import { SceneCanvas, SceneList, ScopeMap, useSceneView, type ViewToken } from '@zephyrex/vtt-play';
+import {
+  type ContextAction,
+  SceneCanvas,
+  SceneList,
+  type SceneTarget,
+  ScopeMap,
+  useSceneView,
+  type ViewToken,
+} from '@zephyrex/vtt-play';
+import { mapChoices } from '~/features/play/seatActions';
 import { LoadProblem } from 'zephyrex/ui/load-problem';
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -17,6 +26,8 @@ export function MapView({
   campaignId,
   gm = false,
   onOpenRecord,
+  seatPersonId = null,
+  onAct,
 }: {
   campaignId: string | null;
   personHref?: (id: string) => string | null;
@@ -27,6 +38,11 @@ export function MapView({
    * functionality with GM and player control in as well?"). Placing, fog and measuring follow from the VTT.
    */
   gm?: boolean;
+  /** The person the seat plays: what the map's right-click (or long-press) menu offers them. */
+  seatPersonId?: string | null;
+  /** A menu choice, as the seat's action line in the chat (the operator, 2026-11-26: "Right click interact in the
+   * vtt should trigger action lines in the chat as if typed"); targetId names the person acted on. */
+  onAct?: (line: string, targetId: string | null) => void;
 }): ReactElement {
   // The scene's map, or the area around it (the operator, 2026-11-24: "a scope-out mode that shows, for example,
   // the town instead of the house, with a group token for each group of notable NPCs if multiple occupy the same
@@ -95,7 +111,13 @@ export function MapView({
     <div className='mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 px-3 pt-3 pb-4'>
       {views}
       {scenes}
-      <PlayScene sceneId={scene.data ?? ''} campaignId={campaignId} gm={gm} />
+      <PlayScene
+        sceneId={scene.data ?? ''}
+        campaignId={campaignId}
+        gm={gm}
+        seatPersonId={seatPersonId}
+        onAct={onAct}
+      />
     </div>
   );
 }
@@ -105,7 +127,20 @@ export function MapView({
  * 2026-11-22, of the token list's arrow buttons: "What the fuck are those arrow keys? Just click or tap to
  * interact"). The VTT's own pages keep their token list.
  */
-function PlayScene({ sceneId, campaignId, gm }: { sceneId: string; campaignId: string; gm: boolean }): ReactElement {
+function PlayScene({
+  sceneId,
+  campaignId,
+  gm,
+  seatPersonId,
+  onAct,
+}: {
+  sceneId: string;
+  campaignId: string;
+  gm: boolean;
+  seatPersonId: string | null;
+  onAct?: (line: string, targetId: string | null) => void;
+}): ReactElement {
+  const client = useClient();
   const scene = useSceneView(sceneId);
   const [announcement, setAnnouncement] = useState('');
   const { data } = scene;
@@ -115,11 +150,40 @@ function PlayScene({ sceneId, campaignId, gm }: { sceneId: string; campaignId: s
     void scene.move(one, x, y);
     setAnnouncement(`${one.name ?? 'Token'} moved`);
   };
+  // The menu's choices for what was right-clicked: each writes the seat's action line, as if typed; a pick-up takes
+  // the item first (the same write as the panel's Loot), so the line follows only what happened.
+  const contextActions = (target: SceneTarget): ContextAction[] =>
+    onAct === undefined
+      ? []
+      : mapChoices(target, seatPersonId).map((choice) => ({
+          label: choice.label,
+          run: () => {
+            void (async () => {
+              if (choice.pickUp && target.id !== undefined && seatPersonId !== null) {
+                try {
+                  const path = `/v1/item_instance/${target.id}`;
+                  const current = (await client.get(path)) as { item_instance?: unknown };
+                  await client.put(
+                    path,
+                    { item_instance: { owner_person_id: seatPersonId, location_id: null } },
+                    current.item_instance ?? current,
+                  );
+                } catch (error) {
+                  setAnnouncement(`Couldn't pick up ${target.name ?? 'that'}: ${String(error)}`);
+                  return;
+                }
+                scene.retry();
+              }
+              onAct(choice.line, target.kind === 'token' ? (target.personId ?? null) : null);
+              setAnnouncement(choice.label);
+            })();
+          },
+        }));
   return (
     // The map takes the height the screen leaves it (the operator, 2026-11-24, of a map using a third of the
     // phone: VTT's fill opens it filled by its width or height, whichever fills more; pinch and pan as before).
     <section aria-label={data.view.name ?? 'Map'} className='flex min-h-[60svh] flex-1 flex-col gap-2'>
-      <SceneCanvas view={data.view} onMove={move} fill />
+      <SceneCanvas view={data.view} onMove={move} onContextAction={contextActions} fill />
       {scene.problem !== null && (
         <p role='alert' className='text-sm text-destructive'>
           {scene.problem}

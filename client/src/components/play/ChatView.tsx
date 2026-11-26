@@ -80,6 +80,7 @@ import { hasVoiceModel, prefetchSpeech, speakOnServer, stopServerSpeech } from '
 import { DEFAULT_USER_NAME, splitReasoning } from '~/features/prompt/assemble';
 import { expandMacros } from '~/features/prompt/macros';
 import { useReply } from '~/features/chat/useReply';
+import type { SavedLine } from '~/features/chat/replyStream';
 import { useDeviceSettings } from '~/features/settings/useDeviceSettings';
 import type { TextSize } from '~/features/settings/deviceSettings';
 import { cn } from '~/lib/utils';
@@ -1300,6 +1301,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     text: message.swipes[message.swipe_index ?? 0] ?? '',
   }));
   const contextKey = JSON.stringify([chat.campaign_id, contextCast, play.playingId, contextRecent, lastRoll]);
+  const actRef = useRef<(line: string, targetId: string | null) => void>(() => undefined);
+  const act = useCallback((line: string, targetId: string | null) => actRef.current(line, targetId), []);
   useEffect(() => {
     setContextPanel({
       campaignId: chat.campaign_id ?? null,
@@ -1307,6 +1310,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       seatId: play.playingId,
       recent: contextRecent,
       lastRoll,
+      onAct: act,
     });
     // Only when what it shows changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1722,8 +1726,34 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const { reasoning, reply: told } = splitReasoning(written.text);
     return { ...written, text: told, raw: written.text, reasoning };
   };
+  /**
+   * The lines the server saved after a parent, oldest first, the latest branch at each step: a server turn that
+   * ended without the page seeing its frames (its stream gone, 404, or dropped at the end) still shows what it
+   * saved (the build80 suite, 2026-11-26: the narration saved at 12:54:21, the page never read the list again
+   * and showed only the seat's line).
+   */
+  const savedAfter = async (parentId: string | null): Promise<SavedLine[]> => {
+    const fresh = [...((await list.mutate()) ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const chain: SavedLine[] = [];
+    let at = parentId;
+    for (;;) {
+      const next = fresh.filter((one) => one.parent_id === at).at(-1);
+      if (next === undefined || chain.length > 200) return chain;
+      chain.push({
+        id: next.id,
+        role: next.role === 'character' ? 'character' : 'narrator',
+        speaker_character_id: next.speaker_character_id ?? null,
+        text: next.swipes[next.swipe_index ?? 0] ?? '',
+      });
+      at = next.id;
+    }
+  };
   const storyWrite = async (request: Parameters<typeof reply.write>[0]) => {
     let result = await storyPart(request);
+    if (result === null || (result.saved === undefined && result.text.trim() === '' && !result.stopped)) {
+      const saved = await savedAfter(request.leaf_id);
+      if (saved.length > 0) return { text: '', dropped: 0, stopped: false, ...result, saved };
+    }
     if (result === null) return null;
     // The server split, checked and saved it: nothing to redo here.
     if (result.saved !== undefined) return result;
@@ -2283,6 +2313,16 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       await askGm(asked);
     }
   };
+  // The map's right-click menu and the right-hand panel act for the seat: each choice is the seat's do line, sent the
+  // way a typed one is (the operator, 2026-11-26: "Right click interact in the vtt should trigger action lines in
+  // the chat as if typed").
+  useEffect(() => {
+    actRef.current = (line, targetId) => {
+      if (play.playingId === null) return;
+      const names = new Map<string, string>([...castById.values()].map((one): [string, string] => [one.id, one.name]));
+      void send(formatLines([{ kind: 'do', speakerId: play.playingId, targetId, text: line }], names), 'ic');
+    };
+  });
 
   /**
    * Edit, fork and regenerate (the operator, 2026-11-23): the edited line becomes a new alternative beside the
@@ -2764,6 +2804,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           <MapView
             campaignId={chat.campaign_id ?? null}
             gm={chat.seat === 'gm'}
+            seatPersonId={chat.seat === 'gm' ? null : play.playingId}
+            onAct={act}
             onOpenRecord={(personId) => {
               if (!chat.campaign_id) return;
               drawer?.open(

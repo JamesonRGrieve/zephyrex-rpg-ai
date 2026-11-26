@@ -27,6 +27,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from 'ze
 import { Button } from 'zephyrex/ui/button';
 import { PersonVoice } from './PersonVoice';
 import { RequestTimeline } from './RequestTimeline';
+import { inventoryLine, takenLine } from '~/features/play/seatActions';
 import { type LucideIcon, Volume2 } from 'lucide-react';
 import { type Presence, presentCast } from '~/features/chat/turnDecision';
 
@@ -142,6 +143,9 @@ export interface ContextPanelProps {
   recent: Presence['recent'];
   /** The latest decided roll, as the VTT answered it: its dice tumble again here. */
   lastRoll?: unknown;
+  /** What the seat did in the panel (took, dropped, gave, used), as its action line in the chat, as if typed (the
+   * operator, 2026-11-26); targetId names the person given to. */
+  onAct?: (line: string, targetId: string | null) => void;
 }
 
 /**
@@ -225,7 +229,7 @@ export function ContextSidebar(): ReactElement | null {
   return props === null ? null : <ContextPanel {...props} />;
 }
 
-export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null }: ContextPanelProps): ReactElement {
+export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct }: ContextPanelProps): ReactElement {
   const client = useClient();
   const entities = useSWR(campaignId !== null ? ['rpg-ai', 'panel-entities', campaignId] : null, async () => {
     const page = await client.get('/v1/world_entity', { campaign_id: campaignId ?? '', limit: '200' });
@@ -347,7 +351,14 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
             <AccordionItem value='inventory'>
               <AccordionTrigger>Inventory</AccordionTrigger>
               <AccordionContent>
-                <Inventory personId={sheetFor} />
+                <Inventory
+                  personId={sheetFor}
+                  onAction={
+                    sheetFor === seatId && onAct
+                      ? (action) => onAct(inventoryLine(action), action.to?.personId ?? null)
+                      : undefined
+                  }
+                />
               </AccordionContent>
             </AccordionItem>
           )}
@@ -356,7 +367,10 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
             <AccordionItem value='loot'>
               <AccordionTrigger>Loot here</AccordionTrigger>
               <AccordionContent>
-                <Loot personId={sheetFor} />
+                <Loot
+                  personId={sheetFor}
+                  onTaken={sheetFor === seatId && onAct ? (item) => onAct(takenLine(item), null) : undefined}
+                />
               </AccordionContent>
             </AccordionItem>
           )}
