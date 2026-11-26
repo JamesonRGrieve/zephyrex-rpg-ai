@@ -12,6 +12,8 @@ from zephyrex.extensions.ai_chat.ActionLines import action_lines  # type: ignore
 from zephyrex.extensions.ai_chat.Naming import (  # type: ignore[import-not-found]
     caption,
     described_people,
+    heard_names,
+    hidden_names,
     shown_name,
     shown_text,
 )
@@ -78,3 +80,20 @@ def test_the_history_read_back_names_no_one_the_party_does_not_know() -> None:
     assert story == case["history_out"]
     # The whole prompt: the cast and narrator rules, every card and lore entry.
     assert not [name for name in case["absent"] for message in result.messages if name in message["content"]]
+
+
+def test_the_narrator_is_told_the_hidden_names() -> None:
+    # The narrator voices everyone, so it holds the names the party hasn't learned (the operator, 2026-11-26).
+    case = CASES["hidden"]
+    assert hidden_names(CASES["cast"], case["template"]) == case["text"]
+    assert hidden_names(case["known_cast"], case["template"]) == ""
+
+
+def test_a_name_said_aloud_is_heard() -> None:
+    assert heard_names('The hooded woman (to Bram Holloway): "Call me Delphine."', CASES["cast"]) == [
+        "delphine halloway"
+    ]
+    assert heard_names("Delphine Halloway smiles.", CASES["cast"]) == []
+    # A first name two people share ("Tam") names neither; a known person's name isn't news.
+    assert heard_names('"Tam, over here."', CASES["cast"]) == []
+    assert heard_names('"Bram, sit."', CASES["cast"]) == []

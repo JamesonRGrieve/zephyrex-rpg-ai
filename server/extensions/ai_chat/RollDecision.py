@@ -38,11 +38,12 @@ def roll_questions(
     options: Mapping[str, Any] | None, mode: str, actor: str, attempt: bool = False, speech: bool = False
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]]]:
     """The decision model's questions, and what each option picks. An attempt (is_attempt) is asked only which test
-    (and how hard). Any other line is first asked whether it needs a roll at all, a yes/no question ("gate") with
-    speech's or action's instructions, and which test separately, among the tests only: a roll is made on a confident
-    yes (roll_pick; the operator, 2026-11-26: a question to the barkeep was rolled as Perception at 0.19 of 25)."""
-    kind = "mechanical" if mode == "mechanical" else "narrative"
-    gate = str(DECIDE_ROLL["speech"][kind] if speech else DECIDE_ROLL["instructions"][kind]).replace("{{actor}}", actor)
+    (and how hard). Any other line is first asked which kind of thing it is ("gate": the rule's kinds and the everyday
+    ones, contract decide_roll.gate_kinds), and which test separately, among the tests only: a roll is made when the
+    kind isn't an ordinary one (roll_pick; the operator, 2026-11-26: "TRY OTHER QUESTIONS, OTHER CONTEXT INJECTION").
+    ``mode`` and ``speech`` are no longer read (the gate's kinds hold action and words alike, in any mode); they stay
+    for the callers."""
+    del mode, speech
     which = str(DECIDE_ROLL["attempt"] if attempt else DECIDE_ROLL["skill"]).replace("{{actor}}", actor)
     # Mechanics are never a model's: only the campaign's system's own tests, sheet or no sheet; with no
     # system, no roll and no question.
@@ -64,10 +65,13 @@ def roll_questions(
     criteria: Any = described if any(described.values()) else list(tests)
     questions: dict[str, dict[str, Any]] = {}
     if not attempt:
+        # Which kind of thing the turn is, the rule's kinds and the everyday ones together, action and words in one
+        # list (contract decide_roll.$gate_kinds; the d1lab, 2026-11-26: AUC 0.92 against 0.49 for a yes/no gate, which
+        # d1 answered 0.24-0.41 whatever the turn): a roll when the kind chosen isn't an ordinary one (roll_pick).
         questions["gate"] = {
             "type": "choice",
-            "instructions": gate,
-            "criteria": [str(DECIDE_ROLL["none"]), str(DECIDE_ROLL["gate_yes"])],
+            "instructions": str(DECIDE_ROLL["gate_question"]).replace("{{actor}}", actor),
+            "criteria": dict(DECIDE_ROLL["gate_kinds"]),
         }
     questions["roll"] = {"type": "choice", "instructions": which, "criteria": criteria}
     questions["difficulty"] = {
@@ -90,7 +94,8 @@ def roll_pick(
             return None
         sure = float(CONTRACT["decide_certainty"]["needs_roll: gate"])
         probability = gate.get("probability")
-        if gate["choice"] != DECIDE_ROLL["gate_yes"] or (isinstance(probability, (int, float)) and probability < sure):
+        ordinary = set(DECIDE_ROLL["gate_ordinary"])
+        if gate["choice"] in ordinary or (isinstance(probability, (int, float)) and probability < sure):
             return {"kind": "none"}
     answer = (answers or {}).get("roll")
     if not isinstance(answer, Mapping) or "choice" not in answer:

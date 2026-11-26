@@ -816,7 +816,7 @@
     "window": 12,
     "presence": {
       "$comment": "Who can be picked (the operator, 2026-11-21: \"only be presented characters who are physically present or can hear a radio message and take action\"). Present: a token in the chat's VTT scene when one is set; else the person's wiki location is the scene's location or inside it; else they spoke or were named in the last recent lines. Away but on vox (the chat's vox_ids): an option only when the last line names them or a vox word. After the person's own line there's no pause: someone answers.",
-      "recent": 6,
+      "recent": 6, "latest": 2, "$latest": "With tokens on the scene, someone who speaks or is named in the latest lines is present too (the operator's play, 2026-11-26: Hester Crane set down her teacup in the latest line at her cottage, the scene still the manor's, and the next speaker was picked from the absent Grey Lord instead).",
       "vox_words": ["vox", "comms", "radio", "channel"],
       "$rule": "No vox in a campaign without it (the operator, 2026-11-25: \"The decision model prompts are mentioning vox in DnD campaigns\"): rule_vox only when someone is on vox.",
     "rule": " Only the characters listed as present can speak; nobody else is in the scene.",
@@ -842,8 +842,12 @@
     },
     "attempt_words": ["try", "tries", "tried", "trying", "attempt", "attempts", "attempting", "hack", "hacks", "slice", "slices", "pick", "picks", "climb", "climbs", "persuade", "persuades", "convince", "convinces", "attack", "attacks", "shoot", "shoots", "strike", "strikes", "sneak", "sneaks", "force", "forces", "bypass", "bypasses", "repair", "repairs", "decipher", "deciphers", "search", "searches", "lie", "lies", "bluff", "bluffs", "dodge", "dodges"],
     "difficulty": "How hard is it, given the situation?",
-    "$gate": "Whether a roll is needed is its own yes/no question, and a roll is made only on a confident yes (decide_certainty's \"needs_roll: gate\"); which test is a separate question among the tests only (the operator, 2026-11-26: \"What was the perception roll for? These decision model prompts need a LOT of work\": Fennick asking the barkeep about the hearthstone was rolled as Perception at 0.19, the top of 25 options, against No roll). The texts name what does need a roll as well as what doesn't (the scenario suite on build79, 2026-11-26: hiding, watching unseen, lying to a troll and persuading a guard all came out no roll when only the no-roll cases were listed).",
+    "$gate": "History: the gate was a yes/no question (41c262a, a71fa80) that d1 answered 0.24-0.41 whatever the turn (the d1lab, 2026-11-26: AUC 0.49), so it is now gate_question over gate_kinds ($gate_kinds). Which test stays a separate question among the tests only (the operator, 2026-11-26: \"What was the perception roll for?\": a question to the barkeep was rolled as Perception at 0.19 of 25 options).",
     "gate_yes": "a roll",
+    "$gate_kinds": "The gate as d1 answers well (the d1lab, 2026-11-26, 27 recorded turns, 12 that should roll): which of these kinds is the turn, over the turn alone, action and words in one list; a roll when the kind chosen is not one of gate_ordinary and its probability reaches decide_certainty needs_roll: gate (0.18). Read that way AUC 0.92: 11/12 rolls found, 2 false (tipping ale over a boy, sending the boy ahead as scout); the one miss asked the barkeep for another drink. The old yes/no gate: 0.49. Asking action and words separately: 0.88 at 1.7x the time; a noul per rule: 0.71; a fail-likelihood score: 0.37.",
+    "gate_question": "Which of these is what {{actor}} does or says in the last line?",
+    "gate_kinds": {"sneaking or hiding": "moving quietly, creeping, hiding, staying out of sight of someone", "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked", "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things", "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger", "following tracks": "reading tracks, trails, drag marks, signs of passage", "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone", "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want", "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road", "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat", "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view", "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked", "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give", "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel", "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through", "lying or bluffing": "saying something false or misleading to fool someone", "threatening": "intimidating, warning of harm", "greeting or introducing": "hello, giving names, asking someone's name", "asking or answering": "asking a question, answering one, telling what happened", "ordering or thanking": "ordering a drink or a room, paying, thanking"},
+    "gate_ordinary": ["walking, travelling or going somewhere", "carrying, helping or handling things", "deciding, waiting or reacting", "opening or closing something not locked", "greeting or introducing", "asking or answering", "ordering or thanking"],
     "skill": "Which of the game's tests does {{actor}}'s line call for? Pick the characteristic or skill the rules would test.",
     "none": "No roll",
     "$descriptions": "What each option covers, given to the decision model beside its name (the scenario suite, 2026-11-25: a Rogue's every action, calming a half-orc or walking to the customs house, was rolled as Sleight of Hand among 25 bare names). A system's own description of an option comes first; options become described only when some of them have one.",
@@ -1019,7 +1023,14 @@
     "start_lines": 6,
     "start_before": "Before:\n",
     "start_latest": "Latest line: ",
-    "start_question": "Does the story's latest line start a fight now: someone attacks, ambushes or strikes someone, or the GM calls for initiative? Anger, a threat, a raised voice, a clenched fist or a brawl about to break out is not yet a fight.",
+    "$start_question": "The build78/79 suites, 2026-11-26: an arrow loosed at a goblin, an arrow at a bugbear's throat, sacred flame called down on a shade and vicious mockery hurled at a troll were all 'no fight' (3/3 replays): 'attacks or strikes' read as melee. Breaking a brick wall with a mace was 'a fight starts'.",
+    "start_question": "Does the story's latest line start a fight now? A fight starts when someone attacks a person or creature in any way: a blow, a shot or a thrown weapon, an attack spell or any spell cast to harm them, a shove or a grab; or ambushes them; or the GM calls for initiative; or the story shows an attack already under way against the party (arrows flying at them, foes charging in). Anger, a threat, an insult that isn't a spell, a raised voice, a clenched fist or a brawl about to break out is not yet a fight, and neither is striking an object (a wall, a door, a lock).",
+    "$spell_cast": "A spell named in the line is spelled out before the question (the operator, 2026-11-26: \"Just pull the spell details and highlight in the question 'x casts y (spell effects) on z'. Listing damage and punitive effects in the question should be sufficient\"): the campaign system's spell (the VTT's spells_for_campaign), its first paragraph's sentences that name damage, a save or a condition. A spell counts only after a casting word (\"slow\", \"sleep\", \"shield\" alone are words). The d1lab on 94 recorded calls: 9/9 fights found, 0/85 false, AUC 1.00; fights 0.58-0.97, the rest at most 0.26. SpellCast.py.",
+    "spell_cast": "{{caster}} casts {{spell}} ({{effects}}) on {{target}}.",
+    "spell_someone": "someone",
+    "casting_words": ["cast", "casts", "casting", "call", "calls", "calling", "hurl", "hurls", "hurling", "invoke", "invokes", "invoking", "conjure", "conjures", "channel", "channels", "unleash", "unleashes", "loose", "looses", "fire", "fires", "chant", "chants", "sing", "sings"],
+    "casting_fillers": ["a", "an", "the", "his", "her", "their", "down", "forth", "up"],
+    "harm_words": ["damage", "saving throw", "disadvantage", "charmed", "frightened", "paralyzed", "poisoned", "prone", "restrained", "stunned", "blinded", "deafened", "incapacitated", "unconscious", "petrified", "grappled", "pushed", "knocked"],
     "$dispositions": "Each combatant's stance comes from their own disposition toward the others (the operator, 2026-11-24: \"Combat sides should be based on character disposition not blanket red team and blue team\"): the chat's dispositions (the story's latest) first, then the wiki's current attitude. The decision model is asked only for someone with no stance toward anyone in the fight, or someone the fight line names (the story may have turned them), choosing among the three stances; a bystander answers neutral.",
   "disposition_question": "In the fight this line starts, how does {{name}} stand toward the others?{{known}}",
   "disposition_known": " Before this line: {{stances}}.",
@@ -1043,6 +1054,10 @@
   "start_yes": "a fight starts",
     "start_no": "no fight",
     "over_question": "A fight is running. Does the story's latest line end it: one side has fled or got away, surrendered, been beaten, or the party has left the place it was fought in? A pause, a taunt, a retreat within the room or a word exchanged mid-fight does not end it.",
+    "$over_kinds": "Whether a running fight is over, as d1 answers it (the d1lab, 2026-11-26, 30 recorded calls labelled by hand): which kind of line the latest is, over the latest line alone; the fight is over when a calm kind is chosen (and sure enough: decide_certainty Combat: over). AUC 1.00, 6/6 ongoing found, 0/24 false; the old over_question 0.57 (after the tavern brawl, sitting down for a drink, walking to the Customs House and picking a lock were all \"the fight goes on\", so the fight never ended).",
+    "over_kinds_question": "Which of these is the latest line?",
+    "over_fighting": {"attacking or striking someone": "a blow, a shot, a spell at someone, smashing something on someone", "grappling, shoving or tripping someone": "grabbing, dragging, knocking someone off their feet", "dodging, blocking or taking cover from an attack": "ducking a blow, raising a shield, diving behind cover", "calling orders or taunts mid-fight": "shouting at allies or foes while the fighting goes on"},
+    "over_calm": {"talking or bargaining calmly": "conversation, questions, an offer, a job explained", "eating, drinking, sitting or resting": "sitting down, a drink, paying for damage, tending wounds after", "travelling or going somewhere else": "walking out, heading to another place, climbing back up, arriving", "working on an object": "picking a lock, opening a box, searching, reading", "sneaking or watching": "creeping, waiting in the shadows, keeping watch"},
     "over_yes": "the fight is over",
     "over_no": "the fight goes on"
   },
@@ -1093,6 +1108,8 @@
   "line_labels": {
     "$comment": "Each line of a saved story message labelled by the decision model (the operator, 2026-11-22: \"Actions still not always marked properly... A second tankard follows the first should be a throw action\"): one decide call per message, per line its kind (say, do, narrate, or drop for a stray aside), its actor (someone present, or the narrator), whom it is aimed at, and its icon (one of action_kinds). chat_message.line_labels. features/chat/lineLabels.ts, ai_chat/LineLabels.py, contract/line-labels-cases.json.",
     "kinds": ["say", "do", "narrate", "drop"],
+    "$unlisted": "An actor option for anyone the line shows who isn't among the people listed (the operator's play, 2026-11-26: the gate guard's and the innkeeper's lines went to Dingus at 0.82 and 0.76, and the half-orc's \"Then back down at his boots\" to Brakka at 0.72, none of them being an option). The d1lab on 24 hand-labelled real lines: 15/24 without it, 19/24 with it; describing every option as the person appears scored 17/24 (the described option pulled named people in). An unlisted actor credits no one.",
+    "unlisted": "someone not listed",
     "narrator": "the narrator",
     "no_one": "no one",
     "none": "none",
@@ -1105,7 +1122,9 @@
   "decide_certainty": {
     "$comment": "Large actions need a confident decision (the operator, 2026-11-25: \"Perhaps large actions like npc creation should require a higher certainty?\", of the wooden bar authored as an NPC at 0.504 against none). A decision that would author a person, or start a fight, acts only when its probability reaches the level here; below it, nothing happens.",
     "npc_needed": 0.8,
-    "Combat: start": 0.75, "Combat: over": 0.75, "needs_roll: gate": 0.6
+    "$Combat: over": "0.75 to 0.2 (the d1lab, 2026-11-26, 30 recorded calls, the latest line's kind): d1 never chose a calm kind on a fighting line (0/6), and chose calm on every line after a fight at 0.21-0.88; at 0.75 only 6 of 24 would have ended it, and the tavern brawl ran on through the Customs House.",
+    "$Combat: start": "0.75 to 0.5 (the d1lab, 2026-11-26, 94 recorded calls with the spell cast spelled out): the nine real fights scored 0.58-0.97 and no other line above 0.26, so 0.75 would have dropped four real fights (the ambush, Grull, the grey shade, the troll) and bought no safety; 0.5 sits in the gap.",
+    "Combat: start": 0.5, "Combat: over": 0.2, "needs_roll: gate": 0.18
   },
   "voice_turn": {
     "$comment": "A spoken turn sorted into the composer's items (the operator, 2026-11-25: \"A voice input needs to be parsed and then fed to the classification model to rewrite into actions, speech and GM\"): the reformat model splits the transcript, in order, into say (the seat's words), do (what the seat does) and ooc (to the GM, out of game); the player's own words kept (Reformat's faithful check), else the transcript stands as one do item to edit. VoiceTurn.py, BLL_AI_VoiceTurn.py.",
@@ -1180,9 +1199,13 @@
     "max_keys": 30,
     "reserved": ["model", "messages", "prompt", "stream", "system", "systemInstruction", "contents"]
   },
+  "naming": {
+    "$comment": "Name discovery (the operator, 2026-11-26: \"fresh arrivals to the tavern likely know nobody's name ... you need to test the name discovery and re titling system\"). The narrator voices everyone, so it is told the names the party hasn't learned and when one may be said: only in speech, given by its owner or said aloud by someone in earshot. A name heard in quotes is learned by the PCs present (Naming.heard_names); seeing someone is not knowing their name. Naming.hidden_names and features/chat/naming.ts hiddenNames fill {{people}}.",
+    "hidden": "People the party knows only by sight, as they are shown, and their real names:\n{{people}}\nNever write one of these names in narration or a speaker heading: there, they are only as shown. A name may be said only inside quoted speech, when its owner gives it or someone in earshot says it aloud, and only when the moment calls for it (an introduction, being called by it). Once said, the party knows it."
+  },
   "learned_facts": {
-    "$comment": "What a scene reveals to the party (the operator's learned facts, in the player's drawer; the wiki's learn_fact). For each PC present and each world entity the round's lines name, the decision model says whether they now know of it, only among those named; a yes is a knows-of record (text none). LearnedFacts.py.",
-    "question": "After these lines, does {{pc}} now know of {{name}} (has {{pc}} heard of, seen or met them, there or by name)?",
+    "$comment": "What a scene reveals to the party (the operator's learned facts, in the player's drawer; the wiki's learn_fact). For each PC present and each world entity the round's lines name, the decision model says whether they now know of it, only among those named; a yes is a knows-of record (text none). LearnedFacts.py. People are not asked: a person's name is learned when it is said aloud (naming below; Naming.heard_names).",
+    "question": "After these lines, does {{pc}} now know of {{name}} (heard of it, seen it or been there)?",
     "knows": "knows of",
     "options": {
       "knows of": "the lines told or showed them",

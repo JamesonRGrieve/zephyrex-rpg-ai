@@ -18,6 +18,7 @@ made just for it is ended.
 from __future__ import annotations
 
 import inspect
+import time
 from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
 
@@ -134,6 +135,28 @@ async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
     return await call_ability(ability, *args, **kwargs)
 
 
+#: Each campaign's spells, read once a while (the VTT's spells_for_campaign is a query per call, and every line asks
+#: whether a fight starts): (when read, the spells), by requester and campaign.
+_SPELLS: dict[tuple[str, str], tuple[float, list[Any]]] = {}
+SPELLS_KEEP_SECONDS = 600.0
+
+
+async def _campaign_spells(ability: Any, requester: str, campaign: str) -> list[Any]:
+    """The campaign system's spells, from a recent read or the VTT; none when it refuses (no cast is spelled out then,
+    and the fight is still judged)."""
+    now = time.monotonic()
+    kept = _SPELLS.get((requester, campaign))
+    if kept is not None and now - kept[0] < SPELLS_KEEP_SECONDS:
+        return kept[1]
+    try:
+        answer = await _called(ability, requester, campaign)
+    except HTTPException:
+        return []
+    spells = list(answer.get("spells") or []) if isinstance(answer, dict) else []
+    _SPELLS[(requester, campaign)] = (now, spells)
+    return spells
+
+
 class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
     """Custom routes only: whether the story has started a fight, and the VTT's encounter opened for it."""
 
@@ -220,9 +243,21 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         )
         if line is None:
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no line"))
+        # A spell the line casts, spelled out before the question (SpellCast.py; the operator, 2026-11-26: "x casts y
+        # (spell effects) on z"): the campaign system's spells through the VTT's spells_for_campaign, when it has it.
+        cast: str | None = None
+        spells_for = loaded_ability(self.model_registry, "rpg_combat", "spells_for_campaign") or loaded_ability(
+            self.model_registry, "rpg_traits", "spells_for_campaign"
+        )
+        if spells_for is not None:
+            from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+            from zephyrex.extensions.ai_chat.SpellCast import spell_line  # type: ignore[import-not-found]
+
+            listed = await _campaign_spells(spells_for, requester, wiki)
+            cast = spell_line(shown_text(line), listed or [])
         question = {
             "type": "choice",
-            "instructions": str(COMBAT["start_question"]),
+            "instructions": f"{cast} {COMBAT['start_question']}" if cast else str(COMBAT["start_question"]),
             "criteria": [str(COMBAT["start_yes"]), str(COMBAT["start_no"])],
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
@@ -370,15 +405,20 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         )
         if line is None:
             return False
+        # Which kind of line the latest is, over that line alone; over when it is a calm kind (contract
+        # combat_turn.$over_kinds; the d1lab, 2026-11-26: "does this line end the fight?" was never yes once the fight
+        # had ended, so the tavern brawl ran on through the Customs House).
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+
         question = {
             "type": "choice",
-            "instructions": str(COMBAT["over_question"]),
-            "criteria": [str(COMBAT["over_no"]), str(COMBAT["over_yes"])],
+            "instructions": str(COMBAT["over_kinds_question"]),
+            "criteria": {**dict(COMBAT["over_fighting"]), **dict(COMBAT["over_calm"])},
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
-        answers = await chats._decide("Combat: over", asked, start_state(rows, line), {"over": question})
+        answers = await chats._decide("Combat: over", asked, shown_text(line).strip(), {"over": question})
         answer = (answers or {}).get("over") or {}
-        if answer.get("choice") != COMBAT["over_yes"] or not certain(answer, "Combat: over"):
+        if answer.get("choice") not in COMBAT["over_calm"] or not certain(answer, "Combat: over"):
             return False
         try:
             await _called(ending, requester, encounter_id)

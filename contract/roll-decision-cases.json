@@ -1,5 +1,5 @@
 {
-  "$comment": "Whether an action needs a roll, by the decision model: cases both twins run (client/src/features/chat/rollDecision.test.ts, server/extensions/ai_chat/RollDecision_test.py).",
+  "$comment": "Whether an action needs a roll, by the decision model: cases both twins run (client/src/features/chat/rollDecision.test.ts, server/extensions/ai_chat/RollDecision_test.py). The gate is a choice among decide_roll.gate_kinds (the turn's kind); a roll when the kind isn't one of gate_ordinary (the d1lab, 2026-11-26).",
   "options": {
     "characteristics": [
       {
@@ -70,11 +70,28 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Does it need a check? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care.",
-          "criteria": [
-            "No roll",
-            "a roll"
-          ]
+          "instructions": "Which of these is what Kord does or says in the last line?",
+          "criteria": {
+            "sneaking or hiding": "moving quietly, creeping, hiding, staying out of sight of someone",
+            "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
+            "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
+            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "following tracks": "reading tracks, trails, drag marks, signs of passage",
+            "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
+            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road",
+            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
+            "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
+            "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
+            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
+            "lying or bluffing": "saying something false or misleading to fool someone",
+            "threatening": "intimidating, warning of harm",
+            "greeting or introducing": "hello, giving names, asking someone's name",
+            "asking or answering": "asking a question, answering one, telling what happened",
+            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+          }
         },
         "roll": {
           "type": "choice",
@@ -162,11 +179,28 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Does it need a roll? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care.",
-          "criteria": [
-            "No roll",
-            "a roll"
-          ]
+          "instructions": "Which of these is what Kord does or says in the last line?",
+          "criteria": {
+            "sneaking or hiding": "moving quietly, creeping, hiding, staying out of sight of someone",
+            "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
+            "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
+            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "following tracks": "reading tracks, trails, drag marks, signs of passage",
+            "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
+            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road",
+            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
+            "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
+            "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
+            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
+            "lying or bluffing": "saying something false or misleading to fool someone",
+            "threatening": "intimidating, warning of harm",
+            "greeting or introducing": "hello, giving names, asking someone's name",
+            "asking or answering": "asking a question, answering one, telling what happened",
+            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+          }
         },
         "roll": {
           "type": "choice",
@@ -320,11 +354,28 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just spoke. Do the words need a check? Answer a roll when the words try to make someone believe, agree to or fear something they would not on their own: lying to them, persuading someone unwilling, threatening, haggling, bluffing past a guard. No roll for greeting, asking, answering, ordering a drink or telling what happened.",
-          "criteria": [
-            "No roll",
-            "a roll"
-          ]
+          "instructions": "Which of these is what Kord does or says in the last line?",
+          "criteria": {
+            "sneaking or hiding": "moving quietly, creeping, hiding, staying out of sight of someone",
+            "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
+            "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
+            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "following tracks": "reading tracks, trails, drag marks, signs of passage",
+            "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
+            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road",
+            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
+            "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
+            "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
+            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
+            "lying or bluffing": "saying something false or misleading to fool someone",
+            "threatening": "intimidating, warning of harm",
+            "greeting or introducing": "hello, giving names, asking someone's name",
+            "asking or answering": "asking a question, answering one, telling what happened",
+            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+          }
         },
         "roll": {
           "type": "choice",
@@ -373,7 +424,7 @@
       "name": "a roll: the test and the difficulty named",
       "answers": {
         "gate": {
-          "choice": "a roll",
+          "choice": "picking or forcing a lock",
           "probability": 0.9
         },
         "roll": {
@@ -396,7 +447,7 @@
       "name": "a roll with no usable difficulty: the pack's default",
       "answers": {
         "gate": {
-          "choice": "a roll",
+          "choice": "picking or forcing a lock",
           "probability": 0.9
         },
         "roll": {
@@ -416,10 +467,10 @@
       }
     },
     {
-      "name": "no roll",
+      "name": "an ordinary kind (walking somewhere): no roll",
       "answers": {
         "gate": {
-          "choice": "No roll",
+          "choice": "walking, travelling or going somewhere",
           "probability": 0.8
         }
       },
@@ -432,7 +483,7 @@
       "name": "an option that isn't one: undecided",
       "answers": {
         "gate": {
-          "choice": "a roll",
+          "choice": "picking or forcing a lock",
           "probability": 0.9
         },
         "roll": {
@@ -449,12 +500,12 @@
       "pick": null
     },
     {
-      "name": "a yes that isn't sure enough (below decide_certainty's needs_roll: gate): no roll",
+      "name": "a rule's kind that isn't sure enough (below decide_certainty's needs_roll: gate): no roll",
       "pack": true,
       "answers": {
         "gate": {
-          "choice": "a roll",
-          "probability": 0.4
+          "choice": "picking or forcing a lock",
+          "probability": 0.1
         },
         "roll": {
           "choice": "Dodge"
@@ -550,7 +601,7 @@
       "name": "a 5e character with no sheet: an Athletics test, which the VTT rolls on a d20",
       "answers": {
         "gate": {
-          "choice": "a roll",
+          "choice": "picking or forcing a lock",
           "probability": 0.9
         },
         "roll": {

@@ -26,7 +26,10 @@ import { useClient } from 'zephyrex';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from 'zephyrex/ui/accordion';
 import { Button } from 'zephyrex/ui/button';
 import { PersonVoice } from './PersonVoice';
+import { useDrawer } from './CanonNotice';
 import { RequestTimeline } from './RequestTimeline';
+import { caption, type NamedPerson, shownName } from '~/features/chat/naming';
+import { Avatar, AvatarFallback, AvatarImage } from 'zephyrex/ui/avatar';
 import { inventoryLine, takenLine } from '~/features/play/seatActions';
 import { type LucideIcon, Volume2 } from 'lucide-react';
 import { type Presence, presentCast } from '~/features/chat/turnDecision';
@@ -35,6 +38,8 @@ export interface PanelMember {
   id: string;
   name: string;
   line: string;
+  /** Their picture (the operator, 2026-11-26: "No pictures in the Here section needs fixing"). */
+  picture?: string | null;
 }
 
 interface Entity {
@@ -43,6 +48,7 @@ interface Entity {
   name: string;
   location_id?: string | null;
   parent_id?: string | null;
+  picture_url?: string | null;
 }
 
 /** Who is present, and where the rest were last placed, from the playthrough's records and the story. */
@@ -100,6 +106,12 @@ function BuilderStep({ personId }: { personId: string }): ReactElement | null {
   );
 }
 
+/** A person's initials, for a picture they don't have ("the hooded woman": "TH"). */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((word) => word !== '');
+  return (words.length > 1 ? `${words[0]![0]}${words.at(-1)![0]}` : (words[0] ?? '?').slice(0, 2)).toUpperCase();
+}
+
 /** "Level 1 Human Cleric, Acolyte background (SRD 5.2.1)." as "Lv 1 Human Cleric"; another line, its first clause. */
 export function shortLine(line: string): string {
   const text = line.trim();
@@ -121,13 +133,20 @@ function Member({
   voiced?: boolean;
 }): ReactElement {
   const [voicing, setVoicing] = useState(false);
+  // The voice is picked in the bottom drawer, contextual to the button that opened it (the operator's layout
+  // standard, 2026-11-26: "Bottom drawer is in lieu of popover menus"); inline only where there's no drawer.
+  const drawer = useDrawer();
   // One line a person (the operator, 2026-11-26: "The right hand menu is very text-heavy"): the name, and what they
   // are in a few words ("Lv 1 Human Cleric"); the whole description stays in the record.
   const brief = shortLine(member.line);
   return (
     <li className='px-1 py-0.5'>
       <div className='flex min-h-9 items-center justify-between gap-2'>
-        <span className='min-w-0 truncate text-sm' title={member.line || undefined}>
+        <Avatar className='size-8 shrink-0'>
+          {member.picture ? <AvatarImage src={member.picture} alt='' /> : null}
+          <AvatarFallback className='text-xs'>{initials(member.name)}</AvatarFallback>
+        </Avatar>
+        <span className='min-w-0 flex-1 truncate text-sm' title={member.line || undefined}>
           <span className='font-medium'>{member.name}</span>
           {brief !== '' && <span className='text-muted-foreground'> · {brief}</span>}
           {note ? <span className='text-muted-foreground'> · {note}</span> : null}
@@ -139,8 +158,13 @@ function Member({
             size='icon'
             className='size-9 shrink-0'
             aria-label={`${member.name}'s voice`}
-            aria-expanded={voicing}
-            onClick={() => setVoicing((now) => !now)}
+            aria-expanded={drawer === null ? voicing : undefined}
+            aria-haspopup={drawer === null ? undefined : 'dialog'}
+            onClick={() =>
+              drawer !== null
+                ? drawer.open(<PersonVoice personId={member.id} />, `${member.name}'s voice`)
+                : setVoicing((now) => !now)
+            }
           >
             <Volume2 aria-hidden className='size-4' />
           </Button>
@@ -158,6 +182,8 @@ export interface ContextPanelProps {
   recent: Presence['recent'];
   /** The latest decided roll, as the VTT answered it: its dice tumble again here. */
   lastRoll?: unknown;
+  /** How each person is shown to the party (features/chat/naming.ts): by description until their name is learned. */
+  naming?: readonly NamedPerson[];
   /** What the seat did in the panel (took, dropped, gave, used), as its action line in the chat, as if typed (the
    * operator, 2026-11-26); targetId names the person given to. */
   onAct?: (line: string, targetId: string | null) => void;
@@ -246,7 +272,7 @@ export function ContextSidebar(): ReactElement | null {
   return props === null ? null : <ContextPanel {...props} />;
 }
 
-export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct, gm = false }: ContextPanelProps): ReactElement {
+export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct, gm = false, naming = [] }: ContextPanelProps): ReactElement {
   const client = useClient();
   const entities = useSWR(campaignId !== null ? ['rpg-ai', 'panel-entities', campaignId] : null, async () => {
     const page = await client.get('/v1/world_entity', { campaign_id: campaignId ?? '', limit: '200' });
@@ -283,8 +309,12 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
     const onScene = (entities.data ?? []).filter(
       (one) => one.kind === 'person' && !known.has(one.id) && (tokens ?? []).includes(one.id),
     );
-    return [...cast, ...onScene.map((one) => ({ id: one.id, name: one.name, line: '' }))];
-  }, [cast, entities.data, tokens]);
+    const shown = (member: PanelMember): PanelMember => ({ ...member, name: caption(shownName(member.name, naming)) });
+    return [
+      ...cast,
+      ...onScene.map((one) => ({ id: one.id, name: one.name, line: '', picture: one.picture_url ?? null })),
+    ].map(shown);
+  }, [cast, entities.data, tokens, naming]);
   const { here, away } = useMemo(
     () => whereabouts(people, seatId, entities.data ?? [], recent, tokens),
     [people, seatId, entities.data, recent, tokens],

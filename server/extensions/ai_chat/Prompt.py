@@ -30,7 +30,7 @@ from typing import Any
 from zephyrex.extensions.ai_character.Contract import CONTRACT, PROMPT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Instruct import render_story_string  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Macros import MacroContext, expand_all, expand_macros  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.Naming import shown_text  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import hidden_names, shown_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
@@ -826,6 +826,11 @@ def assemble_prompt(
 
         system, turns, after = sighted(system), [sighted(one) for one in turns], [sighted(one) for one in after]
         inserts = [(depth, sighted(message)) for depth, message in inserts]
+    # The narrator voices everyone, so it holds the names the party hasn't learned, to be said only in speech when
+    # the moment gives one (contract naming; the operator, 2026-11-26: name discovery).
+    hidden = hidden_names(seen, str(CONTRACT["naming"]["hidden"])) if narrating and seen else ""
+    if hidden:
+        system = {**system, "content": f"{system['content']}\n\n{hidden}"}
 
     budget = context_tokens - max_tokens
     used = sum(estimate_tokens(message) for message in [system, *after, *(message for _depth, message in inserts)])

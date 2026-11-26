@@ -39,7 +39,7 @@ import {
 import { branchTo } from '~/features/chat/branch';
 import { aiCast, sessionStartIndex, sessionsSummary } from '~/features/chat/play';
 import { groupStops } from '~/features/chat/group';
-import { namingFor } from '~/features/chat/naming';
+import { caption, descriptions, namingFor } from '~/features/chat/naming';
 import { genMessages } from '~/features/prompt/gen';
 import { clarifyNeed, clarifyQuestions, shouldAsk } from '~/features/chat/clarify';
 import { mapQuestions, movers, seatPlace } from '~/features/world/mapStep';
@@ -1415,7 +1415,11 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
     if (Object.keys(questions).length === 0) return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
     // The gate alone first, which test only on a yes (each question is a whole pass over the state; Self Hosted AI).
     const { gate, ...rest } = questions;
-    let answers = await askDecider(deciding, state, gate === undefined ? questions : { gate }, nextRequest.signal);
+    // The gate reads the turn alone (the d1lab, 2026-11-26: the story around it drew plain turns toward a roll).
+    let answers =
+      gate === undefined
+        ? await askDecider(deciding, state, questions, nextRequest.signal)
+        : await askDecider(deciding, turnState([{ name: actor, text: acted.content }]), { gate }, nextRequest.signal);
     if (gate !== undefined && answers !== null && answers.gate) {
       const gated = rollPick(answers, picks, options);
       if (gated === null) answers = { ...answers, ...((await askDecider(deciding, state, rest, nextRequest.signal)) ?? {}) };
@@ -1800,12 +1804,18 @@ export async function labelLines(nextRequest: NextRequest): Promise<Response> {
       .map((turn) => turn.content);
     const seat = prompt.persona !== null && playingId !== null ? [{ id: playingId, name: prompt.persona.name }] : [];
     const people: { id: string; name: string }[] = [];
+    const seenAs = descriptions(prompt.naming ?? []);
     for (const one of [
       ...prompt.characters,
       ...seat,
       ...presentPeople(world, playingId, storyTurns, fields.vox_ids, fields.character_ids),
     ])
-      if (!people.some((other) => other.id === one.id)) people.push({ id: one.id, name: one.name });
+      if (!people.some((other) => other.id === one.id)) {
+        // As the story shows them: a stranger by their description (the operator's play, 2026-11-26: "the half-orc
+        // dockhand" never matched "Brannoc Two-Fists"); the id is the person's either way.
+        const described = seenAs.get(one.name.trim().toLowerCase());
+        people.push({ id: one.id, name: described === undefined ? one.name : caption(described) });
+      }
     const deciding = await decider(owner.id);
     let answers: Record<string, { choice?: unknown } | null> | null = null;
     if (deciding !== null) {

@@ -789,6 +789,49 @@
         "tam"
       ],
       "vox": []
+    },
+    {
+      "name": "a scene with tokens, and someone the latest line names at a place the scene hasn't moved to: present (the operator's play, 2026-11-26, Hester Crane at her cottage)",
+      "cast": [
+        {
+          "id": "hester",
+          "name": "Hester Crane"
+        },
+        {
+          "id": "grey",
+          "name": "The Grey Lord"
+        },
+        {
+          "id": "garrow",
+          "name": "Garrow Blackthorn"
+        }
+      ],
+      "presence": {
+        "tokens": [
+          "garrow",
+          "grey"
+        ],
+        "scene_location": null,
+        "location_parents": {},
+        "person_locations": {},
+        "recent": [
+          {
+            "speaker_id": "garrow",
+            "text": "Garrow Blackthorn walks down the drive to Hollin's End, to the old housekeeper's cottage."
+          },
+          {
+            "speaker_id": null,
+            "text": "Hester Crane sets down her teacup and studies the cleric and the ranger by her fire."
+          }
+        ],
+        "vox": []
+      },
+      "present": [
+        "hester",
+        "grey",
+        "garrow"
+      ],
+      "vox": []
     }
   ],
   "scene_state_case": {

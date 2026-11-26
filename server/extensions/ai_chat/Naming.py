@@ -62,9 +62,18 @@ def _forms(name: str) -> list[str]:
     return [name, *short_names(name)]
 
 
+# Speech in quotes: what is said aloud, heard by whoever is there.
+_SPOKEN = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d')
+
+
+def _spoken(text: str) -> list[tuple[int, int]]:
+    return [(match.start(), match.end()) for match in _SPOKEN.finditer(text)]
+
+
 def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
     """A text with every name the party doesn't know (whole, first or last) given as that person's description,
-    capitalised where it opens a sentence, a line or a speech; a form a known person shares is left alone."""
+    capitalised where it opens a sentence, a line or a speech; a form a known person shares is left alone. A name
+    said aloud (inside quotes) stays: it was heard (the operator, 2026-11-26: name discovery)."""
     shown = descriptions(cast)
     names = [str(person.get("name") or "").strip() for person in cast]
     known = {form for name in names if name.lower() not in shown for form in _forms(name)}
@@ -77,8 +86,11 @@ def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
     if not swaps:
         return text
     pattern = re.compile(r"\b(?:" + "|".join(re.escape(one) for one in sorted(swaps, key=len, reverse=True)) + r")\b")
+    spoken = _spoken(text)
 
     def swap(match: re.Match[str]) -> str:
+        if any(start < match.start() < end for start, end in spoken):
+            return match.group(0)
         before = re.sub(r"[\s\"“(*_]+$", "", text[: match.start()])
         described = swaps[match.group(0)]
         return caption(described) if before == "" or before[-1] in ".!?:\n" else described
@@ -124,3 +136,34 @@ def seen_by_description(
         found.append({**(entity or {}), "id": who, "name": str(person.get("name") or "")})
         have.add(who)
     return found
+
+
+def heard_names(text: str, cast: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The people (lower-case names) the party doesn't know whose name the text says aloud, inside quotes: an
+    introduction, or someone calling them by it. A form two people share names neither."""
+    shown = descriptions(cast)
+    owners: dict[str, set[str]] = {}
+    for person in cast:
+        name = str(person.get("name") or "").strip()
+        for form in _forms(name) if name else []:
+            if form.strip():
+                owners.setdefault(form, set()).add(name.lower())
+    spoken = " ".join(text[start:end] for start, end in _spoken(text))
+    heard: list[str] = []
+    for form, names in sorted(owners.items(), key=lambda pair: -len(pair[0])):
+        if len(names) != 1 or not re.search(r"\b" + re.escape(form) + r"\b", spoken):
+            continue
+        name = next(iter(names))
+        if name in shown and name not in heard:
+            heard.append(name)
+    return heard
+
+
+def hidden_names(cast: Sequence[Mapping[str, Any]], template: str) -> str:
+    """For the narrator, who voices everyone: each person the party knows only by sight, as shown and by name, so
+    one can give their name in speech; the template says how ({{people}}: one "- description: name" a line).
+    Empty when the party knows everyone."""
+    shown = descriptions(cast)
+    by_name = {str(one.get("name") or "").strip().lower(): str(one.get("name") or "").strip() for one in cast}
+    rows = [f"- {caption(described)}: {by_name.get(name, name)}" for name, described in shown.items()]
+    return template.replace("{{people}}", "\n".join(rows)) if rows else ""

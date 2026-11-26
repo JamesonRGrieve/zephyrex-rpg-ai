@@ -149,6 +149,7 @@ from zephyrex.extensions.ai_chat.Play import (  # type: ignore[import-not-found]
     sessions_summary,
 )
 from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
+    PLAYER_LINES,
     parse_player_lines,
     story_reply,
     strip_markup,
@@ -3090,6 +3091,9 @@ def shown_text(message: Any) -> str:
     return str(swipes[message.swipe_index]) if 0 <= message.swipe_index < len(swipes) else ""
 
 
+#: Background work a turn starts and nobody awaits (learning what it told): held so it isn't collected mid-run.
+_BACKGROUND: set[asyncio.Future[Any]] = set()
+
 #: speech_options kept for a turn per requester, chat and speaker: (the turn's start, the answer).
 _SPEECH: dict[tuple[str, str, str], tuple[str, dict[str, Any]]] = {}
 
@@ -3286,7 +3290,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         entities = persons_for_turn(self.model_registry, str(self.requester.id), chat.id, turn, wiki_campaign, wanted)
         # Who the party knows by name, and how everyone else is described (WikiReads.naming_for): the prompt and
         # the line labels show a person the party hasn't learned by their description, never their name.
-        company = [*(chat.character_ids or []), *([playing_id] if playing_id else [])]
+        # Only the seat is known by its own; the party's PCs and those known to it come from the wiki (known_names).
+        # The chat's cast is everyone who has spoken, so it never makes a name known (the operator, 2026-11-26: a
+        # stranger who spoke once was named from then on).
+        company = [playing_id] if playing_id else []
         naming = naming_for(self.model_registry, str(self.requester.id), wiki_campaign, entities, company)
         cast = world_cast(entities, chat.character_ids or [])
         # Narrating (A20), the GM speaks, so no character is named as the speaker.
@@ -4467,7 +4474,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         rest = {key: one for key, one in questions.items() if key != "gate"}
         answers: dict[str, Any] | None
         if "gate" in questions:
-            answers = await self._decide("needs_roll", asked, state, {"gate": questions["gate"]})
+            # The gate reads the turn alone: what the actor does and says now (the d1lab, 2026-11-26: the story around
+            # it drew plain turns toward a roll; AUC 0.92 on the turn).
+            turn_only = turn_state([{"name": actor, "text": acted["content"]}])
+            answers = await self._decide("needs_roll", asked, turn_only, {"gate": questions["gate"]})
             # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
             if (answers or {}).get("gate") and roll_pick(answers, picks, options) is None:
                 answers = {**(answers or {}), **((await self._decide("needs_roll", asked, state, rest)) or {})}
@@ -5113,9 +5123,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         seat = [{"id": playing_id, "name": persona["name"]}] if persona is not None and playing_id is not None else []
         people: list[dict[str, str]] = []
         tokens = await self._scene_tokens(chat)
+        # Each offered as the story shows them: a stranger by their description, the way the narration names them
+        # (the operator's play, 2026-11-26: "the half-orc dockhand" never matched "Brannoc Two-Fists", and his lines
+        # went to Brakka and Fennick). The id is the person's either way.
+        from zephyrex.extensions.ai_chat.Naming import caption, descriptions  # type: ignore[import-not-found]
+
+        seen_as = descriptions(context.get("naming") or [])
         for one in [*context["cast"], *seat, *present_people(chat, playing_id, context["world"], story_turns, tokens)]:
             if all(other["id"] != str(one["id"]) for other in people):
-                people.append({"id": str(one["id"]), "name": str(one["name"])})
+                name = str(one["name"])
+                described = seen_as.get(name.strip().lower())
+                people.append({"id": str(one["id"]), "name": caption(described) if described else name})
         # Labels already kept for these very lines are the answer: asked once per saved turn, never again on
         # a reload or a repeat call (Self Hosted AI, 2026-11-23: label calls were most of 44-64 a minute).
         kept = list(message.line_labels or [])
@@ -5683,6 +5701,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         thinking, reply = split_reasoning(text)
         # No banner (the server's, on a scene change only) and no code fence (the operator, 2026-11-24).
         reply = story_reply(reply)
+        if narrating:
+            # The narrator's own label is no part of its prose (the build80 suite, chat dc2c5286: "Narrator: The
+            # half-orc's roar..." saved with it).
+            reply = re.sub(rf"^\s*{re.escape(PLAYER_LINES['narrator'])}:\s*", "", reply, flags=re.MULTILINE)
         kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
         if not kept:
             return None
@@ -6398,6 +6420,23 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             )
                             if plain is not None:
                                 yield plain
+                    # What the turn told the party, learned in the background: names said aloud, places and things
+                    # (the operator, 2026-11-26: name discovery; nothing called it before).
+                    from zephyrex.extensions.ai_chat.BLL_AI_Learned import (  # type: ignore[import-not-found]
+                        learn_from,
+                    )
+
+                    learning = asyncio.ensure_future(
+                        learn_from(
+                            self.model_registry,
+                            str(self.requester.id),
+                            _context["chat"],
+                            str(flags["told"]),
+                            body.generate,
+                        )
+                    )
+                    _BACKGROUND.add(learning)
+                    learning.add_done_callback(_BACKGROUND.discard)
                 yield frame("done", {"dropped": assembled.dropped, **({"stalled": True} if flags["stalled"] else {})})
             except httpx.TimeoutException:
                 # Said as it is (build60's live run, 2026-11-24: a turn queued behind another on a one-at-a-time

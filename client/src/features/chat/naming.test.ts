@@ -6,7 +6,7 @@ import cases from '../../../../contract/naming-cases.json';
 import promptCases from '../../../../contract/prompt-cases.json';
 import { type PromptInput, assemblePrompt } from '~/features/prompt/assemble';
 import { type ActionRun, actionLines } from './actionLines';
-import { type NamedPerson, caption, describedPeople, namingFor, shownName, shownText } from './naming';
+import { type NamedPerson, caption, describedPeople, hiddenNames, namingFor, shownName, shownText } from './naming';
 
 const cast = cases.cast as NamedPerson[];
 
@@ -70,5 +70,13 @@ describe('naming (contract/naming-cases.json)', () => {
       { id: 'q', name: 'Quentin Ashford', unnamed_as: 'a tall man', known: true },
     ]);
     expect(namingFor(world, null).every((one) => one.known)).toBe(true);
+  });
+});
+
+// The narrator voices everyone, so it holds the names the party hasn't learned (the operator, 2026-11-26).
+describe('hiddenNames (contract/naming-cases.json hidden)', () => {
+  it('lists each person known only by sight, as shown and by name', () => {
+    expect(hiddenNames(cast, cases.hidden.template)).toBe(cases.hidden.text);
+    expect(hiddenNames(cases.hidden.known_cast as NamedPerson[], cases.hidden.template)).toBe('');
   });
 });

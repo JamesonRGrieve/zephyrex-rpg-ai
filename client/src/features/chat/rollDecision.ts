@@ -46,9 +46,10 @@ export function isAttempt(line: string): boolean {
 
 /**
  * The decision model's questions, and what each option picks. An attempt (isAttempt) is asked only which test (and how
- * hard). Any other line is first asked whether it needs a roll at all ("gate", with speech's or action's instructions),
- * and which test separately, among the tests only: a roll is made on a confident yes (rollPick; the operator,
- * 2026-11-26: a question to the barkeep was rolled as Perception at 0.19 of 25).
+ * hard). Any other line is first asked which kind of thing it is ("gate": the rule's kinds and the everyday ones,
+ * contract decide_roll.gate_kinds), and which test separately, among the tests only: a roll is made when the kind
+ * isn't an ordinary one (rollPick; the d1lab, 2026-11-26: AUC 0.92 against 0.49 for a yes/no gate). `mode` and
+ * `speech` are no longer read (the kinds hold action and words alike, in any mode); they stay for the callers.
  */
 export function rollQuestions(
   options: TestOptions | null,
@@ -57,8 +58,8 @@ export function rollQuestions(
   attempt = false,
   speech = false,
 ): { questions: Record<string, DecideQuestion>; picks: Record<string, Option> } {
-  const kind = mode === 'mechanical' ? 'mechanical' : 'narrative';
-  const gate = (speech ? DECIDE_ROLL.speech[kind] : DECIDE_ROLL.instructions[kind]).replaceAll('{{actor}}', actor);
+  void mode;
+  void speech;
   const which = (attempt ? DECIDE_ROLL.attempt : DECIDE_ROLL.skill).replaceAll('{{actor}}', actor);
   // Mechanics are never a model's (the operator: "Why ... did it roll 2d8 instead of a d20"): only the
   // campaign's system's own tests, sheet or no sheet; with no system, no roll and no question.
@@ -82,7 +83,13 @@ export function rollQuestions(
     questions: {
       ...(attempt
         ? {}
-        : { gate: { type: 'choice', instructions: gate, criteria: [DECIDE_ROLL.none, DECIDE_ROLL.gate_yes] } }),
+        : {
+            gate: {
+              type: 'choice',
+              instructions: DECIDE_ROLL.gate_question.replaceAll('{{actor}}', actor),
+              criteria: { ...DECIDE_ROLL.gate_kinds },
+            },
+          }),
       roll: { type: 'choice', instructions: which, criteria: anyDescribed ? described : Object.keys(tests) },
       difficulty: {
         type: 'choice',
@@ -106,7 +113,8 @@ export function rollPick(
     const gate = answers?.gate;
     if (gate === undefined || gate === null || !('choice' in gate)) return null;
     const sure = DECIDE_CERTAINTY['needs_roll: gate'];
-    if (gate.choice !== DECIDE_ROLL.gate_yes || (typeof gate.probability === 'number' && gate.probability < sure))
+    const ordinary: readonly string[] = DECIDE_ROLL.gate_ordinary;
+    if (ordinary.includes(gate.choice) || (typeof gate.probability === 'number' && gate.probability < sure))
       return { kind: 'none' };
   }
   const answer = answers?.roll;

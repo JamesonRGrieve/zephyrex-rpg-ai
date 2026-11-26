@@ -385,3 +385,60 @@ def test_a_strangers_beats_are_never_a_present_persons() -> None:
     assert items is not None
     assert [one["fields"]["speaker"] for one in items] == [None, None]
     assert [one["fields"]["kind"] for one in items] == ["narrate", "narrate"]
+
+
+GOBLIN_PARTY = [
+    {"id": "torv", "name": "Torvald Greyhelm", "pronoun": "he"},
+    {"id": "grukka", "name": "Grukka", "pronoun": "she"},
+    {"id": "elda", "name": "Elda Ashby", "pronoun": "she"},
+    {"id": "aldric", "name": "Brother Aldric", "pronoun": "he"},
+]
+
+
+def test_an_action_belongs_to_its_own_sentences_subject() -> None:
+    # The build80 suite, 2026-11-26: "Torvald Greyhelm see him coming and scatter" from "The goblins see him...".
+    prose = (
+        "Torvald Greyhelm heaves himself from the wagon bed, shield raised. The goblins see him coming and scatter. "
+        "Grukka vaults the tailgate. She charges after Torvald, war axe swinging. Her boots hit the road hard."
+    )
+    items = [
+        _item("do", "Torvald Greyhelm", "heaves himself from the wagon bed, shield raised."),
+        _item("do", "Torvald Greyhelm", "see him coming and scatter."),
+        _item("do", "Grukka", "vaults the tailgate."),
+        _item("do", "Grukka", "She charges after Torvald, war axe swinging."),
+        _item("do", "Grukka", "Her boots hit the road hard."),
+    ]
+    fixed = grounded(items, prose, GOBLIN_PARTY)
+    assert [(one["fields"]["kind"], one["fields"]["speaker"], one["text"]) for one in fixed] == [
+        ("do", "Torvald Greyhelm", "heaves himself from the wagon bed, shield raised."),
+        ("narrate", None, "The goblins see him coming and scatter."),
+        ("do", "Grukka", "vaults the tailgate."),
+        ("do", "Grukka", "charges after Torvald, war axe swinging."),
+        ("do", "Grukka", "'s boots hit the road hard."),
+    ]
+
+
+def test_an_opener_is_not_a_subject_and_a_sentence_of_its_own_is_narration() -> None:
+    # "Elda Ashby Instead, she whispers..." (the build80 suite).
+    prose = "Elda Ashby opens her mouth to call after them, then closes it again. Instead, she whispers a prayer."
+    items = [
+        _item("do", "Elda Ashby", "opens her mouth to call after them, then closes it again."),
+        _item("do", "Elda Ashby", "Instead, she whispers a prayer."),
+    ]
+    fixed = grounded(items, prose, GOBLIN_PARTY)
+    assert [(one["fields"]["kind"], one["fields"]["speaker"]) for one in fixed] == [
+        ("do", "Elda Ashby"),
+        ("narrate", None),
+    ]
+    then = grounded([_item("do", "Grukka", "charges.")], "Grukka nods. Then she charges.", GOBLIN_PARTY)
+    assert (then[0]["fields"]["speaker"], then[0]["text"]) == ("Grukka", "charges.")
+
+
+def test_speech_the_prose_never_quoted_is_an_action() -> None:
+    # Brother Aldric (to everyone): "moves to the mine entrance" (the build80 suite).
+    prose = 'Brother Aldric moves to the mine entrance, listening. "I hear water dripping."'
+    items = [
+        _item("say", "Brother Aldric", "moves to the mine entrance, listening."),
+        _item("say", "Brother Aldric", "I hear water dripping."),
+    ]
+    assert [one["fields"]["kind"] for one in grounded(items, prose, GOBLIN_PARTY)] == ["do", "say"]

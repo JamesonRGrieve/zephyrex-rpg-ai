@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { api } from './support/seed';
 import { queue } from './support/turn';
+import RPG_CONTRACT from '../../contract/rpg_ai.json';
 
 const SESSION = process.env.PROD_SESSION ?? '';
 const HOST = new URL(process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca').hostname;
@@ -129,13 +130,16 @@ async function calls(page: Page, chatId: string): Promise<Call[]> {
 
 /** The answer a call gave its one question of interest, as a string, with the expected option's margin. */
 function answerOf(call: Call, key: string, expected: string): { got: string; margin: number | null } {
-  // A roll is decided by its yes/no gate first, as the app does (41c262a): the "which test" answer is filled in
-  // either way, so it means nothing when the gate said no roll or wasn't sure (decide_certainty "needs_roll: gate").
+  // A roll is decided by its gate first, as the app does: the turn's kind (contract decide_roll.gate_kinds), no roll
+  // for an ordinary kind or one below decide_certainty "needs_roll: gate". The "which test" answer is filled in either
+  // way, so it means nothing then.
   if (key === 'roll' && call.answers.gate !== undefined) {
     const gate = call.answers.gate;
     if (gate === null) return { got: '(no answer)', margin: null };
     const sure = typeof gate.probability === 'number' ? gate.probability : 1;
-    if (gate.choice !== 'a roll' || sure < 0.6) return { got: 'No roll', margin: null };
+    const ordinary: readonly string[] = RPG_CONTRACT.decide_roll.gate_ordinary;
+    if (ordinary.includes(String(gate.choice)) || sure < RPG_CONTRACT.decide_certainty['needs_roll: gate'])
+      return { got: 'No roll', margin: null };
   }
   const answer = call.answers[key];
   if (answer === null || answer === undefined) return { got: '(no answer)', margin: null };

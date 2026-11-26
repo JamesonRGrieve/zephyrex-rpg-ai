@@ -57,7 +57,12 @@ def present_cast(cast: Sequence[Mapping[str, Any]], presence: Mapping[str, Any])
 
     def here(member: Mapping[str, Any]) -> bool:
         if tokens is not None:
-            return member["id"] in tokens
+            # A token decides, and so does the latest line: whoever speaks or is named there is here, the scene not
+            # yet moved with them (contract decide_turn.presence.$latest).
+            latest = recent[-int(PRESENCE["latest"]) :]
+            return member["id"] in tokens or any(
+                line["speaker_id"] == member["id"] or _names(line["text"], member["name"]) for line in latest
+            )
         location = presence["person_locations"].get(member["id"])
         if scene is not None and location is not None:
             return _inside(location, scene, presence["location_parents"])

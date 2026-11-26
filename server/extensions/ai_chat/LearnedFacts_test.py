@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.LearnedFacts import learn_questions, learned  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.LearnedFacts import heard, learn_questions, learned  # type: ignore[import-not-found]
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "learned-facts-cases.json").read_text())
 
@@ -19,6 +19,14 @@ def test_what_the_party_learns(case: dict[str, Any]) -> None:
     assert len(questions) == case["questions"]
     assert all(pc != entity["id"] for pc, entity in about.values())
     assert learned(case["answers"], about) == case["learned"]
+
+
+@pytest.mark.parametrize("case", CASES["heard"]["cases"], ids=lambda case: case["name"])
+def test_a_name_said_aloud_is_learned_by_every_pc_present(case: dict[str, Any]) -> None:
+    found = heard(case["text"], CASES["pcs"], CASES["heard"]["naming"])
+    assert sorted({one["target_entity_id"] for one in found}) == case["learned"]
+    assert all(one["target_entity_type"] == "person" for one in found)
+    assert len(found) == len(case["learned"]) * len(CASES["pcs"])
 
 
 def test_a_line_teaches_the_pcs_on_the_scene(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -66,5 +74,6 @@ def test_a_line_teaches_the_pcs_on_the_scene(monkeypatch: pytest.MonkeyPatch) ->
     asked = {"learned": {"chat_id": chat["id"], "leaf_id": line["id"]}}
     answer = server.post("/v1/ai_chat/learned", json=asked, headers=headers)
     assert answer.status_code == 200, answer.text
-    assert [one["target_entity_id"] for one in answer.json()["learned"]["learned"]] == ["hesk", "mill"]
+    # Old Hesk is named, not heard: seeing or naming a person in narration isn't learning their name.
+    assert [one["target_entity_id"] for one in answer.json()["learned"]["learned"]] == ["mill"]
     assert all(one["text"] is None and one["person_id"] == brenna["id"] for one in kept)

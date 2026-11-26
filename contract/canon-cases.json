@@ -189,7 +189,7 @@
       "answers": {
         "established": {
           "choice": "contradicts",
-          "probability": 0.45
+          "probability": 0.35
         },
         "universe": {
           "choice": "consistent",
@@ -271,7 +271,8 @@
       }
     }
   ],
-  "contradicts_at": 0.6,
+  "$contradicts_at": "0.6 to 0.45 (the d1lab, 2026-11-26: real lines from the operator's play scored 0.04-0.39; a line making Fennick an elf wizard 0.99, the barkeep dead 0.63, Ysolde a dwarf smith 0.47; 0.6 missed the last). The gap is narrow (0.39 to 0.47), and this is the yellow warning only.",
+  "contradicts_at": 0.45,
   "flagrant_at": 0.5,
   "red_at": 0.7,
   "$levels": "Each question is a two-way choice answered with its probability (the operator, 2026-11-26: \"Established canon is looping hard and not evaluating\": on three-step scores the decision model answered the middle, uncertain and odd, every time, which never warns). Yellow: contradicts at contradicts_at or more, or flagrant at flagrant_at up to red_at; red: flagrant at red_at or more. An answer with no probability counts as sure."

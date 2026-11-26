@@ -46,7 +46,9 @@ def label_questions(
     lines: Sequence[str], previous: Sequence[str], people: Sequence[Mapping[str, Any]]
 ) -> tuple[str, dict[str, dict[str, Any]]]:
     """The state the decision model reads (the two lines before, then the lines) and its questions."""
-    actors = [str(person["name"]) for person in people] + [str(LINE_LABELS["narrator"])]
+    # Someone the line shows who isn't listed is an option of its own, never forced onto a listed person (contract
+    # line_labels.$unlisted).
+    actors = [str(person["name"]) for person in people] + [str(LINE_LABELS["unlisted"]), str(LINE_LABELS["narrator"])]
     questions: dict[str, dict[str, Any]] = {}
     for index, line in enumerate(lines):
 

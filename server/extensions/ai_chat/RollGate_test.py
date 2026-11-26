@@ -33,8 +33,9 @@ def test_speech_is_told_apart() -> None:
 def test_an_action_without_an_attempt_word_is_still_asked_with_no_roll_offered() -> None:
     assert not is_attempt(FEELING)
     questions, picks = roll_questions(OPTIONS, "narrative", "Seraphine Dusk", is_attempt(FEELING))
-    # Whether to roll is its own yes/no question; which test is asked among the tests only.
-    assert list(questions["gate"]["criteria"]) == [NO_ROLL, CONTRACT["decide_roll"]["gate_yes"]]
+    # Which kind of thing the turn is is its own question (the rule's kinds and the everyday ones); which test is asked
+    # among the tests only.
+    assert dict(questions["gate"]["criteria"]) == CONTRACT["decide_roll"]["gate_kinds"]
     assert NO_ROLL not in list(questions["roll"]["criteria"]) and "Perception" in list(questions["roll"]["criteria"])
     assert picks[NO_ROLL] == {"kind": "none"}
 
@@ -55,14 +56,17 @@ def test_each_option_says_what_it_covers() -> None:
     assert "noticing" in criteria["Perception"] and criteria["Wisdom"]
 
 
-def test_speech_is_asked_with_no_roll_offered_and_its_own_instructions() -> None:
-    # The scenario suite, 2026-11-25: "Let us in" to a gate guard and a lie to a troll were never asked.
+def test_speech_is_asked_with_no_roll_offered_among_the_same_kinds() -> None:
+    # The scenario suite, 2026-11-25: "Let us in" to a gate guard and a lie to a troll were never asked. A turn mixes
+    # action and words, so one list holds both (the d1lab, 2026-11-26: asked as an action alone, calming the half-orc
+    # scored 0.47; in one list, 0.78).
     asking = 'Dingus (to Gate Guard): "Trolls on the south road, and this boy needs a bed. Let us in."'
     assert is_speech(asking) and not is_attempt(asking)
     questions, picks = roll_questions(OPTIONS, "mechanical", "Dingus", is_attempt(asking), is_speech(asking))
     assert picks[NO_ROLL] == {"kind": "none"}
-    told = str(questions["gate"]["instructions"])
-    assert told.startswith("Dingus just spoke.") and "lying to them, persuading someone unwilling, threatening" in told
+    kinds = questions["gate"]["criteria"]
+    assert "talking past a guard or gatekeeper" in kinds and "sneaking or hiding" in kinds
+    assert str(questions["gate"]["instructions"]).startswith("Which of these is what Dingus does or says")
 
 
 def test_a_roll_is_made_only_on_a_confident_yes() -> None:
@@ -72,10 +76,11 @@ def test_a_roll_is_made_only_on_a_confident_yes() -> None:
 
     asking = 'Fennick Quill (to The Barkeep, whispers): "Has anyone ever..."'
     _questions, picks = roll_questions(OPTIONS, "mechanical", "Fennick Quill", False, is_speech(asking))
-    yes = CONTRACT["decide_roll"]["gate_yes"]
-    unsure = {"gate": {"choice": yes, "probability": 0.4}, "roll": {"choice": "Perception", "probability": 0.19}}
+    yes = "searching for something hidden"
+    asked = {"gate": {"choice": "asking or answering", "probability": 0.7}, "roll": {"choice": "Perception"}}
+    assert roll_pick(asked, picks, OPTIONS) == {"kind": "none"}
+    unsure = {"gate": {"choice": yes, "probability": 0.1}, "roll": {"choice": "Perception", "probability": 0.19}}
     assert roll_pick(unsure, picks, OPTIONS) == {"kind": "none"}
-    assert roll_pick({"gate": {"choice": NO_ROLL, "probability": 0.9}}, picks, OPTIONS) == {"kind": "none"}
     sure = {
         "gate": {"choice": yes, "probability": 0.85},
         "roll": {"choice": "Perception"},
@@ -84,9 +89,16 @@ def test_a_roll_is_made_only_on_a_confident_yes() -> None:
     assert (roll_pick(sure, picks, OPTIONS) or {}).get("name") == "perception"
 
 
-def test_the_gate_names_what_needs_a_roll_too() -> None:
-    # The scenario suite on build79, 2026-11-26: hiding, watching unseen and lying to a troll came out no roll when the
-    # gate listed only what needs none.
-    questions, _picks = roll_questions(OPTIONS, "narrative", "Dingus", False, False)
-    told = str(questions["gate"]["instructions"])
-    assert "sneaking or hiding" in told and "watching others unseen" in told and "No roll for walking" in told
+def test_every_kind_is_a_rule_or_an_everyday_one_and_only_the_rules_roll() -> None:
+    # The d1lab, 2026-11-26 (27 recorded turns): the kinds as options, the turn alone, the chosen kind read: AUC 0.92,
+    # 11 of 12 rolls found, 2 false; the old yes/no gate 0.49.
+    from zephyrex.extensions.ai_chat.RollDecision import roll_pick
+
+    kinds = CONTRACT["decide_roll"]["gate_kinds"]
+    ordinary = set(CONTRACT["decide_roll"]["gate_ordinary"])
+    assert ordinary < set(kinds) and len(set(kinds) - ordinary) >= 10
+    _questions, picks = roll_questions(OPTIONS, "narrative", "Fennick Quill", False, False)
+    for kind in kinds:
+        answers = {"gate": {"choice": kind, "probability": 0.9}, "roll": {"choice": "Perception"}}
+        rolled = (roll_pick(answers, picks, OPTIONS) or {}).get("kind") == "test"
+        assert rolled == (kind not in ordinary), kind

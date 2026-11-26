@@ -58,23 +58,10 @@ class LearnedManager(AbstractBLLManager[Any], RouterMixin):
         summary="What a line reveals to the PCs on the scene, kept as their known facts in the wiki (learn_fact)",
     )
     async def learned_route(self, body: LearnedRequestEnvelope) -> LearnedEnvelope:
-        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-        from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
-            CampaignFrameManager,
-        )
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
-            AIChatManager,
             ChatManager,
             ChatMessageManager,
             shown_text,
-            wiki_campaign_for,
-        )
-        from zephyrex.extensions.ai_chat.LearnedFacts import learn_questions, learned  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.Party import PARTY  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
-            scene_people,
-            world_entities_by_id,
-            world_entities_page,
         )
 
         asked = body.learned
@@ -85,36 +72,58 @@ class LearnedManager(AbstractBLLManager[Any], RouterMixin):
             raise HTTPException(
                 status_code=422, detail={"message": "The line must be in the chat", "code": "validation_error"}
             )
-        wiki = wiki_campaign_for(
-            CampaignFrameManager(requester_id=requester, model_registry=self.model_registry), chat.campaign_id
-        )
-        learn = loaded_ability(self.model_registry, "rpg_core", "learn_fact")
-        if not wiki or learn is None:
-            return LearnedEnvelope(learned=Learned())
-        here = await scene_people(self.model_registry, requester, wiki) or []
-        pcs = [
-            {"id": str(row["id"]), "name": str(row.get("name") or "")}
-            for row in world_entities_by_id(self.model_registry, requester, list(here))
-            # A PC is the wiki's PC tag (Party.py), or kind "pc".
-            if ("pc" in (row.get("kind"), row.get("person_kind")) or PARTY["tag"] in (row.get("tags") or []))
-            and row.get("name")
-        ]
-        entities = [
-            {**row, "aliases": list(row.get("aliases") or [])}
-            for row in world_entities_page(self.model_registry, requester, wiki) or []
-            if row.get("name") and not row.get("deleted") and not row.get("canon")
-        ]
-        said = shown_text(line)
-        questions, about = learn_questions(said, pcs, entities)
-        if not questions:
-            return LearnedEnvelope(learned=Learned())
-        chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
-        answers = await chats._decide("learned_facts", asked, said, questions)
-        kept: list[dict[str, Any]] = []
-        for fact in learned(answers, about):
-            try:
-                made = await call_ability(learn, self.model_registry, requester, text=None, learned_in=None, **fact)
-            except HTTPException:
-                continue
-            kept.append({**fact, "created": bool(made.get("created")) if isinstance(made, dict) else False})
+        kept = await learn_from(self.model_registry, requester, chat, shown_text(line), asked)
         return LearnedEnvelope(learned=Learned(learned=kept))
+
+
+async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, asked: Any) -> list[dict[str, Any]]:
+    """What lines reveal to the PCs on the campaign's current scene, kept as their known facts (learn_fact): the
+    names said aloud of people the party knew only by sight (LearnedFacts.heard), and the places and things the
+    decision model says they now know of. Run after each saved turn (the server turn) and by the route."""
+    from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+    from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
+        CampaignFrameManager,
+    )
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+        AIChatManager,
+        wiki_campaign_for,
+    )
+    from zephyrex.extensions.ai_chat.LearnedFacts import heard, learn_questions, learned  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.Party import PARTY  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
+        naming_for,
+        scene_people,
+        world_entities_by_id,
+        world_entities_page,
+    )
+
+    wiki = wiki_campaign_for(CampaignFrameManager(requester_id=requester, model_registry=model_registry), chat.campaign_id)
+    learn = loaded_ability(model_registry, "rpg_core", "learn_fact")
+    if not wiki or learn is None:
+        return []
+    here = await scene_people(model_registry, requester, wiki) or []
+    pcs = [
+        {"id": str(row["id"]), "name": str(row.get("name") or "")}
+        for row in world_entities_by_id(model_registry, requester, list(here))
+        # A PC is the wiki's PC tag (Party.py), or kind "pc".
+        if ("pc" in (row.get("kind"), row.get("person_kind")) or PARTY["tag"] in (row.get("tags") or []))
+        and row.get("name")
+    ]
+    entities = [
+        {**row, "aliases": list(row.get("aliases") or [])}
+        for row in world_entities_page(model_registry, requester, wiki) or []
+        if row.get("name") and not row.get("deleted") and not row.get("canon")
+    ]
+    facts = heard(said, pcs, naming_for(model_registry, requester, wiki, entities))
+    questions, about = learn_questions(said, pcs, entities)
+    if questions:
+        chats = AIChatManager(requester_id=requester, model_registry=model_registry)
+        facts += learned(await chats._decide("learned_facts", asked, said, questions), about)
+    kept: list[dict[str, Any]] = []
+    for fact in facts:
+        try:
+            made = await call_ability(learn, model_registry, requester, text=None, learned_in=None, **fact)
+        except HTTPException:
+            continue
+        kept.append({**fact, "created": bool(made.get("created")) if isinstance(made, dict) else False})
+    return kept

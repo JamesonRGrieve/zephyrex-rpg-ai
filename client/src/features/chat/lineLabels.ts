@@ -50,7 +50,9 @@ export function labelQuestions(
   previous: readonly string[],
   people: readonly { id: string; name: string }[],
 ): { state: string; questions: Record<string, { type: 'choice'; instructions: string; criteria: string[] }> } {
-  const actors = [...people.map((person) => person.name), LINE_LABELS.narrator];
+  // Someone the line shows who isn't listed is an option of its own, never forced onto a listed person (contract
+  // line_labels.$unlisted).
+  const actors = [...people.map((person) => person.name), LINE_LABELS.unlisted, LINE_LABELS.narrator];
   const questions: Record<string, { type: 'choice'; instructions: string; criteria: string[] }> = {};
   lines.forEach((line, index) => {
     const ask = (template: string) => template.replaceAll('{{line}}', line).replaceAll('{{n}}', String(index + 1));

@@ -156,7 +156,11 @@ export function CampaignEntry({ href, name, title, line, updated, onRename, onDe
           </span>
           {line !== '' && <span className='line-clamp-2 block text-xs text-muted-foreground'>{line}</span>}
         </span>
-        <span className='shrink-0 text-xs text-muted-foreground'>{new Date(updated).toLocaleDateString()}</span>
+        {/* Date and time: playthroughs of one scenario on the same day told apart (the screens review, 2026-11-26:
+            three "Ilsa Moonbrook" rows, each "11/26/2026"). */}
+        <time dateTime={updated} className='shrink-0 text-xs text-muted-foreground'>
+          {new Date(updated).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+        </time>
       </Link>
       <Button
         type='button'

@@ -509,7 +509,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       const party = Reflect.get(one, 'party');
       return Array.isArray(party) ? new Set(party.map(String)) : null;
     },
-    { shouldRetryOnError: false },
+    // Read again as the story goes: a name learned in a turn (learned in the background after it's saved) re-titles
+    // every line that person has (the operator, 2026-11-26: "test the name discovery and re titling system").
+    { shouldRetryOnError: false, refreshInterval: 10_000 },
   );
   const naming = useMemo(
     () =>
@@ -525,12 +527,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             id,
             name,
             unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
-            // The party's companions (the chat's cast) and the seat are always known, as the server's naming_for.
-            known: party === null || party.has(id) || id === play.playingId || chat.character_ids.includes(id),
+            // The seat is always known, as the server's naming_for; the chat's cast is everyone who has spoken, so it
+            // never makes a name known (the operator, 2026-11-26).
+            known: party === null || party.has(id) || id === play.playingId,
           },
         ];
       }),
-    [worldList.data, knownNames.data, play.playingId, chat.character_ids],
+    [worldList.data, knownNames.data, play.playingId],
   );
   // Whom the party knows only by sight links by how it sees them, their page opened under it (EntityLinks.tsx).
   const linkable = useMemo(() => linkableEntities(worldList.data ?? [], naming), [worldList.data, naming]);
@@ -1294,13 +1297,21 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   // The right-hand sidebar's context, from this chat (components/play/ContextPanel.tsx).
   const contextCast = chat.character_ids.flatMap((id) => {
     const member = castById.get(id);
-    return member === undefined ? [] : [{ id, name: member.name, line: member.folder }];
+    return member === undefined ? [] : [{ id, name: member.name, line: member.folder, picture: member.avatar ?? null }];
   });
   const contextRecent = branch.slice(-8).map((message) => ({
     speaker_id: message.speaker_character_id,
     text: message.swipes[message.swipe_index ?? 0] ?? '',
   }));
-  const contextKey = JSON.stringify([chat.campaign_id, contextCast, play.playingId, contextRecent, lastRoll, chat.seat]);
+  const contextKey = JSON.stringify([
+    chat.campaign_id,
+    contextCast,
+    play.playingId,
+    contextRecent,
+    lastRoll,
+    chat.seat,
+    naming,
+  ]);
   const actRef = useRef<(line: string, targetId: string | null) => void>(() => undefined);
   const act = useCallback((line: string, targetId: string | null) => actRef.current(line, targetId), []);
   useEffect(() => {
@@ -1312,6 +1323,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       lastRoll,
       onAct: act,
       gm: chat.seat === 'gm',
+      naming,
     });
     // Only when what it shows changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

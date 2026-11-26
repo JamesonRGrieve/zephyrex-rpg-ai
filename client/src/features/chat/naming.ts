@@ -69,6 +69,13 @@ const forms = (name: string): string[] => [name, ...shortNames(name)];
  * A text with every name the party doesn't know (whole, first or last) given as that person's description,
  * capitalised where it opens a sentence, a line or a speech; a form a known person shares is left alone.
  */
+/** Speech in quotes: what is said aloud, heard by whoever is there. */
+const SPOKEN = /"[^"\n]*"|\u201c[^\u201d\n]*\u201d/gu;
+function spoken(text: string): [number, number][] {
+  return [...text.matchAll(SPOKEN)].map((match) => [match.index ?? 0, (match.index ?? 0) + match[0].length]);
+}
+
+/** A name said aloud (inside quotes) stays: it was heard (the operator, 2026-11-26: name discovery). */
 export function shownText(text: string, cast: readonly NamedPerson[]): string {
   const shown = descriptions(cast);
   const names = cast.map((one) => one.name.trim());
@@ -83,7 +90,9 @@ export function shownText(text: string, cast: readonly NamedPerson[]): string {
   if (swaps.size === 0) return text;
   const alternatives = [...swaps.keys()].sort((a, b) => b.length - a.length).map(escaped);
   const pattern = new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gu');
+  const said = spoken(text);
   return text.replace(pattern, (match: string, at: number) => {
+    if (said.some(([start, end]) => start < at && at < end)) return match;
     const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
     const described = swaps.get(match) ?? match;
     return before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;
@@ -127,4 +136,16 @@ export function namingFor(
       },
     ];
   });
+}
+
+/**
+ * For the narrator, who voices everyone: each person the party knows only by sight, as shown and by name, so one can
+ * give their name in speech; the template says how ({{people}}: one "- Description: name" a line). Empty when the
+ * party knows everyone.
+ */
+export function hiddenNames(cast: readonly NamedPerson[], template: string): string {
+  const shown = descriptions(cast);
+  const byName = new Map(cast.map((one) => [one.name.trim().toLowerCase(), one.name.trim()]));
+  const rows = [...shown].map(([name, described]) => `- ${caption(described)}: ${byName.get(name) ?? name}`);
+  return rows.length === 0 ? '' : template.replace('{{people}}', rows.join('\n'));
 }

@@ -25,5 +25,6 @@ def test_a_purpose_with_no_level_or_an_answer_with_no_probability_stands() -> No
 def test_a_fight_ends_only_on_a_confident_answer() -> None:
     # The scenario suite, 2026-11-25 (The Split Antler): a fight left running all the way to the town gate. Ending one
     # is as large as starting one.
-    assert not certain({"choice": "the fight is over", "probability": 0.6}, "Combat: over")
-    assert certain({"choice": "the fight is over", "probability": 0.9}, "Combat: over")
+    # The d1lab, 2026-11-26: a calm kind was never chosen on a fighting line, and was chosen at 0.21-0.88 after one.
+    assert not certain({"choice": "talking or bargaining calmly", "probability": 0.15}, "Combat: over")
+    assert certain({"choice": "talking or bargaining calmly", "probability": 0.21}, "Combat: over")

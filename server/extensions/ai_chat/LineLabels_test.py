@@ -45,3 +45,15 @@ def test_a_long_message_is_labelled_in_small_calls_that_merge() -> None:
     assert merged == set(label_questions(lines, [], people)[1])
     # The second chunk reads the two lines before it.
     assert chunks[1][0].splitlines()[:2] == ["Before: Line number 1.", "Before: Line number 2."]
+
+
+def test_someone_not_listed_is_an_option_and_credits_no_one() -> None:
+    # The operator's play, 2026-11-26: the gate guard's line went to Dingus at 0.82, none of the options being him.
+    people = [{"id": "dingus", "name": "Dingus"}, {"id": "boy", "name": "The Boy"}]
+    lines = ['Gate Guard (to everyone): "Trolls? What trolls?"']
+    _state, questions = label_questions(lines, [], people)
+    actors = list(questions["actor_0"]["criteria"])
+    assert actors[-2:] == ["someone not listed", "the narrator"] and "Dingus" in actors
+    answers = {"kind_0": {"choice": "say"}, "actor_0": {"choice": "someone not listed"}}
+    label = read_labels(lines, answers, people)[0]
+    assert label["kind"] == "say" and label["actor_id"] is None and label["actor_name"] is None

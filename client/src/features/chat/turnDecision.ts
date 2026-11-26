@@ -77,7 +77,15 @@ export function presentCast(
   const tokens = presence.tokens !== null && presence.tokens.length > 0 ? presence.tokens : null;
   const party = presence.party ?? [];
   const here = (member: { id: string; name: string }): boolean => {
-    if (tokens !== null) return tokens.includes(member.id);
+    // A token decides, and so does the latest line: whoever speaks or is named there is here, the scene not yet moved
+    // with them (contract decide_turn.presence.$latest).
+    if (tokens !== null)
+      return (
+        tokens.includes(member.id) ||
+        recent
+          .slice(-PRESENCE.latest)
+          .some((line) => line.speaker_id === member.id || names(line.text, member.name))
+      );
     const location = presence.person_locations[member.id] ?? null;
     if (presence.scene_location !== null && location !== null)
       return inside(location, presence.scene_location, presence.location_parents);

@@ -1,5 +1,5 @@
 {
-  "$comment": "What a scene reveals to the party (LearnedFacts.learn_questions / learned; contract learned_facts).",
+  "$comment": "What a scene reveals to the party (LearnedFacts.learn_questions / learned; contract learned_facts). People are never asked (seeing someone isn't knowing their name); a person's name is learned when said aloud (LearnedFacts.heard, the heard cases).",
   "pcs": [
     {
       "id": "brenna",
@@ -40,38 +40,22 @@
   ],
   "cases": [
     {
-      "name": "the ferryman names the mill: each PC is asked about Hesk and the mill, never about themselves",
+      "name": "the ferryman names the mill: each PC is asked about the mill only, never about a person or themselves",
       "text": "Old Hesk spits. \"Blackwater Mill is that way. Brenna knows it.\"",
-      "questions": 5,
+      "questions": 2,
       "answers": {
         "learn_0": {
           "choice": "knows of"
         },
         "learn_1": {
-          "choice": "knows of"
-        },
-        "learn_2": {
-          "choice": "knows of"
-        },
-        "learn_3": {
           "choice": "not yet"
         }
       },
       "learned": [
         {
           "person_id": "brenna",
-          "target_entity_type": "person",
-          "target_entity_id": "hesk"
-        },
-        {
-          "person_id": "brenna",
           "target_entity_type": "location",
           "target_entity_id": "mill"
-        },
-        {
-          "person_id": "tam",
-          "target_entity_type": "person",
-          "target_entity_id": "hesk"
         }
       ]
     },
@@ -82,5 +66,54 @@
       "answers": {},
       "learned": []
     }
-  ]
+  ],
+  "heard": {
+    "$comment": "Names said aloud (inside quotes) of people the party knew only by sight: each PC present learns them (the operator, 2026-11-26: name discovery). Naming.heard_names, LearnedFacts.heard.",
+    "naming": [
+      {
+        "id": "hesk",
+        "name": "Old Hesk",
+        "unnamed_as": "the old ferryman",
+        "known": false
+      },
+      {
+        "id": "mags",
+        "name": "Mags Thornbury",
+        "unnamed_as": "the stout barkeep",
+        "known": false
+      },
+      {
+        "id": "brenna",
+        "name": "Brenna",
+        "unnamed_as": null,
+        "known": true
+      }
+    ],
+    "cases": [
+      {
+        "name": "an introduction in speech teaches every PC present",
+        "text": "The old ferryman spits. \"Folk call me Hesk. Mind the rope.\"",
+        "learned": [
+          "hesk"
+        ]
+      },
+      {
+        "name": "a name in narration alone teaches nothing",
+        "text": "Old Hesk spits into the river and coils the rope.",
+        "learned": []
+      },
+      {
+        "name": "someone calling another by name is heard too",
+        "text": "The old ferryman (to the stout barkeep): \"Mags, two ales.\"",
+        "learned": [
+          "mags"
+        ]
+      },
+      {
+        "name": "a known person's name changes nothing",
+        "text": "\"Brenna, the mill's that way.\"",
+        "learned": []
+      }
+    ]
+  }
 }

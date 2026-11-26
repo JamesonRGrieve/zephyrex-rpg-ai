@@ -32,6 +32,7 @@ import {
   CAMPAIGN,
   EXPRESSION,
   GROUP_SETTINGS,
+  NAMING,
   PERSONA,
   PICTURE,
   PROMPT,
@@ -42,7 +43,7 @@ import {
 } from '~/contract';
 import type { DepthInsert, LoreResult } from '~/features/lore/activate';
 import { applyRegex, type RegexScript } from '~/features/chat/regex';
-import { type NamedPerson, shownText } from '~/features/chat/naming';
+import { hiddenNames, type NamedPerson, shownText } from '~/features/chat/naming';
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
 import { renderStoryString } from './instruct';
 import { oneLine } from './party';
@@ -901,10 +902,15 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   const seen = (input.naming ?? []).map((one) => (one.name.trim().toLowerCase() === own ? { ...one, known: true } : one));
   const sighted = (message: ModelMessage): ModelMessage =>
     seen.length === 0 ? message : { ...message, content: shownText(message.content, seen) };
-  const system: ModelMessage = sighted({
+  // The narrator voices everyone, so it holds the names the party hasn't learned, to be said only in speech when the
+  // moment gives one (contract naming; the operator, 2026-11-26: name discovery).
+  const hidden = narrating && seen.length > 0 ? hiddenNames(seen, NAMING.hidden) : '';
+  const sightedSystem = sighted({
     role: 'system',
     content: [beforeSystem, core, afterSystem].filter((part) => part !== '').join('\n\n'),
   });
+  const system: ModelMessage =
+    hidden === '' ? sightedSystem : { ...sightedSystem, content: `${sightedSystem.content}\n\n${hidden}` };
   const note = fill(
     [
       personaAt === 'note_top' ? personaLine : '',

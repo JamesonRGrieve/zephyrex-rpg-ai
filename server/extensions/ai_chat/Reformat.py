@@ -297,13 +297,84 @@ def grounded(
         if person is not None and fields.get("kind") != "say":
             if (at >= 0 and _quoted_at(prose, at)) or _FIRST_PERSON.search(_QUOTE.sub(" ", text) or text):
                 fields = {**fields, "kind": "say", "manner": fields.get("manner") or "speak"}
+        elif person is not None and at >= 0 and not _quoted_at(prose, at) and not _FIRST_PERSON.search(text):
+            # Speech that the prose never quoted is what they do (the build80 suite: Brother Aldric (to everyone):
+            # "moves to the mine entrance").
+            fields = {**fields, "kind": "do", "manner": None}
         if person is not None:
             person = _speaker(person, prose, at, people)
             fields = {**fields, "speaker": str(person["name"])}
+            fields, text = _subject_fit(fields, text, prose, at, person)
+            if fields.get("speaker") is None:
+                out.append({**item, "fields": fields, "text": text})
+                continue
             told = _QUOTE.sub(" ", _paragraph(prose, at) if at >= 0 else prose)
             fields = {**fields, "target": _aimed(fields, text, told, people, asked)}
-        out.append({**item, "fields": fields})
+        out.append({**item, "fields": fields, "text": text})
     return _rejoined(out)
+
+
+_SENTENCE_END = re.compile(r"[.!?\u2026]\s+|[\"\u201d]\s+|\n")
+
+
+def _lead(prose: str, at: int) -> str:
+    """The words of an item's own sentence before it, its quotes left out ("The goblins" before "see him coming")."""
+    if at <= 0:
+        return ""
+    head = prose[:at]
+    ends = [found.end() for found in _SENTENCE_END.finditer(head)]
+    return _QUOTE.sub(" ", head[ends[-1] if ends else 0 :]).strip(" \t,;:\u2014-")
+
+
+#: Words that open a sentence without being its subject ("Then", "Below,", "Slowly").
+_OPENERS = frozenset(
+    "then and but so now still yet below above behind beside meanwhile instead suddenly finally once again also "
+    "here there outside inside nearby beyond across".split()
+)
+
+
+def _subject_words(lead: str) -> list[str]:
+    """A lead's words past its openers (adverbs, conjunctions, a clause set off by a comma): its subject, if any."""
+    part = lead.rsplit(",", 1)[-1] if "," in lead else lead
+    words = re.findall(r"[A-Za-z']+", part.lower())
+    while words and (words[0] in _OPENERS or words[0].endswith("ly")):
+        words.pop(0)
+    return words
+
+
+def _subject_fit(
+    fields: dict[str, Any], text: str, prose: str, at: int, person: Mapping[str, Any]
+) -> tuple[dict[str, Any], str]:
+    """An action held to its own sentence's subject (the build80 suite, 2026-11-26: "Torvald Greyhelm see him coming
+    and scatter" from "The goblins see him coming and scatter"; "Briar seem to beckon" from "The lights seem to
+    beckon"; "Elda Ashby Instead, she whispers..."):
+
+    - its sentence opens on words naming someone or something else: narration, the sentence whole;
+    - it opens on the actor's own subject pronoun ("She charges..."): theirs, the pronoun dropped;
+    - on their possessive ("Her fingers brush..."): theirs, as "'s fingers brush...";
+    - it is a sentence of its own (a capital that isn't their name: "Instead, she whispers"): narration."""
+    if fields.get("kind") != "do":
+        return fields, text
+    narrated = {**fields, "kind": "narrate", "speaker": None, "target": None}
+    lead = _lead(prose, at)
+    theirs = pronoun_of(person)
+    forms = CONTRACT["action_lines"]["pronoun_words"]
+    # Whose pronoun unknown, any pronoun may be theirs.
+    words = forms.get(theirs, []) if theirs else [word for one in forms.values() for word in one]
+    if lead and not _names_in(lead, person) and _subject_words(lead) and not set(_subject_words(lead)) & set(words):
+        return narrated, f"{lead} {text}".strip()
+    opener = re.match(r"\s*([A-Za-z']+)\b\s*(.*)", text, re.DOTALL)
+    if opener is None:
+        return fields, text
+    first, rest = opener.group(1), opener.group(2)
+    possessive = CONTRACT["action_lines"]["possessive_openers"].get(first.lower())
+    if first.lower() == theirs and rest:
+        return fields, rest
+    if possessive is not None and possessive == theirs and rest:
+        return fields, f"'s {rest}"
+    if first[:1].isupper() and not _names_in(text[: len(first) + 40], person) and first != "I":
+        return narrated, text
+    return fields, text
 
 
 def _words(text: str) -> list[str]:

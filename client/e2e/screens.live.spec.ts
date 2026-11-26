@@ -52,7 +52,7 @@ for (const size of WIDTHS) {
       await page.waitForLoadState('networkidle').catch(() => undefined);
       await expect
         .poll(async () => page.locator('[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]').count(), {
-          timeout: 30_000,
+          timeout: 8_000,
         })
         .toBe(0)
         .catch(() => undefined);
@@ -100,7 +100,8 @@ for (const size of WIDTHS) {
     await shot('50-play');
     // The right-hand panel's sections (the context sidebar, not the left nav's groups).
     const right = page.locator('[data-side="right"] [data-sidebar="sidebar"], [data-side="right"]').first();
-    const sections = right.locator('button[aria-expanded]');
+    // Its sections' headers (accordion triggers), never a button inside one.
+    const sections = right.locator('h3 > button[aria-expanded], [data-slot="accordion-trigger"]');
     const count = await sections.count();
     for (let at = 0; at < count; at += 1) {
       const trigger = sections.nth(at);
