@@ -1765,7 +1765,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     let result = await storyPart(request);
     if (result === null || (result.saved === undefined && result.text.trim() === '' && !result.stopped)) {
       const saved = await savedAfter(request.leaf_id);
-      if (saved.length > 0) return { text: '', dropped: 0, stopped: false, ...result, saved };
+      if (saved.length > 0) {
+        const empty: NonNullable<typeof result> = { text: '', dropped: 0, stopped: false, seconds: 0 };
+        return { ...(result ?? empty), saved };
+      }
     }
     if (result === null) return null;
     // The server split, checked and saved it: nothing to redo here.
