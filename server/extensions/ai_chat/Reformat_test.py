@@ -21,7 +21,7 @@ PROSE = 'The hooded woman leans in. "You came," she says. Mags slams a tankard d
 def test_speakers_can_only_be_the_people_present() -> None:
     schema = reformat_schema(["Mags", "Wren", "Mags"])
     item = schema["properties"]["items"]["items"]["properties"]
-    assert item["speaker"]["enum"] == ["Mags", "Wren", None]
+    assert item["speaker"]["enum"] == ["Mags", "Wren", "someone not listed", None]
     assert item["target"]["enum"] == ["Mags", "Wren", None]
     asked = reformat_request("small", PROSE, ["Mags", "Wren"])
     assert "Mags, Wren" in asked["messages"][0]["content"] and asked["messages"][1]["content"] == PROSE
@@ -359,3 +359,29 @@ def test_an_action_in_marks_is_a_line_apart_from_the_speech_after_it() -> None:
             ],
         )
     ]
+
+
+def test_a_strangers_beats_are_never_a_present_persons() -> None:
+    # The operator, 2026-11-26: "It's confused brakka with the orc". The half-orc dockhand's "looks up at you" and "his
+    # expression is unreadable" were credited to Brakka. Anyone not listed is an option, saved as narration.
+    asked = reformat_request("small", "The half-orc dockhand blinks. Looks up at you.", ["Brakka Ironmantle"])
+    told = asked["messages"][0]["content"]
+    assert "someone not listed" in told and "{{unlisted}}" not in told
+    answer = json.dumps(
+        {
+            "items": [
+                {"kind": "do", "speaker": "someone not listed", "target": None, "manner": None, "text": "blinks."},
+                {
+                    "kind": "do",
+                    "speaker": "someone not listed",
+                    "target": None,
+                    "manner": None,
+                    "text": "Looks up at you.",
+                },
+            ]
+        }
+    )
+    items = reformat_items(answer, ["Brakka Ironmantle"])
+    assert items is not None
+    assert [one["fields"]["speaker"] for one in items] == [None, None]
+    assert [one["fields"]["kind"] for one in items] == ["narrate", "narrate"]

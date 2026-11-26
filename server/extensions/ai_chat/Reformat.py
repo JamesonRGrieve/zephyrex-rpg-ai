@@ -30,7 +30,13 @@ def reformat_schema(names: Sequence[str]) -> dict[str, Any]:
     schema: dict[str, Any] = turn_schema()
     item = schema["properties"]["items"]["items"]
     who: dict[str, Any] = {"type": ["string", "null"], "enum": [*dict.fromkeys(names), None]}
-    item["properties"]["speaker"] = {**who, "description": STRUCTURED["descriptions"]["speaker"]}
+    # Anyone not listed is a speaker the model can name outright, saved as narration (the operator, 2026-11-26: "It's
+    # confused brakka with the orc": with only names or null, an unnamed stranger's beats went to the nearest name).
+    item["properties"]["speaker"] = {
+        "type": ["string", "null"],
+        "enum": [*dict.fromkeys(names), str(REFORMAT["unlisted"]), None],
+        "description": STRUCTURED["descriptions"]["speaker"],
+    }
     item["properties"]["target"] = {**who, "description": STRUCTURED["descriptions"]["target"]}
     return schema
 
@@ -43,7 +49,9 @@ def reformat_request(
     950d879c), the prose, the schema; on a retry, the requirements its last answer broke (``note``)."""
     described = [f"{name} ({(who or {})[name]})" if (who or {}).get(name) else name for name in dict.fromkeys(names)]
     listed = ", ".join(described) or "(no one: every item is narration)"
-    instruction = str(REFORMAT["instruction"]).replace("{{names}}", listed)
+    instruction = (
+        str(REFORMAT["instruction"]).replace("{{names}}", listed).replace("{{unlisted}}", str(REFORMAT["unlisted"]))
+    )
     return {
         "model": model,
         "messages": [

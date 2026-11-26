@@ -43,7 +43,11 @@ class FakeModel(BaseHTTPRequestHandler):
         elif self.headers.get("x-goog-api-key") or self.headers.get("x-api-key"):
             # Google's and Anthropic's own model lists (audit gap 8).
             RECEIVED.append({"path": self.path, "headers": dict(self.headers), "body": None})
-            listed = {"models": [{"name": "models/gemini-tiny"}]} if self.headers.get("x-goog-api-key") else {"data": [{"id": "claude-tiny"}]}
+            listed = (
+                {"models": [{"name": "models/gemini-tiny"}]}
+                if self.headers.get("x-goog-api-key")
+                else {"data": [{"id": "claude-tiny"}]}
+            )
             body = json.dumps(listed).encode()
         else:
             body = json.dumps({"data": [{"id": "tiny"}, {"id": "small"}]}).encode()
@@ -55,19 +59,35 @@ class FakeModel(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0"))
-        RECEIVED.append({"path": self.path, "authorization": self.headers.get("Authorization"), "headers": dict(self.headers), "body": json.loads(self.rfile.read(length))})
+        RECEIVED.append(
+            {
+                "path": self.path,
+                "authorization": self.headers.get("Authorization"),
+                "headers": dict(self.headers),
+                "body": json.loads(self.rfile.read(length)),
+            }
+        )
         if self.path.endswith("/messages") or ":streamGenerateContent" in self.path:
             # Anthropic's and Google's own streams (audit gap 8): thinking, then the two pieces.
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
             if self.path.endswith("/messages"):
-                events = [{"type": "message_start", "message": {}}, {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "Hm."}}]
-                events += [{"type": "content_block_delta", "delta": {"type": "text_delta", "text": piece}} for piece in ("“Mind ", "the coolant.”")]
+                events = [
+                    {"type": "message_start", "message": {}},
+                    {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "Hm."}},
+                ]
+                events += [
+                    {"type": "content_block_delta", "delta": {"type": "text_delta", "text": piece}}
+                    for piece in ("“Mind ", "the coolant.”")
+                ]
                 events.append({"type": "message_stop"})
             else:
                 events = [{"candidates": [{"content": {"parts": [{"text": "Hm.", "thought": True}]}}]}]
-                events += [{"candidates": [{"content": {"role": "model", "parts": [{"text": piece}]}}]} for piece in ("“Mind ", "the coolant.”")]
+                events += [
+                    {"candidates": [{"content": {"role": "model", "parts": [{"text": piece}]}}]}
+                    for piece in ("“Mind ", "the coolant.”")
+                ]
             for event in events:
                 self.wfile.write(f"event: x\ndata: {json.dumps(event)}\n\n".encode())
             return
@@ -116,7 +136,17 @@ class FakeModel(BaseHTTPRequestHandler):
         if RECEIVED[-1]["body"].get("stream") is False and "Rewrite it as items" in str(sent_messages[:1]):
             # The reformat model (Reformat.py): the prose re-sorted, credited to Ada when she's present.
             speaker = "Ada" if '"Ada"' in json.dumps(RECEIVED[-1]["body"]["response_format"]) else None
-            items = {"items": [{"kind": "say" if speaker else "narrate", "speaker": speaker, "target": None, "manner": "speak", "text": "Mind the coolant."}]}
+            items = {
+                "items": [
+                    {
+                        "kind": "say" if speaker else "narrate",
+                        "speaker": speaker,
+                        "target": None,
+                        "manner": "speak",
+                        "text": "Mind the coolant.",
+                    }
+                ]
+            }
             body = json.dumps({"choices": [{"message": {"role": "assistant", "content": json.dumps(items)}}]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -132,7 +162,17 @@ class FakeModel(BaseHTTPRequestHandler):
             retried = any(str(message["content"]).startswith("Your last answer only repeated") for message in sent)
             if "SLOW:" in last:
                 time.sleep(0.4)
-            echoed = {"items": [{"kind": "narrate", "speaker": None, "target": None, "manner": None, "text": last.split("ECHO: ", 1)[-1]}]}
+            echoed = {
+                "items": [
+                    {
+                        "kind": "narrate",
+                        "speaker": None,
+                        "target": None,
+                        "manner": None,
+                        "text": last.split("ECHO: ", 1)[-1],
+                    }
+                ]
+            }
             answer = json.dumps(echoed if "ECHO:" in last and not retried else STRUCTURED_ANSWER)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -213,7 +253,9 @@ def _create(server: TestClient, user: Any, resource: str, **fields: Any) -> Any:
 
 
 def _put(server: TestClient, user: Any, resource: str, record_id: str, etag: str, **fields: Any) -> Any:
-    return server.put(f"/v1/{resource}/{record_id}", json={resource: fields}, headers=_headers(user, **{"If-Match": etag}))
+    return server.put(
+        f"/v1/{resource}/{record_id}", json={resource: fields}, headers=_headers(user, **{"If-Match": etag})
+    )
 
 
 # The composed suite: a chat's characters are wiki persons in its wiki campaign. Each test user has one
@@ -270,7 +312,19 @@ class TestCharacters:
     def test_defaults_and_stale_saves(self, server: TestClient, person: Any) -> None:
         created = _create(server, person, "character", name="Ada")
         character = created.json()["character"]
-        assert {key: character[key] for key in ("description", "first_message", "alternate_greetings", "tags", "avatar", "favourite", "folder", "extensions")} == {
+        assert {
+            key: character[key]
+            for key in (
+                "description",
+                "first_message",
+                "alternate_greetings",
+                "tags",
+                "avatar",
+                "favourite",
+                "folder",
+                "extensions",
+            )
+        } == {
             "description": "",
             "first_message": "",
             "alternate_greetings": [],
@@ -281,11 +335,18 @@ class TestCharacters:
             "extensions": {},
         }
         # A51: a folder, trimmed.
-        assert _create(server, person, "character", name="Bram", folder="  Crew ").json()["character"]["folder"] == "Crew"
+        assert (
+            _create(server, person, "character", name="Bram", folder="  Crew ").json()["character"]["folder"] == "Crew"
+        )
         url = f"/v1/character/{character['id']}"
         assert server.put(url, json={"character": {"name": "x"}}, headers=_headers(person)).status_code == 428
-        assert _put(server, person, "character", character["id"], created.headers["ETag"], favourite=True).status_code == 200
-        assert _put(server, person, "character", character["id"], created.headers["ETag"], name="lost").status_code == 412
+        assert (
+            _put(server, person, "character", character["id"], created.headers["ETag"], favourite=True).status_code
+            == 200
+        )
+        assert (
+            _put(server, person, "character", character["id"], created.headers["ETag"], name="lost").status_code == 412
+        )
 
     @pytest.mark.parametrize(
         "fields",
@@ -307,7 +368,9 @@ class TestCharacters:
 class TestChats:
     def test_refuses_a_character_that_is_not_yours(self, server: TestClient, person: Any, other: Any) -> None:
         theirs = _cast(server, other, "character", name="Theirs").json()["character"]
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [theirs["id"]]}}, headers=_headers(person))
+        refused = server.post(
+            "/v1/chat", json={"chat": {"title": "x", "character_ids": [theirs["id"]]}}, headers=_headers(person)
+        )
         assert refused.status_code == 422, refused.text
 
     def test_messages_branch_list_by_chat_and_delete_whole(self, server: TestClient, person: Any) -> None:
@@ -315,7 +378,12 @@ class TestChats:
         chat = _chat(server, person, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
 
         def say(parent: str | None, text: str, **extra: Any) -> Any:
-            return _create(server, person, "chat_message", **{"chat_id": chat["id"], "parent_id": parent, "role": "user", "swipes": [text], **extra})
+            return _create(
+                server,
+                person,
+                "chat_message",
+                **{"chat_id": chat["id"], "parent_id": parent, "role": "user", "swipes": [text], **extra},
+            )
 
         root = say(None, "Hello", role="character", speaker_character_id=ada["id"]).json()["chat_message"]
         left = say(root["id"], "Left")
@@ -326,9 +394,14 @@ class TestChats:
         assert len(listed) == 4
         assert next(message for message in listed if message["id"] == right["id"])["channel"] == "ooc"
 
-        deleted = server.delete(f"/v1/chat_message/{left.json()['chat_message']['id']}", headers=_headers(person, **{"If-Match": left.headers["ETag"]}))
+        deleted = server.delete(
+            f"/v1/chat_message/{left.json()['chat_message']['id']}",
+            headers=_headers(person, **{"If-Match": left.headers["ETag"]}),
+        )
         assert deleted.status_code == 204, deleted.text
-        remaining = server.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(person)).json()["chat_messages"]
+        remaining = server.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(person)).json()[
+            "chat_messages"
+        ]
         assert sorted(message["id"] for message in remaining) == sorted([root["id"], right["id"]])
 
     def test_refuses_a_bad_parent_speaker_or_swipe(self, server: TestClient, person: Any) -> None:
@@ -339,65 +412,172 @@ class TestChats:
         first = _create(server, person, "chat_message", chat_id=one["id"], role="user", swipes=["Hi"])
 
         def post(**body: Any) -> int:
-            return int(server.post("/v1/chat_message", json={"chat_message": body}, headers=_headers(person)).status_code)
+            return int(
+                server.post("/v1/chat_message", json={"chat_message": body}, headers=_headers(person)).status_code
+            )
 
         assert post(chat_id=two["id"], parent_id=first.json()["chat_message"]["id"], role="user", swipes=["x"]) == 422
         assert post(chat_id=one["id"], role="character", speaker_character_id=bram["id"], swipes=["x"]) == 422
         assert post(chat_id=one["id"], role="user", swipes=["x"], swipe_index=1) == 422
-        assert _put(server, person, "chat_message", first.json()["chat_message"]["id"], first.headers["ETag"], swipe_index=3).status_code == 422
+        assert (
+            _put(
+                server, person, "chat_message", first.json()["chat_message"]["id"], first.headers["ETag"], swipe_index=3
+            ).status_code
+            == 422
+        )
 
 
 class TestPersonasAndEndpoints:
     def test_one_default_persona(self, server: TestClient, other: Any) -> None:
         _create(server, other, "persona", name="Sam", is_default=True)
         reyes = _create(server, other, "persona", name="Reyes")
-        assert _put(server, other, "persona", reyes.json()["persona"]["id"], reyes.headers["ETag"], is_default=True).status_code == 200
+        assert (
+            _put(
+                server, other, "persona", reyes.json()["persona"]["id"], reyes.headers["ETag"], is_default=True
+            ).status_code
+            == 200
+        )
         listed = server.get("/v1/persona", headers=_headers(other)).json()["personae"]
-        assert sorted((persona["name"], persona["is_default"]) for persona in listed) == [("Reyes", True), ("Sam", False)]
+        assert sorted((persona["name"], persona["is_default"]) for persona in listed) == [
+            ("Reyes", True),
+            ("Sam", False),
+        ]
 
-    def test_a_persona_places_its_description_and_locks_to_your_own_characters(self, server: TestClient, person: Any, other: Any) -> None:
+    def test_a_persona_places_its_description_and_locks_to_your_own_characters(
+        self, server: TestClient, person: Any, other: Any
+    ) -> None:
         # Audit gap 9: a title, where the description goes, its own lorebook, characters it's locked to.
         ada = _create(server, person, "character", name="Ada").json()["character"]
         theirs = _create(server, other, "character", name="Theirs").json()["character"]
         book = _create(server, person, "lorebook", name="Sam's past").json()["lorebook"]
-        made = _create(server, person, "persona", name="Sam", title="Deckhand", description_position="depth", description_depth=3, description_role="user", lorebook_id=book["id"], character_ids=[ada["id"]]).json()["persona"]
-        assert {key: made[key] for key in ("title", "description_position", "description_depth", "description_role", "lorebook_id", "character_ids")} == {
-            "title": "Deckhand", "description_position": "depth", "description_depth": 3, "description_role": "user", "lorebook_id": book["id"], "character_ids": [ada["id"]],
+        made = _create(
+            server,
+            person,
+            "persona",
+            name="Sam",
+            title="Deckhand",
+            description_position="depth",
+            description_depth=3,
+            description_role="user",
+            lorebook_id=book["id"],
+            character_ids=[ada["id"]],
+        ).json()["persona"]
+        assert {
+            key: made[key]
+            for key in (
+                "title",
+                "description_position",
+                "description_depth",
+                "description_role",
+                "lorebook_id",
+                "character_ids",
+            )
+        } == {
+            "title": "Deckhand",
+            "description_position": "depth",
+            "description_depth": 3,
+            "description_role": "user",
+            "lorebook_id": book["id"],
+            "character_ids": [ada["id"]],
         }
         plain = _create(server, person, "persona", name="Plain").json()["persona"]
         assert (plain["description_position"], plain["character_ids"], plain["lorebook_id"]) == ("prompt", [], None)
-        for fields in ({"character_ids": [theirs["id"]]}, {"lorebook_id": "nowhere"}, {"description_position": "sideways"}, {"description_role": "narrator"}, {"character_ids": [ada["id"], ada["id"]]}):
+        for fields in (
+            {"character_ids": [theirs["id"]]},
+            {"lorebook_id": "nowhere"},
+            {"description_position": "sideways"},
+            {"description_role": "narrator"},
+            {"character_ids": [ada["id"], ada["id"]]},
+        ):
             refused = server.post("/v1/persona", json={"persona": {"name": "X", **fields}}, headers=_headers(person))
             assert refused.status_code == 422, (fields, refused.text)
 
     def test_the_api_key_is_write_only(self, server: TestClient, person: Any) -> None:
-        endpoint = _create(server, person, "model_endpoint", name="Hosted", base_url="https://api.example.com/v1", model="big", api_key="sk-secret").json()["model_endpoint"]
+        endpoint = _create(
+            server,
+            person,
+            "model_endpoint",
+            name="Hosted",
+            base_url="https://api.example.com/v1",
+            model="big",
+            api_key="sk-secret",
+        ).json()["model_endpoint"]
         assert endpoint["has_api_key"] is True
         read = server.get(f"/v1/model_endpoint/{endpoint['id']}", headers=_headers(person))
         assert "sk-secret" not in read.text and "api_key" not in read.json()["model_endpoint"]
-        claimed = _create(server, person, "model_endpoint", name="Claims", base_url="https://api.example.com/v1", model="big", has_api_key=True).json()["model_endpoint"]
+        claimed = _create(
+            server,
+            person,
+            "model_endpoint",
+            name="Claims",
+            base_url="https://api.example.com/v1",
+            model="big",
+            has_api_key=True,
+        ).json()["model_endpoint"]
         assert claimed["has_api_key"] is False
         long_key = "k" * (LIMITS["api_key_characters"] + 1)
-        refused = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "Long", "base_url": "https://a.example/v1", "model": "m", "api_key": long_key}}, headers=_headers(person))
+        refused = server.post(
+            "/v1/model_endpoint",
+            json={
+                "model_endpoint": {
+                    "name": "Long",
+                    "base_url": "https://a.example/v1",
+                    "model": "m",
+                    "api_key": long_key,
+                }
+            },
+            headers=_headers(person),
+        )
         assert refused.status_code == 422
 
-    def test_a_connection_profile_names_only_your_own_model_and_preset(self, server: TestClient, person: Any, other: Any) -> None:
+    def test_a_connection_profile_names_only_your_own_model_and_preset(
+        self, server: TestClient, person: Any, other: Any
+    ) -> None:
         # Audit gap 8: a named model and preset a chat switches to in one step.
-        model = _create(server, person, "model_endpoint", name="Claude", base_url="https://api.example.com/v1", model="c", api="anthropic").json()["model_endpoint"]
-        searcher = _create(server, person, "model_endpoint", name="Search", base_url="https://search.example", model="searxng", api="searxng", roles=["search"]).json()["model_endpoint"]
+        model = _create(
+            server,
+            person,
+            "model_endpoint",
+            name="Claude",
+            base_url="https://api.example.com/v1",
+            model="c",
+            api="anthropic",
+        ).json()["model_endpoint"]
+        searcher = _create(
+            server,
+            person,
+            "model_endpoint",
+            name="Search",
+            base_url="https://search.example",
+            model="searxng",
+            api="searxng",
+            roles=["search"],
+        ).json()["model_endpoint"]
         preset = _create(server, person, "generation_preset", name="Careful").json()["generation_preset"]
         theirs = _create(server, other, "generation_preset", name="Theirs").json()["generation_preset"]
-        made = _create(server, person, "connection_profile", name="Long scenes", endpoint_id=model["id"], preset_id=preset["id"])
-        assert {key: made.json()["connection_profile"][key] for key in ("name", "endpoint_id", "preset_id")} == {"name": "Long scenes", "endpoint_id": model["id"], "preset_id": preset["id"]}
+        made = _create(
+            server, person, "connection_profile", name="Long scenes", endpoint_id=model["id"], preset_id=preset["id"]
+        )
+        assert {key: made.json()["connection_profile"][key] for key in ("name", "endpoint_id", "preset_id")} == {
+            "name": "Long scenes",
+            "endpoint_id": model["id"],
+            "preset_id": preset["id"],
+        }
         for fields in ({"endpoint_id": searcher["id"]}, {"preset_id": theirs["id"]}, {"preset_id": "nope"}):
-            refused = server.post("/v1/connection_profile", json={"connection_profile": {"name": "x", **fields}}, headers=_headers(person))
+            refused = server.post(
+                "/v1/connection_profile", json={"connection_profile": {"name": "x", **fields}}, headers=_headers(person)
+            )
             assert refused.status_code == 422, (fields, refused.text)
         listed = server.get("/v1/connection_profile", headers=_headers(person)).json()["connection_profiles"]
         assert [row["name"] for row in listed] == ["Long scenes"]
         assert server.get("/v1/connection_profile", headers=_headers(other)).json()["connection_profiles"] == []
 
     def test_refuses_an_address_that_is_not_http(self, server: TestClient, person: Any) -> None:
-        refused = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "x", "base_url": "file:///etc/passwd", "model": "m"}}, headers=_headers(person))
+        refused = server.post(
+            "/v1/model_endpoint",
+            json={"model_endpoint": {"name": "x", "base_url": "file:///etc/passwd", "model": "m"}},
+            headers=_headers(person),
+        )
         assert refused.status_code == 422
 
 
@@ -405,13 +585,36 @@ class TestGenerate:
     def test_streams_the_reply_without_the_table_talk(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada", description="{{char}} is an engineer.").json()["character"]
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", api_key="k-1", is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="tiny",
+            api_key="k-1",
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        ooc = _create(server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb, coffee"]).json()["chat_message"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=ooc["id"], role="user", swipes=["I hand her the spanner."]).json()["chat_message"]
+        ooc = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb, coffee"]
+        ).json()["chat_message"]
+        line = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=ooc["id"],
+            role="user",
+            swipes=["I hand her the spanner."],
+        ).json()["chat_message"]
 
         RECEIVED.clear()
-        response = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        response = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert response.status_code == 200, response.text
         assert response.headers["content-type"].startswith("text/event-stream")
         assert 'event: delta\ndata: {"text": "“Mind "}' in response.text
@@ -425,19 +628,39 @@ class TestGenerate:
         assert "I hand her the spanner." in contents
         assert "brb, coffee" not in "\n".join(contents)
 
-    @pytest.mark.xfail(reason="waiting on the wiki: a person's voice has no system_prompt, relayed for the Wiki", strict=True)
+    @pytest.mark.xfail(
+        reason="waiting on the wiki: a person's voice has no system_prompt, relayed for the Wiki", strict=True
+    )
     def test_a_text_api_gets_one_prompt_in_its_instruct_template(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada", system_prompt="You are Ada.").json()["character"]
         bad = server.post(
-            "/v1/model_endpoint", json={"model_endpoint": {"name": "Bad", "base_url": model_url, "model": "tiny", "api": "smoke"}}, headers=_headers(user)
+            "/v1/model_endpoint",
+            json={"model_endpoint": {"name": "Bad", "base_url": model_url, "model": "tiny", "api": "smoke"}},
+            headers=_headers(user),
         )
         assert bad.status_code == 422, bad.text
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", api="text", instruct_template="alpaca", is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="tiny",
+            api="text",
+            instruct_template="alpaca",
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hello."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hello."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        response = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        response = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert response.status_code == 200, response.text
         assert 'event: delta\ndata: {"text": "“Mind "}' in response.text
         sent = RECEIVED[0]
@@ -447,16 +670,26 @@ class TestGenerate:
         assert sent["body"]["stop"] == ["\nUser:", "### Instruction:"]
         assert "messages" not in sent["body"]
 
-    def test_summarizes_the_branch_and_reads_the_summary_back_into_the_prompt(self, server: TestClient, model_url: str) -> None:
+    def test_summarizes_the_branch_and_reads_the_summary_back_into_the_prompt(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         created = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]])
         chat = created.json()["chat"]
-        ooc = _create(server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb"]).json()["chat_message"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=ooc["id"], role="user", swipes=["We dock."]).json()["chat_message"]
+        ooc = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb"]
+        ).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], parent_id=ooc["id"], role="user", swipes=["We dock."]
+        ).json()["chat_message"]
         RECEIVED.clear()
-        summarized = server.post("/v1/ai_chat/summarize", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        summarized = server.post(
+            "/v1/ai_chat/summarize",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert summarized.status_code == 200, summarized.text
         assert summarized.json()["summary"] == {"text": "“Mind the coolant.”", "dropped": 0}
         assert RECEIVED[0]["body"]["messages"][1]["content"] == "User: We dock."
@@ -464,47 +697,124 @@ class TestGenerate:
         latest = server.get(f"/v1/chat/{chat['id']}", headers=_headers(user))
         saved = _put(server, user, "chat", chat["id"], latest.headers["ETag"], summary="They docked.")
         assert saved.status_code == 200, saved.text
-        inspected = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)).json()["prompt"]
+        inspected = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        ).json()["prompt"]
         assert inspected["messages"][0]["content"].endswith("Summary of the story so far:\nThey docked.")
 
     def test_regex_scripts_are_checked_ordered_and_rewrite_the_prompt(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
-        for refused in ({"find": "/(/"}, {"find": "/a/u"}, {"find": "/a/", "placements": []}, {"find": "/a/", "display_only": True, "prompt_only": True}):
-            answer = server.post("/v1/regex_script", json={"regex_script": {"name": "Bad", **refused}}, headers=_headers(user))
+        for refused in (
+            {"find": "/(/"},
+            {"find": "/a/u"},
+            {"find": "/a/", "placements": []},
+            {"find": "/a/", "display_only": True, "prompt_only": True},
+        ):
+            answer = server.post(
+                "/v1/regex_script", json={"regex_script": {"name": "Bad", **refused}}, headers=_headers(user)
+            )
             assert answer.status_code == 422, (refused, answer.text)
-        _create(server, user, "regex_script", name="Second", find="/spanner/g", replace="wrench", placements=["user_input"], prompt_only=True, position=2)
-        _create(server, user, "regex_script", name="First", find="/hand/", replace="pass", placements=["user_input"], prompt_only=True, position=1)
-        _create(server, user, "regex_script", name="Shown", find="/her/", replace="HER", placements=["user_input"], display_only=True)
-        names = [script["name"] for script in server.get("/v1/regex_script", headers=_headers(user)).json()["regex_scripts"]]
+        _create(
+            server,
+            user,
+            "regex_script",
+            name="Second",
+            find="/spanner/g",
+            replace="wrench",
+            placements=["user_input"],
+            prompt_only=True,
+            position=2,
+        )
+        _create(
+            server,
+            user,
+            "regex_script",
+            name="First",
+            find="/hand/",
+            replace="pass",
+            placements=["user_input"],
+            prompt_only=True,
+            position=1,
+        )
+        _create(
+            server,
+            user,
+            "regex_script",
+            name="Shown",
+            find="/her/",
+            replace="HER",
+            placements=["user_input"],
+            display_only=True,
+        )
+        names = [
+            script["name"] for script in server.get("/v1/regex_script", headers=_headers(user)).json()["regex_scripts"]
+        ]
         assert names == ["Shown", "First", "Second"]
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I hand her the spanner."]).json()["chat_message"]
-        inspected = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user)).json()["prompt"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I hand her the spanner."]
+        ).json()["chat_message"]
+        inspected = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        ).json()["prompt"]
         assert inspected["messages"][-1]["content"] == "I pass her the wrench."
 
     def test_quick_replies_are_checked_and_listed_in_order(self, server: TestClient) -> None:
         user = create_user(server)
-        refused = server.post("/v1/quick_reply", json={"quick_reply": {"label": "Bad", "message": "x", "action": "shout"}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/quick_reply",
+            json={"quick_reply": {"label": "Bad", "message": "x", "action": "shout"}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
         _create(server, user, "quick_reply", label="Look", message="I look around.", position=2)
-        _create(server, user, "quick_reply", label="Pause", message="Can we pause?", channel="ooc", action="fill", position=1)
+        _create(
+            server,
+            user,
+            "quick_reply",
+            label="Pause",
+            message="Can we pause?",
+            channel="ooc",
+            action="fill",
+            position=1,
+        )
         listed = server.get("/v1/quick_reply", headers=_headers(user)).json()["quick_replies"]
-        assert [(row["label"], row["action"], row["channel"]) for row in listed] == [("Pause", "fill", "ooc"), ("Look", "send", "ic")]
+        assert [(row["label"], row["action"], row["channel"]) for row in listed] == [
+            ("Pause", "fill", "ooc"),
+            ("Look", "send", "ic"),
+        ]
 
     def test_a_quick_reply_runs_by_itself_but_never_without_end(self, server: TestClient) -> None:
         user = create_user(server)
-        opener = _create(server, user, "quick_reply", label="Recap", message="Where were we?", channel="ooc", auto_run="chat_open").json()["quick_reply"]
+        opener = _create(
+            server, user, "quick_reply", label="Recap", message="Where were we?", channel="ooc", auto_run="chat_open"
+        ).json()["quick_reply"]
         assert (opener["action"], opener["auto_run"]) == ("send", "chat_open")
         filler = _create(server, user, "quick_reply", label="Next", message="I ", action="fill", auto_run="after_reply")
         assert filler.status_code == 201, filler.text
         # Sending after a reply would ask the model again, and run again: refused.
-        looping = server.post("/v1/quick_reply", json={"quick_reply": {"label": "Loop", "message": "Go on.", "auto_run": "after_reply"}}, headers=_headers(user))
+        looping = server.post(
+            "/v1/quick_reply",
+            json={"quick_reply": {"label": "Loop", "message": "Go on.", "auto_run": "after_reply"}},
+            headers=_headers(user),
+        )
         assert looping.status_code == 422, looping.text
-        assert server.post("/v1/quick_reply", json={"quick_reply": {"label": "Bad", "message": "x", "auto_run": "hourly"}}, headers=_headers(user)).status_code == 422
+        assert (
+            server.post(
+                "/v1/quick_reply",
+                json={"quick_reply": {"label": "Bad", "message": "x", "auto_run": "hourly"}},
+                headers=_headers(user),
+            ).status_code
+            == 422
+        )
         # Nor can an update make one loop.
-        made_loop = _put(server, user, "quick_reply", filler.json()["quick_reply"]["id"], filler.headers["ETag"], action="send")
+        made_loop = _put(
+            server, user, "quick_reply", filler.json()["quick_reply"]["id"], filler.headers["ETag"], action="send"
+        )
         assert made_loop.status_code == 422, made_loop.text
 
     def test_a_text_api_uses_the_persons_own_instruct_template(self, server: TestClient, model_url: str) -> None:
@@ -512,35 +822,88 @@ class TestGenerate:
         stranger = create_user(server)
         theirs = _create(server, stranger, "instruct_template", name="Theirs").json()["instruct_template"]
         mine = _create(
-            server, user, "instruct_template", name="Bracketed", system_prefix="[SYS] ", user_prefix="[ME] ", user_suffix="\n", assistant_prefix="[AI] ", stop=["[ME]"]
+            server,
+            user,
+            "instruct_template",
+            name="Bracketed",
+            system_prefix="[SYS] ",
+            user_prefix="[ME] ",
+            user_suffix="\n",
+            assistant_prefix="[AI] ",
+            stop=["[ME]"],
         ).json()["instruct_template"]
-        bad = server.post("/v1/instruct_template", json={"instruct_template": {"name": "Bad", "stop": [""]}}, headers=_headers(user))
+        bad = server.post(
+            "/v1/instruct_template", json={"instruct_template": {"name": "Bad", "stop": [""]}}, headers=_headers(user)
+        )
         assert bad.status_code == 422, bad.text
         refused = server.post(
             "/v1/model_endpoint",
-            json={"model_endpoint": {"name": "Theirs", "base_url": model_url, "model": "tiny", "api": "text", "custom_template_id": theirs["id"]}},
+            json={
+                "model_endpoint": {
+                    "name": "Theirs",
+                    "base_url": model_url,
+                    "model": "tiny",
+                    "api": "text",
+                    "custom_template_id": theirs["id"],
+                }
+            },
             headers=_headers(user),
         )
         assert refused.status_code == 422, refused.text
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", api="text", custom_template_id=mine["id"], is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="tiny",
+            api="text",
+            custom_template_id=mine["id"],
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        response = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        response = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert response.status_code == 200, response.text
         sent = RECEIVED[0]["body"]
-        assert sent["prompt"].startswith("[SYS] ") and "[ME] Ready?\n" in sent["prompt"] and sent["prompt"].endswith("[AI] ")
+        assert (
+            sent["prompt"].startswith("[SYS] ")
+            and "[ME] Ready?\n" in sent["prompt"]
+            and sent["prompt"].endswith("[AI] ")
+        )
         assert "[ME]" in sent["stop"]
 
     def test_the_ai_horde_answers_as_a_job(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        _create(server, user, "model_endpoint", name="Horde", base_url=model_url.removesuffix("/v1") + "/api", model="koboldcpp/tiny", api="horde", is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Horde",
+            base_url=model_url.removesuffix("/v1") + "/api",
+            model="koboldcpp/tiny",
+            api="horde",
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        response = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        response = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert response.status_code == 200, response.text
         assert 'event: delta\ndata: {"text": "Aye, captain."}' in response.text
         submit, poll = RECEIVED[0], RECEIVED[1]
@@ -553,10 +916,27 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        first = _create(server, user, "chat_message", chat_id=chat["id"], role="character", speaker_character_id=ada["id"], swipes=["Hello."]).json()["chat_message"]
-        second = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=first["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        first = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            role="character",
+            speaker_character_id=ada["id"],
+            swipes=["Hello."],
+        ).json()["chat_message"]
+        second = _create(
+            server, user, "chat_message", chat_id=chat["id"], parent_id=first["id"], role="user", swipes=["Hi."]
+        ).json()["chat_message"]
         third = _create(
-            server, user, "chat_message", chat_id=chat["id"], parent_id=second["id"], role="character", speaker_character_id=ada["id"], swipes=["Mind it."]
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=second["id"],
+            role="character",
+            speaker_character_id=ada["id"],
+            swipes=["Mind it."],
         ).json()["chat_message"]
         moved = server.post("/v1/ai_chat/move", json={"move": {"message_id": third["id"]}}, headers=_headers(user))
         assert moved.status_code == 200, moved.text
@@ -564,27 +944,60 @@ class TestGenerate:
         upper = server.get(f"/v1/chat_message/{second['id']}", headers=_headers(user)).json()["chat_message"]
         lower = server.get(f"/v1/chat_message/{third['id']}", headers=_headers(user)).json()["chat_message"]
         assert (upper["role"], upper["speaker_character_id"], upper["swipes"]) == ("character", ada["id"], ["Mind it."])
-        assert (lower["role"], lower["speaker_character_id"], lower["swipes"], lower["parent_id"]) == ("user", None, ["Hi."], second["id"])
-        assert server.post("/v1/ai_chat/move", json={"move": {"message_id": first["id"]}}, headers=_headers(user)).status_code == 422
-        _create(server, user, "chat_message", chat_id=chat["id"], parent_id=first["id"], role="user", swipes=["Another."])
+        assert (lower["role"], lower["speaker_character_id"], lower["swipes"], lower["parent_id"]) == (
+            "user",
+            None,
+            ["Hi."],
+            second["id"],
+        )
+        assert (
+            server.post(
+                "/v1/ai_chat/move", json={"move": {"message_id": first["id"]}}, headers=_headers(user)
+            ).status_code
+            == 422
+        )
+        _create(
+            server, user, "chat_message", chat_id=chat["id"], parent_id=first["id"], role="user", swipes=["Another."]
+        )
         refused = server.post("/v1/ai_chat/move", json={"move": {"message_id": second["id"]}}, headers=_headers(user))
         assert refused.status_code == 422, refused.text
-        assert server.post("/v1/ai_chat/move", json={"move": {"message_id": "nope"}}, headers=_headers(user)).status_code == 404
+        assert (
+            server.post("/v1/ai_chat/move", json={"move": {"message_id": "nope"}}, headers=_headers(user)).status_code
+            == 404
+        )
 
     def test_a_chat_keeps_its_tags_and_folder(self, server: TestClient) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], tags=[" heist "], folder=" Kestrel ").json()["chat"]
+        chat = _chat(
+            server, user, "chat", title="Chat", character_ids=[ada["id"]], tags=[" heist "], folder=" Kestrel "
+        ).json()["chat"]
         assert (chat["tags"], chat["folder"]) == (["heist"], "Kestrel")
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "tags": [""]}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "tags": [""]}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
-        muted = _chat(server, user, "chat", title="Group", character_ids=[ada["id"]], muted_ids=[ada["id"]]).json()["chat"]
+        muted = _chat(server, user, "chat", title="Group", character_ids=[ada["id"]], muted_ids=[ada["id"]]).json()[
+            "chat"
+        ]
         assert muted["muted_ids"] == [ada["id"]]
-        stranger = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "muted_ids": ["someone-else"]}}, headers=_headers(user))
+        stranger = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "muted_ids": ["someone-else"]}},
+            headers=_headers(user),
+        )
         assert stranger.status_code == 422, stranger.text
-        pictured = _chat(server, user, "chat", title="Pictured", character_ids=[ada["id"]], background="data:image/png;base64,AAAA").json()["chat"]
+        pictured = _chat(
+            server, user, "chat", title="Pictured", character_ids=[ada["id"]], background="data:image/png;base64,AAAA"
+        ).json()["chat"]
         assert pictured["background"] == "data:image/png;base64,AAAA"
-        svg = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "background": "data:image/svg+xml;base64,AAAA"}}, headers=_headers(user))
+        svg = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "background": "data:image/svg+xml;base64,AAAA"}},
+            headers=_headers(user),
+        )
         assert svg.status_code == 422, svg.text
 
     def test_translates_a_message_with_the_chats_model(self, server: TestClient, model_url: str) -> None:
@@ -593,14 +1006,25 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         RECEIVED.clear()
-        answer = server.post("/v1/ai_chat/translate", json={"translate": {"chat_id": chat["id"], "text": "Bonjour.", "language": "English"}}, headers=_headers(user))
+        answer = server.post(
+            "/v1/ai_chat/translate",
+            json={"translate": {"chat_id": chat["id"], "text": "Bonjour.", "language": "English"}},
+            headers=_headers(user),
+        )
         assert answer.status_code == 200, answer.text
         assert answer.json()["translate"]["text"] == "“Mind the coolant.”"
         assert RECEIVED[0]["body"]["messages"] == [
-            {"role": "system", "content": "Translate the user's text into English. Keep its meaning, tone, names and any *action* markup. Write only the translation."},
+            {
+                "role": "system",
+                "content": "Translate the user's text into English. Keep its meaning, tone, names and any *action* markup. Write only the translation.",
+            },
             {"role": "user", "content": "Bonjour."},
         ]
-        missing = server.post("/v1/ai_chat/translate", json={"translate": {"chat_id": "nope", "text": "x", "language": "English"}}, headers=_headers(user))
+        missing = server.post(
+            "/v1/ai_chat/translate",
+            json={"translate": {"chat_id": "nope", "text": "x", "language": "English"}},
+            headers=_headers(user),
+        )
         assert missing.status_code == 404
 
     def test_the_newest_lines_pictures_go_to_the_model(self, server: TestClient, model_url: str) -> None:
@@ -609,16 +1033,24 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         picture = "data:image/png;base64,AAAA"
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["What is this?"], images=[picture]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["What is this?"], images=[picture]
+        ).json()["chat_message"]
         assert line["images"] == [picture]
         RECEIVED.clear()
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert RECEIVED[0]["body"]["messages"][-1]["content"] == [
             {"type": "text", "text": "What is this?"},
             {"type": "image_url", "image_url": {"url": picture}},
         ]
         too_many = server.post(
-            "/v1/chat_message", json={"chat_message": {"chat_id": chat["id"], "role": "user", "swipes": ["x"], "images": [picture] * 5}}, headers=_headers(user)
+            "/v1/chat_message",
+            json={"chat_message": {"chat_id": chat["id"], "role": "user", "swipes": ["x"], "images": [picture] * 5}},
+            headers=_headers(user),
         )
         assert too_many.status_code == 422, too_many.text
 
@@ -630,33 +1062,91 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         said = lambda text: [{"type": "p", "children": [{"text": text}]}]  # noqa: E731 - a test's shorthand
         campaign = _campaign(server, user)
-        _create(server, user, "location", name="Bay Two", kind="building", campaign_id=campaign, entry=said("The coolant spare is in bay two."))
-        _create(server, user, "location", name="Galley", kind="building", campaign_id=campaign, entry=said("Bram's stew is famous."))
+        _create(
+            server,
+            user,
+            "location",
+            name="Bay Two",
+            kind="building",
+            campaign_id=campaign,
+            entry=said("The coolant spare is in bay two."),
+        )
+        _create(
+            server,
+            user,
+            "location",
+            name="Galley",
+            kind="building",
+            campaign_id=campaign,
+            entry=said("Bram's stew is famous."),
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Where is the coolant?"]).json()["chat_message"]
-        prompt = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user)).json()["prompt"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Where is the coolant?"]
+        ).json()["chat_message"]
+        prompt = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        ).json()["prompt"]
         system = prompt["messages"][0]["content"]
         assert "Notes that may be relevant:\nThe coolant spare is in bay two." in system
         assert "stew" not in system
 
-    def test_safety_tools_reach_the_model_and_an_x_carded_line_does_not(self, server: TestClient, model_url: str) -> None:
+    def test_safety_tools_reach_the_model_and_an_x_carded_line_does_not(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        bad = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "content_rating": "spicy"}}, headers=_headers(user))
+        bad = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "content_rating": "spicy"}},
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], content_rating="teen", lines=["spiders"], veils=[" gore "]).json()["chat"]
+        chat = _chat(
+            server,
+            user,
+            "chat",
+            title="Chat",
+            character_ids=[ada["id"]],
+            content_rating="teen",
+            lines=["spiders"],
+            veils=[" gore "],
+        ).json()["chat"]
         assert (chat["lines"], chat["veils"]) == (["spiders"], ["gore"])
         first = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I open the crate."])
-        carded = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=first.json()["chat_message"]["id"], role="character", speaker_character_id=ada["id"], swipes=["Something awful."])
-        marked = _put(server, user, "chat_message", carded.json()["chat_message"]["id"], carded.headers["ETag"], x_carded=True)
+        carded = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=first.json()["chat_message"]["id"],
+            role="character",
+            speaker_character_id=ada["id"],
+            swipes=["Something awful."],
+        )
+        marked = _put(
+            server, user, "chat_message", carded.json()["chat_message"]["id"], carded.headers["ETag"], x_carded=True
+        )
         assert marked.status_code == 200, marked.text
-        prompt = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": carded.json()["chat_message"]["id"]}}, headers=_headers(user)).json()["prompt"]
+        prompt = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": carded.json()["chat_message"]["id"]}},
+            headers=_headers(user),
+        ).json()["prompt"]
         contents = [message["content"] for message in prompt["messages"]]
-        assert "Never include, even off-screen: spiders." in contents[0] and "Only ever off-screen, never described: gore." in contents[0]
+        assert (
+            "Never include, even off-screen: spiders." in contents[0]
+            and "Only ever off-screen, never described: gore." in contents[0]
+        )
         assert "Something awful." not in "\n".join(contents)
 
-    @pytest.mark.xfail(reason="waiting on the wiki: a person's voice has no Character's Note (depth_prompt), relayed for the Wiki", strict=True)
+    @pytest.mark.xfail(
+        reason="waiting on the wiki: a person's voice has no Character's Note (depth_prompt), relayed for the Wiki",
+        strict=True,
+    )
     def test_a_seat_at_the_table_and_the_characters_note(self, server: TestClient, model_url: str) -> None:
         # The person sits as a player or as the GM (the operator, 2026-11-21); null is a plain chat.
         user = create_user(server)
@@ -684,38 +1174,87 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        bad = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "table_notes": [{"kind": "gossip", "text": "x"}]}}, headers=_headers(user))
+        bad = server.post(
+            "/v1/chat",
+            json={
+                "chat": {"title": "x", "character_ids": [ada["id"]], "table_notes": [{"kind": "gossip", "text": "x"}]}
+            },
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], paused=True, table_notes=[{"kind": "house_rule", "text": " Crits explode. "}]).json()["chat"]
+        chat = _chat(
+            server,
+            user,
+            "chat",
+            title="Chat",
+            character_ids=[ada["id"]],
+            paused=True,
+            table_notes=[{"kind": "house_rule", "text": " Crits explode. "}],
+        ).json()["chat"]
         assert chat["table_notes"] == [{"kind": "house_rule", "text": "Crits explode."}]
-        question = _create(server, user, "chat_message", chat_id=chat["id"], role="user", channel="gm", swipes=["Can I search it?"]).json()["chat_message"]
-        refused = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": question["id"]}}, headers=_headers(user))
+        question = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", channel="gm", swipes=["Can I search it?"]
+        ).json()["chat_message"]
+        refused = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": question["id"]}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 409 and refused.json()["detail"]["code"] == "paused"
         RECEIVED.clear()
-        answered = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": question["id"], "mode": "table"}}, headers=_headers(user))
+        answered = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": question["id"], "mode": "table"}},
+            headers=_headers(user),
+        )
         assert answered.status_code == 200, answered.text
         sent = RECEIVED[0]["body"]["messages"]
-        assert "House rule: Crits explode." in sent[0]["content"] and sent[-1] == {"role": "user", "content": "User: Can I search it?"}
+        assert "House rule: Crits explode." in sent[0]["content"] and sent[-1] == {
+            "role": "user",
+            "content": "User: Can I search it?",
+        }
 
     def test_a_chats_campaign_frame_reaches_the_model(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         for refused in ({"dials": {"grim_hopeful": 5}}, {"pillars": {"romance": 1}}, {"structure": "spiral"}):
-            answer = server.post("/v1/campaign_frame", json={"campaign_frame": {"name": "Bad", **refused}}, headers=_headers(user))
+            answer = server.post(
+                "/v1/campaign_frame", json={"campaign_frame": {"name": "Bad", **refused}}, headers=_headers(user)
+            )
             assert answer.status_code == 422, (refused, answer.text)
         campaign = _create(
-            server, user, "campaign_frame", name="The Kestrel", premise="Smugglers on a dying freighter.", truths=[" The Guild owns every port. "], gm_style="Terse.", wiki_campaign_id=_campaign(server, user)
+            server,
+            user,
+            "campaign_frame",
+            name="The Kestrel",
+            premise="Smugglers on a dying freighter.",
+            truths=[" The Guild owns every port. "],
+            gm_style="Terse.",
+            wiki_campaign_id=_campaign(server, user),
         ).json()["campaign_frame"]
         assert campaign["truths"] == ["The Guild owns every port."]
-        stranger = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "campaign_id": "nope"}}, headers=_headers(user))
+        stranger = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "campaign_id": "nope"}},
+            headers=_headers(user),
+        )
         assert stranger.status_code == 422, stranger.text
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], campaign_id=campaign["id"]).json()["chat"]
-        prompt = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)).json()["prompt"]
-        assert "Premise: Smugglers on a dying freighter.\nSetting truths:\n- The Guild owns every port." in prompt["messages"][0]["content"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], campaign_id=campaign["id"]).json()[
+            "chat"
+        ]
+        prompt = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        ).json()["prompt"]
+        assert (
+            "Premise: Smugglers on a dying freighter.\nSetting truths:\n- The Guild owns every port."
+            in prompt["messages"][0]["content"]
+        )
         # The GM style (A20) is the GM's: a character's reply never reads it, the narration does.
         assert "Terse." not in prompt["messages"][0]["content"]
-        narration = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "mode": "narrate"}}, headers=_headers(user)).json()["prompt"]
+        narration = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "mode": "narrate"}}, headers=_headers(user)
+        ).json()["prompt"]
         assert "How you run the game, as the table asked: Terse." in narration["messages"][0]["content"]
 
     def test_a_running_scenario_is_the_gms_view(self, server: TestClient, model_url: str) -> None:
@@ -736,11 +1275,23 @@ class TestGenerate:
             "scenario",
             name="Sabotage",
             premise="Someone cuts the coolant line.",
-            clocks=[{"name": "The pump fails", "segments": 4, "filled": 3, "advances": "a jump", "when_full": "the ship drifts"}],
+            clocks=[
+                {
+                    "name": "The pump fails",
+                    "segments": 4,
+                    "filled": 3,
+                    "advances": "a jump",
+                    "when_full": "the ship drifts",
+                }
+            ],
             secrets=[{"truth": "Reyes cut it.", "clues": [{"text": "Cut marks", "found": True}]}],
         ).json()["scenario"]
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], scenario_id=scenario["id"]).json()["chat"]
-        system = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)).json()["prompt"]["messages"][0]["content"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], scenario_id=scenario["id"]).json()[
+            "chat"
+        ]
+        system = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        ).json()["prompt"]["messages"][0]["content"]
         assert "- The pump fails: 3/4 (close to filling); advances when a jump; when full: the ship drifts" in system
         assert "- Reyes cut it. [learned]. Clues: Cut marks (found)" in system
 
@@ -749,8 +1300,14 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada", description="{{char}} fixes engines.").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()["chat_message"]
-        prompt = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}}, headers=_headers(user)).json()["prompt"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()[
+            "chat_message"
+        ]
+        prompt = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}},
+            headers=_headers(user),
+        ).json()["prompt"]
         assert prompt["messages"][0]["content"].startswith("You are the game master, narrating this story.")
         assert "- Ada: Ada fixes engines." in prompt["messages"][0]["content"]
         assert prompt["messages"][-1]["content"] == "User: I step inside."
@@ -760,7 +1317,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         answer = server.post(
             "/v1/ai_chat/generate",
@@ -771,7 +1330,9 @@ class TestGenerate:
         sent = RECEIVED[0]["body"]
         # Asked for the schema, its instruction before the person's last line, no stop strings.
         assert sent["response_format"]["type"] == "json_schema" and "stop" not in sent
-        assert sent["messages"][-2]["role"] == "system" and sent["messages"][-2]["content"].startswith("Answer only with JSON")
+        assert sent["messages"][-2]["role"] == "system" and sent["messages"][-2]["content"].startswith(
+            "Answer only with JSON"
+        )
         assert sent["messages"][-1]["role"] == "user"
         frames = [block for block in answer.text.split("\n\n") if block.strip()]
         names = [block.split("\n")[0].removeprefix("event: ") for block in frames]
@@ -802,17 +1363,25 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         answer = server.post(
             "/v1/ai_chat/generate",
-            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": ada["id"], "structured": True}},
+            json={
+                "generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": ada["id"], "structured": True}
+            },
             headers=_headers(user),
         )
         assert answer.status_code == 200, answer.text
-        assert RECEIVED[0]["body"]["messages"][-2]["content"].startswith("Answer only with JSON: {\"items\": [...]}, one item per beat of Ada's turn")
+        assert RECEIVED[0]["body"]["messages"][-2]["content"].startswith(
+            'Answer only with JSON: {"items": [...]}, one item per beat of Ada\'s turn'
+        )
         frames = [block for block in answer.text.split("\n\n") if block.strip()]
-        saved = json.loads(next(block for block in frames if block.startswith("event: saved")).split("data: ", 1)[1])["messages"]
+        saved = json.loads(next(block for block in frames if block.startswith("event: saved")).split("data: ", 1)[1])[
+            "messages"
+        ]
         # The narration and the barkeep the model wrote too are not Ada's to write: only her run is kept.
         assert [(one["role"], one["speaker_character_id"], one["text"]) for one in saved] == [
             ("character", ada["id"], 'Ada sets down her wrench.\nAda (to everyone): "Trouble."'),
@@ -831,7 +1400,9 @@ class TestGenerate:
         chat = _chat(
             server, user, "chat", title="Chat", character_ids=[ada["id"]], campaign_id=campaign.json()["campaign"]["id"]
         ).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I step inside."]).json()[
+            "chat_message"
+        ]
         prompt = server.post(
             "/v1/ai_chat/prompt",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}},
@@ -846,7 +1417,9 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         said = "ECHO: I squat over the hearth and spit on it."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         answer = server.post(
             "/v1/ai_chat/generate",
@@ -856,9 +1429,14 @@ class TestGenerate:
         assert answer.status_code == 200, answer.text
         # The echo is no answer (build33's play-test): nothing of it is saved, and the turn is asked once more.
         assert len(RECEIVED) == 2
-        assert any(str(message["content"]).startswith("Your last answer only repeated") for message in RECEIVED[1]["body"]["messages"])
+        assert any(
+            str(message["content"]).startswith("Your last answer only repeated")
+            for message in RECEIVED[1]["body"]["messages"]
+        )
         frames = [block for block in answer.text.split("\n\n") if block.strip()]
-        saved = [json.loads(block.split("data: ", 1)[1])["messages"] for block in frames if block.startswith("event: saved")]
+        saved = [
+            json.loads(block.split("data: ", 1)[1])["messages"] for block in frames if block.startswith("event: saved")
+        ]
         assert len(saved) == 1 and saved[0][0]["text"] == "The bar goes quiet."
 
     def test_a_model_still_loading_gets_heartbeats_not_silence(
@@ -872,7 +1450,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["SLOW: Hello?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["SLOW: Hello?"]).json()[
+            "chat_message"
+        ]
         answer = server.post(
             "/v1/ai_chat/generate",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate", "structured": True}},
@@ -895,7 +1475,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()[
+            "chat_message"
+        ]
         answer = server.post(
             "/v1/ai_chat/generate",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": ada["id"]}},
@@ -917,75 +1499,173 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         _create(server, user, "model_endpoint", name="Summaries", base_url=model_url, model="small", roles=["summary"])
-        bad = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "x", "base_url": model_url, "model": "m", "roles": ["poetry"]}}, headers=_headers(user))
+        bad = server.post(
+            "/v1/model_endpoint",
+            json={"model_endpoint": {"name": "x", "base_url": model_url, "model": "m", "roles": ["poetry"]}},
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We dock."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We dock."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        server.post("/v1/ai_chat/summarize", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        server.post(
+            "/v1/ai_chat/summarize",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert [sent["body"]["model"] for sent in RECEIVED] == ["small", "tiny"]
         # AP4: the same turn asked of another of the person's models; another person's is not found.
         RECEIVED.clear()
-        other = _create(server, user, "model_endpoint", name="Other", base_url=model_url, model="big").json()["model_endpoint"]
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": other["id"]}}, headers=_headers(user))
+        other = _create(server, user, "model_endpoint", name="Other", base_url=model_url, model="big").json()[
+            "model_endpoint"
+        ]
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": other["id"]}},
+            headers=_headers(user),
+        )
         assert [sent["body"]["model"] for sent in RECEIVED] == ["big"]
         stranger = create_user(server)
-        theirs = _create(server, stranger, "model_endpoint", name="Theirs", base_url=model_url, model="x").json()["model_endpoint"]
-        refused = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": theirs["id"]}}, headers=_headers(user))
+        theirs = _create(server, stranger, "model_endpoint", name="Theirs", base_url=model_url, model="x").json()[
+            "model_endpoint"
+        ]
+        refused = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": theirs["id"]}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 404, refused.text
 
     def test_the_model_check_says_whether_the_server_answers(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
-        up = _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny").json()["model_endpoint"]
-        down = _create(server, user, "model_endpoint", name="Gone", base_url="http://127.0.0.1:9/v1", model="x").json()["model_endpoint"]
-        answered = server.post("/v1/ai_chat/ping", json={"ping": {"endpoint_id": up["id"]}}, headers=_headers(user)).json()["ping"]
+        up = _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny").json()[
+            "model_endpoint"
+        ]
+        down = _create(server, user, "model_endpoint", name="Gone", base_url="http://127.0.0.1:9/v1", model="x").json()[
+            "model_endpoint"
+        ]
+        answered = server.post(
+            "/v1/ai_chat/ping", json={"ping": {"endpoint_id": up["id"]}}, headers=_headers(user)
+        ).json()["ping"]
         assert (answered["ok"], answered["has_model"], answered["detail"]) == (True, True, "2 models offered")
-        gone = server.post("/v1/ai_chat/ping", json={"ping": {"endpoint_id": down["id"]}}, headers=_headers(user)).json()["ping"]
+        gone = server.post(
+            "/v1/ai_chat/ping", json={"ping": {"endpoint_id": down["id"]}}, headers=_headers(user)
+        ).json()["ping"]
         assert (gone["ok"], gone["status"], gone["detail"]) == (False, None, "The server could not be reached")
 
     def test_a_presets_logit_bias_and_guidance_reach_the_model(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        bad = server.post("/v1/generation_preset", json={"generation_preset": {"name": "x", "logit_bias": {"abc": 1}}}, headers=_headers(user))
+        bad = server.post(
+            "/v1/generation_preset",
+            json={"generation_preset": {"name": "x", "logit_bias": {"abc": 1}}},
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
-        preset = _create(server, user, "generation_preset", name="Steered", logit_bias={"50256": -100}, negative_prompt="purple prose", guidance_scale=1.5).json()["generation_preset"]
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        preset = _create(
+            server,
+            user,
+            "generation_preset",
+            name="Steered",
+            logit_bias={"50256": -100},
+            negative_prompt="purple prose",
+            guidance_scale=1.5,
+        ).json()["generation_preset"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()[
+            "chat"
+        ]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
-        assert {key: RECEIVED[0]["body"][key] for key in ("logit_bias", "negative_prompt", "guidance_scale")} == {"logit_bias": {"50256": -100}, "negative_prompt": "purple prose", "guidance_scale": 1.5}
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
+        assert {key: RECEIVED[0]["body"][key] for key in ("logit_bias", "negative_prompt", "guidance_scale")} == {
+            "logit_bias": {"50256": -100},
+            "negative_prompt": "purple prose",
+            "guidance_scale": 1.5,
+        }
 
-    def test_an_endpoints_extra_request_fields_reach_the_model_never_over_the_conversation(self, server: TestClient, model_url: str) -> None:
+    def test_an_endpoints_extra_request_fields_reach_the_model_never_over_the_conversation(
+        self, server: TestClient, model_url: str
+    ) -> None:
         # SillyTavern's additional parameters: e.g. reasoning_effort "none" to stop a model thinking.
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        refused = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "x", "base_url": model_url, "model": "tiny", "extra_body": {"stream": False}}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/model_endpoint",
+            json={
+                "model_endpoint": {"name": "x", "base_url": model_url, "model": "tiny", "extra_body": {"stream": False}}
+            },
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
-        made = _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True, extra_body={"reasoning_effort": "none", "temperature": 0.1}).json()["model_endpoint"]
+        made = _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="tiny",
+            is_default=True,
+            extra_body={"reasoning_effort": "none", "temperature": 0.1},
+        ).json()["model_endpoint"]
         assert made["extra_body"] == {"reasoning_effort": "none", "temperature": 0.1}
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         body = RECEIVED[0]["body"]
-        assert (body["reasoning_effort"], body["temperature"], body["model"], body["stream"]) == ("none", 0.1, "tiny", True)
+        assert (body["reasoning_effort"], body["temperature"], body["model"], body["stream"]) == (
+            "none",
+            0.1,
+            "tiny",
+            True,
+        )
 
     def test_a_group_joins_every_members_card_and_its_own_scenario(self, server: TestClient, model_url: str) -> None:
         # Audit gap 6: join mode puts every member's card in the prompt; the group scenario replaces the cards'.
         user = create_user(server)
-        ada = _cast(server, user, "character", name="Ada", description="{{char}} is an engineer.", scenario="Docked.").json()["character"]
+        ada = _cast(
+            server, user, "character", name="Ada", description="{{char}} is an engineer.", scenario="Docked."
+        ).json()["character"]
         bram = _cast(server, user, "character", name="Bram", description="{{char}} is the cook.").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "group_settings": {"order": "random"}}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "group_settings": {"order": "random"}}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
         settings = {"card_mode": "join", "scenario": "A storm hits.", "order": "pooled"}
-        chat = _chat(server, user, "chat", title="Crew", character_ids=[ada["id"], bram["id"]], group_settings=settings).json()["chat"]
+        chat = _chat(
+            server, user, "chat", title="Crew", character_ids=[ada["id"], bram["id"]], group_settings=settings
+        ).json()["chat"]
         assert chat["group_settings"] == settings
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": bram["id"]}}
-        system = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]["messages"][0]["content"]
+        system = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]["messages"][0][
+            "content"
+        ]
         assert "<Ada>\nAda is an engineer.\n</Ada>" in system and "<Bram>\nBram is the cook.\n</Bram>" in system, system
         assert "Scenario: A storm hits." in system and "Docked." not in system, system
 
@@ -995,10 +1675,16 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         for raw in (False, True):
             RECEIVED.clear()
-            answer = server.post("/v1/ai_chat/gen", json={"gen": {"chat_id": chat["id"], "leaf_id": line["id"], "prompt": "Name a port.", "raw": raw}}, headers=_headers(user))
+            answer = server.post(
+                "/v1/ai_chat/gen",
+                json={"gen": {"chat_id": chat["id"], "leaf_id": line["id"], "prompt": "Name a port.", "raw": raw}},
+                headers=_headers(user),
+            )
             assert answer.status_code == 200, answer.text
             assert answer.json()["gen"]["text"] == "“Mind the coolant.”"
             sent = RECEIVED[0]["body"]["messages"]
@@ -1007,10 +1693,16 @@ class TestGenerate:
             else:
                 # The instruction reaches the model before the person's last line (SystemOrder.py: some
                 # templates drop a trailing system message).
-                assert sent[-2] == {"role": "system", "content": "Name a port."} and sent[-1]["role"] == "user" and len(sent) > 2
+                assert (
+                    sent[-2] == {"role": "system", "content": "Name a port."}
+                    and sent[-1]["role"] == "user"
+                    and len(sent) > 2
+                )
         listed = server.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(user)).json()["chat_messages"]
         assert len(listed) == 1
-        refused = server.post("/v1/ai_chat/gen", json={"gen": {"chat_id": chat["id"], "prompt": "   "}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/ai_chat/gen", json={"gen": {"chat_id": chat["id"], "prompt": "   "}}, headers=_headers(user)
+        )
         assert refused.status_code == 422
 
     def test_a_chats_injections_reach_the_prompt_and_are_checked(self, server: TestClient, model_url: str) -> None:
@@ -1019,18 +1711,33 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         twice = [{"id": "a", "text": "x", "position": "chat", "depth": 1, "role": "system"}] * 2
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "injections": twice}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "injections": twice}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
         injections = [
             {"id": "tone", "text": "A grim tale.", "position": "before", "depth": 4, "role": "system"},
             {"id": "weather", "text": "It is raining.", "position": "chat", "depth": 0, "role": "user"},
         ]
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], injections=injections).json()["chat"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], injections=injections).json()[
+            "chat"
+        ]
         assert chat["injections"] == injections
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
-        messages = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user)).json()["prompt"]["messages"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
+        messages = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        ).json()["prompt"]["messages"]
         assert messages[0]["content"].startswith("A grim tale.\n\n")
-        assert {"role": messages[-1]["role"], "content": messages[-1]["content"]} == {"role": "user", "content": "It is raining."}
+        assert {"role": messages[-1]["role"], "content": messages[-1]["content"]} == {
+            "role": "user",
+            "content": "It is raining.",
+        }
 
     def test_next_turn_is_undecided_without_a_usable_decision(self, server: TestClient, model_url: str) -> None:
         # The operator, 2026-11-21: the decision model picks who speaks next; without one, or without a
@@ -1040,7 +1747,9 @@ class TestGenerate:
         bram = _cast(server, user, "character", name="Bram").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Crew", character_ids=[ada["id"], bram["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["*yawn*"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["*yawn*"]).json()[
+            "chat_message"
+        ]
         asked = {"next_turn": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         undecided = {"decided": False, "kind": None, "character_id": None}
         assert server.post("/v1/ai_chat/next_turn", json=asked, headers=_headers(user)).json()["next_turn"] == undecided
@@ -1063,7 +1772,9 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
         chat = _chat(server, user, "chat", title="Ferry", character_ids=[brenna["id"]]).json()["chat"]
         said = "Old Hesk poles his ferry to the bank."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()[
+            "chat_message"
+        ]
         offered: list[list[str]] = []
 
         async def tokens(_self: Any, _chat: Any) -> list[str]:
@@ -1096,7 +1807,9 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
         chat = _chat(server, user, "chat", title="Mill", character_ids=[brenna["id"]], seat="gm").json()["chat"]
         said = "Rain sheets across the mill steps. Brenna, the door is ajar."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()[
+            "chat_message"
+        ]
         offered: list[list[str]] = []
 
         async def decide(_self: Any, _purpose: str, _asked: Any, _state: str, questions: dict[str, Any]) -> Any:
@@ -1123,9 +1836,30 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
         chat = _chat(server, user, "chat", title="Mill", character_ids=[brenna["id"]], seat="gm").json()["chat"]
         said = "Rain sheets across the mill steps. Brenna, the door is ajar."
-        gm = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()["chat_message"]
-        hers = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=gm["id"], role="character", speaker_character_id=brenna["id"], swipes=['"I\'ll go first."'], generated=True).json()["chat_message"]
-        world = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=hers["id"], role="narrator", swipes=["The door creaks wider."], generated=True).json()["chat_message"]
+        gm = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()[
+            "chat_message"
+        ]
+        hers = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=gm["id"],
+            role="character",
+            speaker_character_id=brenna["id"],
+            swipes=['"I\'ll go first."'],
+            generated=True,
+        ).json()["chat_message"]
+        world = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=hers["id"],
+            role="narrator",
+            swipes=["The door creaks wider."],
+            generated=True,
+        ).json()["chat_message"]
         offered: list[list[str]] = []
 
         async def decide(_self: Any, _purpose: str, _asked: Any, _state: str, questions: dict[str, Any]) -> Any:
@@ -1146,10 +1880,29 @@ class TestGenerate:
         kord = _cast(server, user, "character", name="Kord").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Crew", character_ids=[kord["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="character", speaker_character_id=kord["id"], swipes=["I force the hatch."]).json()["chat_message"]
+        line = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            role="character",
+            speaker_character_id=kord["id"],
+            swipes=["I force the hatch."],
+        ).json()["chat_message"]
         asked = {"needs_roll": {"chat_id": chat["id"], "leaf_id": line["id"], "character_id": kord["id"]}}
-        undecided = {"decided": False, "kind": None, "person_id": None, "name": None, "difficulty": None, "formula": None, "label": None, "source": None}
-        assert server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user)).json()["needs_roll"] == undecided
+        undecided = {
+            "decided": False,
+            "kind": None,
+            "person_id": None,
+            "name": None,
+            "difficulty": None,
+            "formula": None,
+            "label": None,
+            "source": None,
+        }
+        assert (
+            server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user)).json()["needs_roll"] == undecided
+        )
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
         answer = server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user))
         assert answer.status_code == 200, answer.text
@@ -1182,7 +1935,15 @@ class TestGenerate:
         chat = _chat(server, user, "chat", title="Tavern", character_ids=[kord["id"]]).json()["chat"]
         _create(server, user, "campaign_play", chat_id=chat["id"], playing_id=kord["id"])
         said = "Fennick Quill tries to stab the half-orc in the back with his knife."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="character", speaker_character_id=kord["id"], swipes=[said]).json()["chat_message"]
+        line = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            role="character",
+            speaker_character_id=kord["id"],
+            swipes=[said],
+        ).json()["chat_message"]
         RECEIVED.clear()
         asked = {"needs_roll": {"chat_id": chat["id"], "leaf_id": line["id"], "character_id": kord["id"]}}
         answer = server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user))
@@ -1200,7 +1961,9 @@ class TestGenerate:
         chat = _chat(server, user, "chat", title="Tavern", character_ids=[ada["id"]]).json()["chat"]
 
         def needed(said: str) -> dict[str, Any]:
-            line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()["chat_message"]
+            line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()[
+                "chat_message"
+            ]
             answer = server.post(
                 "/v1/ai_chat/npc_needed",
                 json={"npc_needed": {"chat_id": chat["id"], "leaf_id": line["id"]}},
@@ -1228,15 +1991,23 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         ysolde = _cast(
-            server, user, "character", name="Ysolde Varrin", description="A composed woman in a good grey cloak, with a heron ring."
+            server,
+            user,
+            "character",
+            name="Ysolde Varrin",
+            description="A composed woman in a good grey cloak, with a heron ring.",
         ).json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
         chat = _chat(server, user, "chat", title="Tavern", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I walk up to the hooded woman."]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I walk up to the hooded woman."]
+        ).json()["chat_message"]
         asked_of: list[dict[str, Any]] = []
 
-        async def decide(_url: str, _model: str, _key: str, _state: str, questions: dict[str, Any], *_rest: Any) -> tuple[dict[str, Any], None]:
+        async def decide(
+            _url: str, _model: str, _key: str, _state: str, questions: dict[str, Any], *_rest: Any
+        ) -> tuple[dict[str, Any], None]:
             asked_of.append(questions)
             if "who" in questions:
                 return {"who": {"choice": "Ysolde Varrin"}}, None
@@ -1244,7 +2015,9 @@ class TestGenerate:
 
         monkeypatch.setattr(BLL_AI_Chat, "ask_decider_detailed", decide)
         answer = server.post(
-            "/v1/ai_chat/npc_needed", json={"npc_needed": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user)
+            "/v1/ai_chat/npc_needed",
+            json={"npc_needed": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
         ).json()["npc_needed"]
         assert answer["needed"] is False and answer["matched_id"] == ysolde["id"]
         assert "A composed woman" in json.dumps(asked_of[-1]["who"]["criteria"])
@@ -1258,12 +2031,26 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(
-            server, user, "chat", title="Tavern", character_ids=[ada["id"]], campaign_id=campaign.json()["campaign"]["id"]
+            server,
+            user,
+            "chat",
+            title="Tavern",
+            character_ids=[ada["id"]],
+            campaign_id=campaign.json()["campaign"]["id"],
         ).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I walk up to the barkeeper."]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I walk up to the barkeeper."]
+        ).json()["chat_message"]
         answer = server.post(
             "/v1/ai_chat/author_npc",
-            json={"author_npc": {"chat_id": chat["id"], "leaf_id": line["id"], "name": "The Barkeeper", "role": "barkeeper"}},
+            json={
+                "author_npc": {
+                    "chat_id": chat["id"],
+                    "leaf_id": line["id"],
+                    "name": "The Barkeeper",
+                    "role": "barkeeper",
+                }
+            },
             headers=_headers(user),
         )
         assert answer.status_code == 200, answer.text
@@ -1272,7 +2059,11 @@ class TestGenerate:
         steps = [json.loads(block.split("data: ", 1)[1]) for block in frames if block.startswith("event: step")]
         assert names[-1] == "done", answer.text
         # No drawing model here: three steps (written, a person, a sheet), and the last says all done.
-        assert [step["label"] for step in steps][:3] == ["Writing The Barkeeper", "Making them a person of the campaign", "Building their sheet"]
+        assert [step["label"] for step in steps][:3] == [
+            "Writing The Barkeeper",
+            "Making them a person of the campaign",
+            "Building their sheet",
+        ]
         assert steps[-1]["done"] == steps[-1]["total"] == 3
         made = json.loads(frames[-1].split("data: ", 1)[1])
         assert made["name"] == "The Barkeeper"
@@ -1307,7 +2098,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["STALL: Ada?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["STALL: Ada?"]).json()[
+            "chat_message"
+        ]
         answer = server.post(
             "/v1/ai_chat/generate",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": ada["id"]}},
@@ -1323,7 +2116,16 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         revision = {"original": "Ada says you nod.", "reason": "spoke for Fennick", "kind": "voice"}
-        made = _create(server, user, "chat_message", chat_id=chat["id"], role="character", speaker_character_id=ada["id"], swipes=["Ada nods."], revision=revision)
+        made = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            role="character",
+            speaker_character_id=ada["id"],
+            swipes=["Ada nods."],
+            revision=revision,
+        )
         assert made.status_code == 201, made.text
         read = server.get(f"/v1/chat_message/{made.json()['chat_message']['id']}", headers=_headers(user))
         assert read.json()["chat_message"]["revision"] == revision
@@ -1342,7 +2144,9 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Tavern", character_ids=[ada["id"]]).json()["chat"]
         said = "(There is no security.)\n\nA second tankard follows the first."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=[said]).json()[
+            "chat_message"
+        ]
         answer = server.post(
             "/v1/ai_chat/label_lines",
             json={"label_lines": {"chat_id": chat["id"], "message_id": line["id"]}},
@@ -1366,7 +2170,9 @@ class TestGenerate:
         # Prod's chat 4187e2b3: the only character is the person's own seat, so no AI cast.
         chat = _chat(server, user, "chat", title="Solo", character_ids=[dex["id"]]).json()["chat"]
         _create(server, user, "campaign_play", chat_id=chat["id"], playing_id=dex["id"])
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", channel="gm", swipes=["Can I sneak?"]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", channel="gm", swipes=["Can I sneak?"]
+        ).json()["chat_message"]
         answer = server.post(
             "/v1/ai_chat/generate",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "table"}},
@@ -1380,9 +2186,19 @@ class TestGenerate:
         # narrator." A model whose traits say it chokes (thinking: false) still writes without it.
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="24gb/qwen3.5-9b:q8", is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="24gb/qwen3.5-9b:q8",
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         server.post(
             "/v1/ai_chat/generate",
@@ -1394,9 +2210,20 @@ class TestGenerate:
         assert "think" not in sent
         other = create_user(server)
         bea = _cast(server, other, "character", name="Bea").json()["character"]
-        _create(server, other, "model_endpoint", name="Local", base_url=model_url, model="24gb/qwen3.5-9b:q8", is_default=True, traits={"thinking": False})
+        _create(
+            server,
+            other,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="24gb/qwen3.5-9b:q8",
+            is_default=True,
+            traits={"thinking": False},
+        )
         chat = _chat(server, other, "chat", title="Chat", character_ids=[bea["id"]]).json()["chat"]
-        line = _create(server, other, "chat_message", chat_id=chat["id"], role="user", swipes=["Bea?"]).json()["chat_message"]
+        line = _create(server, other, "chat_message", chat_id=chat["id"], role="user", swipes=["Bea?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         server.post(
             "/v1/ai_chat/generate",
@@ -1412,9 +2239,13 @@ class TestGenerate:
         # over a long uncapped reply penalise "." and every word used; min_p trims the tail instead.
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="cydonia-24b-v4.3", is_default=True)
+        _create(
+            server, user, "model_endpoint", name="Local", base_url=model_url, model="cydonia-24b-v4.3", is_default=True
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
         server.post(
             "/v1/ai_chat/generate",
@@ -1430,9 +2261,19 @@ class TestGenerate:
     ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="24gb/qwen3.5-9b:q8", is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Local",
+            base_url=model_url,
+            model="24gb/qwen3.5-9b:q8",
+            is_default=True,
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["OVERTHINK: Ada?"]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["OVERTHINK: Ada?"]
+        ).json()["chat_message"]
         RECEIVED.clear()
         answer = server.post(
             "/v1/ai_chat/generate",
@@ -1453,7 +2294,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I wait."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I wait."]).json()[
+            "chat_message"
+        ]
         prompt = server.post(
             "/v1/ai_chat/prompt",
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate", "narrate_wide": True}},
@@ -1489,11 +2332,18 @@ class TestGenerate:
         turned = _put(server, user, "chat", made.json()["chat"]["id"], made.headers["ETag"], canon_checks=False)
         assert turned.status_code == 200, turned.text
         assert turned.json()["chat"]["canon_checks"] is False
-        asked = {"canon_check": {"chat_id": made.json()["chat"]["id"], "text": "The Emperor tap-dances.", "speaker": "Ada"}}
+        asked = {
+            "canon_check": {"chat_id": made.json()["chat"]["id"], "text": "The Emperor tap-dances.", "speaker": "Ada"}
+        }
         verdict = server.post("/v1/canon_check", json=asked, headers=_headers(user))
         assert verdict.status_code == 200, verdict.text
         assert verdict.json()["canon_check"] == {
-            "level": "none", "fact": None, "reason": "", "checked": False, "record_name": None, "record_id": None
+            "level": "none",
+            "fact": None,
+            "reason": "",
+            "checked": False,
+            "record_name": None,
+            "record_id": None,
         }
 
     def test_a_narration_ends_reformatted_among_the_people_present(self, server: TestClient, model_url: str) -> None:
@@ -1503,7 +2353,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I wait."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I wait."]).json()[
+            "chat_message"
+        ]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}}
         without = server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user)).text
         assert '"reformatted": false' in without and "no reformat model" in without
@@ -1525,7 +2377,9 @@ class TestGenerate:
             ada = _cast(client, user, "character", name="Ada").json()["character"]
             _create(client, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
             chat = _chat(client, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-            line = _create(client, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()["chat_message"]
+            line = _create(client, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ada?"]).json()[
+                "chat_message"
+            ]
             missing = client.get(f"/v1/ai_chat/turn_stream?chat_id={chat['id']}", headers=_headers(user))
             assert missing.status_code == 404, missing.text
             asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": ada["id"]}}
@@ -1539,7 +2393,9 @@ class TestGenerate:
             assert first.status_code == 200 and "the coolant" in first.text and "event: done" in first.text
             again = client.get(f"/v1/ai_chat/turn_stream?chat_id={chat['id']}", headers=_headers(user))
             assert again.text.replace(": keepalive\n\n", "") == first.text.replace(": keepalive\n\n", "")
-            stopped = client.post("/v1/ai_chat/turn_stop", json={"turn_stop": {"chat_id": chat["id"]}}, headers=_headers(user))
+            stopped = client.post(
+                "/v1/ai_chat/turn_stop", json={"turn_stop": {"chat_id": chat["id"]}}, headers=_headers(user)
+            )
             assert stopped.json()["turn_stop"] == {"chat_id": chat["id"], "stopped": False}
             # Done and saved: no longer in progress; the turn's stages were said on the way.
             done = client.get(f"/v1/ai_chat/processing?chat_id={chat['id']}", headers=_headers(user)).json()
@@ -1554,7 +2410,12 @@ class TestGenerate:
             # The synchronous route leaves saving to the client, as before.
             server_lines = len(lines)
             client.post("/v1/ai_chat/generate", json=asked, headers=_headers(user))
-            assert len(client.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(user)).json()["chat_messages"]) == server_lines
+            assert (
+                len(
+                    client.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(user)).json()["chat_messages"]
+                )
+                == server_lines
+            )
 
     def test_who_is_present_is_what_the_gms_context_holds(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
@@ -1574,12 +2435,23 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Gate", character_ids=[ada["id"]]).json()["chat"]
         line = _create(
-            server, user, "chat_message", chat_id=chat["id"], role="user", channel="gm", swipes=["NPCVOICE: what's he doing?"]
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            role="user",
+            channel="gm",
+            swipes=["NPCVOICE: what's he doing?"],
         ).json()["chat_message"]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "table"}}
         answer = server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user)).text
         assert "event: voice_problem" in answer and "Sergeant Horvec" in answer
-        retried = {"generate": {**asked["generate"], "forbid": {"reason": "table_voice", "note": "You answered as Sergeant Horvec."}}}
+        retried = {
+            "generate": {
+                **asked["generate"],
+                "forbid": {"reason": "table_voice", "note": "You answered as Sergeant Horvec."},
+            }
+        }
         prompt = server.post("/v1/ai_chat/prompt", json=retried, headers=_headers(user)).json()["prompt"]
         assert "Your last answer was wrong: You answered as Sergeant Horvec." in prompt["messages"][0]["content"]
 
@@ -1590,7 +2462,9 @@ class TestGenerate:
             tam = _cast(client, user, "character", name="Tam").json()["character"]
             _create(client, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
             chat = _chat(client, user, "chat", title="Ferry", character_ids=[tam["id"]]).json()["chat"]
-            line = _create(client, user, "chat_message", chat_id=chat["id"], role="user", swipes=["ROLLS: Roll initiative!"]).json()["chat_message"]
+            line = _create(
+                client, user, "chat_message", chat_id=chat["id"], role="user", swipes=["ROLLS: Roll initiative!"]
+            ).json()["chat_message"]
             asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "speaker_id": tam["id"]}}
             answer = client.post("/v1/ai_chat/generate", json=asked, headers=_headers(user)).text
             assert "event: mechanics_problem" in answer and "[roll=1d20+6]" in answer
@@ -1643,7 +2517,9 @@ class TestGenerate:
         monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_scene_tokens", tokens)
         monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_decide", decide)
         answer = server.post(
-            "/v1/ai_chat/map_step", json={"map_step": {"chat_id": chat["id"], "leaf_id": leaf["id"]}}, headers=_headers(user)
+            "/v1/ai_chat/map_step",
+            json={"map_step": {"chat_id": chat["id"], "leaf_id": leaf["id"]}},
+            headers=_headers(user),
         )
         assert answer.status_code == 200, answer.text
         assert read == ["Old Hesk pockets his coin and poles the ferry back across the river."]
@@ -1660,7 +2536,9 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Ferry", character_ids=[hesk["id"]]).json()["chat"]
         said = "Old Hesk pockets his coin and poles the ferry back across the river into the rain."
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[said]).json()[
+            "chat_message"
+        ]
         removed: list[tuple[str, str]] = []
 
         async def scene(_registry: Any, _requester: str, _campaign: str | None) -> dict[str, Any]:
@@ -1680,15 +2558,17 @@ class TestGenerate:
         monkeypatch.setattr(
             BLL_AI_Chat,
             "loaded_ability",
-            lambda registry, ext, name: remove_person_from_scene
-            if name == "remove_person_from_scene"
-            else original(registry, ext, name),
+            lambda registry, ext, name: (
+                remove_person_from_scene if name == "remove_person_from_scene" else original(registry, ext, name)
+            ),
         )
         monkeypatch.setattr(BLL_AI_Chat, "scene_now", scene)
         monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_scene_tokens", tokens)
         monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_decide", decide)
         answer = server.post(
-            "/v1/ai_chat/map_step", json={"map_step": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user)
+            "/v1/ai_chat/map_step",
+            json={"map_step": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
         )
         assert answer.status_code == 200, answer.text
         moves = answer.json()["map_step"]["scene_moves"]
@@ -1734,7 +2614,9 @@ class TestGenerate:
         monkeypatch.setattr(BLL_AI_Chat, "set_scene_background", put)
         made = server.post("/v1/ai_chat/battlemap", json={"battlemap": {"chat_id": chat["id"]}}, headers=_headers(user))
         assert made.json()["battlemap"] == {"scene_id": "s1", "background_url": "/v1/asset/a1/content", "reason": ""}
-        assert drawn[0].startswith("strictly top-down orthographic") and "of The Split Antler. No perspective" in drawn[0]
+        assert (
+            drawn[0].startswith("strictly top-down orthographic") and "of The Split Antler. No perspective" in drawn[0]
+        )
         assert set_to == [("s1", "/v1/asset/a1/content")]
 
     def test_a_canon_notice_says_why_or_isnt_given(
@@ -1750,7 +2632,11 @@ class TestGenerate:
         chat = _chat(server, user, "chat", title="Inn", character_ids=[ada["id"]]).json()["chat"]
 
         async def flags(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
-            return {"established": {"level": "contradicts", "index": 2}, "universe": {"level": "consistent", "index": 0}, "fact": {"choice": "none of them"}}
+            return {
+                "established": {"choice": "contradicts", "probability": 0.9},
+                "universe": {"choice": "consistent", "probability": 0.9},
+                "fact": {"choice": "none of them"},
+            }
 
         purposes: list[str] = []
 
@@ -1782,28 +2668,73 @@ class TestGenerate:
             headers=_headers(user),
         )
         assert bad.status_code == 422, bad.text
-        _create(server, user, "model_endpoint", name="Cydonia", base_url=model_url, model="cydonia-24b-v4.3", is_default=True, roles=["story", "gm"])
-        _create(server, user, "model_endpoint", name="Magnum", base_url=model_url, model="magnum-diamond-24b", roles=["gm"])
-        _create(server, user, "model_endpoint", name="Small", base_url=model_url, model="stheno-8b", roles=["gm"], traits={"verbosity": 0.7})
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "narrator_style": {"prose": 1}}}, headers=_headers(user))
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Cydonia",
+            base_url=model_url,
+            model="cydonia-24b-v4.3",
+            is_default=True,
+            roles=["story", "gm"],
+        )
+        _create(
+            server, user, "model_endpoint", name="Magnum", base_url=model_url, model="magnum-diamond-24b", roles=["gm"]
+        )
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Small",
+            base_url=model_url,
+            model="stheno-8b",
+            roles=["gm"],
+            traits={"verbosity": 0.7},
+        )
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "narrator_style": {"prose": 1}}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], narrator_style={"verbosity": 0.7}).json()["chat"]
+        chat = _chat(
+            server, user, "chat", title="Chat", character_ids=[ada["id"]], narrator_style={"verbosity": 0.7}
+        ).json()["chat"]
         assert chat["narrator_style"] == {"verbosity": 0.7}
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We wait."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We wait."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}}, headers=_headers(user))
+        server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}},
+            headers=_headers(user),
+        )
         # The wordier of the two that may narrate; never the 8b one, however near its traits are.
         assert RECEIVED[-1]["body"]["model"] == "magnum-diamond-24b"
 
-    def test_a_world_tick_moves_the_clock_and_npcs_follow_their_routines(self, server: TestClient, model_url: str) -> None:
+    def test_a_world_tick_moves_the_clock_and_npcs_follow_their_routines(
+        self, server: TestClient, model_url: str
+    ) -> None:
         # The operator, 2026-11-21: "the GM/decision agent should pilot them on the map as time advances".
         user = create_user(server)
         campaign = _campaign(server, user)
-        bridge = _create(server, user, "location", name="Bridge", kind="building", campaign_id=campaign).json()["location"]
-        galley = _create(server, user, "location", name="Galley", kind="building", campaign_id=campaign).json()["location"]
+        bridge = _create(server, user, "location", name="Bridge", kind="building", campaign_id=campaign).json()[
+            "location"
+        ]
+        galley = _create(server, user, "location", name="Galley", kind="building", campaign_id=campaign).json()[
+            "location"
+        ]
         routine = [{"from": "00:00", "to": "23:59", "days": None, "location_id": galley["id"], "activity": "cooking"}]
         cook = _create(
-            server, user, "person", name="Calloway", kind="npc", campaign_id=campaign, location_id=bridge["id"], routine=routine
+            server,
+            user,
+            "person",
+            name="Calloway",
+            kind="npc",
+            campaign_id=campaign,
+            location_id=bridge["id"],
+            routine=routine,
         ).json()["person"]
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
@@ -1824,8 +2755,14 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         assert chat["status_line"] == ""
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We find the log."]).json()["chat_message"]
-        answer = server.post("/v1/ai_chat/status_line", json={"status_line": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["We find the log."]
+        ).json()["chat_message"]
+        answer = server.post(
+            "/v1/ai_chat/status_line",
+            json={"status_line": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert answer.status_code == 200, answer.text
         text = answer.json()["status_line"]["text"]
         assert 0 < len(text) <= CONTRACT["status_line"]["characters"]
@@ -1838,44 +2775,103 @@ class TestGenerate:
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
         ids: list[str] = []
         for text in ("a", "b", "c", "d"):
-            ids.append(_create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=[text], parent_id=ids[-1] if ids else None).json()["chat_message"]["id"])
+            ids.append(
+                _create(
+                    server,
+                    user,
+                    "chat_message",
+                    chat_id=chat["id"],
+                    role="user",
+                    swipes=[text],
+                    parent_id=ids[-1] if ids else None,
+                ).json()["chat_message"]["id"]
+            )
         cut = server.post("/v1/ai_chat/cut", json={"cut": {"message_ids": [ids[1], ids[2]]}}, headers=_headers(user))
         assert cut.status_code == 200, cut.text
         left = server.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(user)).json()["chat_messages"]
         assert {message["id"]: message["parent_id"] for message in left} == {ids[0]: None, ids[3]: ids[0]}
-        assert server.post("/v1/ai_chat/cut", json={"cut": {"message_ids": ["nobody"]}}, headers=_headers(user)).status_code == 404
+        assert (
+            server.post(
+                "/v1/ai_chat/cut", json={"cut": {"message_ids": ["nobody"]}}, headers=_headers(user)
+            ).status_code
+            == 404
+        )
 
-    def test_a_presets_further_samplers_reach_only_the_apis_that_take_them(self, server: TestClient, model_url: str) -> None:
+    def test_a_presets_further_samplers_reach_only_the_apis_that_take_them(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        chat_api = _create(server, user, "model_endpoint", name="Chat", base_url=model_url, model="tiny", is_default=True).json()["model_endpoint"]
-        text_api = _create(server, user, "model_endpoint", name="Text", base_url=model_url, model="tiny", api="text").json()["model_endpoint"]
-        bad = server.post("/v1/generation_preset", json={"generation_preset": {"name": "x", "samplers": {"min_p": 3}}}, headers=_headers(user))
+        chat_api = _create(
+            server, user, "model_endpoint", name="Chat", base_url=model_url, model="tiny", is_default=True
+        ).json()["model_endpoint"]
+        text_api = _create(
+            server, user, "model_endpoint", name="Text", base_url=model_url, model="tiny", api="text"
+        ).json()["model_endpoint"]
+        bad = server.post(
+            "/v1/generation_preset",
+            json={"generation_preset": {"name": "x", "samplers": {"min_p": 3}}},
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
         samplers = {"min_p": 0.05, "presence_penalty": 0.4, "dry_base": 2, "seed": 7}
         preset = _create(server, user, "generation_preset", name="Tuned", samplers=samplers).json()["generation_preset"]
         assert preset["samplers"] == samplers
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()[
+            "chat"
+        ]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         sent = {}
         for endpoint in (chat_api, text_api):
             RECEIVED.clear()
             asked = {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": endpoint["id"]}
             server.post("/v1/ai_chat/generate", json={"generate": asked}, headers=_headers(user))
             body = RECEIVED[0]["body"]
-            sent[endpoint["name"]] = {key: body[key] for key in ("min_p", "presence_penalty", "seed", "dry_base") if key in body}
+            sent[endpoint["name"]] = {
+                key: body[key] for key in ("min_p", "presence_penalty", "seed", "dry_base") if key in body
+            }
         # DRY's base never goes without its multiplier; min-P never to a chat API.
-        assert sent == {"Chat": {"min_p": 0.05, "presence_penalty": 0.4, "seed": 7}, "Text": {"min_p": 0.05, "presence_penalty": 0.4, "seed": 7}}
+        assert sent == {
+            "Chat": {"min_p": 0.05, "presence_penalty": 0.4, "seed": 7},
+            "Text": {"min_p": 0.05, "presence_penalty": 0.4, "seed": 7},
+        }
 
-    def test_anthropics_and_googles_own_apis_are_asked_in_their_shape_and_read_back(self, server: TestClient, model_url: str) -> None:
+    def test_anthropics_and_googles_own_apis_are_asked_in_their_shape_and_read_back(
+        self, server: TestClient, model_url: str
+    ) -> None:
         # Audit gap 8: the request in each API's own shape, its stream (thinking included) read as any other.
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada", system_prompt="You are {{char}}.").json()["character"]
-        claude = _create(server, user, "model_endpoint", name="Claude", base_url=model_url, model="claude-tiny", api="anthropic", api_key="k-1").json()["model_endpoint"]
-        gemini = _create(server, user, "model_endpoint", name="Gemini", base_url=model_url, model="gemini-tiny", api="google", api_key="g-1").json()["model_endpoint"]
+        claude = _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Claude",
+            base_url=model_url,
+            model="claude-tiny",
+            api="anthropic",
+            api_key="k-1",
+        ).json()["model_endpoint"]
+        gemini = _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Gemini",
+            base_url=model_url,
+            model="gemini-tiny",
+            api="google",
+            api_key="g-1",
+        ).json()["model_endpoint"]
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
-        for endpoint, path, key_header in ((claude, "/v1/messages", "x-api-key"), (gemini, "/v1/models/gemini-tiny:streamGenerateContent?alt=sse", "x-goog-api-key")):
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
+        for endpoint, path, key_header in (
+            (claude, "/v1/messages", "x-api-key"),
+            (gemini, "/v1/models/gemini-tiny:streamGenerateContent?alt=sse", "x-goog-api-key"),
+        ):
             RECEIVED.clear()
             asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "endpoint_id": endpoint["id"]}}
             reply = server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user))
@@ -1886,80 +2882,168 @@ class TestGenerate:
             assert sent["path"] == path
             assert sent["headers"].get(key_header) in ("k-1", "g-1") and sent["authorization"] is None
             if endpoint is claude:
-                assert "Ada" in sent["body"]["system"] and sent["body"]["messages"][-1] == {"role": "user", "content": "Hi."}
+                assert "Ada" in sent["body"]["system"] and sent["body"]["messages"][-1] == {
+                    "role": "user",
+                    "content": "Hi.",
+                }
             else:
                 assert "Ada" in sent["body"]["systemInstruction"]["parts"][0]["text"]
                 assert sent["body"]["contents"][-1] == {"role": "user", "parts": [{"text": "Hi."}]}
-            ping = server.post("/v1/ai_chat/ping", json={"ping": {"endpoint_id": endpoint["id"]}}, headers=_headers(user)).json()["ping"]
+            ping = server.post(
+                "/v1/ai_chat/ping", json={"ping": {"endpoint_id": endpoint["id"]}}, headers=_headers(user)
+            ).json()["ping"]
             assert ping["ok"] is True and ping["has_model"] is True, ping
 
     @pytest.mark.xfail(reason="mapping item 3: no persona store; the seat's wiki person speaks", strict=True)
-    def test_a_persona_locked_to_the_character_speaks_with_its_placed_description(self, server: TestClient, model_url: str) -> None:
+    def test_a_persona_locked_to_the_character_speaks_with_its_placed_description(
+        self, server: TestClient, model_url: str
+    ) -> None:
         # Audit gap 9: no chosen persona and no default; the one locked to Ada is spoken as, its
         # description at depth 1 as the user's line. (World Info is the wiki's now.)
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        _create(server, user, "persona", name="Sam", description="{{user}} is a new deckhand.", description_position="depth", description_depth=1, description_role="user", character_ids=[ada["id"]])
+        _create(
+            server,
+            user,
+            "persona",
+            name="Sam",
+            description="{{user}} is a new deckhand.",
+            description_position="depth",
+            description_depth=1,
+            description_role="user",
+            character_ids=[ada["id"]],
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Where's the coolant?"]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Where's the coolant?"]
+        ).json()["chat_message"]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         messages = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]["messages"]
         assert "Sam: Sam is a new deckhand." not in messages[0]["content"]
-        assert {"role": "user", "content": "Sam: Sam is a new deckhand."} in [{"role": m["role"], "content": m["content"]} for m in messages[1:]]
+        assert {"role": "user", "content": "Sam: Sam is a new deckhand."} in [
+            {"role": m["role"], "content": m["content"]} for m in messages[1:]
+        ]
 
-    def test_macros_read_the_chat_and_its_variables_and_a_reply_keeps_what_they_set(self, server: TestClient, model_url: str) -> None:
+    def test_macros_read_the_chat_and_its_variables_and_a_reply_keeps_what_they_set(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada", description="A pilot.").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         system = "You are {{char}} ({{description}}) on {{model}}. Mood: {{getvar::mood}}.{{setvar::seen::yes}} Said: {{lastUserMessage}}"
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], system_prompt=system, variables={"mood": "grim"}).json()["chat"]
+        chat = _chat(
+            server,
+            user,
+            "chat",
+            title="Chat",
+            character_ids=[ada["id"]],
+            system_prompt=system,
+            variables={"mood": "grim"},
+        ).json()["chat"]
         assert chat["variables"] == {"mood": "grim"}
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Ready?"]).json()[
+            "chat_message"
+        ]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         prompt = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]
         assert prompt["messages"][0]["content"].startswith("You are Ada (A pilot.) on tiny. Mood: grim. Said: Ready?")
         # The preview keeps nothing; a reply keeps what its macros set.
-        assert server.get(f"/v1/chat/{chat['id']}", headers=_headers(user)).json()["chat"]["variables"] == {"mood": "grim"}
+        assert server.get(f"/v1/chat/{chat['id']}", headers=_headers(user)).json()["chat"]["variables"] == {
+            "mood": "grim"
+        }
         server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user))
         kept = server.get(f"/v1/chat/{chat['id']}", headers=_headers(user)).json()["chat"]["variables"]
         assert kept == {"mood": "grim", "seen": "yes"}
         too_many = {f"v{index}": "1" for index in range(CONTRACT["limits"]["chat_variables"] + 1)}
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "variables": too_many}}, headers=_headers(user))
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "variables": too_many}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
 
-    def test_own_prompts_and_start_reply_with_reach_the_model_and_the_reply(self, server: TestClient, model_url: str) -> None:
+    def test_own_prompts_and_start_reply_with_reach_the_model_and_the_reply(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        own = {"id": "custom:style", "name": "Style", "content": "Write as {{char}}, briefly.", "role": "system", "position": "system", "depth": 0, "enabled": True, "max_tokens": None}
-        bad = server.post("/v1/generation_preset", json={"generation_preset": {"name": "x", "prompt_layout": [{**own, "role": "narrator"}]}}, headers=_headers(user))
+        own = {
+            "id": "custom:style",
+            "name": "Style",
+            "content": "Write as {{char}}, briefly.",
+            "role": "system",
+            "position": "system",
+            "depth": 0,
+            "enabled": True,
+            "max_tokens": None,
+        }
+        bad = server.post(
+            "/v1/generation_preset",
+            json={"generation_preset": {"name": "x", "prompt_layout": [{**own, "role": "narrator"}]}},
+            headers=_headers(user),
+        )
         assert bad.status_code == 422, bad.text
         layout = [own, {"id": "prefill", "content": "*{{char}} nods.*", "enabled": True}]
-        preset = _create(server, user, "generation_preset", name="Own", prompt_layout=layout).json()["generation_preset"]
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        preset = _create(server, user, "generation_preset", name="Own", prompt_layout=layout).json()[
+            "generation_preset"
+        ]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"]).json()[
+            "chat"
+        ]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         messages = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]["messages"]
         assert messages[0]["content"].startswith("Write as Ada, briefly.")
-        assert {"role": messages[-1]["role"], "content": messages[-1]["content"]} == {"role": "assistant", "content": "*Ada nods.*"}
+        assert {"role": messages[-1]["role"], "content": messages[-1]["content"]} == {
+            "role": "assistant",
+            "content": "*Ada nods.*",
+        }
         RECEIVED.clear()
         reply = server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user))
         assert reply.text.index('"*Ada nods.*"') < reply.text.index("event: done"), reply.text
         assert RECEIVED[0]["body"]["messages"][-1] == {"role": "assistant", "content": "*Ada nods.*"}
 
-    @pytest.mark.xfail(reason="waiting on the wiki: a person's voice has no system_prompt, relayed for the Wiki", strict=True)
-    def test_a_template_a_model_activates_brings_its_story_string_and_names(self, server: TestClient, model_url: str) -> None:
+    @pytest.mark.xfail(
+        reason="waiting on the wiki: a person's voice has no system_prompt, relayed for the Wiki", strict=True
+    )
+    def test_a_template_a_model_activates_brings_its_story_string_and_names(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
-        ada = _cast(server, user, "character", name="Ada", description="A pilot.", system_prompt="You are {{char}}.").json()["character"]
-        _create(server, user, "model_endpoint", name="Text", base_url=model_url, model="llama-3-8b", api="text", is_default=True)
+        ada = _cast(
+            server, user, "character", name="Ada", description="A pilot.", system_prompt="You are {{char}}."
+        ).json()["character"]
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Text",
+            base_url=model_url,
+            model="llama-3-8b",
+            api="text",
+            is_default=True,
+        )
         story = "{{#if system}}{{system}}\n{{/if}}{{#if description}}{{description}}\n{{/if}}"
         _create(
-            server, user, "instruct_template", name="Story", user_prefix="U: ", assistant_prefix="A: ",
-            include_names=True, activation_regex="llama-3", story_string=story, chat_start="***",
+            server,
+            user,
+            "instruct_template",
+            name="Story",
+            user_prefix="U: ",
+            assistant_prefix="A: ",
+            include_names=True,
+            activation_regex="llama-3",
+            story_string=story,
+            chat_start="***",
         )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hi."]).json()[
+            "chat_message"
+        ]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         messages = server.post("/v1/ai_chat/prompt", json=asked, headers=_headers(user)).json()["prompt"]["messages"]
         assert messages[0]["content"] == "You are Ada.\nA pilot.\n\n***"
@@ -1974,14 +3058,26 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        none = server.post("/v1/ai_chat/expression", json={"expression": {"chat_id": chat["id"], "character_id": ada["id"], "text": "Hi."}}, headers=_headers(user))
+        none = server.post(
+            "/v1/ai_chat/expression",
+            json={"expression": {"chat_id": chat["id"], "character_id": ada["id"], "text": "Hi."}},
+            headers=_headers(user),
+        )
         assert none.json() == {"expression": {"label": None}}
         picture = "data:image/png;base64,AAAA"
         _create(server, user, "character_expression", character_id=ada["id"], label="joy", image=picture)
-        twice = server.post("/v1/character_expression", json={"character_expression": {"character_id": ada["id"], "label": "joy", "image": picture}}, headers=_headers(user))
+        twice = server.post(
+            "/v1/character_expression",
+            json={"character_expression": {"character_id": ada["id"], "label": "joy", "image": picture}},
+            headers=_headers(user),
+        )
         assert twice.status_code == 422, twice.text
         RECEIVED.clear()
-        chosen = server.post("/v1/ai_chat/expression", json={"expression": {"chat_id": chat["id"], "character_id": ada["id"], "text": "We made it!"}}, headers=_headers(user))
+        chosen = server.post(
+            "/v1/ai_chat/expression",
+            json={"expression": {"chat_id": chat["id"], "character_id": ada["id"], "text": "We made it!"}},
+            headers=_headers(user),
+        )
         # The stub model answers with no label, so none is invented.
         assert chosen.json() == {"expression": {"label": None}}
         assert "Words: joy" in RECEIVED[0]["body"]["messages"][0]["content"]
@@ -1991,7 +3087,9 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I draw my pistol."]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I draw my pistol."]
+        ).json()["chat_message"]
         asked = {"picture": {"chat_id": chat["id"], "leaf_id": line["id"]}}
         # No model draws, so the chat's model is never asked.
         RECEIVED.clear()
@@ -2001,25 +3099,60 @@ class TestGenerate:
         _create(server, user, "model_endpoint", name="Painter", base_url=model_url, model="paint", roles=["image"])
         drawn = server.post("/v1/ai_chat/picture", json=asked, headers=_headers(user))
         assert drawn.status_code == 200, drawn.text
-        assert drawn.json() == {"picture": {"prompt": "An illustration of this scene: User: I draw my pistol.", "image": "data:image/png;base64,iVBORw0KGgo="}}
+        assert drawn.json() == {
+            "picture": {
+                "prompt": "An illustration of this scene: User: I draw my pistol.",
+                "image": "data:image/png;base64,iVBORw0KGgo=",
+            }
+        }
         assert RECEIVED[-1]["path"].endswith("/images/generations") and RECEIVED[-1]["body"]["model"] == "paint"
 
     @pytest.mark.xfail(reason="portraits read character cards; pictures move to the wiki and VTT", strict=True)
-    def test_a_portrait_needs_no_chat_and_a_background_draws_the_place(self, server: TestClient, model_url: str) -> None:
+    def test_a_portrait_needs_no_chat_and_a_background_draws_the_place(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
-        ada = _cast(server, user, "character", name="Ada", description="A ship's engineer.", scenario="A rusted orbital dock.").json()["character"]
-        odd = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "Odd", "base_url": model_url, "model": "p", "image_size": "999x1"}}, headers=_headers(user))
+        ada = _cast(
+            server, user, "character", name="Ada", description="A ship's engineer.", scenario="A rusted orbital dock."
+        ).json()["character"]
+        odd = server.post(
+            "/v1/model_endpoint",
+            json={"model_endpoint": {"name": "Odd", "base_url": model_url, "model": "p", "image_size": "999x1"}},
+            headers=_headers(user),
+        )
         assert odd.status_code == 422, odd.text
-        _create(server, user, "model_endpoint", name="Painter", base_url=model_url, model="paint", roles=["image"], image_size="1024x1024")
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Painter",
+            base_url=model_url,
+            model="paint",
+            roles=["image"],
+            image_size="1024x1024",
+        )
         RECEIVED.clear()
-        portrait = server.post("/v1/ai_chat/picture", json={"picture": {"kind": "portrait", "character_id": ada["id"]}}, headers=_headers(user))
+        portrait = server.post(
+            "/v1/ai_chat/picture",
+            json={"picture": {"kind": "portrait", "character_id": ada["id"]}},
+            headers=_headers(user),
+        )
         assert portrait.status_code == 200, portrait.text
         assert RECEIVED[-1]["body"]["size"] == "1024x1024"
-        assert portrait.json()["picture"]["prompt"] == CONTRACT["picture"]["portrait_prefix"] + "Ada. A ship's engineer."
+        assert (
+            portrait.json()["picture"]["prompt"] == CONTRACT["picture"]["portrait_prefix"] + "Ada. A ship's engineer."
+        )
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        background = server.post("/v1/ai_chat/picture", json={"picture": {"kind": "background", "chat_id": chat["id"]}}, headers=_headers(user))
+        background = server.post(
+            "/v1/ai_chat/picture",
+            json={"picture": {"kind": "background", "chat_id": chat["id"]}},
+            headers=_headers(user),
+        )
         assert background.status_code == 200, background.text
-        assert background.json()["picture"]["prompt"] == CONTRACT["picture"]["background_prefix"] + "A rusted orbital dock."
+        assert (
+            background.json()["picture"]["prompt"]
+            == CONTRACT["picture"]["background_prefix"] + "A rusted orbital dock."
+        )
         for bad in ({"kind": "portrait"}, {"kind": "background"}, {"kind": "mural", "chat_id": chat["id"]}):
             answer = server.post("/v1/ai_chat/picture", json={"picture": bad}, headers=_headers(user))
             assert answer.status_code == 422, (bad, answer.text)
@@ -2029,24 +3162,53 @@ class TestGenerate:
         asked = {"search": {"query": "tidal locking"}}
         refused = server.post("/v1/ai_chat/search", json=asked, headers=_headers(user))
         assert refused.status_code == 409 and refused.json()["detail"]["code"] == "no_search_source", refused.text
-        for bad in ({"api": "searxng", "roles": ["story"]}, {"api": "chat", "roles": ["search"]}, {"api": "searxng", "roles": ["search", "story"]}):
-            answer = server.post("/v1/model_endpoint", json={"model_endpoint": {"name": "Bad", "base_url": model_url, "model": "m", **bad}}, headers=_headers(user))
+        for bad in (
+            {"api": "searxng", "roles": ["story"]},
+            {"api": "chat", "roles": ["search"]},
+            {"api": "searxng", "roles": ["search", "story"]},
+        ):
+            answer = server.post(
+                "/v1/model_endpoint",
+                json={"model_endpoint": {"name": "Bad", "base_url": model_url, "model": "m", **bad}},
+                headers=_headers(user),
+            )
             assert answer.status_code == 422, (bad, answer.text)
-        _create(server, user, "model_endpoint", name="Searx", base_url="http://127.0.0.1:9", model="searxng", api="searxng", roles=["search"], is_default=True)
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Searx",
+            base_url="http://127.0.0.1:9",
+            model="searxng",
+            api="searxng",
+            roles=["search"],
+            is_default=True,
+        )
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny")
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hello."]).json()["chat_message"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["Hello."]).json()[
+            "chat_message"
+        ]
         RECEIVED.clear()
-        reply = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        reply = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert reply.status_code == 200, reply.text
         # The default endpoint is the search source, but the reply was asked of the model.
         assert RECEIVED and RECEIVED[-1]["body"]["model"] == "tiny"
         unreachable = server.post("/v1/ai_chat/search", json=asked, headers=_headers(user))
         assert unreachable.status_code == 200 and unreachable.json()["search"]["results"] == [], unreachable.text
-        assert server.post("/v1/ai_chat/search", json={"search": {"query": "  "}}, headers=_headers(user)).status_code == 422
+        assert (
+            server.post("/v1/ai_chat/search", json={"search": {"query": "  "}}, headers=_headers(user)).status_code
+            == 422
+        )
 
-    def test_older_lines_are_recalled_by_meaning_and_forgotten_with_the_chat(self, server: TestClient, model_url: str) -> None:
+    def test_older_lines_are_recalled_by_meaning_and_forgotten_with_the_chat(
+        self, server: TestClient, model_url: str
+    ) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
@@ -2057,7 +3219,9 @@ class TestGenerate:
         parent = None
         for index, text in enumerate(said):
             speaker = {"role": "user"} if index % 2 == 0 else {"role": "character", "speaker_character_id": ada["id"]}
-            parent = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=parent, swipes=[text], **speaker).json()["chat_message"]["id"]
+            parent = _create(
+                server, user, "chat_message", chat_id=chat["id"], parent_id=parent, swipes=[text], **speaker
+            ).json()["chat_message"]["id"]
         asked = {"generate": {"chat_id": chat["id"], "leaf_id": parent}}
 
         def system() -> str:
@@ -2070,13 +3234,26 @@ class TestGenerate:
         assert "Earlier in the story" not in system()
         assert not [one for one in RECEIVED if one["path"].endswith("/embeddings")]
 
-        _create(server, user, "model_endpoint", name="Embeddings", base_url=model_url, model="nomic-embed-text", api_key="k-e", roles=["embed"])
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Embeddings",
+            base_url=model_url,
+            model="nomic-embed-text",
+            api_key="k-e",
+            roles=["embed"],
+        )
         assert "Earlier in the story:\nUser: The coolant pump is failing." in system()
         embedded = [one for one in RECEIVED if one["path"].endswith("/embeddings")]
         assert embedded[0]["authorization"] == "Bearer k-e"
         assert embedded[0]["body"] == {
             "model": "nomic-embed-text",
-            "input": ["User: Nothing much 10.\nAda: Check the coolant again.", "User: The coolant pump is failing.", "Ada: The valve is rusted."],
+            "input": [
+                "User: Nothing much 10.\nAda: Check the coolant again.",
+                "User: The coolant pump is failing.",
+                "Ada: The valve is rusted.",
+            ],
         }
         # Next turn, only the question is embedded.
         system()
@@ -2086,7 +3263,10 @@ class TestGenerate:
         assert memories.status_code == 200, memories.text
         assert len(next(iter(memories.json().values()))) == 2
         etag = server.get(f"/v1/chat/{chat['id']}", headers=_headers(user)).headers["ETag"]
-        assert server.delete(f"/v1/chat/{chat['id']}", headers=_headers(user, **{"If-Match": etag})).status_code in (200, 204)
+        assert server.delete(f"/v1/chat/{chat['id']}", headers=_headers(user, **{"If-Match": etag})).status_code in (
+            200,
+            204,
+        )
         assert next(iter(server.get("/v1/memory", headers=_headers(user)).json().values())) == []
 
     @pytest.mark.xfail(reason="mapping item 5: memories across chats keyed on the wiki person", strict=True)
@@ -2121,7 +3301,10 @@ class TestGenerate:
                 "character",
                 character["id"],
                 fresh.headers["ETag"],
-                extensions={**fresh.json()["character"]["extensions"], CONTRACT["memory"]["extension"]: {"across_chats": True}},
+                extensions={
+                    **fresh.json()["character"]["extensions"],
+                    CONTRACT["memory"]["extension"]: {"across_chats": True},
+                },
             )
             assert flagged.status_code == 200, flagged.text
 
@@ -2129,7 +3312,15 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         bo = _cast(server, user, "character", name="Bo").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        _create(server, user, "model_endpoint", name="Embeddings", base_url=model_url, model="nomic-embed-text", roles=["embed"])
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Embeddings",
+            base_url=model_url,
+            model="nomic-embed-text",
+            roles=["embed"],
+        )
         older = ["The coolant pump is failing.", "The valve is rusted."]
         older += [f"Nothing much {index}." for index in range(CONTRACT["memory"]["recent_turns"] - 1)]
         older += ["Check the coolant again."]
@@ -2139,7 +3330,9 @@ class TestGenerate:
         later = chat_with(user, ada, ["Where were we?", "Check the coolant."])
         assert "From other chats" not in system(user, later)
         remembering(user, ada)
-        assert "Earlier in the story:\nFrom other chats with Ada:\nUser: The coolant pump is failing." in system(user, later)
+        assert "Earlier in the story:\nFrom other chats with Ada:\nUser: The coolant pump is failing." in system(
+            user, later
+        )
 
         # A character who was not in that chat recalls nothing from it, flag or not.
         remembering(user, bo)
@@ -2148,10 +3341,20 @@ class TestGenerate:
         # Nor does anyone else's character, whatever it is called.
         someone = create_user(server)
         _create(server, someone, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        _create(server, someone, "model_endpoint", name="Embeddings", base_url=model_url, model="nomic-embed-text", roles=["embed"])
+        _create(
+            server,
+            someone,
+            "model_endpoint",
+            name="Embeddings",
+            base_url=model_url,
+            model="nomic-embed-text",
+            roles=["embed"],
+        )
         their_ada = _cast(server, someone, "character", name="Ada").json()["character"]
         remembering(someone, their_ada)
-        assert "Earlier in the story" not in system(someone, chat_with(someone, their_ada, ["Where were we?", "Check the coolant."]))
+        assert "Earlier in the story" not in system(
+            someone, chat_with(someone, their_ada, ["Where were we?", "Check the coolant."])
+        )
 
     def test_a_line_is_read_aloud_only_by_a_model_set_to_speak(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
@@ -2162,17 +3365,43 @@ class TestGenerate:
         refused = server.post("/v1/ai_chat/speech", json=asked, headers=_headers(user))
         assert refused.status_code == 409 and refused.json()["detail"]["code"] == "no_voice_model", refused.text
         assert RECEIVED == []
-        _create(server, user, "model_endpoint", name="Voices", base_url=model_url, model="kokoro", api_key="k-9", roles=["voice"])
+        _create(
+            server,
+            user,
+            "model_endpoint",
+            name="Voices",
+            base_url=model_url,
+            model="kokoro",
+            api_key="k-9",
+            roles=["voice"],
+        )
         spoken = server.post("/v1/ai_chat/speech", json=asked, headers=_headers(user))
         assert spoken.status_code == 200, spoken.text
         assert spoken.json() == {"speech": {"audio": "data:audio/mpeg;base64,SUQz"}}
         assert RECEIVED[-1]["path"].endswith("/audio/speech") and RECEIVED[-1]["authorization"] == "Bearer k-9"
-        assert RECEIVED[-1]["body"] == {"model": "kokoro", "input": "Mind the coolant.", "voice": "af_bella", "speed": 1.5, "response_format": "mp3"}
+        assert RECEIVED[-1]["body"] == {
+            "model": "kokoro",
+            "input": "Mind the coolant.",
+            "voice": "af_bella",
+            "speed": 1.5,
+            "response_format": "mp3",
+        }
         # A voice per character (the operator, 2026-11-23): no voice given, the speaker's own reads it.
-        mags = _create(server, user, "person", name="Mags", kind="npc", campaign_id=_campaign(server, user), tts_voice="onyx").json()["person"]
-        server.post("/v1/ai_chat/speech", json={"speech": {"text": "Drink or leave.", "speaker_id": mags["id"]}}, headers=_headers(user))
+        mags = _create(
+            server, user, "person", name="Mags", kind="npc", campaign_id=_campaign(server, user), tts_voice="onyx"
+        ).json()["person"]
+        server.post(
+            "/v1/ai_chat/speech",
+            json={"speech": {"text": "Drink or leave.", "speaker_id": mags["id"]}},
+            headers=_headers(user),
+        )
         assert RECEIVED[-1]["body"]["voice"] == "onyx"
-        for bad in ({"text": "   "}, {"text": "x" * (CONTRACT["speech"]["text_characters"] + 1)}, {"text": "Hi.", "speed": 9}, {"text": "Hi.", "voice": ""}):
+        for bad in (
+            {"text": "   "},
+            {"text": "x" * (CONTRACT["speech"]["text_characters"] + 1)},
+            {"text": "Hi.", "speed": 9},
+            {"text": "Hi.", "voice": ""},
+        ):
             answer = server.post("/v1/ai_chat/speech", json={"speech": bad}, headers=_headers(user))
             assert answer.status_code == 422, (bad, answer.text)
 
@@ -2185,16 +3414,54 @@ class TestGenerate:
         _CAMPAIGNS[user.jwt] = world["id"]
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         said = lambda text: [{"type": "p", "children": [{"text": text}]}]  # noqa: E731 - a test's shorthand
-        _create(server, user, "location", name="The Kestrel's Hold", kind="building", campaign_id=world["id"], aliases=["spanner locker"], keywords=["spanner"], entry=said("The Kestrel's spanners are cursed."))
-        _create(server, user, "location", name="Coffee House", kind="building", campaign_id=world["id"], entry=said("never: only table talk says coffee"))
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "campaign_id": "not-a-campaign"}}, headers=_headers(user))
+        _create(
+            server,
+            user,
+            "location",
+            name="The Kestrel's Hold",
+            kind="building",
+            campaign_id=world["id"],
+            aliases=["spanner locker"],
+            keywords=["spanner"],
+            entry=said("The Kestrel's spanners are cursed."),
+        )
+        _create(
+            server,
+            user,
+            "location",
+            name="Coffee House",
+            kind="building",
+            campaign_id=world["id"],
+            entry=said("never: only table talk says coffee"),
+        )
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "campaign_id": "not-a-campaign"}},
+            headers=_headers(user),
+        )
         assert refused.status_code == 422, refused.text
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], campaign_id=world["id"]).json()["chat"]
-        ooc = _create(server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb, coffee"]).json()["chat_message"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], parent_id=ooc["id"], role="user", swipes=["I hand her the spanner."]).json()["chat_message"]
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], campaign_id=world["id"]).json()[
+            "chat"
+        ]
+        ooc = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", channel="ooc", swipes=["brb, coffee"]
+        ).json()["chat_message"]
+        line = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=ooc["id"],
+            role="user",
+            swipes=["I hand her the spanner."],
+        ).json()["chat_message"]
 
         RECEIVED.clear()
-        response = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}}, headers=_headers(user))
+        response = server.post(
+            "/v1/ai_chat/generate",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
+            headers=_headers(user),
+        )
         assert response.status_code == 200, response.text
         system = RECEIVED[0]["body"]["messages"][0]["content"]
         assert "The Kestrel's spanners are cursed." in system, system
@@ -2203,9 +3470,17 @@ class TestGenerate:
     def test_refuses_a_lorebook_that_is_not_yours(self, server: TestClient, person: Any, other: Any) -> None:
         theirs = _create(server, other, "lorebook", name="Theirs").json()["lorebook"]
         ada = _cast(server, person, "character", name="Ada").json()["character"]
-        refused = server.post("/v1/chat", json={"chat": {"title": "x", "character_ids": [ada["id"]], "lorebook_ids": [theirs["id"]]}}, headers=_headers(person))
+        refused = server.post(
+            "/v1/chat",
+            json={"chat": {"title": "x", "character_ids": [ada["id"]], "lorebook_ids": [theirs["id"]]}},
+            headers=_headers(person),
+        )
         assert refused.status_code == 422, refused.text
-        entry = server.post("/v1/lorebook_entry", json={"lorebook_entry": {"lorebook_id": theirs["id"], "keys": ["x"]}}, headers=_headers(person))
+        entry = server.post(
+            "/v1/lorebook_entry",
+            json={"lorebook_entry": {"lorebook_id": theirs["id"], "keys": ["x"]}},
+            headers=_headers(person),
+        )
         assert entry.status_code == 422, entry.text
 
     def test_the_inspector_shows_the_prompt_without_asking_the_model(self, server: TestClient, model_url: str) -> None:
@@ -2213,30 +3488,65 @@ class TestGenerate:
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I hand her the spanner."]).json()["chat_message"]
+        line = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I hand her the spanner."]
+        ).json()["chat_message"]
         RECEIVED.clear()
-        inspected = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "impersonate"}}, headers=_headers(user))
+        inspected = server.post(
+            "/v1/ai_chat/prompt",
+            json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "impersonate"}},
+            headers=_headers(user),
+        )
         assert inspected.status_code == 200, inspected.text
         prompt = inspected.json()["prompt"]
         assert prompt["messages"][-1]["content"].startswith("Write User's next reply")
         assert prompt["tokens"] == sum(message["tokens"] for message in prompt["messages"])
         assert RECEIVED == []
-        assert server.get(f"/v1/chat_lore_state?chat_id={chat['id']}", headers=_headers(user)).json()["chat_lore_states"] == []
-        bad = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "mode": "sing"}}, headers=_headers(user))
+        assert (
+            server.get(f"/v1/chat_lore_state?chat_id={chat['id']}", headers=_headers(user)).json()["chat_lore_states"]
+            == []
+        )
+        bad = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "mode": "sing"}}, headers=_headers(user)
+        )
         assert bad.status_code == 422
 
     def test_the_prompt_manager_layout_and_the_chats_system_prompt(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
-        ada = _cast(server, user, "character", name="Ada", description="Ada fixes engines.", example_messages="<START>").json()["character"]
-        for refused in ([{"id": "nonsense", "enabled": True, "max_tokens": None}], [{"id": "main", "enabled": True, "max_tokens": None}] * 2):
-            answer = server.post("/v1/generation_preset", json={"generation_preset": {"name": "Bad", "prompt_layout": refused}}, headers=_headers(user))
+        ada = _cast(
+            server, user, "character", name="Ada", description="Ada fixes engines.", example_messages="<START>"
+        ).json()["character"]
+        for refused in (
+            [{"id": "nonsense", "enabled": True, "max_tokens": None}],
+            [{"id": "main", "enabled": True, "max_tokens": None}] * 2,
+        ):
+            answer = server.post(
+                "/v1/generation_preset",
+                json={"generation_preset": {"name": "Bad", "prompt_layout": refused}},
+                headers=_headers(user),
+            )
             assert answer.status_code == 422, answer.text
-        layout = [{"id": "description", "enabled": True, "max_tokens": None}, {"id": "examples", "enabled": False, "max_tokens": None}]
-        preset = _create(server, user, "generation_preset", name="Layout", prompt_layout=layout).json()["generation_preset"]
+        layout = [
+            {"id": "description", "enabled": True, "max_tokens": None},
+            {"id": "examples", "enabled": False, "max_tokens": None},
+        ]
+        preset = _create(server, user, "generation_preset", name="Layout", prompt_layout=layout).json()[
+            "generation_preset"
+        ]
         assert preset["prompt_layout"] == layout
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]], preset_id=preset["id"], system_prompt="Narrate {{char}}.").json()["chat"]
-        inspected = server.post("/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user))
+        chat = _chat(
+            server,
+            user,
+            "chat",
+            title="Chat",
+            character_ids=[ada["id"]],
+            preset_id=preset["id"],
+            system_prompt="Narrate {{char}}.",
+        ).json()["chat"]
+        inspected = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        )
         assert inspected.status_code == 200, inspected.text
         assert inspected.json()["prompt"]["messages"][0]["content"] == "Ada fixes engines.\n\nNarrate Ada."
 
@@ -2244,7 +3554,14 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
-        no_model = server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user))
+        no_model = server.post(
+            "/v1/ai_chat/generate", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        )
         assert no_model.status_code == 409
         assert no_model.json()["detail"]["code"] == "no_model_endpoint"
-        assert server.post("/v1/ai_chat/generate", json={"generate": {"chat_id": "missing"}}, headers=_headers(user)).status_code == 404
+        assert (
+            server.post(
+                "/v1/ai_chat/generate", json={"generate": {"chat_id": "missing"}}, headers=_headers(user)
+            ).status_code
+            == 404
+        )
