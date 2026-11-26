@@ -4462,12 +4462,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
             ]
         )
-        answers = await self._decide(
-            "needs_roll",
-            asked,
-            state,
-            questions,
-        )
+        # The gate is asked alone first, and which test only on a yes: each question is a whole pass over the state on
+        # the decision model, so a no costs one question, not three (Self Hosted AI, 2026-11-26: ~4 s, not ~12).
+        rest = {key: one for key, one in questions.items() if key != "gate"}
+        answers: dict[str, Any] | None
+        if "gate" in questions:
+            answers = await self._decide("needs_roll", asked, state, {"gate": questions["gate"]})
+            # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
+            if (answers or {}).get("gate") and roll_pick(answers, picks, options) is None:
+                answers = {**(answers or {}), **((await self._decide("needs_roll", asked, state, rest)) or {})}
+        else:
+            answers = await self._decide("needs_roll", asked, state, questions)
         pick = roll_pick(answers, picks, options)
         if pick is None:
             return undecided

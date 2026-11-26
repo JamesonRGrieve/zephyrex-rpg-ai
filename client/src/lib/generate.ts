@@ -1413,7 +1413,14 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
     );
     // No system, no roll (the operator: mechanics are never a model's): lite has no VTT pack.
     if (Object.keys(questions).length === 0) return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
-    const pick = rollPick(await askDecider(deciding, state, questions, nextRequest.signal), picks, options);
+    // The gate alone first, which test only on a yes (each question is a whole pass over the state; Self Hosted AI).
+    const { gate, ...rest } = questions;
+    let answers = await askDecider(deciding, state, gate === undefined ? questions : { gate }, nextRequest.signal);
+    if (gate !== undefined && answers !== null && answers.gate) {
+      const gated = rollPick(answers, picks, options);
+      if (gated === null) answers = { ...answers, ...((await askDecider(deciding, state, rest, nextRequest.signal)) ?? {}) };
+    }
+    const pick = rollPick(answers, picks, options);
     if (pick === null) return undecided;
     return Response.json({
       needs_roll: {
