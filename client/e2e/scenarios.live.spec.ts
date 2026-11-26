@@ -129,6 +129,14 @@ async function calls(page: Page, chatId: string): Promise<Call[]> {
 
 /** The answer a call gave its one question of interest, as a string, with the expected option's margin. */
 function answerOf(call: Call, key: string, expected: string): { got: string; margin: number | null } {
+  // A roll is decided by its yes/no gate first, as the app does (41c262a): the "which test" answer is filled in
+  // either way, so it means nothing when the gate said no roll or wasn't sure (decide_certainty "needs_roll: gate").
+  if (key === 'roll' && call.answers.gate !== undefined) {
+    const gate = call.answers.gate;
+    if (gate === null) return { got: '(no answer)', margin: null };
+    const sure = typeof gate.probability === 'number' ? gate.probability : 1;
+    if (gate.choice !== 'a roll' || sure < 0.6) return { got: 'No roll', margin: null };
+  }
   const answer = call.answers[key];
   if (answer === null || answer === undefined) return { got: '(no answer)', margin: null };
   if (typeof answer.choice === 'string') {
@@ -318,25 +326,31 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
  * whether it has its art, and whether any two tokens share a square. Reported per turn; two on one square fails. */
 async function mapState(page: Page, campaignId: string) {
   const scene = (
-    await api<{ scene: { id: string; name: string; background_url?: string | null; grid_size?: number } | null }>(
-      page,
-      'POST',
-      'scene/current',
-      { current: { campaign_id: campaignId } },
-    )
+    await api<{ scene: { id: string; name: string } | null }>(page, 'POST', 'scene/current', {
+      current: { campaign_id: campaignId },
+    })
   ).scene;
   if (scene === null) return { scene: null, art: false, tokens: 0, stacked: [] as string[] };
-  const tokens = (
-    await api<{ scene_tokens: { name: string; x: number; y: number }[] }>(page, 'GET', `scene/${scene.id}/tokens`)
-  ).scene_tokens;
-  const grid = scene.grid_size ?? 100;
+  // The scene as this player sees it, with each token's place (scene/{id}/tokens says who is on it, not where: build78's
+  // first run read every square as NaN and called six tokens stacked).
+  const view = (
+    await api<{
+      view: {
+        name: string | null;
+        grid_size: number;
+        background_url?: string | null;
+        tokens: { name: string | null; x: number; y: number }[];
+      };
+    }>(page, 'POST', `scene/${scene.id}/view`, { view: {} })
+  ).view;
+  const grid = view.grid_size || 100;
   const at = new Map<string, string[]>();
-  for (const one of tokens) {
+  for (const one of view.tokens) {
     const square = `${Math.floor(one.x / grid)},${Math.floor(one.y / grid)}`;
-    at.set(square, [...(at.get(square) ?? []), one.name]);
+    at.set(square, [...(at.get(square) ?? []), one.name ?? 'unnamed']);
   }
   const stacked = [...at.values()].filter((names) => names.length > 1).map((names) => names.join(' + '));
-  return { scene: scene.name, art: Boolean(scene.background_url), tokens: tokens.length, stacked };
+  return { scene: view.name ?? scene.name, art: Boolean(view.background_url), tokens: view.tokens.length, stacked };
 }
 
 for (const [slug, script] of scripts) {
