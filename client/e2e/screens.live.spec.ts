@@ -67,7 +67,11 @@ for (const size of WIDTHS) {
     // The left-hand nav's groups opened, so their sub pages show too.
     const left = page.locator('[data-sidebar="sidebar"]').first();
     const groups = left.locator('button[aria-expanded="false"]');
-    for (let pass = 0; pass < 10 && (await groups.count()) > 0; pass += 1) await groups.first().click().catch(() => undefined);
+    for (let pass = 0; pass < 10 && (await groups.count()) > 0; pass += 1)
+      await groups
+        .first()
+        .click()
+        .catch(() => undefined);
     const opened = new Set<string>();
     const hrefs = await left
       .locator('a[href^="/"]')
@@ -110,7 +114,10 @@ for (const size of WIDTHS) {
       await page.waitForTimeout(800);
       await shot(`51-panel-${String(at).padStart(2, '0')}-${slug(label)}`);
     }
-    const map = page.getByRole('tab', { name: /map/i }).or(page.getByRole('button', { name: /^map$/i })).first();
+    const map = page
+      .getByRole('tab', { name: /map/i })
+      .or(page.getByRole('button', { name: /^map$/i }))
+      .first();
     if (await map.isVisible().catch(() => false)) {
       await map.click();
       await page.waitForTimeout(2000);

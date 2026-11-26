@@ -30,9 +30,7 @@ describe('seatActions', () => {
     expect(takenLine({ name: 'torch' })).toBe('picks up the torch.');
     expect(takenLine({ name: 'arrows', quantity: 20 })).toBe('picks up 20 arrows.');
     expect(inventoryLine({ kind: 'drop', item: { name: 'torch' } })).toBe('drops the torch.');
-    expect(inventoryLine({ kind: 'give', item: { name: 'rope' }, to: { name: 'Brakka' } })).toBe(
-      'hands Brakka the rope.',
-    );
+    expect(inventoryLine({ kind: 'give', item: { name: 'rope' }, to: { name: 'Brakka' } })).toBe('hands Brakka the rope.');
     expect(inventoryLine({ kind: 'use', item: { name: 'potion of healing' } })).toBe('uses the potion of healing.');
   });
 });

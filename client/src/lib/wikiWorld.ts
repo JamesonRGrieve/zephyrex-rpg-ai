@@ -154,7 +154,8 @@ export function wikiReader(request: Request): WorldReader {
     }).catch(() => null);
     if (answer === null || !answer.ok) return null;
     const party: unknown = Reflect.get(Object(Reflect.get(Object(await answer.json().catch(() => null)), 'known_names')), 'party');
-    return Array.isArray(party) ? party.map(String) : null;
+    // No PCs, no party to learn names: everyone is known (as the server's naming_for).
+    return Array.isArray(party) && party.length > 0 ? party.map(String) : null;
   };
   const post = async (path: string, body: unknown): Promise<unknown> => {
     const answer = await fetch(`${origin}${path}`, {

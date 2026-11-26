@@ -70,7 +70,9 @@ export function MapView({
           role='radio'
           aria-checked={view === one}
           onClick={() => setView(one)}
-          className={view === one ? 'flex-1 rounded-md bg-primary/10 px-3 py-1.5 font-medium' : 'flex-1 rounded-md px-3 py-1.5'}
+          className={
+            view === one ? 'flex-1 rounded-md bg-primary/10 px-3 py-1.5 font-medium' : 'flex-1 rounded-md px-3 py-1.5'
+          }
         >
           {one === 'scene' ? 'Scene' : 'Area'}
         </button>
@@ -111,13 +113,7 @@ export function MapView({
     <div className='mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 px-3 pt-3 pb-4'>
       {views}
       {scenes}
-      <PlayScene
-        sceneId={scene.data ?? ''}
-        campaignId={campaignId}
-        gm={gm}
-        seatPersonId={seatPersonId}
-        onAct={onAct}
-      />
+      <PlayScene sceneId={scene.data ?? ''} campaignId={campaignId} gm={gm} seatPersonId={seatPersonId} onAct={onAct} />
     </div>
   );
 }

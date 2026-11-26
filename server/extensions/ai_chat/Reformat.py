@@ -99,6 +99,9 @@ def reformat_items(content: str, names: Sequence[str]) -> list[dict[str, Any]] |
 #: Words only a speaker says of themselves: an "action" with them in it is speech (build60's live run,
 #: 2026-11-24: "Bram Holloway I assume a woman would require payment…" saved as an action line).
 _FIRST_PERSON = re.compile(r"\b(?:I|I'm|I've|I'll|I'd|me|my|mine|myself|we|we're|we've|us|our|ours)\b", re.IGNORECASE)
+#: The words that make an unquoted line someone's own speech, "mine" left out: "moves to the mine entrance" is an
+#: action (the build82 gate; the build80 suite's Brother Aldric).
+_SPOKEN_SELF = re.compile(r"\b(?:I|I'm|I've|I'll|I'd|me|my|myself|we|we're|we've|us|our|ours)\b", re.IGNORECASE)
 _QUOTE = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]?")
 
 
@@ -297,7 +300,7 @@ def grounded(
         if person is not None and fields.get("kind") != "say":
             if (at >= 0 and _quoted_at(prose, at)) or _FIRST_PERSON.search(_QUOTE.sub(" ", text) or text):
                 fields = {**fields, "kind": "say", "manner": fields.get("manner") or "speak"}
-        elif person is not None and at >= 0 and not _quoted_at(prose, at) and not _FIRST_PERSON.search(text):
+        elif person is not None and at >= 0 and not _quoted_at(prose, at) and not _SPOKEN_SELF.search(text):
             # Speech that the prose never quoted is what they do (the build80 suite: Brother Aldric (to everyone):
             # "moves to the mine entrance").
             fields = {**fields, "kind": "do", "manner": None}

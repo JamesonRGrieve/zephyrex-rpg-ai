@@ -84,7 +84,7 @@ async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, 
     from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
         CampaignFrameManager,
     )
-    from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import (
         AIChatManager,
         wiki_campaign_for,
     )
@@ -97,7 +97,9 @@ async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, 
         world_entities_page,
     )
 
-    wiki = wiki_campaign_for(CampaignFrameManager(requester_id=requester, model_registry=model_registry), chat.campaign_id)
+    wiki = wiki_campaign_for(
+        CampaignFrameManager(requester_id=requester, model_registry=model_registry), chat.campaign_id
+    )
     learn = loaded_ability(model_registry, "rpg_core", "learn_fact")
     if not wiki or learn is None:
         return []

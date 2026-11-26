@@ -24,8 +24,14 @@ def _known(answer: Any, company: list[str]) -> dict[str, bool]:
     return {row["id"]: row["known"] for row in rows}
 
 
-def test_a_stranger_is_unknown_and_the_companions_and_seat_are_known() -> None:
-    assert _known({"party": [], "by_pc": {}}, ["ada", "seat"]) == {"ada": True, "mags": False, "seat": True}
+def test_a_stranger_is_unknown_and_the_party_and_seat_are_known() -> None:
+    # A party (a PC: "ada"): whom it hasn't learned is a stranger; the seat is known.
+    assert _known({"party": ["ada"], "by_pc": {}}, ["seat"]) == {"ada": True, "mags": False, "seat": True}
+
+
+def test_a_campaign_with_no_party_knows_everyone() -> None:
+    # No PCs, no party to learn names (the gate, 2026-11-26: a sandbox character shown as "a stranger").
+    assert _known({"party": [], "by_pc": {}}, ["seat"]) == {"ada": True, "mags": True, "seat": True}
 
 
 def test_a_name_the_party_learned_is_known() -> None:

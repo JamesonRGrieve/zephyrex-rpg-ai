@@ -58,9 +58,7 @@ def learned(
     return found
 
 
-def heard(
-    text: str, pcs: Sequence[Mapping[str, Any]], naming: Sequence[Mapping[str, Any]]
-) -> list[dict[str, str]]:
+def heard(text: str, pcs: Sequence[Mapping[str, Any]], naming: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
     """Each PC present learns the name of everyone whose name the lines say aloud (inside quotes) and whom the
     party knew only by sight (the operator, 2026-11-26: name discovery): {person_id, target_entity_type,
     target_entity_id}, a knows-of record, which is knowing their name (the wiki's known_names)."""

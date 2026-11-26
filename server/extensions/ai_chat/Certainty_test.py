@@ -9,7 +9,9 @@ from zephyrex.extensions.ai_chat.BLL_AI_Chat import certain  # type: ignore[impo
 
 def test_a_coin_flip_authors_no_one_and_starts_no_fight() -> None:
     assert not certain({"choice": "the bar", "probability": 0.504}, "npc_needed")
-    assert not certain({"choice": "a fight starts", "probability": 0.65}, "Combat: start")
+    # Combat: start sits at 0.5 (the d1lab, 2026-11-26: real fights scored 0.58-0.97 with the spell spelled out, other
+    # lines at most 0.26): below it, no fight.
+    assert not certain({"choice": "a fight starts", "probability": 0.45}, "Combat: start")
 
 
 def test_a_confident_decision_acts() -> None:

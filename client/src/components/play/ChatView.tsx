@@ -507,7 +507,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       const answer = await client.get(`/v1/campaign/${chat.campaign_id}/known_names`);
       const one = Object(Reflect.get(Object(answer), 'known_names') ?? answer);
       const party = Reflect.get(one, 'party');
-      return Array.isArray(party) ? new Set(party.map(String)) : null;
+      // No PCs, no party to learn names: a chat of the person's own characters knows everyone (as naming_for).
+      return Array.isArray(party) && party.length > 0 ? new Set(party.map(String)) : null;
     },
     // Read again as the story goes: a name learned in a turn (learned in the background after it's saved) re-titles
     // every line that person has (the operator, 2026-11-26: "test the name discovery and re titling system").
@@ -529,7 +530,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             unnamed_as: typeof unnamedAs === 'string' && unnamedAs !== '' ? unnamedAs : null,
             // The seat is always known, as the server's naming_for; the chat's cast is everyone who has spoken, so it
             // never makes a name known (the operator, 2026-11-26).
-            known: party === null || party.has(id) || id === play.playingId,
+            known:
+              party === null ||
+              party.has(id) ||
+              id === play.playingId,
           },
         ];
       }),

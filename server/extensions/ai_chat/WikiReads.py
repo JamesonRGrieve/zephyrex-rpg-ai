@@ -96,7 +96,9 @@ def naming_for(
     if read is not None:
         try:
             answer = _sync(read(model_registry, requester_id, campaign_id))
-            if isinstance(answer, dict):
+            # No PCs, no party to learn names: a chat of the person's own characters knows everyone (the gate, 2026-11-26:
+            # a sandbox character shown as "a stranger").
+            if isinstance(answer, dict) and answer.get("party"):
                 party = {str(one) for one in answer.get("party") or []} | {str(one) for one in company}
         except HTTPException:
             party = None

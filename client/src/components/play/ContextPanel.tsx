@@ -108,7 +108,10 @@ function BuilderStep({ personId }: { personId: string }): ReactElement | null {
 
 /** A person's initials, for a picture they don't have ("the hooded woman": "TH"). */
 function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter((word) => word !== '');
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== '');
   return (words.length > 1 ? `${words[0]![0]}${words.at(-1)![0]}` : (words[0] ?? '?').slice(0, 2)).toUpperCase();
 }
 
@@ -272,7 +275,16 @@ export function ContextSidebar(): ReactElement | null {
   return props === null ? null : <ContextPanel {...props} />;
 }
 
-export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct, gm = false, naming = [] }: ContextPanelProps): ReactElement {
+export function ContextPanel({
+  campaignId,
+  cast,
+  seatId,
+  recent,
+  lastRoll = null,
+  onAct,
+  gm = false,
+  naming = [],
+}: ContextPanelProps): ReactElement {
   const client = useClient();
   const entities = useSWR(campaignId !== null ? ['rpg-ai', 'panel-entities', campaignId] : null, async () => {
     const page = await client.get('/v1/world_entity', { campaign_id: campaignId ?? '', limit: '200' });
@@ -324,8 +336,10 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
   const encounter = useSWR(
     campaignId !== null ? ['rpg-ai', 'panel-encounter', campaignId] : null,
     async () =>
-      Reflect.get(Object(await client.post('/v1/encounter/current', { current: { campaign_id: campaignId ?? '' } })), 'encounter') ??
-      null,
+      Reflect.get(
+        Object(await client.post('/v1/encounter/current', { current: { campaign_id: campaignId ?? '' } })),
+        'encounter',
+      ) ?? null,
     { refreshInterval: 10_000 },
   );
   const fighting = encounter.data !== undefined && encounter.data !== null;
@@ -350,16 +364,16 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
             </AccordionContent>
           </AccordionItem>
           {away.length > 0 && (
-          <AccordionItem value='away'>
-            <AccordionTrigger>Elsewhere ({away.length})</AccordionTrigger>
-            <AccordionContent>
-              <ul aria-label='Elsewhere' className='grid'>
-                {away.map(({ member, place }) => (
-                  <Member key={member.id} member={member} note={place ?? 'unknown'} voiced={campaignId !== null} />
-                ))}
-              </ul>
-            </AccordionContent>
-          </AccordionItem>
+            <AccordionItem value='away'>
+              <AccordionTrigger>Elsewhere ({away.length})</AccordionTrigger>
+              <AccordionContent>
+                <ul aria-label='Elsewhere' className='grid'>
+                  {away.map(({ member, place }) => (
+                    <Member key={member.id} member={member} note={place ?? 'unknown'} voiced={campaignId !== null} />
+                  ))}
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
           )}
           {campaignId !== null && (gm || fighting) && (
             // The fight in progress (the VTT's rpg_combat): its round, the initiative order, whose

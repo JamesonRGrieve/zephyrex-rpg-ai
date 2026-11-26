@@ -570,6 +570,21 @@
         ],
         "for": "which sheet an NPC is"
       }
+    },
+    "rpg_traits": {
+      "spells_for_campaign": {
+        "args": [
+          "requester_id",
+          "campaign_id"
+        ],
+        "returns": "{spells: [{name, slug, description}]}",
+        "required": false,
+        "reads": [
+          "name",
+          "description"
+        ],
+        "for": "Combat: start: a spell the line casts, spelled out (SpellCast.py)"
+      }
     }
   }
 }

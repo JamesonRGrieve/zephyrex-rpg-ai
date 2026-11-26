@@ -82,9 +82,7 @@ export function presentCast(
     if (tokens !== null)
       return (
         tokens.includes(member.id) ||
-        recent
-          .slice(-PRESENCE.latest)
-          .some((line) => line.speaker_id === member.id || names(line.text, member.name))
+        recent.slice(-PRESENCE.latest).some((line) => line.speaker_id === member.id || names(line.text, member.name))
       );
     const location = presence.person_locations[member.id] ?? null;
     if (presence.scene_location !== null && location !== null)

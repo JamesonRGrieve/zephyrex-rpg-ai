@@ -3293,6 +3293,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # Only the seat is known by its own; the party's PCs and those known to it come from the wiki (known_names).
         # The chat's cast is everyone who has spoken, so it never makes a name known (the operator, 2026-11-26: a
         # stranger who spoke once was named from then on).
+        # Only the seat is known by its own; the party's PCs and those known to it come from the wiki (known_names). The
+        # chat's cast is everyone who has spoken, so it never makes a name known (the operator, 2026-11-26: a stranger
+        # who spoke once was named from then on). A campaign with no party knows everyone (naming_for).
         company = [playing_id] if playing_id else []
         naming = naming_for(self.model_registry, str(self.requester.id), wiki_campaign, entities, company)
         cast = world_cast(entities, chat.character_ids or [])
@@ -5126,7 +5129,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # Each offered as the story shows them: a stranger by their description, the way the narration names them
         # (the operator's play, 2026-11-26: "the half-orc dockhand" never matched "Brannoc Two-Fists", and his lines
         # went to Brakka and Fennick). The id is the person's either way.
-        from zephyrex.extensions.ai_chat.Naming import caption, descriptions  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.Naming import caption, descriptions
 
         seen_as = descriptions(context.get("naming") or [])
         for one in [*context["cast"], *seat, *present_people(chat, playing_id, context["world"], story_turns, tokens)]:

@@ -246,11 +246,9 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         # A spell the line casts, spelled out before the question (SpellCast.py; the operator, 2026-11-26: "x casts y
         # (spell effects) on z"): the campaign system's spells through the VTT's spells_for_campaign, when it has it.
         cast: str | None = None
-        spells_for = loaded_ability(self.model_registry, "rpg_combat", "spells_for_campaign") or loaded_ability(
-            self.model_registry, "rpg_traits", "spells_for_campaign"
-        )
+        spells_for = loaded_ability(self.model_registry, "rpg_traits", "spells_for_campaign")
         if spells_for is not None:
-            from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+            from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
             from zephyrex.extensions.ai_chat.SpellCast import spell_line  # type: ignore[import-not-found]
 
             listed = await _campaign_spells(spells_for, requester, wiki)
@@ -408,7 +406,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         # Which kind of line the latest is, over that line alone; over when it is a calm kind (contract
         # combat_turn.$over_kinds; the d1lab, 2026-11-26: "does this line end the fight?" was never yes once the fight
         # had ended, so the tavern brawl ran on through the Customs House).
-        from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
 
         question = {
             "type": "choice",
