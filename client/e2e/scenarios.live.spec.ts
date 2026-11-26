@@ -452,6 +452,7 @@ for (const [slug, script] of scripts) {
       const lines = await page
         .getByRole('article')
         .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+      const told = lines.slice(before);
       report.turns.push({
         step: turn.step,
         sent: turn.items,
@@ -463,6 +464,9 @@ for (const [slug, script] of scripts) {
         ...(map === undefined ? {} : { map }),
       });
       save();
+      // The story answered: something besides the seat's own line (2026-11-26: every story turn failed on a dead model
+      // tier for hours, and the suite passed on its decisions alone, the narration and everything after it missing).
+      expect(told.length, `${turn.step}: the story answered the line`).toBeGreaterThan(1);
     }
 
     const every = report.turns.flatMap((turn) => turn.verdicts);
