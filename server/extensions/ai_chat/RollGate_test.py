@@ -62,7 +62,7 @@ def test_speech_is_asked_with_no_roll_offered_and_its_own_instructions() -> None
     questions, picks = roll_questions(OPTIONS, "mechanical", "Dingus", is_attempt(asking), is_speech(asking))
     assert picks[NO_ROLL] == {"kind": "none"}
     told = str(questions["gate"]["instructions"])
-    assert told.startswith("Dingus just spoke.") and "persuading, lying, threatening" in told
+    assert told.startswith("Dingus just spoke.") and "lying to them, persuading someone unwilling, threatening" in told
 
 
 def test_a_roll_is_made_only_on_a_confident_yes() -> None:
@@ -82,3 +82,11 @@ def test_a_roll_is_made_only_on_a_confident_yes() -> None:
         "difficulty": {"choice": "hard"},
     }
     assert (roll_pick(sure, picks, OPTIONS) or {}).get("name") == "perception"
+
+
+def test_the_gate_names_what_needs_a_roll_too() -> None:
+    # The scenario suite on build79, 2026-11-26: hiding, watching unseen and lying to a troll came out no roll when the
+    # gate listed only what needs none.
+    questions, _picks = roll_questions(OPTIONS, "narrative", "Dingus", False, False)
+    told = str(questions["gate"]["instructions"])
+    assert "sneaking or hiding" in told and "watching others unseen" in told and "No roll for walking" in told

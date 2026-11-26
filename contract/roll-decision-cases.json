@@ -70,7 +70,7 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Does it need a check? Most actions need none: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Answer a roll only when the outcome is uncertain and failing it would matter; otherwise no roll.",
+          "instructions": "Kord just acted. Does it need a check? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care.",
           "criteria": [
             "No roll",
             "a roll"
@@ -162,7 +162,7 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just acted. Does it need a roll? Most actions need none: walking, talking, bowing, looking at what is in plain view, ordinary tasks done with care. Answer a roll only when the outcome is truly uncertain and something real is at stake; otherwise no roll, and the story decides.",
+          "instructions": "Kord just acted. Does it need a roll? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care.",
           "criteria": [
             "No roll",
             "a roll"
@@ -320,7 +320,7 @@
       "questions": {
         "gate": {
           "type": "choice",
-          "instructions": "Kord just spoke. Do the words need a check? Ordinary talk needs none: greeting, asking, answering, ordering a drink, telling what happened. Answer a roll only when the words try to make someone believe, agree to or fear something they would not on their own (persuading, lying, threatening, haggling) and failing would matter; otherwise no roll.",
+          "instructions": "Kord just spoke. Do the words need a check? Answer a roll when the words try to make someone believe, agree to or fear something they would not on their own: lying to them, persuading someone unwilling, threatening, haggling, bluffing past a guard. No roll for greeting, asking, answering, ordering a drink or telling what happened.",
           "criteria": [
             "No roll",
             "a roll"
