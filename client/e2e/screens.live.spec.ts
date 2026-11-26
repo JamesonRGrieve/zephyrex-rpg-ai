@@ -46,17 +46,30 @@ for (const size of WIDTHS) {
     test.skip(SESSION === '', 'PROD_SESSION (the test user) is required');
     await page.setViewportSize({ width: size.width, height: size.height });
     await signIn(page);
-    const shot = async (name: string) =>
-      page.screenshot({ path: testInfo.outputPath(`screens/${size.name}-${name}.png`), fullPage: true });
+    // What the screen shows (the app's side panels are fixed: a full-page picture stitches them mid-page), once
+    // nothing is loading: no skeleton, nothing busy, the network quiet.
+    const shot = async (name: string) => {
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await expect
+        .poll(async () => page.locator('[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]').count(), {
+          timeout: 30_000,
+        })
+        .toBe(0)
+        .catch(() => undefined);
+      await page.screenshot({ path: testInfo.outputPath(`screens/${size.name}-${name}.png`) });
+    };
 
     await page.goto('/');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await shot('00-home');
 
     // Every page the left-hand nav reaches (its sub pages included), once each.
-    const nav = page.getByRole('navigation').first();
+    // The left-hand nav's groups opened, so their sub pages show too.
+    const left = page.locator('[data-sidebar="sidebar"]').first();
+    const groups = left.locator('button[aria-expanded="false"]');
+    for (let pass = 0; pass < 10 && (await groups.count()) > 0; pass += 1) await groups.first().click().catch(() => undefined);
     const opened = new Set<string>();
-    const hrefs = await nav
+    const hrefs = await left
       .locator('a[href^="/"]')
       .evaluateAll((links) => links.map((one) => [one.getAttribute('href') ?? '', (one.textContent ?? '').trim()]));
     let index = 1;
@@ -85,7 +98,9 @@ for (const size of WIDTHS) {
     await page.goto(`/play/${latest.id}`);
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await shot('50-play');
-    const sections = page.locator('[data-state] button[aria-expanded]');
+    // The right-hand panel's sections (the context sidebar, not the left nav's groups).
+    const right = page.locator('[data-side="right"] [data-sidebar="sidebar"], [data-side="right"]').first();
+    const sections = right.locator('button[aria-expanded]');
     const count = await sections.count();
     for (let at = 0; at < count; at += 1) {
       const trigger = sections.nth(at);

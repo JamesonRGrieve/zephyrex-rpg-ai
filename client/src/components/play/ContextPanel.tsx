@@ -100,6 +100,16 @@ function BuilderStep({ personId }: { personId: string }): ReactElement | null {
   );
 }
 
+/** "Level 1 Human Cleric, Acolyte background (SRD 5.2.1)." as "Lv 1 Human Cleric"; another line, its first clause. */
+export function shortLine(line: string): string {
+  const text = line.trim();
+  if (text === '') return '';
+  const level = /^Level\s+(\d+)\s+([^,.(]+)/i.exec(text);
+  if (level !== null) return `Lv ${level[1]} ${level[2]!.trim()}`;
+  const first = text.split(/[,.;(]/)[0]!.trim();
+  return first.length <= 32 ? first : '';
+}
+
 function Member({
   member,
   note,
@@ -111,16 +121,23 @@ function Member({
   voiced?: boolean;
 }): ReactElement {
   const [voicing, setVoicing] = useState(false);
+  // One line a person (the operator, 2026-11-26: "The right hand menu is very text-heavy"): the name, and what they
+  // are in a few words ("Lv 1 Human Cleric"); the whole description stays in the record.
+  const brief = shortLine(member.line);
   return (
-    <li className='rounded-md border px-3 py-2'>
-      <div className='flex items-start justify-between gap-2'>
-        <span className='block font-medium'>{member.name}</span>
+    <li className='px-1 py-0.5'>
+      <div className='flex min-h-9 items-center justify-between gap-2'>
+        <span className='min-w-0 truncate text-sm' title={member.line || undefined}>
+          <span className='font-medium'>{member.name}</span>
+          {brief !== '' && <span className='text-muted-foreground'> · {brief}</span>}
+          {note ? <span className='text-muted-foreground'> · {note}</span> : null}
+        </span>
         {voiced && (
           <Button
             type='button'
             variant='ghost'
             size='icon'
-            className='size-11 shrink-0'
+            className='size-9 shrink-0'
             aria-label={`${member.name}'s voice`}
             aria-expanded={voicing}
             onClick={() => setVoicing((now) => !now)}
@@ -129,8 +146,6 @@ function Member({
           </Button>
         )}
       </div>
-      {note ? <span className='block text-xs text-muted-foreground'>Last seen: {note}</span> : null}
-      {member.line !== '' && <span className='line-clamp-2 block text-xs text-muted-foreground'>{member.line}</span>}
       {voicing && <PersonVoice personId={member.id} />}
     </li>
   );
@@ -146,6 +161,8 @@ export interface ContextPanelProps {
   /** What the seat did in the panel (took, dropped, gave, used), as its action line in the chat, as if typed (the
    * operator, 2026-11-26); targetId names the person given to. */
   onAct?: (line: string, targetId: string | null) => void;
+  /** The GM's seat: the combat order shows always (the GM starts fights there); a player sees it in a fight. */
+  gm?: boolean;
 }
 
 /**
@@ -229,7 +246,7 @@ export function ContextSidebar(): ReactElement | null {
   return props === null ? null : <ContextPanel {...props} />;
 }
 
-export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct }: ContextPanelProps): ReactElement {
+export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null, onAct, gm = false }: ContextPanelProps): ReactElement {
   const client = useClient();
   const entities = useSWR(campaignId !== null ? ['rpg-ai', 'panel-entities', campaignId] : null, async () => {
     const page = await client.get('/v1/world_entity', { campaign_id: campaignId ?? '', limit: '200' });
@@ -273,11 +290,17 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
     [people, seatId, entities.data, recent, tokens],
   );
   const sheetFor = seatId ?? cast[0]?.id ?? null;
+  // Whether a fight is on (the VTT's current encounter): the panel holds only what the moment needs.
+  const encounter = useSWR(
+    campaignId !== null ? ['rpg-ai', 'panel-encounter', campaignId] : null,
+    async () =>
+      Reflect.get(Object(await client.post('/v1/encounter/current', { current: { campaign_id: campaignId ?? '' } })), 'encounter') ??
+      null,
+    { refreshInterval: 10_000 },
+  );
+  const fighting = encounter.data !== undefined && encounter.data !== null;
   return (
     <div className='grid gap-2'>
-      <p className='px-2 text-xs text-muted-foreground'>
-        Who is here, where the rest are, your sheet, what you carry and the dice.
-      </p>
       <div className='px-2'>
         <Accordion type='single' defaultValue='here'>
           <AccordionItem value='chat'>
@@ -286,33 +309,29 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
               <ChatActions />
             </AccordionContent>
           </AccordionItem>
-          <AccordionItem value='requests'>
-            <AccordionTrigger>Requests</AccordionTrigger>
-            <AccordionContent>
-              <RequestTimeline />
-            </AccordionContent>
-          </AccordionItem>
           <AccordionItem value='here'>
             <AccordionTrigger>Here ({here.length})</AccordionTrigger>
             <AccordionContent>
-              <ul aria-label='Here' className='grid gap-2'>
+              <ul aria-label='Here' className='grid'>
                 {here.map((member) => (
                   <Member key={member.id} member={member} voiced={campaignId !== null} />
                 ))}
               </ul>
             </AccordionContent>
           </AccordionItem>
+          {away.length > 0 && (
           <AccordionItem value='away'>
             <AccordionTrigger>Elsewhere ({away.length})</AccordionTrigger>
             <AccordionContent>
-              <ul aria-label='Elsewhere' className='grid gap-2'>
+              <ul aria-label='Elsewhere' className='grid'>
                 {away.map(({ member, place }) => (
                   <Member key={member.id} member={member} note={place ?? 'unknown'} voiced={campaignId !== null} />
                 ))}
               </ul>
             </AccordionContent>
           </AccordionItem>
-          {campaignId !== null && (
+          )}
+          {campaignId !== null && (gm || fighting) && (
             // The fight in progress (the VTT's rpg_combat): its round, the initiative order, whose
             // turn it is; the GM rolls, starts, advances and ends it here.
             <AccordionItem value='combat'>
@@ -389,6 +408,13 @@ export function ContextPanel({ campaignId, cast, seatId, recent, lastRoll = null
               </AccordionContent>
             </AccordionItem>
           )}
+          {/* Each request's dispatch and answer, in ms, for debugging (the operator, 2026-11-26): last, folded. */}
+          <AccordionItem value='requests'>
+            <AccordionTrigger>Request timings</AccordionTrigger>
+            <AccordionContent>
+              <RequestTimeline />
+            </AccordionContent>
+          </AccordionItem>
         </Accordion>
       </div>
     </div>

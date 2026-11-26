@@ -1300,7 +1300,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     speaker_id: message.speaker_character_id,
     text: message.swipes[message.swipe_index ?? 0] ?? '',
   }));
-  const contextKey = JSON.stringify([chat.campaign_id, contextCast, play.playingId, contextRecent, lastRoll]);
+  const contextKey = JSON.stringify([chat.campaign_id, contextCast, play.playingId, contextRecent, lastRoll, chat.seat]);
   const actRef = useRef<(line: string, targetId: string | null) => void>(() => undefined);
   const act = useCallback((line: string, targetId: string | null) => actRef.current(line, targetId), []);
   useEffect(() => {
@@ -1311,6 +1311,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       recent: contextRecent,
       lastRoll,
       onAct: act,
+      gm: chat.seat === 'gm',
     });
     // Only when what it shows changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

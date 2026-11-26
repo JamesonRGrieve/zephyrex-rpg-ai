@@ -10,7 +10,7 @@ vi.mock('@zephyrex/vtt-play', () => ({
   SceneList: () => null,
 }));
 
-const { whereabouts } = await import('./ContextPanel');
+const { shortLine, whereabouts } = await import('./ContextPanel');
 
 const cast = [
   { id: 'seat', name: 'Tessaly Kord', line: '' },
@@ -40,5 +40,18 @@ describe('whereabouts', () => {
     const { here, away } = whereabouts(cast, 'seat', entities, [], ['seat', 'rask']);
     expect(here.map((one) => one.id)).toEqual(['seat', 'rask']);
     expect(away.map((one) => one.member.id)).toEqual(['osk']);
+  });
+});
+
+// The operator, 2026-11-26: "The right hand menu is very text-heavy": a person's line, in a few words.
+describe('shortLine', () => {
+  it('shortens a sheet line to level, people and class', () => {
+    expect(shortLine('Level 1 Human Cleric, Acolyte background (SRD 5.2.1).')).toBe('Lv 1 Human Cleric');
+    expect(shortLine('Level 3 Dwarf Fighter')).toBe('Lv 3 Dwarf Fighter');
+  });
+  it('keeps a short first clause, and drops a long one or none', () => {
+    expect(shortLine('The barkeep, gruff and tired.')).toBe('The barkeep');
+    expect(shortLine('A wandering scholar of forgotten tongues who never stays long anywhere')).toBe('');
+    expect(shortLine('  ')).toBe('');
   });
 });
