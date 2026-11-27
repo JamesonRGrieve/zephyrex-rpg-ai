@@ -4730,7 +4730,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 self._manager(ChatManager).update_trusted(chat.id, banner_scene_id=str(scene["id"]))
             # Who the round's lines took off the scene or brought onto it, whoever wrote them (the operator,
             # 2026-11-23: "the DM correctly moves people on the map, triggering their presence updates").
-            scene_moves = await self._scene_moves(asked, chat, scene, round_turns, context["world"], playing_id)
+            # Whoever the movers step just sent somewhere is theirs (the build83 suite, 2026-11-27: The Boy was moved to
+            # the bar's scene, then asked about as missing from the seat's and put back beside the seat, every round).
+            moved = {str(move["person_id"]) for move in moves}
+            scene_moves = await self._scene_moves(asked, chat, scene, round_turns, context["world"], playing_id, moved)
             shown = {"id": str(scene["id"]), "name": scene.get("name")} if scene is not None else None
             return MapStepEnvelope(
                 map_step=MapStep(
@@ -4957,9 +4960,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         round_turns: Sequence[Mapping[str, Any]],
         world: Sequence[Mapping[str, Any]],
         seat: str | None,
+        moved: frozenset[str] | set[str] = frozenset(),
     ) -> list[dict[str, Any]]:
         """The scene moves a round's lines make (MapStep.scene_questions): each person they name, asked
-        whether they left or arrived, the VTT's tokens moved to match. No scene, or no one named, nothing."""
+        whether they left or arrived, the VTT's tokens moved to match. No scene, or no one named, nothing. Whoever
+        ``moved`` names (the round's movers, already placed) is left as the movers step put them."""
         if scene is None:
             return []
         text = "\n".join(str(turn["content"]) for turn in round_turns)
@@ -4971,7 +4976,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 "person_kind": str(entity.get("person_kind") or ""),
             }
             for entity in world
-            if entity.get("kind") == "person" and not entity.get("deleted") and not entity.get("canon")
+            if entity.get("kind") == "person"
+            and not entity.get("deleted")
+            and not entity.get("canon")
+            and str(entity["id"]) not in moved
         ]
         on_scene = await self._scene_tokens(chat) or []
         questions = scene_questions(text, people, on_scene, seat)
