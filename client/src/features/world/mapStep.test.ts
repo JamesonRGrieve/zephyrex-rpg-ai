@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/map-step-cases.json';
 import type { PlayerLine } from '~/features/chat/playerLines';
-import { mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace } from './mapStep';
+import { groupHeads, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace } from './mapStep';
 
 describe('the map step cases both twins run', () => {
   it('finds who moved: do lines with a movement word, never speech or narration', () => {
@@ -30,5 +30,18 @@ describe('scene moves (the operator, 2026-11-23: "the DM correctly moves people 
     const asked = sceneQuestions(text, cases.scene_people, on_scene, seat);
     expect(Object.keys(asked)).toEqual(questions);
     expect(sceneChanges(answers, asked)).toEqual(changes);
+  });
+});
+
+describe('groupHeads', () => {
+  // The build83 suite, 2026-11-27: the story's goblins never matched "Hollowroot Goblins" (MapStep.group_heads).
+  const goblins = { id: 'g', name: 'Hollowroot Goblins', person_kind: 'monster' };
+  it('names a monster group by its head noun, plural and singular', () => {
+    expect(groupHeads(goblins)).toEqual(['goblins', 'goblin']);
+    expect(Object.keys(sceneQuestions('A goblin shrieks from the trees.', [goblins], [], null))).toEqual(['scene_g']);
+  });
+  it('gives a named person or a single monster none', () => {
+    expect(groupHeads({ name: 'Brannoc Two-Fists', person_kind: 'npc' })).toEqual([]);
+    expect(groupHeads({ name: 'Snikkit', person_kind: 'monster' })).toEqual([]);
   });
 });

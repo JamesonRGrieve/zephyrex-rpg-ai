@@ -4964,7 +4964,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             return []
         text = "\n".join(str(turn["content"]) for turn in round_turns)
         people = [
-            {"id": str(entity["id"]), "name": str(entity["name"]), "aliases": list(entity.get("aliases") or [])}
+            {
+                "id": str(entity["id"]),
+                "name": str(entity["name"]),
+                "aliases": list(entity.get("aliases") or []),
+                "person_kind": str(entity.get("person_kind") or ""),
+            }
             for entity in world
             if entity.get("kind") == "person" and not entity.get("deleted") and not entity.get("canon")
         ]

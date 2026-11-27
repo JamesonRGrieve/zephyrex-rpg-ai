@@ -10,6 +10,7 @@ import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-found]
     departures,
+    group_heads,
     map_questions,
     movers,
     scene_changed,
@@ -139,3 +140,20 @@ def test_a_place_named_outright_is_offered_however_many_are_nearby() -> None:
     _questions, picks, _fallbacks = map_questions(moving, persons, locations)
     assert "crow" in picks["pc"].values()
     assert list(picks["pc"].values())[:2] == ["pass", "crow"]
+
+
+def test_a_monster_group_is_named_by_its_head_noun() -> None:
+    # The build83 suite (2026-11-27): the story's goblins never matched "Hollowroot Goblins", so the ambush's foes
+    # were never asked onto the scene and the fight had no one to strike.
+    goblins = {"id": "g", "name": "Hollowroot Goblins", "person_kind": "monster"}
+    assert group_heads(goblins) == ["goblins", "goblin"]
+    text = "Three goblins burst from the ditch; a goblin cuts the lead horse loose."
+    assert "scene_g" in scene_questions(text, [goblins], [], None)
+    assert "scene_g" in scene_questions("A goblin shrieks from the trees.", [goblins], [], None)
+
+
+def test_a_named_person_gets_no_head_noun() -> None:
+    brannoc = {"id": "b", "name": "Brannoc Two-Fists", "person_kind": "npc"}
+    assert group_heads(brannoc) == []
+    assert group_heads({"id": "s", "name": "Snikkit", "person_kind": "monster"}) == []
+    assert scene_questions("Three goblins burst from the ditch.", [brannoc], [], None) == {}

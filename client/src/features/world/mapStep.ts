@@ -121,9 +121,33 @@ export function placeChain(
 
 const SCENE = MAP_STEP.scene;
 
-function named(text: string, person: { name: string; aliases?: readonly string[] }): boolean {
+/** Who a scene question may be about: a name, its aliases, and for a monster group its kind. */
+interface Nameable {
+  name: string;
+  aliases?: readonly string[];
+  kind?: string | null;
+  person_kind?: string | null;
+}
+
+/**
+ * A monster group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin" (the
+ * build83 suite, 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never asked onto
+ * the scene). The twin of MapStep.group_heads.
+ */
+export function groupHeads(person: Nameable): string[] {
+  if (person.kind !== 'monster' && person.person_kind !== 'monster') return [];
+  const words = person.name.split(/\s+/u).filter((word) => word !== '');
+  const head = words.length > 1 ? (words.at(-1) ?? '').toLowerCase() : '';
+  if (!head.endsWith('s') || head.length < 4) return [];
+  return [head, head.endsWith('ies') ? `${head.slice(0, -3)}y` : head.slice(0, -1)];
+}
+
+function named(text: string, person: Nameable): boolean {
   const lowered = text.toLowerCase();
-  return [person.name, ...(person.aliases ?? [])].some((name) => {
+  const names = [person.name, ...(person.aliases ?? [])];
+  // A leading article is no part of the name ("The Bloated Drowned Thing" is "a bloated drowned thing"): MapStep._named.
+  const bare = names.map((name) => name.replace(/^(?:the|a|an)\s+/iu, ''));
+  return [...names, ...bare, ...groupHeads(person)].some((name) => {
     const bare = name.trim().toLowerCase();
     if (bare === '') return false;
     const escaped = bare.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -138,7 +162,7 @@ function named(text: string, person: { name: string; aliases?: readonly string[]
  */
 export function sceneQuestions(
   text: string,
-  people: readonly { id: string; name: string; aliases?: readonly string[] }[],
+  people: readonly ({ id: string } & Nameable)[],
   onScene: readonly string[],
   seat: string | null,
 ): Record<string, { type: 'choice'; instructions: string; criteria: Record<string, string> }> {

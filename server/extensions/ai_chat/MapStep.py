@@ -145,6 +145,19 @@ def banner_due(previous: str | None, current: Mapping[str, Any] | None) -> bool:
 SCENE: dict[str, Any] = MAP_STEP["scene"]
 
 
+def group_heads(person: Mapping[str, Any]) -> list[str]:
+    """A monster group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin"
+    (the build83 suite, 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never
+    asked onto the scene and the fight had no one to strike). Only a group (a monster whose name ends in a plural)."""
+    if "monster" not in (person.get("kind"), person.get("person_kind")):
+        return []
+    words = str(person.get("name") or "").split()
+    head = words[-1].lower() if len(words) > 1 else ""
+    if not head.endswith("s") or len(head) < 4:
+        return []
+    return [head, head[:-3] + "y" if head.endswith("ies") else head[:-1]]
+
+
 def _named(text: str, person: Mapping[str, Any]) -> bool:
     """Whether the text names the person: their name or an alias, whole, or without a leading article (the live
     run, 2026-11-24: "The Bloated Drowned Thing" was never matched by "a bloated drowned thing heaves…", so the
@@ -152,6 +165,7 @@ def _named(text: str, person: Mapping[str, Any]) -> bool:
     lowered = text.lower()
     names = [str(person.get("name") or ""), *(str(alias) for alias in person.get("aliases") or [])]
     names += [re.sub(r"^(?:the|a|an)\s+", "", name, flags=re.IGNORECASE) for name in names]
+    names += group_heads(person)
     return any(
         name.strip() and re.search(rf"(?<![\w']){re.escape(name.strip().lower())}(?![\w'])", lowered) for name in names
     )
