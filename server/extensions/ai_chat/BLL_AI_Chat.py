@@ -4960,11 +4960,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         round_turns: Sequence[Mapping[str, Any]],
         world: Sequence[Mapping[str, Any]],
         seat: str | None,
-        moved: frozenset[str] | set[str] = frozenset(),
+        just_moved: frozenset[str] | set[str] = frozenset(),
     ) -> list[dict[str, Any]]:
         """The scene moves a round's lines make (MapStep.scene_questions): each person they name, asked
         whether they left or arrived, the VTT's tokens moved to match. No scene, or no one named, nothing. Whoever
-        ``moved`` names (the round's movers, already placed) is left as the movers step put them."""
+        ``just_moved`` names (the round's movers, already placed) is left as the movers step put them."""
         if scene is None:
             return []
         text = "\n".join(str(turn["content"]) for turn in round_turns)
@@ -4979,7 +4979,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if entity.get("kind") == "person"
             and not entity.get("deleted")
             and not entity.get("canon")
-            and str(entity["id"]) not in moved
+            and str(entity["id"]) not in just_moved
         ]
         on_scene = await self._scene_tokens(chat) or []
         questions = scene_questions(text, people, on_scene, seat)
