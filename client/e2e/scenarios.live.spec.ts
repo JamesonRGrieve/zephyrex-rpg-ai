@@ -457,12 +457,19 @@ for (const [slug, script] of scripts) {
     await expect(page.getByRole('button', { name: `Your seat: ${script.seat}` })).toBeVisible({ timeout: 120_000 });
     await settled(page);
     save();
-    const chat = await api<{ chat: { campaign_id: string } }>(page, 'GET', `chat/${report.chat}`);
+    const chat = await api<{ chat: { campaign_id: string; character_ids: string[] } }>(page, 'GET', `chat/${report.chat}`);
     const people = await api<{ persons: { id: string; name: string }[] }>(
       page,
       'GET',
       `person?campaign_id=${chat.chat.campaign_id}&limit=200`,
     );
+    // The start's cast is the playthrough's own people (the operator, 2026-11-27: three prod starts of The Tavern Start
+    // were given a party from six other scenarios, and the suite had no check that would have said so).
+    const own = new Set(people.persons.map((one) => one.id));
+    expect(
+      chat.chat.character_ids.filter((id) => !own.has(id)),
+      'every member of the start cast is of the playthrough',
+    ).toEqual([]);
     let seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
 
     for (const turn of script.turns) {
