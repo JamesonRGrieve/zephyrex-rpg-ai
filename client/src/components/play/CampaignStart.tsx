@@ -419,7 +419,16 @@ export function remapChoice(choice: StartChoice, idMap: Readonly<Record<string, 
   };
 }
 
-export function CampaignStart({ campaignId, onStarted }: { campaignId: string; onStarted: () => void }): ReactElement {
+export function CampaignStart({
+  campaignId,
+  onStarted,
+  onBusy,
+}: {
+  campaignId: string;
+  onStarted: () => void;
+  /** Whether a start is under way: the sheet holding this must not close then, or the start's screen goes with it. */
+  onBusy?: (busy: boolean) => void;
+}): ReactElement {
   const campaign = worlds.useOne(campaignId);
   // Only the scenario's own people (and, as the wiki adds them, its setting's pregens): no cards.
   const cast = useCast(campaignId, { cards: false });
@@ -433,6 +442,7 @@ export function CampaignStart({ campaignId, onStarted }: { campaignId: string; o
   const client = useClient();
   const { mutate } = useSWRConfig();
   const [starting, setStarting] = useState(false);
+  useEffect(() => onBusy?.(starting), [starting, onBusy]);
   // The chat a start opened: the sheet stays on "Starting…" until the page is that chat, then closes (the operator,
   // 2026-11-25: "when it finishes copying the campaign, it goes back to the scenario list for several seconds
   // instead of straight into the chat"; closing at push showed the list while the chat page loaded).

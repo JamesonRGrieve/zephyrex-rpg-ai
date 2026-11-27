@@ -29,6 +29,11 @@ export function chatTitle(cast: readonly Pick<Character, 'name'>[]): string {
   return names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`;
 }
 
+/** Whether the sheet may open or close as asked: never closed by the sheet itself while a start is under way. */
+export function sheetMayChange(next: boolean, busy: boolean): boolean {
+  return next || !busy;
+}
+
 /** `campaignId`: the campaign frame the new chat plays in (from a campaign's brief), if any. */
 export function NewChat({
   open,
@@ -57,6 +62,8 @@ export function NewChat({
   const mobile = useIsMobile();
   const [picked, setPicked] = useState<string[]>([]);
   const [starting, setStarting] = useState(false);
+  // A campaign's start under way (CampaignStart's own).
+  const [busy, setBusy] = useState(false);
 
   const toggle = (id: string) =>
     setPicked(
@@ -102,7 +109,10 @@ export function NewChat({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    // While a start is under way the sheet stays (the operator, 2026-11-27: "hitting f11 to full screen during loading
+    // closes the loading screen"): going full screen moves focus outside the sheet, which a sheet takes as a dismissal,
+    // and closing it unmounts the start and its screen. Its own close, once the start is done, still goes through.
+    <Sheet open={open} onOpenChange={(next) => (sheetMayChange(next, busy || starting) ? onOpenChange(next) : undefined)}>
       <SheetContent side={mobile ? 'bottom' : 'right'} className='flex max-h-[90svh] flex-col pb-safe'>
         <SheetHeader>
           <SheetTitle>{campaignId === null ? 'New chat' : 'Start the campaign'}</SheetTitle>
@@ -113,7 +123,7 @@ export function NewChat({
           </SheetDescription>
         </SheetHeader>
         {campaignId !== null ? (
-          <CampaignStart campaignId={campaignId} onStarted={() => onOpenChange(false)} />
+          <CampaignStart campaignId={campaignId} onStarted={() => onOpenChange(false)} onBusy={setBusy} />
         ) : (
           <>
             <ul className='grid flex-1 gap-2 overflow-y-auto p-4' aria-label='Characters'>
