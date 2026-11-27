@@ -9,7 +9,7 @@ vi.mock('@zephyrex-rpg/wiki/features/data/records', () => ({}));
 vi.mock('zephyrex', () => ({ useClient: () => ({}) }));
 vi.mock('../characters/CharacterTile', () => ({ initials: () => '' }));
 
-const { defaultParty, remapChoice, splitBanner, startTitle, PARTY_TAG } = await import('./CampaignStart');
+const { defaultParty, remapChoice, splitBanner, startTitle, strangersOf, PARTY_TAG } = await import('./CampaignStart');
 
 const CAST = [
   { id: 'a', tags: [PARTY_TAG] },
@@ -44,6 +44,22 @@ describe('remapChoice', () => {
       party: ['b2', 'c'],
     });
     expect(remapChoice({ seat: 'gm', playing: null, party: [] }, map)).toEqual({ seat: 'gm', playing: null, party: [] });
+  });
+});
+
+describe('strangersOf', () => {
+  // The operator, 2026-11-27: three prod starts of The Tavern Start were given a party from six other scenarios and a
+  // seat from The Missing Merchant; remapChoice kept every id the copy did not make as it was.
+  const map = { maelis: 'maelis-copy', brakka: 'brakka-copy', pregen: 'pregen-copy' };
+  it('names the seat and party members the copy did not make, once each', () => {
+    expect(strangersOf({ seat: 'player', playing: 'quentin', party: ['brakka', 'ilsa', 'quentin'] }, map)).toEqual([
+      'quentin',
+      'ilsa',
+    ]);
+  });
+  it('finds none when everyone chosen was copied (the people of the scenario and the pregens picked)', () => {
+    expect(strangersOf({ seat: 'player', playing: 'maelis', party: ['brakka', 'pregen'] }, map)).toEqual([]);
+    expect(strangersOf({ seat: 'gm', playing: null, party: [] }, map)).toEqual([]);
   });
 });
 

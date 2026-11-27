@@ -409,6 +409,17 @@ const instantiated = z.object({ campaign: z.object({ id: z.string() }), id_map: 
  * Copy on start (the operator, 2026-11-21): a campaign plays in its own copy of the scenario, so play
  * never changes the scenario. The wiki copies every record and link, and answers with an id map.
  */
+/**
+ * Who of the choice the copy did not make (the operator, 2026-11-27: three prod starts of The Tavern Start were given a
+ * party from six other scenarios, a seat from The Missing Merchant and Hold the Breach's opening). The copy's id map
+ * names every person it copied from the scenario (and the setting's pregens picked), so a seat or party member who
+ * is not in it is not of this scenario: the start stops, rather than carry them into the playthrough as they were.
+ */
+export function strangersOf(choice: StartChoice, idMap: Readonly<Record<string, string>>): string[] {
+  const chosen = [...(choice.playing === null ? [] : [choice.playing]), ...choice.party];
+  return [...new Set(chosen.filter((id) => idMap[id] === undefined))];
+}
+
 export function remapChoice(choice: StartChoice, idMap: Readonly<Record<string, string>>): StartChoice {
   const to = (id: string) => idMap[id] ?? id;
   return {
@@ -585,6 +596,11 @@ export function CampaignStart({
     setStep(0);
     setCreep(0);
     try {
+      // Before anything is made: only the scenario's own notes tell its opening, and a note of another campaign stops
+      // the start (the operator, 2026-11-27: a Tavern Start opened with Hold the Breach's framing).
+      const foreign = (notes.data ?? []).filter((note) => note.campaign_id !== scenario.id);
+      if (foreign.length > 0)
+        throw new Error(`Notes of another campaign came with ${scenario.name}'s: ${foreign[0]?.name}.`);
       // The playthrough: the scenario's own copy, its cast remapped to the copies.
       const picked = new Set([...(choice.playing === null ? [] : [choice.playing]), ...choice.party]);
       const copy =
@@ -595,6 +611,11 @@ export function CampaignStart({
           pregenList.filter((one) => picked.has(one.id)).map((one) => one.id),
         ));
       made.current.copy = copy;
+      const strangers = strangersOf(choice, copy.id_map);
+      if (strangers.length > 0) {
+        const named = strangers.map((id) => all.find((one) => one.id === id)?.name ?? id);
+        throw new Error(`${named.join(', ')} ${strangers.length === 1 ? 'is' : 'are'} not of ${scenario.name}.`);
+      }
       const world = { ...scenario, id: copy.campaign.id };
       const remapped = remapChoice(choice, copy.id_map);
       const { seat, party } = remapped;
