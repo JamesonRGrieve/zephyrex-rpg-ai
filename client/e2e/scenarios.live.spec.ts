@@ -117,13 +117,15 @@ async function settled(page: Page): Promise<void> {
 async function calls(page: Page, chatId: string): Promise<Call[]> {
   const found: Call[] = [];
   for (let offset = 0; offset < 5000; offset += 500) {
-    const page_ = await api<{ decision_calls: Call[] }>(
+    const page_ = await api<{ decision_calls: Call[]; pagination?: { has_more?: boolean } }>(
       page,
       'GET',
       `decision_call?chat_id=${chatId}&offset=${offset}&limit=500`,
     );
     found.push(...page_.decision_calls);
-    if (page_.decision_calls.length < 500) break;
+    // The server says whether there is a next page (the build83 suite, 2026-11-27: a chat of exactly 500 calls
+    // asked for offset 500, and an empty range is answered 416).
+    if (page_.pagination?.has_more !== true || page_.decision_calls.length < 500) break;
   }
   return found;
 }

@@ -1607,6 +1607,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           // waits rather than turning over with no one having acted.
           notify('The VTT could not take that turn', 'The GM tells what happens; the fight order waits.');
           return (await narrateAfter(parent.id)) ?? parent;
+        } else if (own !== null && !own.acted) {
+          // Any other turn the VTT didn't act on ("no action": nothing open to them in this fight; a held turn; no
+          // decision model) still answers the person's line (the build83 suite, 2026-11-27: a seat's attack in the
+          // Tavern Start brawl came back "no action", the turn passed in silence and the line was never answered).
+          // The server passes the turn itself when no one could act.
+          notify(`${now.name} could not act in the fight`, `The VTT says: ${own.reason}. The GM tells what happens.`);
+          return (await narrateAfter(parent.id)) ?? parent;
         } else encounter = (await nextTurn(encounter.id)) ?? encounter;
       }
       for (let step = 0; step < encounter.combatants.length && roundRef.current === mine; step += 1) {
@@ -2144,7 +2151,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // then the AI-run combatants act, until it's the person's character again.
       if (play.isCampaign && chat.campaign_id) {
         const fought = await aiCombatTurns(parent, true);
-        if (fought !== undefined) return;
+        // A fight that wrote nothing (no one could act: the build83 suite's Tavern Start brawl, every combatant "no
+        // action") hasn't answered the line, so the story round below does.
+        if (fought !== undefined && fought.id !== parent.id) return;
       }
       let undecided = false;
       for (let step = 0; step < DECIDE_ROUND_LIMIT; step += 1) {
