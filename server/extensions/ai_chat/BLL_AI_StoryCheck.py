@@ -20,6 +20,7 @@ from typing import Any, ClassVar
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
+from zephyrex.lib.Logging import logger
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
 
@@ -157,7 +158,11 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 return None
             try:
                 return await call_ability(found, *args, **kwargs)
-            except Exception:
+            except Exception as error:
+                # Logged, never silent (build85's suite: eight checks never asked, and nothing said whether a read had
+                # failed or found nothing); a refusal (not the GM's, no sheet) still reads as nothing to check.
+                name = getattr(found, "__name__", found)
+                logger.info(f"story check: {name} answered {type(error).__name__}: {error}")
                 return None
 
         # The VTT's abilities the checks read and apply (rest, items: where the VTT offers them), and the wiki's for
