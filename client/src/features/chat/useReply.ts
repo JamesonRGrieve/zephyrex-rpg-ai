@@ -39,7 +39,7 @@ export interface ReplyRequest {
     names: string[];
     span: string;
     spans?: string[];
-    reason?: 'canon' | 'table_voice' | 'mechanics';
+    reason?: 'canon' | 'table_voice' | 'mechanics' | 'story';
     note?: string;
   };
   /** A narration that may give the party and the people present their moments (no decision came). */

@@ -730,6 +730,10 @@ export function forbidText(forbid: PromptInput['forbid']): string {
   // A canon warning on the last answer (the operator, 2026-11-22: "should be used to correct the AI").
   if (forbid?.reason === 'canon' && (forbid.note ?? '').trim() !== '')
     return PROMPT.canon_prompt.replaceAll('{{note}}', (forbid.note ?? '').trim());
+  // The story checks found the last answer contradicting the game (the server's StoryChecks.py; the operator,
+  // 2026-11-28): written once more with what it got wrong named.
+  if (forbid?.reason === 'story' && (forbid.note ?? '').trim() !== '')
+    return PROMPT.story_retry.replaceAll('{{note}}', (forbid.note ?? '').trim());
   // The reply rolled dice itself (lib/mechanics.ts): mechanics are the table's or the VTT's.
   if (forbid?.reason === 'mechanics' && (forbid.note ?? '').trim() !== '')
     return PROMPT.mechanics_retry.replaceAll('{{note}}', (forbid.note ?? '').trim());

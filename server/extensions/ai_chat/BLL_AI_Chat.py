@@ -684,6 +684,9 @@ class ChatModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
     banner_scene_id: str | None = Field(
         None, description="The VTT scene the chat's location banner last marked (null: none yet)"
     )
+    story_state: dict[str, Any] = Field(
+        default_factory=dict, description="What the story checks keep: the scenario's clues revealed so far"
+    )
 
     table_comment: ClassVar[str] = "Zephyrex RPG AI chats"
 

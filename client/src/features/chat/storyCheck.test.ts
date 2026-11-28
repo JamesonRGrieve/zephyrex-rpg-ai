@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest';
+import { readStoryCheck, storyNote } from './storyCheck';
+
+// The operator, 2026-11-28: decision-model questions that keep the story's structure, sanity, cohesion and flow.
+describe('readStoryCheck', () => {
+  it('reads the problems and events, and leaves out what is malformed', () => {
+    const read = readStoryCheck({
+      story_check: {
+        checked: true,
+        problems: [{ check: 'wounds', reason: 'Brakka acts as if unhurt (3/12 hit points).' }, { check: 'x' }],
+        events: [
+          { check: 'item_use', id: 'g1', name: 'Healing potion', applied: true },
+          { check: 'time_passing', minutes: 480, rest: 'a long rest', applied: false },
+          { name: 'no check' },
+        ],
+      },
+    });
+    expect(read).toEqual({
+      problems: [{ check: 'wounds', reason: 'Brakka acts as if unhurt (3/12 hit points).' }],
+      events: [
+        { check: 'item_use', id: 'g1', name: 'Healing potion', applied: true },
+        { check: 'time_passing', minutes: 480, rest: 'a long rest', applied: false },
+      ],
+    });
+  });
+  it('is null when nothing was checked', () => {
+    expect(readStoryCheck({ story_check: { checked: false } })).toBeNull();
+    expect(readStoryCheck(null)).toBeNull();
+  });
+});
+
+describe('storyNote', () => {
+  it('names every problem, one after another', () => {
+    expect(
+      storyNote([
+        { check: 'wounds', reason: 'Brakka acts as if unhurt.' },
+        { check: 'tone', reason: 'The line breaks the tone.' },
+      ]),
+    ).toBe('Brakka acts as if unhurt. The line breaks the tone.');
+  });
+});

@@ -1,0 +1,359 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Story checks over the API (StoryChecks.py holds the rules; the operator, 2026-11-28).
+
+``POST /v1/story_check`` ``{"story_check": {"chat_id", "line_id", "round"}}``: the line's checks are read from the
+game's records (the speaker's sheet, the fight, the scene and clock, the latest rolls, the chat's objectives, the
+scenario's clues, secrets and tone, who is here and who isn't), put to the person's decision model in one call, and
+answered with the problems (for the page: an AI line is written once more with the problem named, the person's own line
+gets a notice) and the events. The events the records can follow are applied here: the clock moves on, an objective is
+settled, a clue is marked revealed, an attitude shifts, someone arrives on the scene, an item is spent or picked up
+(where the VTT has those abilities); the page acts on the rest (a test for the surroundings in a fight, a stalled
+scene's nudge, the quiet player's turn, a scene's end). No decision model: nothing is checked.
+"""
+
+from __future__ import annotations
+
+import re
+from types import SimpleNamespace
+from typing import Any, ClassVar
+
+from pydantic import BaseModel as PlainModel
+from pydantic import Field
+from zephyrex.lib.CustomRoute import ExposeIn, custom_route
+from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
+from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
+
+#: A stance toward the party, coldest first (contract combat_turn.stance_of's words): warmer or colder is one step.
+STANCES = ["hostile", "wary", "neutral", "friendly", "devoted"]
+
+
+class StoryCheckRequest(PlainModel):
+    chat_id: str
+    line_id: str
+    round: int = Field(0, ge=0, description="The page's round count, for the flow checks (stall, spotlight)")
+
+
+class StoryCheckEnvelope(PlainModel):
+    story_check: StoryCheckRequest
+
+
+class StoryCheckResult(PlainModel):
+    checked: bool
+    #: Each {check, reason}: the line contradicts the game.
+    problems: list[dict[str, Any]] = Field(default_factory=list)
+    #: Each {check, ...}: what the story did that the records follow, with ``applied`` where it was applied here.
+    events: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class StoryCheckResultEnvelope(PlainModel):
+    story_check: StoryCheckResult
+
+
+def _resource(entries: list[dict[str, Any]], wanted: str) -> float | None:
+    """A sheet resource's value by its slug or name (hit points, wounds): the current one, or the maximum."""
+    for entry in entries:
+        label = f"{entry.get('slug') or ''} {entry.get('name') or ''}".lower()
+        if not re.search(r"\b(hp|hit[ _-]?points?|wounds?)\b", label):
+            continue
+        is_max = re.search(r"\bmax", label) is not None
+        if (wanted == "max") == is_max and isinstance(entry.get("value"), (int, float)):
+            return float(entry["value"])
+    return None
+
+
+def sheet_facts(sheet: Any, combat: Any = None) -> dict[str, Any] | None:
+    """What the checks read of a sheet: hit points (the fight's when there is one), conditions and what they carry."""
+    if not isinstance(sheet, dict) and not isinstance(combat, dict):
+        return None
+    sheet = sheet if isinstance(sheet, dict) else {}
+    combat = combat if isinstance(combat, dict) else {}
+    resources = [dict(one) for one in sheet.get("resources") or [] if isinstance(one, dict)]
+    hp = combat.get("hp") if isinstance(combat.get("hp"), (int, float)) else _resource(resources, "current")
+    top = combat.get("hp_max") if isinstance(combat.get("hp_max"), (int, float)) else _resource(resources, "max")
+    gear = [
+        {"id": str(one.get("id") or ""), "name": str(one.get("name") or "")}
+        for one in sheet.get("gear") or []
+        if isinstance(one, dict) and str(one.get("name") or "").strip()
+    ]
+    conditions = [str(one) for one in sheet.get("conditions") or [] if str(one).strip()]
+    return {"hp": hp, "hp_max": top, "conditions": conditions, "gear": gear}
+
+
+def shifted(current: str, change: str) -> str:
+    """One step warmer or colder along STANCES; an unknown stance counts as neutral."""
+    at = STANCES.index(current) if current in STANCES else STANCES.index("neutral")
+    step = 1 if change == "warmer" else -1
+    return STANCES[max(0, min(len(STANCES) - 1, at + step))]
+
+
+class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
+    """Custom routes only (an action manager): a check reads records of other managers."""
+
+    prefix: ClassVar[str | None] = "/v1/story_check"
+    tags: ClassVar[list[str] | None] = ["AI Chat"]
+    auth_type: ClassVar[AuthType] = AuthType.JWT
+    routes_to_register: ClassVar[list[RouteType] | None] = []
+
+    @custom_route(
+        method="POST",
+        path="",
+        input_model=StoryCheckEnvelope,
+        output_model=StoryCheckResultEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("AI Chat",),
+        summary="A story line checked against the game's records: problems to fix, and events the records follow",
+    )
+    async def check_route(self, body: Any) -> StoryCheckResultEnvelope:
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+        from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
+            CampaignFrameManager,
+        )
+        from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+            AIChatManager,
+            ChatManager,
+            ChatMessageManager,
+            GenerateRequest,
+            shown_text,
+            wiki_campaign_for,
+        )
+        from zephyrex.extensions.ai_chat.BLL_AI_Session import play_context  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found]
+            STORY,
+            applicable,
+            clue_lines,
+            story_questions,
+            story_state,
+            story_verdicts,
+            tone_of,
+        )
+        from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
+            advance_clock,
+            campaign_documents,
+            place_in_scene,
+            scene_now,
+            scene_people,
+        )
+
+        envelope = body if isinstance(body, StoryCheckEnvelope) else StoryCheckEnvelope.model_validate(body)
+        asked = envelope.story_check
+        requester = str(self.requester.id)
+
+        def manager(cls: Any) -> Any:
+            return cls(requester_id=requester, model_registry=self.model_registry)
+
+        async def ability(found: Any, *args: Any, **kwargs: Any) -> Any:
+            """An ability's answer (each named where it's loaded, so contract/backends.json lists it); None when not
+            offered or refuses (not the GM's, no sheet)."""
+            if found is None:
+                return None
+            try:
+                return await call_ability(found, *args, **kwargs)
+            except Exception:
+                return None
+
+        # The VTT's abilities the checks read and apply (rest, items: where the VTT offers them), and the wiki's for
+        # where an item is and who carries it (wiki 13ceb82: the VTT's take and use apply the rules, the wiki's only
+        # move or spend it), and an attitude written back.
+        encounter_of = loaded_ability(self.model_registry, "rpg_combat", "current_encounter")
+        sheet_of = loaded_ability(self.model_registry, "rpg_dice", "character_sheet")
+        fight_options = loaded_ability(self.model_registry, "rpg_combat", "combat_options")
+        tests_of = loaded_ability(self.model_registry, "rpg_dice", "test_options")
+        items_of = loaded_ability(self.model_registry, "rpg_scene", "items_here")
+        rest_of = loaded_ability(self.model_registry, "rpg_scene", "rest")
+        use_item = loaded_ability(self.model_registry, "rpg_scene", "use_item")
+        take_item = loaded_ability(self.model_registry, "rpg_scene", "take_item")
+        items_at = loaded_ability(self.model_registry, "rpg_core", "items_at")
+        wiki_take = loaded_ability(self.model_registry, "rpg_core", "take_item")
+        wiki_spend = loaded_ability(self.model_registry, "rpg_core", "spend_item")
+        set_attitude = loaded_ability(self.model_registry, "rpg_core", "set_attitude")
+        nothing = StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=False))
+        chats = manager(AIChatManager)
+        if chats._decider() is None:
+            return nothing
+        chat = manager(ChatManager).get(id=asked.chat_id)
+        line = manager(ChatMessageManager).get(id=asked.line_id)
+        if str(line.chat_id) != asked.chat_id:
+            return nothing
+        playing_id, _marks = play_context(requester, self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = chats._inputs(
+            GenerateRequest(chat_id=chat.id, leaf_id=line.id, mode="narrate"), save_timers=False
+        )
+        world = [dict(one) for one in context.get("world") or []]
+        persons = {
+            str(one["id"]): one
+            for one in world
+            if one.get("kind") == "person" and not one.get("deleted") and not one.get("canon")
+        }
+        speaker_id = str(line.speaker_character_id) if line.speaker_character_id else None
+        narration = speaker_id is None and line.role != "user"
+        own = line.role == "user" or (speaker_id is not None and speaker_id == playing_id)
+        speaker_name = (
+            "The GM" if narration else str((persons.get(speaker_id or "") or {}).get("name") or "A character")
+        )
+        wiki = wiki_campaign_for(manager(CampaignFrameManager), chat.campaign_id)
+
+        # The fight, and the speaker's sheet and tests (in a fight, the fight's own hit points).
+        encounter = await ability(encounter_of, requester, wiki) if wiki else None
+        in_combat = isinstance(encounter, dict) and encounter.get("status") == "running"
+        sheet = await ability(sheet_of, requester, speaker_id) if speaker_id else None
+        combat = (
+            await ability(fight_options, requester, str(encounter["id"]), speaker_id)
+            if in_combat and speaker_id and isinstance(encounter, dict)
+            else None
+        )
+        tests_raw = await ability(tests_of, requester, speaker_id) if in_combat and speaker_id else None
+        tests = [
+            {"id": str(one.get("slug")), "name": str(one.get("name"))}
+            for one in (tests_raw or {}).get("skills") or []
+            if isinstance(one, dict) and one.get("slug") and one.get("name")
+        ]
+
+        # The scene: its name, who is on it and who isn't, and what lies there.
+        scene = await scene_now(self.model_registry, requester, wiki) if wiki else None
+        here_ids = set(await scene_people(self.model_registry, requester, wiki) or []) if wiki else set()
+        present = [{"id": pid, "name": str(persons[pid].get("name"))} for pid in here_ids if pid in persons]
+        off_scene = [
+            {"id": pid, "name": str(one.get("name"))}
+            for pid, one in persons.items()
+            if pid not in here_ids and pid != playing_id and one.get("name")
+        ]
+        # What lies here: the VTT's scene (its map spots too), else the wiki's place the scene shows.
+        items_here_raw = await ability(items_of, requester, str(scene["id"])) if isinstance(scene, dict) else None
+        if items_here_raw is None and isinstance(scene, dict) and scene.get("location_id"):
+            items_here_raw = await ability(items_at, self.model_registry, requester, str(scene["location_id"]))
+        items_here = [
+            {"id": str(one.get("id") or one.get("item_instance_id")), "name": str(one.get("name"))}
+            for one in (items_here_raw or {}).get("items") or []
+            if isinstance(one, dict) and (one.get("id") or one.get("item_instance_id")) and one.get("name")
+        ]
+
+        # The story so far: the latest rolls' outcomes and the last lines, from the branch the line ends.
+        history = [one for one in context.get("history") or [] if not one.get("hidden")]
+        rolls = [str(one["content"]) for one in history if one.get("channel") == "roll"][-int(STORY["recent_rolls"]) :]
+        persona = context.get("persona") or {}
+        actor = str(persona.get("name") or "The player") if isinstance(persona, dict) else "The player"
+
+        def said_by(turn: dict[str, Any]) -> str:
+            who = turn.get("speaker_character_id")
+            if who:
+                return str((persons.get(str(who)) or {}).get("name") or "A character")
+            return actor if turn.get("role") == "user" else "The GM"
+
+        recent = [
+            f"{said_by(one)}: {str(one['content']).strip()}"
+            for one in history
+            if one.get("channel") in ("ic", None) and str(one.get("content") or "").strip()
+        ]
+
+        # The scenario: its documents' clues (less those already revealed), the GM's secrets and its tone.
+        documents = campaign_documents(self.model_registry, requester, wiki) if wiki else []
+        state: dict[str, Any] = dict(getattr(chat, "story_state", None) or {})
+        revealed = set(state.get("clues") or [])
+        clues = [{"id": clue, "name": clue} for clue in clue_lines(documents) if clue not in revealed]
+        secrets = [
+            sentence.strip()
+            for document in documents
+            if re.search(r"\b(gm|secret|truth)\b", str(document.get("title") or ""), re.IGNORECASE)
+            for sentence in re.split(r"(?<=[.!?])\s+", str(document.get("text") or ""))
+            if len(sentence.strip()) > 20
+        ][:8]
+        objectives = [
+            {"id": str(index), "name": str(one.get("text") or "")}
+            for index, one in enumerate(chat.objectives or [])
+            if isinstance(one, dict) and not one.get("done") and str(one.get("text") or "").strip()
+        ]
+
+        ctx: dict[str, Any] = {
+            "line": shown_text(line),
+            "speaker_id": speaker_id,
+            "speaker_name": speaker_name,
+            "role": "person" if own else "ai",
+            "narration": narration,
+            "sheet": sheet_facts(sheet, combat),
+            "in_combat": in_combat,
+            "tests": tests,
+            "items_here": items_here,
+            "clock": None,
+            "place": (scene or {}).get("name") if isinstance(scene, dict) else None,
+            "rolls": rolls,
+            "recent": recent,
+            "objectives": objectives,
+            "clues": clues,
+            "secrets": secrets,
+            "tone": tone_of(documents),
+            "off_scene": off_scene,
+            "present": present,
+            "round": asked.round,
+            "flow": asked.round > 0,
+        }
+        keys = applicable(ctx)
+        if not keys:
+            return StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=True))
+        # Kept against the line, so the page shows the call under it with the others (BLL_AI_Review.py).
+        about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
+        answers = await chats._decide("story_check", about, story_state(ctx, keys), story_questions(keys, ctx))
+        if answers is None:
+            return nothing
+        found = story_verdicts(answers, keys, ctx)
+
+        # What the records can follow, applied here (the GM's own campaign; a refusal leaves it unapplied).
+        changes: dict[str, Any] = {}
+        events: list[dict[str, Any]] = []
+        for event in found["events"]:
+            check = event["check"]
+            applied = False
+            if check == "time_passing" and wiki:
+                applied = await advance_clock(self.model_registry, requester, wiki, int(event["minutes"]), "the story")
+                applied = applied is not None
+                if event.get("rest") and in_combat is False:
+                    rested = await ability(rest_of, requester, wiki, sorted(here_ids), event["rest"])
+                    event = {**event, "rested": rested is not None}
+            elif check == "dispositions":
+                regard = dict(changes.get("dispositions") or getattr(chat, "dispositions", None) or {})
+                mine = dict(regard.get(event["person_id"]) or {})
+                now = str(mine.get("party") or "neutral").split(":")[0].strip().lower()
+                mine["party"] = shifted(now, str(event["change"]))
+                regard[event["person_id"]] = mine
+                changes["dispositions"] = regard
+                event = {**event, "stance": mine["party"]}
+                applied = True
+                # The wiki's record follows too, so its current attitude (the fight's sides read it) agrees.
+                await ability(set_attitude, self.model_registry, requester, event["person_id"], "party", mine["party"])
+            elif check == "threads" and "id" in event:
+                kept = [dict(one) for one in (changes.get("objectives") or chat.objectives or [])]
+                index = int(event["id"])
+                if 0 <= index < len(kept):
+                    kept[index]["done"] = True
+                    changes["objectives"] = kept
+                    applied = True
+            elif check == "clues":
+                state["clues"] = [*(state.get("clues") or []), event["name"]]
+                changes["story_state"] = state
+                applied = True
+            elif check == "entrances" and "id" in event:
+                placed = await place_in_scene(self.model_registry, requester, wiki, event["id"], playing_id)
+                applied = placed is not None
+            elif check == "item_use" and speaker_id and "id" in event:
+                # The VTT's use applies the rules' effect (a potion's healing); the wiki's spend only spends it.
+                used = await ability(use_item, requester, speaker_id, event["id"])
+                if used is None:
+                    used = await ability(wiki_spend, self.model_registry, requester, speaker_id, event["id"])
+                    event = {**event, "effect_applied": False} if used is not None else event
+                applied = used is not None
+            elif check == "pickup" and speaker_id and "id" in event:
+                taken = await ability(take_item, requester, speaker_id, event["id"])
+                if taken is None:
+                    taken = await ability(wiki_take, self.model_registry, requester, speaker_id, event["id"])
+                applied = taken is not None
+            elif check == "environment" and speaker_id and "id" in event:
+                event = {**event, "person_id": speaker_id}
+            elif check == "spotlight" and "id" in event:
+                event = {**event, "person_id": event["id"]}
+            events.append({**event, "applied": applied})
+        if changes:
+            manager(ChatManager).update_trusted(chat.id, **changes)
+        return StoryCheckResultEnvelope(
+            story_check=StoryCheckResult(checked=True, problems=found["problems"], events=events)
+        )

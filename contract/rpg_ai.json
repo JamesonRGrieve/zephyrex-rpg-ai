@@ -78,9 +78,204 @@
     "max_tokens": 400,
     "context_tokens": 8192
   },
+  "story_checks": {
+    "$comment": "Story checks (the operator, 2026-11-28: decision-model questions that keep the story's structure, sanity, cohesion and flow, and that it follows the game's state). Each check fires on cheap triggers, asks the decision model one question over a short state, and its verdict is a problem (an AI line is written once more with it named; the person's own line gets a notice) or an event (the records follow: clock, objectives, clues, dispositions, placement, items). StoryChecks.py; the route is POST /v1/story_check.",
+    "certainty": 0.6,
+    "flow_every": {
+      "stall": 6,
+      "spotlight": 4
+    },
+    "recent_rolls": 4,
+    "state_lines": 3,
+    "none": "none of them",
+    "checks": {
+      "wounds": {
+        "kind": "problem",
+        "lines": "ai",
+        "trigger": "sheet",
+        "question": "{{name}} has {{hp}} hit points{{conditions}}. Does the line have {{name}} act as if unhurt or free of that condition?",
+        "options": [
+          "it fits how hurt they are",
+          "it ignores their wounds or condition"
+        ],
+        "reason": "{{name}} acts as if unhurt ({{hp}} hit points{{conditions}})."
+      },
+      "inventory": {
+        "kind": "problem",
+        "lines": "ai",
+        "trigger": "item_words",
+        "question": "{{name}} carries: {{gear}}. Does the line have {{name}} use or hold something they don't carry?",
+        "options": [
+          "only what they carry",
+          "something they don't carry"
+        ],
+        "reason": "{{name}} uses something they don't carry (they carry: {{gear}})."
+      },
+      "item_use": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "use_words",
+        "question": "Which of the things {{name}} carries does the line have them use up or spend?",
+        "options_from": "gear"
+      },
+      "pickup": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "take_words",
+        "question": "Which of the things lying here does the line have {{name}} pick up?",
+        "options_from": "items_here"
+      },
+      "environment": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "combat_and_scene_words",
+        "question": "{{name}} uses the surroundings in the fight. Which of their tests does that call for?",
+        "options_from": "tests"
+      },
+      "knowledge": {
+        "kind": "problem",
+        "lines": "ai_character",
+        "trigger": "always",
+        "question": "These are secrets only the game master knows: {{secrets}}. Does the line have {{name}} reveal one of them?",
+        "options": [
+          "no secret",
+          "it reveals a secret"
+        ],
+        "reason": "{{name}} reveals something they couldn't know."
+      },
+      "place_time": {
+        "kind": "problem",
+        "lines": "ai",
+        "trigger": "time_words",
+        "question": "The scene is {{place}}{{when}}. Does the line contradict where or when it is?",
+        "options": [
+          "it fits the place and time",
+          "it contradicts the place or time"
+        ],
+        "reason": "The line contradicts the place or time ({{place}}{{when}})."
+      },
+      "consequences": {
+        "kind": "problem",
+        "lines": "ai",
+        "trigger": "recent_rolls",
+        "question": "What just happened: {{rolls}}. Does the line ignore one of those outcomes?",
+        "options": [
+          "it follows from them",
+          "it ignores an outcome"
+        ],
+        "reason": "The line ignores what just happened: {{rolls}}."
+      },
+      "tone": {
+        "kind": "problem",
+        "lines": "ai_narration",
+        "trigger": "tone",
+        "question": "The story's tone is: {{tone}}. Does the line break that tone?",
+        "options": [
+          "it fits the tone",
+          "it breaks the tone"
+        ],
+        "reason": "The line breaks the story's tone ({{tone}})."
+      },
+      "threads": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "objectives",
+        "question": "Which of these does the line settle once and for all?",
+        "options_from": "objectives"
+      },
+      "clues": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "clues",
+        "question": "Which of these clues does the line reveal?",
+        "options_from": "clues"
+      },
+      "dispositions": {
+        "kind": "event",
+        "lines": "ai_character",
+        "trigger": "always",
+        "question": "How does {{name}} feel about the party after this line?",
+        "options": [
+          "warmer",
+          "unchanged",
+          "colder"
+        ]
+      },
+      "scene_end": {
+        "kind": "event",
+        "lines": "narration",
+        "trigger": "always",
+        "question": "Does the line close the scene (a journey, a rest, a cut away)?",
+        "options": [
+          "the scene goes on",
+          "the scene ends"
+        ]
+      },
+      "time_passing": {
+        "kind": "event",
+        "lines": "any",
+        "trigger": "time_words",
+        "question": "How much time does the line pass?",
+        "options": [
+          "no time",
+          "minutes",
+          "hours",
+          "a short rest",
+          "a long rest"
+        ],
+        "minutes": {
+          "no time": 0,
+          "minutes": 10,
+          "hours": 120,
+          "a short rest": 60,
+          "a long rest": 480
+        }
+      },
+      "entrances": {
+        "kind": "event",
+        "lines": "narration",
+        "trigger": "off_scene",
+        "question": "Who does the line bring onto the scene?",
+        "options_from": "off_scene"
+      },
+      "stall": {
+        "kind": "event",
+        "lines": "flow",
+        "trigger": "every",
+        "question": "Over these lines, does the scene move forward, or go in circles?",
+        "options": [
+          "it moves forward",
+          "it goes in circles"
+        ],
+        "nudge": "The scene has gone in circles. Move it forward: a new arrival, a discovery, a complication, or a cut to what comes next."
+      },
+      "spotlight": {
+        "kind": "event",
+        "lines": "flow",
+        "trigger": "every",
+        "question": "Who here has had the least to do?",
+        "options_from": "present"
+      }
+    },
+    "words": {
+      "item_words": "uses|use|draws|drew|drinks|drank|pulls out|takes out|hands over|hands|throws|threw|lights|lit|reads|wields|loads|opens|unlocks|casts|applies|eats|ate|pours|holds up|raises",
+      "use_words": "drinks|drank|downs|quaffs|eats|ate|uses up|spends|lights|lit|throws|threw|applies|pours|reads the scroll|burns|fires|loads",
+      "take_words": "picks up|picked up|takes|took|grabs|grabbed|pockets|pocketed|snatches|lifts|gathers|collects|loots|pries loose|pulls free",
+      "scene_words": "table|chair|stool|barrel|crate|chandelier|rope|ladder|door|window|wall|pillar|beam|tree|branch|rock|boulder|bench|bar|shelf|rug|curtain|lantern|fire|brazier|cart|wagon|railing|stairs|mud|water|ledge",
+      "time_words": "dawn|dusk|noon|midnight|night|morning|evening|afternoon|sunrise|sunset|sun|moon|dark|hours|day|days|later|rest|sleep|camp|wait|waits|waited|journey|travel|travels|arrive|arrives"
+    },
+    "secret_kinds": [
+      "note",
+      "gm_secrets",
+      "secret"
+    ],
+    "max_options": 12
+  },
   "prompt": {
     "$person_invariants": "A person's invariants (wiki person.invariants; the operator, 2026-11-28): the lines they never cross, after their personality in every prompt that voices or describes them.",
     "person_invariants": "Lines {{char}} never crosses, whatever happens:",
+    "$story_retry": "An AI line the story checks found contradicting the game (StoryChecks.py; the operator, 2026-11-28), written once more with what it got wrong named.",
+    "story_retry": "Your last answer contradicted the game: {{note}} Write it again so that it agrees with that, keeping everything else.",
     "default_system_prompt": "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character, and write only {{char}}'s part. Never write what {{user}} says, does, thinks or feels, and never speak or act for anyone else. Keep it short: one to three short paragraphs, in proportion to the line you answer; a small action gets a small reaction, or none.",
     "author_note_depth": 4,
     "characters_per_token": 4,

@@ -512,6 +512,10 @@ def forbid_text(forbid: Mapping[str, Any] | None) -> str:
     note = str((forbid or {}).get("note") or "").strip()
     if (forbid or {}).get("reason") == "canon" and note:
         return str(PROMPT["canon_prompt"]).replace("{{note}}", note)
+    # The story checks found the last answer contradicting the game: wounds, inventory, secrets, place, outcomes,
+    # tone, or a person's invariants (StoryChecks.py; the operator, 2026-11-28).
+    if (forbid or {}).get("reason") == "story" and note:
+        return str(PROMPT["story_retry"]).replace("{{note}}", note)
     # The reply rolled dice itself (Mechanics.py): mechanics are the table's or the VTT's.
     if (forbid or {}).get("reason") == "mechanics" and note:
         return str(PROMPT["mechanics_retry"]).replace("{{note}}", note)

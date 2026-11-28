@@ -282,6 +282,56 @@
           "party"
         ],
         "for": "the names the party knows; everyone else is shown and prompted by unnamed_as (the operator, 2026-11-25)"
+      },
+      "items_at": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "location_id"
+        ],
+        "returns": "{items: [{item_instance_id, item_id, name, kind, quantity, owner_person_id, held_by}]}",
+        "required": false,
+        "reads": [
+          "items"
+        ],
+        "for": "story checks: what lies at the scene's place, when the VTT has no items_here (wiki 13ceb82)"
+      },
+      "take_item": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "person_id",
+          "item_instance_id"
+        ],
+        "returns": "{item_instance_id, taken, left}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: a pickup, when the VTT has no scene take"
+      },
+      "spend_item": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "person_id",
+          "item_instance_id"
+        ],
+        "returns": "{item_instance_id, spent, left}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: an item spent, when the VTT has no use_item (no rules effect)"
+      },
+      "set_attitude": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "person_id",
+          "toward",
+          "attitude"
+        ],
+        "returns": "{person_id, toward, attitude, disposition_id, created}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: an attitude toward the party written back"
       }
     },
     "rpg_scene": {
@@ -359,6 +409,52 @@
         "required": false,
         "reads": [],
         "for": "a drawn battlemap"
+      },
+      "items_here": {
+        "args": [
+          "requester_id",
+          "scene_id"
+        ],
+        "returns": "{items: [{id, name, quantity}]}",
+        "required": false,
+        "reads": [
+          "items"
+        ],
+        "for": "story checks: what lies on the scene, for a pickup (asked of Zephyrex VTT, 2026-11-28)"
+      },
+      "take_item": {
+        "args": [
+          "requester_id",
+          "person_id",
+          "item_instance_id"
+        ],
+        "returns": "{owner, quantity}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: an item picked up from the scene"
+      },
+      "use_item": {
+        "args": [
+          "requester_id",
+          "person_id",
+          "item_id"
+        ],
+        "returns": "{what changed}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: an item spent or used, its rules effect applied by the system"
+      },
+      "rest": {
+        "args": [
+          "requester_id",
+          "campaign_id",
+          "person_ids",
+          "kind"
+        ],
+        "returns": "{restored}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: a short or long rest the story takes, applied by the system's rules"
       }
     },
     "rpg_combat": {

@@ -1,0 +1,222 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Story checks (the operator, 2026-11-28: "What other decision model questions can we inject to help maintain
+structure, sanity, cohesiveness and flow? ... Do all of it"): the decision model judges a story line against the
+game's own records, never inventing anything.
+
+Each check (contract/rpg_ai.json story_checks.checks) fires on cheap triggers (who wrote the line, words in it, what
+the records hold), asks one question over a short state, and gives either a problem (the line contradicts the game:
+wounds, inventory, secrets, place and time, outcomes, tone) or an event (the records follow the story: an item used
+or picked up, the surroundings used in a fight, objectives settled, clues revealed, an attitude changed, a scene ended,
+time passing, someone arriving, a stalled scene, a quiet player). Pure: the route (BLL_AI_StoryCheck.py) reads the
+records into a context and applies the events.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+
+STORY: dict[str, Any] = CONTRACT["story_checks"]
+CHECKS: dict[str, dict[str, Any]] = STORY["checks"]
+NONE: str = str(STORY["none"])
+
+
+def _words(key: str) -> re.Pattern[str]:
+    return re.compile(rf"\b(?:{STORY['words'][key]})\b", re.IGNORECASE)
+
+
+def _names(rows: Sequence[Mapping[str, Any]] | None) -> list[str]:
+    return [str(row.get("name") or row) if isinstance(row, Mapping) else str(row) for row in rows or []]
+
+
+def _lines_match(which: str, ctx: Mapping[str, Any]) -> bool:
+    """Whose lines a check reads: the AI's (its narration or its characters), any, narration, or a flow round."""
+    ai = ctx.get("role") == "ai"
+    narration = bool(ctx.get("narration"))
+    return {
+        "ai": ai,
+        "ai_character": ai and not narration and bool(ctx.get("speaker_id")),
+        "ai_narration": ai and narration,
+        "narration": narration,
+        "any": True,
+        "flow": bool(ctx.get("flow")),
+    }.get(which, False)
+
+
+def _triggered(key: str, spec: Mapping[str, Any], ctx: Mapping[str, Any]) -> bool:
+    """Whether the line and the records give the check something to ask (no question without its options)."""
+    line = str(ctx.get("line") or "")
+    sheet: Mapping[str, Any] = ctx.get("sheet") or {}
+    trigger = spec.get("trigger")
+    if trigger == "sheet":
+        hp, top = sheet.get("hp"), sheet.get("hp_max")
+        hurt = isinstance(hp, (int, float)) and isinstance(top, (int, float)) and top > 0 and hp <= top / 2
+        return bool(hurt or sheet.get("conditions"))
+    if trigger == "item_words":
+        return bool(sheet.get("gear")) and _words("item_words").search(line) is not None
+    if trigger == "use_words":
+        return bool(sheet.get("gear")) and _words("use_words").search(line) is not None
+    if trigger == "take_words":
+        return bool(ctx.get("items_here")) and _words("take_words").search(line) is not None
+    if trigger == "combat_and_scene_words":
+        return bool(ctx.get("in_combat") and ctx.get("tests")) and _words("scene_words").search(line) is not None
+    if trigger == "time_words":
+        return _words("time_words").search(line) is not None and (key != "place_time" or bool(ctx.get("place")))
+    if trigger == "recent_rolls":
+        return bool(ctx.get("rolls"))
+    if trigger == "tone":
+        return bool(str(ctx.get("tone") or "").strip())
+    if trigger == "objectives":
+        return bool(ctx.get("objectives"))
+    if trigger == "clues":
+        return bool(ctx.get("clues"))
+    if trigger == "off_scene":
+        return bool(ctx.get("off_scene"))
+    if trigger == "every":
+        every = int(STORY["flow_every"].get(key, 0) or 0)
+        round_no = int(ctx.get("round") or 0)
+        return every > 0 and round_no > 0 and round_no % every == 0 and len(ctx.get("present") or []) > 1
+    if trigger == "always":
+        if key == "knowledge":
+            return bool(ctx.get("secrets"))
+        return True
+    return False
+
+
+def applicable(ctx: Mapping[str, Any]) -> list[str]:
+    """The checks a line calls for, in the contract's order."""
+    return [
+        key for key, spec in CHECKS.items() if _lines_match(str(spec.get("lines")), ctx) and _triggered(key, spec, ctx)
+    ]
+
+
+def _fill(text: str, ctx: Mapping[str, Any]) -> str:
+    sheet: Mapping[str, Any] = ctx.get("sheet") or {}
+    clock: Mapping[str, Any] = ctx.get("clock") or {}
+    conditions = ", ".join(str(one) for one in sheet.get("conditions") or [])
+    values = {
+        "name": str(ctx.get("speaker_name") or "They"),
+        "hp": f"{sheet.get('hp')}/{sheet.get('hp_max')}" if sheet.get("hp") is not None else "unknown",
+        "conditions": f" and is {conditions}" if conditions else "",
+        "gear": ", ".join(_names(sheet.get("gear"))) or "nothing",
+        "secrets": "; ".join(str(one) for one in ctx.get("secrets") or []),
+        "when": f", {clock['time']} on day {clock.get('day') or '?'}" if clock.get("time") else "",
+        "place": str(ctx.get("place") or "here"),
+        "rolls": "; ".join(str(one) for one in ctx.get("rolls") or []),
+        "tone": str(ctx.get("tone") or ""),
+    }
+    return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
+
+
+def _source(ctx: Mapping[str, Any], name: str) -> list[Any]:
+    """A check's records by name: what the speaker carries is on their sheet, the rest on the context itself."""
+    if name == "gear":
+        return list((ctx.get("sheet") or {}).get("gear") or [])
+    return list(ctx.get(name) or [])
+
+
+def options_of(key: str, ctx: Mapping[str, Any]) -> list[str]:
+    """A check's options: its own, or the records' names with "none of them" last (never more than the contract's)."""
+    spec = CHECKS[key]
+    if "options" in spec:
+        return [str(one) for one in spec["options"]]
+    rows = _source(ctx, str(spec.get("options_from")))
+    names = list(dict.fromkeys(name for name in _names(rows) if name.strip()))
+    return [*names[: int(STORY["max_options"]) - 1], NONE]
+
+
+def story_questions(keys: Sequence[str], ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The decision model's questions, one per check, in the decide capability's choice shape."""
+    return {
+        key: {
+            "type": "choice",
+            "instructions": _fill(str(CHECKS[key]["question"]), ctx),
+            "criteria": options_of(key, ctx),
+        }
+        for key in keys
+    }
+
+
+def story_state(ctx: Mapping[str, Any], keys: Sequence[str]) -> str:
+    """What the decision model reads: the line alone (its speaker's), and for the flow checks the last few lines."""
+    line = f"{ctx.get('speaker_name') or 'The GM'}: {str(ctx.get('line') or '').strip()}"
+    if not any(CHECKS[key].get("lines") == "flow" for key in keys):
+        return line
+    recent = [str(one) for one in (ctx.get("recent") or [])][-int(STORY["state_lines"]) * 3 :]
+    return "\n".join([*recent, line] if line not in recent else recent)
+
+
+def _sure(answer: Any) -> tuple[str | None, float]:
+    if not isinstance(answer, Mapping) or answer.get("choice") is None:
+        return None, 0.0
+    probability = answer.get("probability")
+    return str(answer["choice"]), float(probability) if isinstance(probability, (int, float)) else 1.0
+
+
+def _row_named(rows: Sequence[Any] | None, name: str) -> Mapping[str, Any] | None:
+    return next((row for row in rows or [] if isinstance(row, Mapping) and str(row.get("name")) == name), None)
+
+
+def story_verdicts(
+    answers: Mapping[str, Any] | None, keys: Sequence[str], ctx: Mapping[str, Any]
+) -> dict[str, list[dict[str, Any]]]:
+    """The problems and events the answers give, each only when the model is sure enough (story_checks.certainty)."""
+    problems: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+    sure_at = float(STORY["certainty"])
+    for key in keys:
+        spec = CHECKS[key]
+        choice, probability = _sure((answers or {}).get(key))
+        if choice is None or probability < sure_at:
+            continue
+        options = options_of(key, ctx)
+        if spec["kind"] == "problem":
+            if choice == options[1]:
+                problems.append({"check": key, "reason": _fill(str(spec["reason"]), ctx)})
+            continue
+        if key == "dispositions":
+            if choice != "unchanged" and ctx.get("speaker_id"):
+                events.append({"check": key, "person_id": str(ctx["speaker_id"]), "change": choice})
+        elif key == "scene_end":
+            if choice == options[1]:
+                events.append({"check": key})
+        elif key == "time_passing":
+            minutes = int(spec["minutes"].get(choice, 0))
+            if minutes > 0:
+                events.append({"check": key, "minutes": minutes, "rest": choice if "rest" in choice else None})
+        elif key == "stall":
+            if choice == options[1]:
+                events.append({"check": key, "nudge": str(spec["nudge"])})
+        elif choice != NONE:
+            row = _row_named(_source(ctx, str(spec.get("options_from"))), choice)
+            events.append(
+                {"check": key, "name": choice, **({"id": str(row["id"])} if row is not None and row.get("id") else {})}
+            )
+    return {"problems": problems, "events": events}
+
+
+def clue_lines(documents: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The scenario's clues: the bullet lines under a heading that names clues, in its documents' own words."""
+    clues: list[str] = []
+    for document in documents:
+        under = False
+        for raw in str(document.get("text") or "").splitlines():
+            line = raw.strip()
+            if re.match(r"^#{1,6}\s|^[A-Z][\w ]{2,40}:?$", line):
+                under = re.search(r"\bclues?\b", line, re.IGNORECASE) is not None
+                continue
+            if under and re.match(r"^[-*•]\s+", line):
+                clues.append(re.sub(r"^[-*•]\s+", "", line)[:200])
+    return list(dict.fromkeys(clues))
+
+
+def tone_of(documents: Sequence[Mapping[str, Any]]) -> str:
+    """The scenario's tone, from a "Tone" section of its framing (its first line), else nothing."""
+    for document in documents:
+        match = re.search(r"(?:^|\n)\s*#*\s*Tone\s*:?\s*\n?(.+)", str(document.get("text") or ""), re.IGNORECASE)
+        if match is not None and match.group(1).strip():
+            return match.group(1).strip()[:200]
+    return ""

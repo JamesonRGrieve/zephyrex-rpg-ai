@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Story checks (the operator, 2026-11-28): which checks a line calls for, their questions, what the answers give."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import sheet_facts, shifted  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found]
+    NONE,
+    applicable,
+    clue_lines,
+    options_of,
+    story_questions,
+    story_state,
+    story_verdicts,
+    tone_of,
+)
+
+
+def _ctx(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "line": "Brakka hefts her warhammer.",
+        "speaker_id": "brakka",
+        "speaker_name": "Brakka",
+        "role": "ai",
+        "narration": False,
+        "sheet": {"hp": 12, "hp_max": 12, "conditions": [], "gear": [{"id": "g1", "name": "Warhammer"}]},
+        "in_combat": False,
+        "tests": [],
+        "items_here": [],
+        "clock": None,
+        "place": "The Leaning Lantern",
+        "rolls": [],
+        "recent": [],
+        "objectives": [],
+        "clues": [],
+        "secrets": [],
+        "tone": "",
+        "off_scene": [],
+        "present": [],
+        "round": 0,
+        "flow": False,
+    }
+    return {**base, **over}
+
+
+def test_a_hurt_character_is_checked_against_their_wounds_and_an_unhurt_one_is_not() -> None:
+    hurt = _ctx(sheet={"hp": 3, "hp_max": 12, "conditions": [], "gear": []})
+    assert "wounds" in applicable(hurt)
+    assert "wounds" not in applicable(_ctx())
+    assert "wounds" in applicable(_ctx(sheet={"hp": 12, "hp_max": 12, "conditions": ["prone"], "gear": []}))
+
+
+def test_the_persons_own_line_gets_no_problem_checks_only_events() -> None:
+    mine = _ctx(role="person", sheet={"hp": 1, "hp_max": 12, "conditions": [], "gear": []}, line="I drink the tonic.")
+    assert "wounds" not in applicable(mine)
+    assert "inventory" not in applicable(mine)
+
+
+def test_item_words_check_the_inventory_and_spending_words_ask_which_item() -> None:
+    drinks = _ctx(line="Brakka drinks a potion and draws her axe.")
+    keys = applicable(drinks)
+    assert "inventory" in keys and "item_use" in keys
+    assert options_of("item_use", drinks) == ["Warhammer", NONE]
+
+
+def test_picking_up_needs_items_lying_here() -> None:
+    grab = _ctx(line="Brakka grabs the lantern from the bar.")
+    assert "pickup" not in applicable(grab)
+    assert "pickup" in applicable({**grab, "items_here": [{"id": "i1", "name": "Lantern"}]})
+
+
+def test_the_surroundings_in_a_fight_ask_for_a_test() -> None:
+    athletics = [{"id": "athletics", "name": "Athletics"}]
+    swing = _ctx(line="Brakka kicks the table over onto the dockhand.", in_combat=True, tests=athletics)
+    assert "environment" in applicable(swing)
+    assert "environment" not in applicable({**swing, "in_combat": False})
+
+
+def test_narration_and_flow_checks_fire_where_they_belong() -> None:
+    told = _ctx(
+        narration=True,
+        speaker_id=None,
+        speaker_name="The GM",
+        line="By dawn the road is empty.",
+        off_scene=[{"id": "g", "name": "Hollowroot Goblins"}],
+    )
+    keys = applicable(told)
+    assert {"scene_end", "entrances", "time_passing", "place_time"} <= set(keys)
+    flow = _ctx(round=6, flow=True, present=[{"id": "a", "name": "A"}, {"id": "b", "name": "B"}])
+    assert "stall" in applicable(flow)
+    assert "spotlight" not in applicable(flow)
+    assert "spotlight" in applicable({**flow, "round": 4})
+
+
+def test_questions_are_filled_from_the_records_and_the_state_is_the_line() -> None:
+    hurt = _ctx(sheet={"hp": 3, "hp_max": 12, "conditions": ["prone"], "gear": []})
+    asked = story_questions(["wounds"], hurt)
+    assert "3/12 hit points and is prone" in asked["wounds"]["instructions"]
+    assert asked["wounds"]["criteria"] == ["it fits how hurt they are", "it ignores their wounds or condition"]
+    assert story_state(hurt, ["wounds"]) == "Brakka: Brakka hefts her warhammer."
+
+
+def test_verdicts_give_problems_and_events_only_when_sure() -> None:
+    hurt = _ctx(sheet={"hp": 3, "hp_max": 12, "conditions": [], "gear": [{"id": "g1", "name": "Warhammer"}]})
+    answers = {
+        "wounds": {"choice": "it ignores their wounds or condition", "probability": 0.9},
+        "item_use": {"choice": "Warhammer", "probability": 0.4},
+    }
+    found = story_verdicts(answers, ["wounds", "item_use"], hurt)
+    assert [problem["check"] for problem in found["problems"]] == ["wounds"]
+    assert found["events"] == []
+    sure = story_verdicts({"item_use": {"choice": "Warhammer", "probability": 0.95}}, ["item_use"], hurt)
+    assert sure["events"] == [{"check": "item_use", "name": "Warhammer", "id": "g1"}]
+
+
+def test_time_attitudes_scene_end_and_stall_events() -> None:
+    ctx = _ctx(round=6, flow=True)
+    answers = {
+        "time_passing": {"choice": "a long rest", "probability": 0.9},
+        "dispositions": {"choice": "colder", "probability": 0.8},
+        "scene_end": {"choice": "the scene ends", "probability": 0.7},
+        "stall": {"choice": "it goes in circles", "probability": 0.8},
+    }
+    events = story_verdicts(answers, list(answers), ctx)["events"]
+    assert {"check": "time_passing", "minutes": 480, "rest": "a long rest"} in events
+    assert {"check": "dispositions", "person_id": "brakka", "change": "colder"} in events
+    assert {"check": "scene_end"} in events
+    assert any(event["check"] == "stall" and event["nudge"] for event in events)
+
+
+def test_clues_and_tone_come_from_the_scenarios_own_documents() -> None:
+    documents = [
+        {
+            "title": "The Tavern Start: GM Secrets",
+            "text": "## Clues\n- The heron ring is Ysolde's.\n- Mud on her boots.\n## Other\n- not a clue",
+        },
+        {"title": "Framing", "text": "Premise\nA brawl.\nTone\nGritty, wry, rain-soaked."},
+    ]
+    assert clue_lines(documents) == ["The heron ring is Ysolde's.", "Mud on her boots."]
+    assert tone_of(documents) == "Gritty, wry, rain-soaked."
+
+
+def test_a_sheet_reads_hit_points_the_fights_first_and_gear() -> None:
+    sheet = {
+        "resources": [
+            {"slug": "hit_points", "name": "Hit Points", "value": 7},
+            {"slug": "hit_points_max", "name": "Max HP", "value": 12},
+        ],
+        "gear": [{"id": "g", "name": "Rope"}, {"id": "x", "name": ""}],
+    }
+    assert sheet_facts(sheet) == {"hp": 7.0, "hp_max": 12.0, "conditions": [], "gear": [{"id": "g", "name": "Rope"}]}
+    assert sheet_facts(sheet, {"hp": 2, "hp_max": 12})["hp"] == 2
+    assert sheet_facts(None) is None
+
+
+def test_attitudes_move_one_step_and_stop_at_the_ends() -> None:
+    assert shifted("neutral", "warmer") == "friendly"
+    assert shifted("hostile", "colder") == "hostile"
+    assert shifted("unknown", "colder") == "wary"

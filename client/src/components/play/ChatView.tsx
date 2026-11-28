@@ -158,6 +158,7 @@ async function everyRow(
 const CONTEXT_SIDEBAR = <ContextSidebar />;
 import { MapView } from './MapView';
 import { decideRoll, makeRoll } from '~/features/chat/rollStep';
+import { storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
 import { asksSeat } from '~/features/chat/askedOfSeat';
@@ -1710,6 +1711,67 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // response"): the map and the Context panel show where everyone is; the story says who arrives.
   };
   /**
+   * A story line checked against the game's records (the operator, 2026-11-28; features/chat/storyCheck.ts). An AI line
+   * that contradicts the game (wounds, inventory, secrets, place, outcomes, tone, a person's invariants) is written once
+   * more with that named, as a further telling; the person's own line is never rewritten, only noticed. The events the
+   * server applied are said; the page acts on the rest: a test for the surroundings in a fight (only after the person's
+   * own line, so the round goes on from its roll), the quiet player's turn, a stalled scene, a scene's end. Returns the
+   * roll line it wrote, if any.
+   */
+  const storyRewritten = useRef(new Set<string>());
+  const checkStory = async (line: ChatMessage, own: boolean): Promise<ChatMessage | null> => {
+    if (!play.isCampaign) return null;
+    const found = await storyCheck(chat.id, line.id, rounds.current);
+    if (found === null) return null;
+    const who =
+      line.speaker_character_id === null ? 'The GM' : (castById.get(line.speaker_character_id)?.name ?? 'A character');
+    if (found.problems.length > 0) {
+      if (own) notify('That line contradicts the game', storyNote(found.problems));
+      else if (!storyRewritten.current.has(line.id)) {
+        // Once per line: a telling written again for a story problem is never checked into another.
+        storyRewritten.current.add(line.id);
+        notify(`${who}'s line was written again`, storyNote(found.problems));
+        await regenerate(line, undefined, { names: [], span: '', reason: 'story', note: storyNote(found.problems) });
+      }
+    }
+    let rolled: ChatMessage | null = null;
+    for (const event of found.events) {
+      if ((event.check === 'item_use' || event.check === 'pickup') && event.name !== undefined)
+        notify(
+          event.applied
+            ? `${who} ${event.check === 'pickup' ? 'picked up' : 'used'} ${event.name}`
+            : `${who} ${event.check === 'pickup' ? 'took' : 'used'} ${event.name}: not on the sheet yet`,
+          event.applied ? undefined : 'Update their inventory from the Context panel.',
+        );
+      else if (event.check === 'environment' && own && rolled === null && event.id !== undefined) {
+        // The surroundings used in a fight: the test it calls for, rolled by the VTT like any other.
+        try {
+          const test = {
+            kind: 'test' as const,
+            personId: event.person_id ?? line.speaker_character_id ?? '',
+            name: event.id,
+            difficulty: null,
+            label: event.name ?? event.id,
+          };
+          const text = await makeRoll(test, who, setLastRoll);
+          rolled = await append({ chat_id: chat.id, parent_id: line.id, role: 'system', channel: 'roll', swipes: [text] });
+          setLeafId(rolled.id);
+        } catch (error) {
+          notify('The roll was not made', error instanceof Error ? error.message : undefined);
+        }
+      } else if (event.check === 'spotlight' && event.person_id !== undefined) setPicked(event.person_id);
+      else if (event.check === 'stall') {
+        notify('The scene is going in circles', event.nudge);
+        void worldTick(chat.id, line.id, 10, 'the scene stalled');
+      } else if (event.check === 'scene_end') void refreshStatusLine(chat.id, line.id);
+      else if (event.check === 'clues' && event.name !== undefined) notify('A clue is out', event.name);
+      else if (event.check === 'threads' && event.applied && event.name !== undefined) notify('Settled', event.name);
+    }
+    if (found.events.some((event) => event.applied))
+      void globalMutate((key) => JSON.stringify(key ?? '').match(/chat|scene|token|person|clock|world_entity/) !== null);
+    return rolled;
+  };
+  /**
    * A structured turn the server already split and saved (docs/DESIGN.md, Structured lines): the
    * list is read again and the last of its messages is the new leaf. Null when nothing was saved.
    */
@@ -1727,6 +1789,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     for (const line of lines) {
       labelSaved(line.id);
       autoTranslate(line.id, line.text);
+    }
+    // Each story line the turn wrote, checked against the game (story checks): one at a time, the decision model's
+    // card answers one call after another.
+    for (const line of lines) {
+      const message = (fresh ?? []).find((one) => one.id === line.id);
+      if (message !== undefined && message.channel === 'ic') await checkStory(message, false);
     }
     const banner = play.isCampaign && last !== undefined ? await followOnMap(last.id) : null;
     return banner ?? saved;
@@ -1862,6 +1930,20 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         ? 'The GM'
         : (castById.get(request.speaker_id)?.name ?? 'A character');
     const notice = chat.canon_checks !== false ? await checkLine(whole, speakerName).catch(() => null) : null;
+    // A person's invariant crossed (the canon fact "X never crosses: ..."; the operator, 2026-11-28: a breach is written
+    // again with the broken limit named): the model's own doing, so it is rewritten once, unlike other canon, which is
+    // only noticed (2026-11-22).
+    const crossed = notice !== null && notice.level !== 'none' && /never crosses/i.test(notice.fact ?? '');
+    if (crossed) {
+      revise('meta', notice.reason);
+      const again = await storyPart({
+        ...request,
+        forbid: { names: [], span: '', reason: 'story', note: `${notice.fact ?? ''}. ${notice.reason}` },
+      });
+      const rewritten = again === null ? '' : plainDashes(completeText(again.text));
+      if (again !== null && rewritten.trim() !== '')
+        return { ...again, text: rewritten, canon: null as CanonNoticeValue | null, revision };
+    }
     if (notice !== null && notice.level !== 'none') return { ...result, text: whole, canon: notice, revision };
     return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision };
   };
@@ -2110,6 +2192,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (made === null) notify(`${npc.name} was not authored`, 'The story goes on without them.');
         // They join the cast (the server adds them to the chat): read the cast and the chat again.
         else await globalMutate((key) => JSON.stringify(key ?? '').match(/person|cast|world_entity|chat/) !== null);
+      }
+      if (superseded()) return;
+      // The person's line checked against the game (story checks): an item spent or picked up, the surroundings used in
+      // a fight (its test rolled here, and the round goes on from the roll), a clue, an objective settled.
+      const checked =
+        start.channel === 'ic' ? await during('Checking the line against the game', checkStory(start, true)) : null;
+      if (checked !== null) {
+        parent = checked;
+        current = [...current, checked];
       }
       if (superseded()) return;
       let fightStarted = false;
@@ -2399,7 +2490,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   };
 
   /** Another alternative for a reply; with `endpointId`, from that model (AP4), to compare them side by side. */
-  const regenerate = async (message: ChatMessage, endpointId?: string) => {
+  const regenerate = async (
+    message: ChatMessage,
+    endpointId?: string,
+    /** What the new telling must not do again (a story check's problem: StoryChecks.py). */
+    forbid?: Parameters<typeof reply.write>[0]['forbid'],
+  ) => {
     // The person's own line is never rewritten by the model (the operator, 2026-11-22: "The regenerate
     // button is also not working... I can't get a response"; the server refused to voice the seat's
     // character): regenerating it answers it, the round running again from it.
@@ -2436,6 +2532,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         speaker_id: null,
         mode: 'narrate',
         ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
+        ...(forbid === undefined ? {} : { forbid }),
       });
       setWritingAfter(null);
       if (told === null || told.text.trim() === '') return;
@@ -2452,6 +2549,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       leaf_id: message.parent_id,
       speaker_id: message.speaker_character_id,
       ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
+      ...(forbid === undefined ? {} : { forbid }),
     });
     setWritingAfter(null);
     if (result === null || result.text.trim() === '') return;
