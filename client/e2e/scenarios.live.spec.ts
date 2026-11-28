@@ -471,6 +471,8 @@ for (const [slug, script] of scripts) {
       'every member of the start cast is of the playthrough',
     ).toEqual([]);
     let seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
+    // Every character the person played this run: their lines are the seat's, wherever a fork is judged.
+    const played = new Set<string>(seatId === null ? [] : [seatId]);
 
     for (const turn of script.turns) {
       // A seat switch first, its continuity held: the same chat, nothing lost, the seat recorded.
@@ -479,6 +481,7 @@ for (const [slug, script] of scripts) {
         // The seat's own location is what map_step moves from now on (none in the GM's seat).
         seatId =
           turn.seat?.toUpperCase() === 'GM' ? null : (people.persons.find((one) => one.name === turn.seat)?.id ?? null);
+        if (seatId !== null) played.add(seatId);
         expect(switched.same_chat, `the seat switch to ${turn.seat} kept the chat`).toBe(true);
         expect(switched.lost, `the seat switch to ${turn.seat} lost no story line`).toEqual([]);
         expect(switched.recorded, `the seat switch to ${turn.seat} is recorded as the play`).toBe(true);
@@ -545,18 +548,23 @@ for (const [slug, script] of scripts) {
       flipped_on_replay: every.filter((one) => !one.ok && one.replays.some((r) => r !== one.got)).length,
     };
     save();
-    // What is never randomness: the chat is one line of story, no fork.
-    const rows = await api<{ chat_messages: { id: string; parent_id: string | null }[] }>(
-      page,
-      'GET',
-      `chat_message?chat_id=${report.chat}&limit=1000`,
-    );
-    const children = new Map<string, number>();
+    // What is never randomness: the person's story never forks. A fork whose branches all open with an AI line is
+    // another telling of that moment (a story check's rewrite is saved beside the line it replaces, build86); a fork
+    // with the seat's own line on one side is the story splitting under the person (build85's suite, 2026-11-28: the
+    // seat's next line forked off a rewrite the page never followed).
+    const rows = await api<{
+      chat_messages: { id: string; parent_id: string | null; role: string; speaker_character_id: string | null }[];
+    }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
+    const seat = (row: { role: string; speaker_character_id: string | null }) =>
+      row.role === 'user' || (row.speaker_character_id !== null && played.has(row.speaker_character_id));
+    const children = new Map<string, (typeof rows.chat_messages)[number][]>();
     for (const row of rows.chat_messages)
-      if (row.parent_id !== null) children.set(row.parent_id, (children.get(row.parent_id) ?? 0) + 1);
+      if (row.parent_id !== null) children.set(row.parent_id, [...(children.get(row.parent_id) ?? []), row]);
     expect(
-      [...children.values()].filter((count) => count > 1),
-      'no fork in the story',
+      [...children.entries()]
+        .filter(([, under]) => under.length > 1 && under.some(seat))
+        .map(([parent, under]) => `${parent}: ${under.map((row) => `${row.id} (${row.role})`).join(', ')}`),
+      "no fork with the seat's own line on one side",
     ).toEqual([]);
   });
 }
