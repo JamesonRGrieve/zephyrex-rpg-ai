@@ -2421,9 +2421,22 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       roundRef.current += 1;
       if (writing) reply.stop();
     }
+    // Under the newest line, as the list stands now: a line the server saved since the page last read the list (a turn
+    // still writing as the person sent, a world event) is followed, never forked beside (build85's suite, 2026-11-28:
+    // four of The Missing Merchant's seat lines went in under the line before an NPC's just-saved one).
+    let parent = leaf;
+    let path: readonly ChatMessage[] = branch;
+    if (leaf !== null) {
+      const fresh = [...((await list.mutate()) ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+      const newest = latestLeaf(fresh, leaf)?.id ?? leaf;
+      if (newest !== leaf) {
+        parent = newest;
+        path = branchTo(fresh, newest);
+      }
+    }
     const saved = await append({
       chat_id: chat.id,
-      parent_id: leaf,
+      parent_id: parent,
       // In the GM's seat, the person's story line is the GM's narration; the AI party reads it so.
       // In a character's seat (a campaign), it is that character's line: shown and read as theirs.
       ...(channel === 'ic' && play.isCampaign && play.playingId !== null
@@ -2436,7 +2449,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setLeafId(saved.id);
     if (channel === 'gm') await askGm(saved);
     // Paused (A25): the story waits; the line is kept for when the table resumes.
-    else if (channel === 'ic' && !chat.paused) await playRound(saved, [...branch, saved]);
+    else if (channel === 'ic' && !chat.paused) await playRound(saved, [...path, saved]);
     // A turn is one turn (the operator, 2026-11-25: "these are one turn the same as speech and action"): what the
     // person asked the GM out of game, sent with their story line, follows that line's round in the same chain and is
     // answered there, never a second turn of its own beside it.
