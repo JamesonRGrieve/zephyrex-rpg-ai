@@ -28,8 +28,12 @@ import RPG_CONTRACT from '../../contract/rpg_ai.json';
 
 const SESSION = process.env.PROD_SESSION ?? '';
 const HOST = new URL(process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca').hostname;
-/** One model turn on the 72 GB narrator, cold load included. */
-const TURN = 900_000;
+/**
+ * One round's wait: 15 minutes on the 72 GB narrator, cold load included, for each lane sharing it (the operator,
+ * 2026-11-28: the suite runs scenarios side by side and the servers queue them; build86's suite: Haunted Manor's
+ * opening round, six AI turns, ran past 15 minutes behind the other lane's narration, while Tavern Start's took 15).
+ */
+const TURN = 900_000 * Math.max(1, Number(process.env.SUITE_LANES ?? '1'));
 const DIR = join(__dirname, 'scenarios');
 const WANTED = (process.env.SCENARIOS ?? '').split(',').filter((one) => one !== '');
 
