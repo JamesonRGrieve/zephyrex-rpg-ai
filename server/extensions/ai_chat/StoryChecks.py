@@ -211,6 +211,20 @@ def story_verdicts(
     return {"problems": problems, "events": events}
 
 
+def round_rolls(history: Sequence[Mapping[str, Any]], playing_id: str | None, limit: int) -> list[str]:
+    """This round's rolls: those after the seat's latest line on the branch, the last `limit` of them (build85's suite,
+    2026-11-28: one Strength test, long settled, was every later line's "last roll", and six lines that had nothing to
+    do with it were rewritten as contradicting it). The seat's line is the person's (role user) or their character's."""
+    start = 0
+    for index, turn in enumerate(history):
+        speaker = str(turn.get("speaker_character_id") or "")
+        seat = turn.get("role") == "user" or (playing_id is not None and speaker == str(playing_id))
+        if seat and turn.get("channel") in ("ic", None):
+            start = index + 1
+    rolls = [str(turn["content"]) for turn in history[start:] if turn.get("channel") == "roll"]
+    return rolls[-limit:] if limit > 0 else []
+
+
 def clue_lines(documents: Sequence[Mapping[str, Any]]) -> list[str]:
     """The scenario's clues: the bullet lines under a heading that names clues, in its documents' own words."""
     clues: list[str] = []

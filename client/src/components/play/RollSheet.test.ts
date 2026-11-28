@@ -33,4 +33,9 @@ describe('a d20 test', () => {
       'Fennick fails: rolled 4 against 25, a natural 1.',
     );
   });
+
+  it("reads a d20 test by its total, the die beside it (build85's suite, 2026-11-28)", () => {
+    const test = { roll: 14, total: 17, target: 15, success: true, degrees: null, natural_roll: null };
+    expect(rollLine('Torvald', test as never)).toBe('Torvald succeeds: rolled 17 (14 on the die) against 15.');
+  });
 });

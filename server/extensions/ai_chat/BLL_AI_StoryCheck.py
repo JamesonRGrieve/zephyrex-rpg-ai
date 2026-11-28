@@ -129,6 +129,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             STORY,
             applicable,
             clue_lines,
+            round_rolls,
             story_questions,
             story_state,
             story_verdicts,
@@ -236,7 +237,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
 
         # The story so far: the latest rolls' outcomes and the last lines, from the branch the line ends.
         history = [one for one in context.get("history") or [] if not one.get("hidden")]
-        rolls = [str(one["content"]) for one in history if one.get("channel") == "roll"][-int(STORY["recent_rolls"]) :]
+        rolls = round_rolls(history, playing_id, int(STORY["recent_rolls"]))
         persona = context.get("persona") or {}
         actor = str(persona.get("name") or "The player") if isinstance(persona, dict) else "The player"
 

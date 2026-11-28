@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     applicable,
     clue_lines,
     options_of,
+    round_rolls,
     story_questions,
     story_state,
     story_verdicts,
@@ -175,3 +176,20 @@ def test_a_sheets_state_gives_hit_points_and_conditions() -> None:
     # VTT 3a8444d: character_sheet's state carries hit points between fights, and conditions.
     sheet = {"state": {"hp": 4, "hp_max": 11, "conditions": ["Prone"]}, "resources": [], "gear": []}
     assert sheet_facts(sheet) == {"hp": 4.0, "hp_max": 11.0, "conditions": ["Prone"], "gear": []}
+
+
+def test_a_round_reads_only_its_own_rolls() -> None:
+    # Build85's suite: a settled Strength test was every later line's "last roll".
+    history = [
+        {"role": "character", "speaker_character_id": "ilsa", "channel": "ic", "content": "I shove the goblin off."},
+        {"role": "system", "channel": "roll", "content": "Torvald: Strength. Rolled 17 against 15: succeeds."},
+        {"role": "narrator", "channel": "ic", "content": "The goblins hesitate."},
+        {"role": "character", "speaker_character_id": "ilsa", "channel": "ic", "content": "I kneel by Garret."},
+        {"role": "narrator", "channel": "ic", "content": "He weeps."},
+    ]
+    assert round_rolls(history, "ilsa", 4) == []
+    rolled = [*history, {"role": "system", "channel": "roll", "content": "Ilsa: Insight. Rolled 9 against 12: fails."}]
+    assert round_rolls(rolled, "ilsa", 4) == ["Ilsa: Insight. Rolled 9 against 12: fails."]
+    # The GM's seat: the person's own lines (role user) start the round.
+    gm = [{"role": "user", "channel": "ic", "content": "The door bursts open."}, *rolled[-1:]]
+    assert round_rolls(gm, None, 4) == ["Ilsa: Insight. Rolled 9 against 12: fails."]

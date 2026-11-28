@@ -85,6 +85,24 @@ export function testTail(result: {
   return `${degrees}${natural}`;
 }
 
+/**
+ * A test's roll line. A d20 test reads by its total, the die plus its modifiers, against the DC (build85's suite,
+ * 2026-11-28: "Rolled 14 against 15: succeeds" showed the bare die of a 17, and the story check read the roll as
+ * contradicted); a percentile test's roll is the number itself.
+ */
+export function testLine(who: string, label: string, answer: Record<string, unknown>): string {
+  const outcome = answer.success === true ? 'succeeds' : 'fails';
+  const tail = testTail(answer as Parameters<typeof testTail>[0]);
+  return `${who}: ${label}. Rolled ${rolledOf(answer)} against ${String(answer.target)}: ${outcome}${tail}.`;
+}
+
+/** What a test rolled, as read against its target: a d20's total (the die beside it), else the roll itself. */
+export function rolledOf(answer: { roll?: unknown; total?: unknown }): string {
+  return typeof answer.total === 'number' && answer.total !== answer.roll
+    ? `${String(answer.total)} (${String(answer.roll)} on the die)`
+    : String(answer.roll);
+}
+
 /** Rolls the decided roll and answers the roll line: who rolled what, and how it fell. */
 export async function makeRoll(
   roll: NeededRoll,
@@ -102,11 +120,8 @@ export async function makeRoll(
       },
     });
     onResult?.(raw);
-    const answer = Reflect.get(Object(raw), 'test') as Record<string, unknown>;
-    const outcome = answer.success === true ? 'succeeds' : 'fails';
     // Degrees only where the system has them, and a d20's natural 20 or 1 (the operator, 2026-11-26).
-    const tail = testTail(answer as Parameters<typeof testTail>[0]);
-    return `${who}: ${roll.label}. Rolled ${String(answer.roll)} against ${String(answer.target)}: ${outcome}${tail}.`;
+    return testLine(who, roll.label, Reflect.get(Object(raw), 'test') as Record<string, unknown>);
   }
   let total: number | null = null;
   try {
