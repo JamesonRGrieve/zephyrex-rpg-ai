@@ -420,6 +420,38 @@ export function strangersOf(choice: StartChoice, idMap: Readonly<Record<string, 
   return [...new Set(chosen.filter((id) => idMap[id] === undefined))];
 }
 
+/**
+ * A start's progress, read until the copy is done or failed (live suite, 2026-11-28: one poll answered 500 while two
+ * copies ran, and the start gave up on a copy the server finished 35 s later, the dialog back as if never pressed). A
+ * failed read is tried again after a longer pause; only the copy's own failure, or reads failing for `patience` reads in
+ * a row, stop it, with what went wrong.
+ */
+export async function pollStart(
+  read: () => Promise<unknown>,
+  onReport: (report: Record<string, unknown>) => void,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  patience = 20,
+): Promise<Record<string, unknown>> {
+  let failures = 0;
+  for (;;) {
+    await wait(failures === 0 ? 700 : 2_000);
+    let report: Record<string, unknown>;
+    try {
+      report = Object(Reflect.get(Object(await read()), 'campaign_start')) as Record<string, unknown>;
+    } catch (error) {
+      failures += 1;
+      if (failures >= patience) {
+        throw new Error(`The start's progress could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      continue;
+    }
+    failures = 0;
+    onReport(report);
+    if (report.state === 'failed') throw new Error(String(report.error ?? 'The scenario was not copied'));
+    if (report.state === 'done') return report;
+  }
+}
+
 export function remapChoice(choice: StartChoice, idMap: Readonly<Record<string, string>>): StartChoice {
   const to = (id: string) => idMap[id] ?? id;
   return {
@@ -554,22 +586,18 @@ export function CampaignStart({
     if (done.success) return done.data;
     const startId = Reflect.get(Object(Reflect.get(answer, 'start')), 'id');
     if (typeof startId !== 'string') throw new Error('The scenario was not copied');
-    for (;;) {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      const report = Object(Reflect.get(Object(await client.get(`/v1/campaign_start/${startId}`)), 'campaign_start'));
-      const state: unknown = Reflect.get(report, 'state');
-      const count = Number(Reflect.get(report, 'done') ?? 0);
-      const total = Number(Reflect.get(report, 'total') ?? 0);
-      const stepName: unknown = Reflect.get(report, 'step');
-      setCreep(total > 0 ? Math.min(0.99, count / total) : 0);
-      setCopyStep(typeof stepName === 'string' ? stepName : null);
-      if (state === 'failed') throw new Error(String(Reflect.get(report, 'error') ?? 'The scenario was not copied'));
-      if (state === 'done') {
-        const raw: unknown = Reflect.get(report, 'id_map');
-        const idMap = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<string, string>;
-        return { campaign: { id: String(Reflect.get(report, 'campaign_id')) }, id_map: idMap ?? {} };
-      }
-    }
+    const report = await pollStart(
+      () => client.get(`/v1/campaign_start/${startId}`),
+      (progress) => {
+        const count = Number(progress.done ?? 0);
+        const total = Number(progress.total ?? 0);
+        setCreep(total > 0 ? Math.min(0.99, count / total) : 0);
+        setCopyStep(typeof progress.step === 'string' ? progress.step : null);
+      },
+    );
+    const raw: unknown = report.id_map;
+    const idMap = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<string, string>;
+    return { campaign: { id: String(report.campaign_id) }, id_map: idMap ?? {} };
   };
 
   /**

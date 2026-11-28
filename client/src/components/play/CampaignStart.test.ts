@@ -9,7 +9,7 @@ vi.mock('@zephyrex-rpg/wiki/features/data/records', () => ({}));
 vi.mock('zephyrex', () => ({ useClient: () => ({}) }));
 vi.mock('../characters/CharacterTile', () => ({ initials: () => '' }));
 
-const { defaultParty, remapChoice, splitBanner, startTitle, strangersOf, PARTY_TAG } = await import('./CampaignStart');
+const { defaultParty, pollStart, remapChoice, splitBanner, startTitle, strangersOf, PARTY_TAG } = await import('./CampaignStart');
 
 const CAST = [
   { id: 'a', tags: [PARTY_TAG] },
@@ -67,5 +67,37 @@ describe('splitBanner', () => {
   it("parts the opening's banner from its story, so the banner is its own record", () => {
     expect(splitBanner('[location: Saltmere]\n\nFog rolls in.')).toEqual(['[location: Saltmere]', 'Fog rolls in.']);
     expect(splitBanner('Fog rolls in.')).toEqual([null, 'Fog rolls in.']);
+  });
+});
+
+describe('pollStart', () => {
+  const wait = () => Promise.resolve();
+  const answers = (...steps: unknown[]) => {
+    let at = 0;
+    return () => {
+      const step = steps[Math.min(at, steps.length - 1)];
+      at += 1;
+      return step instanceof Error ? Promise.reject(step) : Promise.resolve({ campaign_start: step });
+    };
+  };
+
+  it('rides out a failed read while the copy runs, and returns the done report (live suite, 2026-11-28)', async () => {
+    const seen: unknown[] = [];
+    const read = answers({ state: 'running', done: 3 }, new Error('500'), { state: 'done', campaign_id: 'p' });
+    const report = await pollStart(read, (progress) => seen.push(progress.done ?? progress.state), wait);
+    expect(report.campaign_id).toBe('p');
+    expect(seen).toEqual([3, 'done']);
+  });
+
+  it("stops on the copy's own failure, with its reason", async () => {
+    await expect(pollStart(answers({ state: 'failed', error: 'no such scenario' }), () => {}, wait)).rejects.toThrow(
+      'no such scenario',
+    );
+  });
+
+  it('stops when the reads keep failing, saying why', async () => {
+    await expect(pollStart(answers(new Error('502')), () => {}, wait, 3)).rejects.toThrow(
+      "The start's progress could not be read: 502",
+    );
   });
 });
