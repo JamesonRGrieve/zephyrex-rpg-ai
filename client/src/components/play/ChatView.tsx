@@ -1740,8 +1740,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         notify(
           event.applied
             ? `${who} ${event.check === 'pickup' ? 'picked up' : 'used'} ${event.name}`
-            : `${who} ${event.check === 'pickup' ? 'took' : 'used'} ${event.name}: not on the sheet yet`,
-          event.applied ? undefined : 'Update their inventory from the Context panel.',
+            : `${who} ${event.check === 'pickup' ? 'took' : 'used'} ${event.name}: not on the sheet`,
+          event.healing !== undefined
+            ? `${event.healing} hit points back.`
+            : event.applied
+              ? undefined
+              : 'The VTT kept it as it was (only consumables are spent); narrate it, or update the inventory.',
         );
       else if (event.check === 'environment' && own && rolled === null && event.id !== undefined) {
         // The surroundings used in a fight: the test it calls for, rolled by the VTT like any other.

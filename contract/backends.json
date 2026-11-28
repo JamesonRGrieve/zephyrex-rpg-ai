@@ -415,46 +415,12 @@
           "requester_id",
           "scene_id"
         ],
-        "returns": "{items: [{id, name, quantity}]}",
+        "returns": "{scene_id, items: [{item_instance_id, item_id, name, quantity, x, y, location_id}]}",
         "required": false,
         "reads": [
           "items"
         ],
-        "for": "story checks: what lies on the scene, for a pickup (asked of Zephyrex VTT, 2026-11-28)"
-      },
-      "take_item": {
-        "args": [
-          "requester_id",
-          "person_id",
-          "item_instance_id"
-        ],
-        "returns": "{owner, quantity}",
-        "required": false,
-        "reads": [],
-        "for": "story checks: an item picked up from the scene"
-      },
-      "use_item": {
-        "args": [
-          "requester_id",
-          "person_id",
-          "item_id"
-        ],
-        "returns": "{what changed}",
-        "required": false,
-        "reads": [],
-        "for": "story checks: an item spent or used, its rules effect applied by the system"
-      },
-      "rest": {
-        "args": [
-          "requester_id",
-          "campaign_id",
-          "person_ids",
-          "kind"
-        ],
-        "returns": "{restored}",
-        "required": false,
-        "reads": [],
-        "for": "story checks: a short or long rest the story takes, applied by the system's rules"
+        "for": "story checks: what lies on the scene, for a pickup (VTT 3a8444d)"
       }
     },
     "rpg_combat": {
@@ -591,6 +557,31 @@
           "target_defeated"
         ],
         "for": "an action resolved by the backend's own rolls"
+      },
+      "use_item": {
+        "args": [
+          "requester_id",
+          "person_id",
+          "item_instance_id"
+        ],
+        "returns": "{used, effect: {healing, rolled} | null, spent, left, hp, hp_max, conditions}",
+        "required": false,
+        "reads": [
+          "effect"
+        ],
+        "for": "story checks: an item used, its rules effect applied (VTT 3a8444d)"
+      },
+      "rest": {
+        "args": [
+          "requester_id",
+          "campaign_id",
+          "person_ids",
+          "kind"
+        ],
+        "returns": "{kind, rested: [...]}",
+        "required": false,
+        "reads": [],
+        "for": "story checks: a short or long rest the story takes (VTT 3a8444d)"
       }
     },
     "rpg_dice": {

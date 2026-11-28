@@ -22,6 +22,8 @@ export interface StoryEvent {
   change?: string;
   stance?: string;
   minutes?: number;
+  /** Hit points an item's rules effect restored (a potion, through the VTT's use_item). */
+  healing?: number;
   rest?: string | null;
   nudge?: string;
   applied?: boolean;
@@ -57,6 +59,7 @@ export function readStoryCheck(answer: unknown): StoryCheck | null {
         ...(text(at('change')) === undefined ? {} : { change: text(at('change')) }),
         ...(text(at('stance')) === undefined ? {} : { stance: text(at('stance')) }),
         ...(typeof minutes === 'number' ? { minutes } : {}),
+        ...(typeof at('healing') === 'number' ? { healing: at('healing') as number } : {}),
         ...(text(at('rest')) === undefined ? {} : { rest: text(at('rest')) }),
         ...(text(at('nudge')) === undefined ? {} : { nudge: text(at('nudge')) }),
         applied: at('applied') === true,

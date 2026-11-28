@@ -67,15 +67,21 @@ def sheet_facts(sheet: Any, combat: Any = None) -> dict[str, Any] | None:
         return None
     sheet = sheet if isinstance(sheet, dict) else {}
     combat = combat if isinstance(combat, dict) else {}
+    # The sheet's state (VTT 3a8444d: hit points carried between fights, conditions), else its resources.
+    state = sheet.get("state") if isinstance(sheet.get("state"), dict) else {}
     resources = [dict(one) for one in sheet.get("resources") or [] if isinstance(one, dict)]
-    hp = combat.get("hp") if isinstance(combat.get("hp"), (int, float)) else _resource(resources, "current")
-    top = combat.get("hp_max") if isinstance(combat.get("hp_max"), (int, float)) else _resource(resources, "max")
+
+    def number(*values: Any) -> float | None:
+        return next((float(value) for value in values if isinstance(value, (int, float))), None)
+
+    hp = number(combat.get("hp"), state.get("hp"), _resource(resources, "current"))
+    top = number(combat.get("hp_max"), state.get("hp_max"), _resource(resources, "max"))
     gear = [
         {"id": str(one.get("id") or ""), "name": str(one.get("name") or "")}
         for one in sheet.get("gear") or []
         if isinstance(one, dict) and str(one.get("name") or "").strip()
     ]
-    conditions = [str(one) for one in sheet.get("conditions") or [] if str(one).strip()]
+    conditions = [str(one) for one in state.get("conditions") or sheet.get("conditions") or [] if str(one).strip()]
     return {"hp": hp, "hp_max": top, "conditions": conditions, "gear": gear}
 
 
@@ -161,9 +167,8 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         fight_options = loaded_ability(self.model_registry, "rpg_combat", "combat_options")
         tests_of = loaded_ability(self.model_registry, "rpg_dice", "test_options")
         items_of = loaded_ability(self.model_registry, "rpg_scene", "items_here")
-        rest_of = loaded_ability(self.model_registry, "rpg_scene", "rest")
-        use_item = loaded_ability(self.model_registry, "rpg_scene", "use_item")
-        take_item = loaded_ability(self.model_registry, "rpg_scene", "take_item")
+        rest_of = loaded_ability(self.model_registry, "rpg_combat", "rest")
+        use_item = loaded_ability(self.model_registry, "rpg_combat", "use_item")
         items_at = loaded_ability(self.model_registry, "rpg_core", "items_at")
         wiki_take = loaded_ability(self.model_registry, "rpg_core", "take_item")
         wiki_spend = loaded_ability(self.model_registry, "rpg_core", "spend_item")
@@ -308,7 +313,9 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 applied = await advance_clock(self.model_registry, requester, wiki, int(event["minutes"]), "the story")
                 applied = applied is not None
                 if event.get("rest") and in_combat is False:
-                    rested = await ability(rest_of, requester, wiki, sorted(here_ids), event["rest"])
+                    # The pack's own rest kinds (srd-5e: short, long); refused while a fight runs.
+                    kind = "long" if "long" in str(event["rest"]) else "short"
+                    rested = await ability(rest_of, requester, wiki, sorted(here_ids), kind)
                     event = {**event, "rested": rested is not None}
             elif check == "dispositions":
                 regard = dict(changes.get("dispositions") or getattr(chat, "dispositions", None) or {})
@@ -336,16 +343,20 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 placed = await place_in_scene(self.model_registry, requester, wiki, event["id"], playing_id)
                 applied = placed is not None
             elif check == "item_use" and speaker_id and "id" in event:
-                # The VTT's use applies the rules' effect (a potion's healing); the wiki's spend only spends it.
-                used = await ability(use_item, requester, speaker_id, event["id"])
-                if used is None:
+                # The VTT's use applies the rules' effect (a potion's healing) and spends a consumable; anything else it
+                # refuses (VTT 3a8444d: "narrate it, or test it"), and that refusal stands: the wiki's spend is only for
+                # a VTT without use_item, never a way round it (a rope used is not a rope spent).
+                if use_item is not None:
+                    used = await ability(use_item, requester, speaker_id, event["id"])
+                    if isinstance(used, dict) and isinstance(used.get("effect"), dict):
+                        event = {**event, "healing": used["effect"].get("healing")}
+                else:
                     used = await ability(wiki_spend, self.model_registry, requester, speaker_id, event["id"])
                     event = {**event, "effect_applied": False} if used is not None else event
                 applied = used is not None
             elif check == "pickup" and speaker_id and "id" in event:
-                taken = await ability(take_item, requester, speaker_id, event["id"])
-                if taken is None:
-                    taken = await ability(wiki_take, self.model_registry, requester, speaker_id, event["id"])
+                # Who carries what is the wiki's (VTT 3a8444d: the map follows on its own).
+                taken = await ability(wiki_take, self.model_registry, requester, speaker_id, event["id"])
                 applied = taken is not None
             elif check == "environment" and speaker_id and "id" in event:
                 event = {**event, "person_id": speaker_id}

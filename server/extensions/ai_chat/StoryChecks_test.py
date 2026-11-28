@@ -169,3 +169,9 @@ def test_a_problem_counts_by_its_own_score_even_when_not_chosen() -> None:
     assert [problem["check"] for problem in story_verdicts(leaning, ["knowledge"], ctx)["problems"]] == ["knowledge"]
     calm = {"knowledge": {"choice": "no secret", "probability": 0.95, "scores": {"no secret": 0.95, secret: 0.05}}}
     assert story_verdicts(calm, ["knowledge"], ctx)["problems"] == []
+
+
+def test_a_sheets_state_gives_hit_points_and_conditions() -> None:
+    # VTT 3a8444d: character_sheet's state carries hit points between fights, and conditions.
+    sheet = {"state": {"hp": 4, "hp_max": 11, "conditions": ["Prone"]}, "resources": [], "gear": []}
+    assert sheet_facts(sheet) == {"hp": 4.0, "hp_max": 11.0, "conditions": ["Prone"], "gear": []}
