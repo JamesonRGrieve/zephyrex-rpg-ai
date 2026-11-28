@@ -44,6 +44,8 @@ export interface ReplyRequest {
   };
   /** A narration that may give the party and the people present their moments (no decision came). */
   narrate_wide?: boolean;
+  /** Another telling of one line (a regenerate): the server saves it straight under the leaf, a fork beside it. */
+  beside?: boolean;
   /** Schema-constrained lines (docs/DESIGN.md, Structured lines): the server splits and saves them. */
   structured?: boolean;
 }

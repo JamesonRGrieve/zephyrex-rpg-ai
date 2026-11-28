@@ -366,6 +366,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const router = useRouter();
   const [leafId, setLeafId] = useState<string | null>(() => params.get('at'));
   const [writingAfter, setWritingAfter] = useState<{ parentId: string | null; speakerId: string } | null>(null);
+  // Story checks under way (and the rewrite one may ask for): the round is still running while they do (build85's
+  // suite, 2026-11-28: a reply rewritten for a story problem left the page showing the seat's line alone, nothing busy,
+  // for the rewrite's 20 s of decisions, and the round was taken as over).
+  const [storyChecking, setStoryChecking] = useState(0);
   // A seat change being saved (the play model): auto-reply waits for it.
   const [seatSaving, setSeatSaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1442,7 +1446,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const stillHeld = held !== null && held.list === list.data ? held : null;
   const shownParts = writingAfter !== null ? streamParts : (stillHeld?.parts ?? []);
   const shownSpeaker = writingAfter?.speakerId ?? stillHeld?.speakerId ?? null;
-  const roundRunning = writing || writingAfter !== null || roundStep !== null;
+  const roundRunning = writing || writingAfter !== null || roundStep !== null || storyChecking > 0;
 
   /**
    * Screenless play (the operator, 2026-11-25: "one of my testers is functionally blind. Once the campaign starts it
@@ -1721,6 +1725,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const storyRewritten = useRef(new Set<string>());
   const checkStory = async (line: ChatMessage, own: boolean): Promise<ChatMessage | null> => {
     if (!play.isCampaign) return null;
+    setStoryChecking((count) => count + 1);
+    try {
+      return await checkStoryLine(line, own);
+    } finally {
+      setStoryChecking((count) => count - 1);
+    }
+  };
+  const checkStoryLine = async (line: ChatMessage, own: boolean): Promise<ChatMessage | null> => {
     const found = await storyCheck(chat.id, line.id, rounds.current);
     if (found === null) return null;
     const who =
@@ -2494,6 +2506,23 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   };
 
   /** Another alternative for a reply; with `endpointId`, from that model (AP4), to compare them side by side. */
+  /**
+   * A new telling the server saved itself (a structured turn: its lines, straight under the old line's parent): the
+   * page follows that fork, the old telling a branch arrow away, and adds no swipe of the same words to the old line
+   * (build85's suite, 2026-11-28: a story check's rewrite showed twice, as a swipe and again as lines at the end).
+   */
+  const tookBeside = async (result: { saved?: readonly { id: string; text: string }[] } | null): Promise<boolean> => {
+    const last = result?.saved?.at(-1);
+    if (last === undefined) return false;
+    await list.mutate();
+    setLeafId(last.id);
+    // What any saved line gets (takeSaved), but no story check: a telling written again is never checked into another.
+    for (const line of result?.saved ?? []) {
+      labelSaved(line.id);
+      autoTranslate(line.id, line.text);
+    }
+    return true;
+  };
   const regenerate = async (
     message: ChatMessage,
     endpointId?: string,
@@ -2535,10 +2564,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         leaf_id: message.parent_id,
         speaker_id: null,
         mode: 'narrate',
+        beside: true,
         ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
         ...(forbid === undefined ? {} : { forbid }),
       });
       setWritingAfter(null);
+      if (await tookBeside(told)) return;
       if (told === null || told.text.trim() === '') return;
       await update(message, {
         swipes: [...message.swipes, stored(told.text, 'ai_output')],
@@ -2552,10 +2583,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       chat_id: chat.id,
       leaf_id: message.parent_id,
       speaker_id: message.speaker_character_id,
+      beside: true,
       ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
       ...(forbid === undefined ? {} : { forbid }),
     });
     setWritingAfter(null);
+    if (await tookBeside(result)) return;
     if (result === null || result.text.trim() === '') return;
     await update(message, {
       swipes: [

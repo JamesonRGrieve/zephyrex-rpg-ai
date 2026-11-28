@@ -1952,6 +1952,10 @@ class GenerateRequest(PlainModel):
     endpoint_id: str | None = None
     # A regeneration after the voice guard (VoiceGuard.py) caught a span: {names, span}, forbidden.
     forbid: dict[str, Any] | None = None
+    # Another telling of one line (a regenerate, a story check's rewrite): its saved lines go straight under the leaf,
+    # a fork beside the old telling (build85's suite, 2026-11-28: a rewrite saved after the newest line repeated the
+    # story at its end, and the seat's next line forked off it).
+    beside: bool = False
     # Schema-constrained (Structured.py): the model answers JSON items, streamed as item events and saved
     # by the server, one message per speaker run. Prose from a model that ignores the schema streams as deltas.
     structured: bool = False
@@ -5702,6 +5706,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         async for piece in self._save_runs(asked, context, result["runs"], people, outcome):
             yield piece
 
+    def _saved_under(self, chat_id: Any, asked: GenerateRequest) -> str | None:
+        """The parent of a turn's saved lines: the leaf itself for another telling (beside), else _append_under."""
+        return asked.leaf_id if asked.beside else self._append_under(chat_id, asked.leaf_id)
+
     def _append_under(self, chat_id: Any, leaf_id: str | None) -> str | None:
         """Where a turn's saved lines go: under the newest line that descends from the turn's leaf (the operator,
         2026-11-25: "putting an action and a GM message in the same turn put each on a fork of the conversation"),
@@ -5732,7 +5740,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         speaker = None if narrating else str(context["speaker_id"])
         created = self._manager(ChatMessageManager).create(
             chat_id=context["chat"].id,
-            parent_id=self._append_under(context["chat"].id, asked.leaf_id),
+            parent_id=self._saved_under(context["chat"].id, asked),
             role=role,
             # The table GM's answer is the GM's, out of the story (the operator, 2026-11-25: "That also should've been
             # a GM response not a narrator one"): a table turn saves on the gm channel.
@@ -5780,7 +5788,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         known = list(people)
         cast = list(chat.character_ids or [])
         made: dict[str, str] = {}
-        parent = self._append_under(chat.id, asked.leaf_id)
+        parent = self._saved_under(chat.id, asked)
         saved: list[dict[str, Any]] = []
         for index, found in enumerate(runs):
             run = found
