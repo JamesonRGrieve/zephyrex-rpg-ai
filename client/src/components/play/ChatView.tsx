@@ -2564,6 +2564,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         leaf_id: message.parent_id,
         speaker_id: null,
         mode: 'narrate',
+        structured: STRUCTURED_TURNS,
         beside: true,
         ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
         ...(forbid === undefined ? {} : { forbid }),
@@ -2578,11 +2579,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       noteCost(message.id, told);
       return;
     }
+    // A character's line told again the way it was first told (replyAfter): through the story's guards, the server
+    // keeping only the speaker's own lines (build85's suite, 2026-11-28: a rewrite of Garret Lusk's line, asked raw,
+    // came back as Pip Tallowmere's speech and was kept as Garret's).
     setWritingAfter({ parentId: message.parent_id, speakerId: message.speaker_character_id });
-    const result = await timedWrite({
+    const result = await storyWrite({
       chat_id: chat.id,
       leaf_id: message.parent_id,
       speaker_id: message.speaker_character_id,
+      structured: STRUCTURED_TURNS,
       beside: true,
       ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
       ...(forbid === undefined ? {} : { forbid }),
