@@ -709,9 +709,11 @@ export function CampaignStart({
         // The builder's picks from who they are, by the decision model among the builder's options; a
         // system without a builder, or no decision model, leaves the picks to the person.
         await go(
-          client.post('/v1/ai_chat/builder_pick', {
-            builder_pick: { person_id: made_person.id, concept: choice.make.concept ?? '' },
-          }).catch(() => undefined),
+          client
+            .post('/v1/ai_chat/builder_pick', {
+              builder_pick: { person_id: made_person.id, concept: choice.make.concept ?? '' },
+            })
+            .catch(() => undefined),
         );
       }
       if (made_person !== null) made.current.person = made_person;

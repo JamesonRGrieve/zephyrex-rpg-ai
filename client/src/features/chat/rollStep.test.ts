@@ -16,7 +16,9 @@ describe('testLine', () => {
 
   it("keeps a d20's natural 20", () => {
     const answer = { roll: 20, total: 23, target: 15, success: true, natural_roll: 20 };
-    expect(testLine('Ilsa', 'Perception', answer)).toBe('Ilsa: Perception. Rolled 23 (20 on the die) against 15: succeeds, a natural 20.');
+    expect(testLine('Ilsa', 'Perception', answer)).toBe(
+      'Ilsa: Perception. Rolled 23 (20 on the die) against 15: succeeds, a natural 20.',
+    );
   });
 
   it('reads a percentile test by its roll, with its degrees', () => {

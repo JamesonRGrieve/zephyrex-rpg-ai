@@ -9,7 +9,8 @@ vi.mock('@zephyrex-rpg/wiki/features/data/records', () => ({}));
 vi.mock('zephyrex', () => ({ useClient: () => ({}) }));
 vi.mock('../characters/CharacterTile', () => ({ initials: () => '' }));
 
-const { defaultParty, pollStart, remapChoice, splitBanner, startTitle, strangersOf, PARTY_TAG } = await import('./CampaignStart');
+const { defaultParty, pollStart, remapChoice, splitBanner, startTitle, strangersOf, PARTY_TAG } =
+  await import('./CampaignStart');
 
 const CAST = [
   { id: 'a', tags: [PARTY_TAG] },
