@@ -37,7 +37,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useIsMobile } from 'zephyrex/hooks/useMobile';
 import { SkeletonRows } from 'zephyrex/ui/skeleton';
 import { useWakeLock } from '~/features/browser/useWakeLock';
-import { branchTo, latestLeaf, treeRows } from '~/features/chat/branch';
+import { activeLeaf, branchTo, latestLeaf, treeRows } from '~/features/chat/branch';
 import type { ComposerChannel } from '~/features/chat/outgoing';
 import { GM_TURN, roundTurns } from '~/features/chat/seat';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
@@ -399,7 +399,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const leaf =
     leafId !== null && all.some((message) => message.id === leafId)
       ? (latestLeaf(all, leafId)?.id ?? leafId)
-      : (latestLeaf(all)?.id ?? null);
+      : (activeLeaf(all)?.id ?? null);
   const branch = useMemo(() => (leaf === null ? [] : branchTo(all, leaf)), [all, leaf]);
   // A campaign (docs/DESIGN.md, The play model): its seat, sessions, rewind and fork.
   const play = useCampaign(chat, branch);

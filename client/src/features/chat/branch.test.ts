@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { branchTo, treeRows, childrenOf, latestLeaf } from './branch';
+import { activeLeaf, branchTo, treeRows, childrenOf, latestLeaf } from './branch';
 
 // a ─ b ─ c
 //      └─ d ─ e
@@ -53,5 +53,21 @@ describe('treeRows', () => {
       ['c2', 1, true, false],
       ['d', 1, true, true],
     ]);
+  });
+});
+
+describe('activeLeaf', () => {
+  // The operator, 2026-11-28: "Refreshing the page resets all forks to the latest instead of the most recently active".
+  const at = (id: string, parent: string | null, created: string) => ({ id, parent_id: parent, created_at: created });
+  it('opens the branch where play went on last, not the fork started last', () => {
+    // a → b (old branch, played on: b → d at 10:05), a → c (a fork made at 10:02, left since).
+    const messages = [at('a', null, '10:00'), at('b', 'a', '10:01'), at('c', 'a', '10:02'), at('d', 'b', '10:05')];
+    expect(latestLeaf(messages)?.id).toBe('c');
+    expect(activeLeaf(messages)?.id).toBe('d');
+  });
+  it('follows the newest line to the leaf below it, and is undefined for no messages', () => {
+    const messages = [at('a', null, '10:00'), at('b', 'a', '10:03'), at('c', 'b', '10:01')];
+    expect(activeLeaf(messages)?.id).toBe('c');
+    expect(activeLeaf([])).toBeUndefined();
   });
 });

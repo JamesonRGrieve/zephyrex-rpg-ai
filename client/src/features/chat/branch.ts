@@ -39,6 +39,20 @@ export function latestLeaf<M extends TreeMessage>(messages: readonly M[], fromId
   return latestLeaf(messages, last.id) ?? last;
 }
 
+/**
+ * The branch last played: from the newest message, wherever it is, down to its latest leaf (the operator,
+ * 2026-11-28: "Refreshing the page resets all forks to the latest instead of the most recently active").
+ * latestLeaf from the root takes the newest child at each fork, so a fork started later won over the branch
+ * where play went on since. Undefined for an empty chat.
+ */
+export function activeLeaf<M extends TreeMessage & { created_at: string }>(messages: readonly M[]): M | undefined {
+  const newest = messages.reduce<M | undefined>(
+    (best, message) => (best === undefined || message.created_at > best.created_at ? message : best),
+    undefined,
+  );
+  return newest === undefined ? undefined : (latestLeaf(messages, newest.id) ?? newest);
+}
+
 export interface TreeRow<M extends TreeMessage> {
   message: M;
   /** How many forks deep it sits: a single line of turns stays at one depth. */
