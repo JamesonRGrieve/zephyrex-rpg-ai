@@ -80,6 +80,7 @@
   },
   "story_checks": {
     "$comment": "Story checks (the operator, 2026-11-28: decision-model questions that keep the story's structure, sanity, cohesion and flow, and that it follows the game's state). Each check fires on cheap triggers, asks the decision model one question over a short state, and its verdict is a problem (an AI line is written once more with it named; the person's own line gets a notice) or an event (the records follow: clock, objectives, clues, dispositions, placement, items). StoryChecks.py; the route is POST /v1/story_check.",
+    "$certainty": "How sure the decision model must be for a verdict: a problem by its option's own probability, a pick by the chosen one's; each check may set its own (the story lab, 2026-11-28: knowledge's real secrets scored 0.21-0.46 against 0.03-0.09).",
     "certainty": 0.6,
     "flow_every": {
       "stall": 6,
@@ -90,6 +91,7 @@
     "none": "none of them",
     "checks": {
       "wounds": {
+        "certainty": 0.65,
         "kind": "problem",
         "lines": "ai",
         "trigger": "sheet",
@@ -126,6 +128,7 @@
         "options_from": "items_here"
       },
       "environment": {
+        "certainty": 0.2,
         "kind": "event",
         "lines": "any",
         "trigger": "combat_and_scene_words",
@@ -133,6 +136,7 @@
         "options_from": "tests"
       },
       "knowledge": {
+        "certainty": 0.15,
         "kind": "problem",
         "lines": "ai_character",
         "trigger": "always",
@@ -158,10 +162,10 @@
         "kind": "problem",
         "lines": "ai",
         "trigger": "recent_rolls",
-        "question": "What just happened: {{rolls}}. Does the line ignore one of those outcomes?",
+        "question": "The last roll's outcome: {{rolls}}. Does the line contradict that outcome?",
         "options": [
-          "it follows from them",
-          "it ignores an outcome"
+          "consistent with the outcome",
+          "contradicts the outcome"
         ],
         "reason": "The line ignores what just happened: {{rolls}}."
       },
@@ -202,16 +206,18 @@
         ]
       },
       "scene_end": {
+        "certainty": 0.4,
         "kind": "event",
         "lines": "narration",
         "trigger": "always",
-        "question": "Does the line close the scene (a journey, a rest, a cut away)?",
+        "question": "Is this line a cut to later, a journey, or a night's sleep?",
         "options": [
-          "the scene goes on",
-          "the scene ends"
+          "no",
+          "yes"
         ]
       },
       "time_passing": {
+        "certainty": 0.3,
         "kind": "event",
         "lines": "any",
         "trigger": "time_words",
@@ -250,6 +256,7 @@
         "nudge": "The scene has gone in circles. Move it forward: a new arrival, a discovery, a complication, or a cut to what comes next."
       },
       "spotlight": {
+        "certainty": 0.3,
         "kind": "event",
         "lines": "flow",
         "trigger": "every",

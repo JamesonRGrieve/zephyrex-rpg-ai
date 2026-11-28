@@ -120,7 +120,7 @@ def test_time_attitudes_scene_end_and_stall_events() -> None:
     answers = {
         "time_passing": {"choice": "a long rest", "probability": 0.9},
         "dispositions": {"choice": "colder", "probability": 0.8},
-        "scene_end": {"choice": "the scene ends", "probability": 0.7},
+        "scene_end": {"choice": "yes", "probability": 0.7},
         "stall": {"choice": "it goes in circles", "probability": 0.8},
     }
     events = story_verdicts(answers, list(answers), ctx)["events"]
@@ -159,3 +159,13 @@ def test_attitudes_move_one_step_and_stop_at_the_ends() -> None:
     assert shifted("neutral", "warmer") == "friendly"
     assert shifted("hostile", "colder") == "hostile"
     assert shifted("unknown", "colder") == "wary"
+
+
+def test_a_problem_counts_by_its_own_score_even_when_not_chosen() -> None:
+    # The story lab (2026-11-28): d1 leaned toward a revealed secret at 0.21-0.46 without choosing it.
+    ctx = _ctx(secrets=["Ysolde runs the smugglers."])
+    secret = "it reveals a secret"
+    leaning = {"knowledge": {"choice": "no secret", "probability": 0.7, "scores": {"no secret": 0.7, secret: 0.3}}}
+    assert [problem["check"] for problem in story_verdicts(leaning, ["knowledge"], ctx)["problems"]] == ["knowledge"]
+    calm = {"knowledge": {"choice": "no secret", "probability": 0.95, "scores": {"no secret": 0.95, secret: 0.05}}}
+    assert story_verdicts(calm, ["knowledge"], ctx)["problems"] == []

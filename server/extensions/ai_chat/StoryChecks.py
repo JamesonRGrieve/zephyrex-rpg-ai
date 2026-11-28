@@ -156,6 +156,19 @@ def _sure(answer: Any) -> tuple[str | None, float]:
     return str(answer["choice"]), float(probability) if isinstance(probability, (int, float)) else 1.0
 
 
+def _chance(answer: Any, option: str) -> float:
+    """How likely the model holds one option: its own score when the answer carries every option's (d1 does), else
+    the chosen one's probability (1 when none is given), else 0. A problem is read this way, so a model leaning
+    toward it without choosing it still counts (the story lab, 2026-11-28: knowledge's real secrets at 0.21-0.46)."""
+    if not isinstance(answer, Mapping):
+        return 0.0
+    scores = answer.get("scores")
+    if isinstance(scores, Mapping) and isinstance(scores.get(option), (int, float)):
+        return float(scores[option])
+    choice, probability = _sure(answer)
+    return probability if choice == option else 0.0
+
+
 def _row_named(rows: Sequence[Any] | None, name: str) -> Mapping[str, Any] | None:
     return next((row for row in rows or [] if isinstance(row, Mapping) and str(row.get("name")) == name), None)
 
@@ -166,30 +179,30 @@ def story_verdicts(
     """The problems and events the answers give, each only when the model is sure enough (story_checks.certainty)."""
     problems: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
-    sure_at = float(STORY["certainty"])
     for key in keys:
         spec = CHECKS[key]
-        choice, probability = _sure((answers or {}).get(key))
-        if choice is None or probability < sure_at:
-            continue
+        sure_at = float(spec.get("certainty", STORY["certainty"]))
+        answer = (answers or {}).get(key)
         options = options_of(key, ctx)
         if spec["kind"] == "problem":
-            if choice == options[1]:
+            if _chance(answer, options[1]) >= sure_at:
                 problems.append({"check": key, "reason": _fill(str(spec["reason"]), ctx)})
+            continue
+        # A yes-or-no event, read by its second option's own score like a problem (the story lab: an end at 0.46).
+        if key in ("scene_end", "stall"):
+            if _chance(answer, options[1]) >= sure_at:
+                events.append({"check": key, **({"nudge": str(spec["nudge"])} if key == "stall" else {})})
+            continue
+        choice, probability = _sure(answer)
+        if choice is None or probability < sure_at:
             continue
         if key == "dispositions":
             if choice != "unchanged" and ctx.get("speaker_id"):
                 events.append({"check": key, "person_id": str(ctx["speaker_id"]), "change": choice})
-        elif key == "scene_end":
-            if choice == options[1]:
-                events.append({"check": key})
         elif key == "time_passing":
             minutes = int(spec["minutes"].get(choice, 0))
             if minutes > 0:
                 events.append({"check": key, "minutes": minutes, "rest": choice if "rest" in choice else None})
-        elif key == "stall":
-            if choice == options[1]:
-                events.append({"check": key, "nudge": str(spec["nudge"])})
         elif choice != NONE:
             row = _row_named(_source(ctx, str(spec.get("options_from"))), choice)
             events.append(
