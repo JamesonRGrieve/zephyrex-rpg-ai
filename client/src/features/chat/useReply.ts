@@ -46,6 +46,12 @@ export interface ReplyRequest {
   narrate_wide?: boolean;
   /** Another telling of one line (a regenerate): the server saves it straight under the leaf, a fork beside it. */
   beside?: boolean;
+  /**
+   * Another telling of a line that already has lines after it: streamed without a server turn, so the server saves
+   * nothing and it becomes the line's swipe; a fork beside it would leave every later line on the old branch (build86's
+   * suite, 2026-11-28: a story check's rewrite of an earlier line dropped Thorne's later line from the story shown).
+   */
+  in_place?: boolean;
   /** Schema-constrained lines (docs/DESIGN.md, Structured lines): the server splits and saves them. */
   structured?: boolean;
 }
@@ -294,8 +300,9 @@ export function useReply(): { state: ReplyState; write(request: ReplyRequest): P
     }
   }
 
-  async function attempt(request: ReplyRequest, again: boolean): Promise<ReplyResult | null> {
-    if (again) {
+  async function attempt(asked: ReplyRequest, again: boolean): Promise<ReplyResult | null> {
+    const { in_place: inPlace, ...request } = asked;
+    if (again && inPlace !== true) {
       const turned = await serverTurnOf(request);
       if (turned !== 'unsupported') return turned;
     }

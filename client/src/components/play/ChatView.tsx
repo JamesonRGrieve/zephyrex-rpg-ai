@@ -2569,6 +2569,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       setRoundStep(null);
       return;
     }
+    // A line with lines after it is told again in place, as its swipe (in_place: no server turn, nothing saved beside
+    // it); the newest line's new telling is saved beside it, the server keeping the speaker's own runs (beside).
+    const after = all.some((one) => one.parent_id === message.id);
+    const telling = after ? { in_place: true } : { structured: STRUCTURED_TURNS, beside: true };
     // A narration gets another telling, as a further swipe.
     if (message.speaker_character_id === null) {
       setWritingAfter({ parentId: message.parent_id, speakerId: NARRATOR_TURN });
@@ -2577,8 +2581,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         leaf_id: message.parent_id,
         speaker_id: null,
         mode: 'narrate',
-        structured: STRUCTURED_TURNS,
-        beside: true,
+        ...telling,
         ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
         ...(forbid === undefined ? {} : { forbid }),
       });
@@ -2600,8 +2603,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       chat_id: chat.id,
       leaf_id: message.parent_id,
       speaker_id: message.speaker_character_id,
-      structured: STRUCTURED_TURNS,
-      beside: true,
+      ...telling,
       ...(endpointId === undefined ? {} : { endpoint_id: endpointId }),
       ...(forbid === undefined ? {} : { forbid }),
     });
