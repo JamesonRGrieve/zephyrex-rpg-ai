@@ -3105,6 +3105,18 @@ _BACKGROUND: set[asyncio.Future[Any]] = set()
 _SPEECH: dict[tuple[str, str, str], tuple[str, dict[str, Any]]] = {}
 
 
+#: Decisions about saved lines only, never the conversation's next step: they run after the round and stopping them
+#: means nothing, so they never show the chat as processing (build86's suite, 2026-11-28: a backlog of label_lines,
+#: 25 to 98 s each behind the decision model's queue, kept "Deciding" and the Stop button up minutes after a round).
+BACKGROUND_DECISIONS = frozenset({"label_lines"})
+
+
+def conversation_decisions(calls: Sequence[Any]) -> list[Any]:
+    """The chat's decisions still running that the conversation waits on (not the background ones)."""
+    running = [call for call in calls if getattr(call, "status", "done") == "running"]
+    return [call for call in running if str(getattr(call, "purpose", "")) not in BACKGROUND_DECISIONS]
+
+
 def newest_below(messages: Sequence[Any], leaf_id: str) -> str:
     """The newest line that descends from `leaf_id`, following the newest child down; the leaf itself when it has
     none. A turn saves there, so lines sent while it ran are followed rather than forked beside."""
@@ -6019,11 +6031,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if turn is not None and not turn.done:
             started = datetime.fromtimestamp(turn.started_at, tz=UTC).isoformat()
             return ProcessingEnvelope(processing=Processing(processing=True, stage=turn.stage, started_at=started))
-        running = [
-            call
-            for call in self._manager(DecisionCallManager).list(chat_id=chat_id)
-            if getattr(call, "status", "done") == "running"
-        ]
+        running = conversation_decisions(self._manager(DecisionCallManager).list(chat_id=chat_id))
         if running:
             first = min(running, key=lambda call: str(call.created_at))
             return ProcessingEnvelope(
