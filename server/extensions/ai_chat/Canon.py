@@ -27,6 +27,22 @@ def canon_state(speaker: str, line: str, facts: Sequence[Mapping[str, str]]) -> 
     return f"{canon}\n\n{_CASES['line_heading']}\n{speaker}: {line.strip()}"
 
 
+def invariant_facts(people: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
+    """Each person's invariants as one canon fact, once per person (the operator, 2026-11-28: NPCs have lines they
+    never cross): "Brannoc never crosses: Never strikes a child; Never breaks a sworn oath." A person without, none."""
+    facts: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for person in people:
+        never = [str(line).strip() for line in person.get("invariants") or [] if str(line).strip()]
+        key = str(person.get("id") or person.get("name") or "")
+        if not never or not person.get("name") or key in seen:
+            continue
+        seen.add(key)
+        title = str(_CASES["invariants_title"]).replace("{{name}}", str(person["name"]))
+        facts.append({"title": title, "id": str(person.get("id") or ""), "text": "; ".join(never)})
+    return facts
+
+
 def canon_questions(facts: Sequence[Mapping[str, str]]) -> dict[str, dict[str, Any]]:
     """The questions: established canon, in-universe canon, and which fact it conflicts with."""
     titles = list(dict.fromkeys(fact["title"] for fact in facts[: _CASES["max_facts"]]))

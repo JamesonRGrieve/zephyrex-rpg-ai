@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_chat.Canon import (  # type: ignore[import-not-found
     canon_questions,
     canon_state,
     canon_verdict,
+    invariant_facts,
     read_why,
     why_messages,
 )
@@ -52,3 +53,16 @@ def test_the_questions_offer_each_fact_once_and_none() -> None:
     assert questions["universe"]["criteria"] == CASES["universe_levels"]
     state = canon_state("Magnus", "Who is this Omnissiah?", facts)
     assert state.endswith("The line to check:\nMagnus: Who is this Omnissiah?")
+
+
+def test_a_persons_invariants_are_one_canon_fact_each() -> None:
+    # The operator, 2026-11-28: NPCs have lines they never cross; a line crossing one reads as breaking canon.
+    people = [
+        {"id": "b", "name": "Brannoc", "invariants": [" Never strikes a child. ", "", "Never breaks a sworn oath."]},
+        {"id": "b", "name": "Brannoc", "invariants": ["Never strikes a child."]},
+        {"id": "m", "name": "Mags", "invariants": []},
+        {"id": "y", "name": "Ysolde"},
+    ]
+    assert invariant_facts(people) == [
+        {"title": "Brannoc never crosses", "id": "b", "text": "Never strikes a child.; Never breaks a sworn oath."}
+    ]

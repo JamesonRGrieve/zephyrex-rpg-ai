@@ -14,6 +14,7 @@ from typing import Any
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 
 MEMORY_EXTENSION: str = CONTRACT["memory"]["extension"]
+INVARIANTS_HEADING: str = CONTRACT["prompt"]["person_invariants"]
 
 
 def person_character(person: Mapping[str, Any]) -> dict[str, Any]:
@@ -21,6 +22,9 @@ def person_character(person: Mapping[str, Any]) -> dict[str, Any]:
     personality = str(voice.get("personality") or "").strip()
     speech = str(voice.get("speech") or "").strip()
     examples = [str(example).strip() for example in voice.get("examples") or []]
+    # The lines they never cross (the operator, 2026-11-28), after how they are and how they speak.
+    never = [str(line).strip() for line in person.get("invariants") or [] if str(line).strip()]
+    invariants = "\n".join([INVARIANTS_HEADING, *(f"- {line}" for line in never)]) if never else ""
     # Their gender, for their pronouns (Pronouns.py); only when their record has one.
     gender = {"gender": str(person["gender"])} if person.get("gender") else {}
     return {
@@ -28,7 +32,9 @@ def person_character(person: Mapping[str, Any]) -> dict[str, Any]:
         "id": person["id"],
         "name": person["name"],
         "description": str(person.get("summary") or "").strip(),
-        "personality": "\n".join(part for part in (personality, f"Speech: {speech}" if speech else "") if part),
+        "personality": "\n".join(
+            part for part in (personality, f"Speech: {speech}" if speech else "", invariants) if part
+        ),
         "scenario": "",
         "example_messages": "\n".join(f"<START>\n{example}" for example in examples if example),
         "system_prompt": "",

@@ -101,6 +101,7 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
             canon_questions,
             canon_state,
             canon_verdict,
+            invariant_facts,
         )
         from zephyrex.extensions.ai_chat.WikiReads import world_matching  # type: ignore[import-not-found]
         from zephyrex.extensions.ai_lorebook.BLL_AI_Lorebook import LorebookEntryManager  # type: ignore[import-not-found]
@@ -129,6 +130,11 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
         # The wiki records the line names come first (the composed suite's canon: the scenario's people,
         # places and the setting's books), each with its id, then the chat's lore, truths and sessions.
         wiki = wiki_campaign_for(manager(CampaignFrameManager), chat.campaign_id)
+        matched = [
+            row
+            for row in world_matching(self.model_registry, requester, wiki, asked.text) or []
+            if not row.get("deleted")
+        ]
         records = [
             {
                 "title": str(row.get("name") or ""),
@@ -137,15 +143,30 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
                     str(row.get(key) or "").strip() for key in ("summary", "description", "entry") if row.get(key)
                 ),
             }
-            for row in world_matching(self.model_registry, requester, wiki, asked.text) or []
-            if row.get("name") and not row.get("deleted")
+            for row in matched
+            if row.get("name")
         ]
-        facts = [record for record in records if record["text"]] + facts_in_reach(
-            asked.text,
-            entries,
-            list(getattr(frame, "truths", None) or []),
-            [(session.number, session.summary or "") for session in sessions],
-            _CASES["max_facts"],
+        # The lines the speaker and the people the line names never cross come first (the operator, 2026-11-28), so
+        # the fact limit never cuts them: a line that has someone cross one reads as breaking canon, and is rewritten.
+        speaking = (
+            [
+                row
+                for row in world_matching(self.model_registry, requester, wiki, asked.speaker) or []
+                if str(row.get("name") or "") == asked.speaker and not row.get("deleted")
+            ]
+            if asked.speaker
+            else []
+        )
+        facts = (
+            invariant_facts([*speaking, *matched])
+            + [record for record in records if record["text"]]
+            + facts_in_reach(
+                asked.text,
+                entries,
+                list(getattr(frame, "truths", None) or []),
+                [(session.number, session.summary or "") for session in sessions],
+                _CASES["max_facts"],
+            )
         )
         facts = facts[: _CASES["max_facts"]]
         # Through _decide, so the call is kept and shown with the others (the operator, 2026-11-24).

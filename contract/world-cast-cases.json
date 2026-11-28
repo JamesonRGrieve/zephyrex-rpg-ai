@@ -158,6 +158,7 @@
           "summary": "",
           "voice": null,
           "lore": null,
+          "invariants": null,
           "gm_only": true
         },
         {

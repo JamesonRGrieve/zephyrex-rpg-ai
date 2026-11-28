@@ -48,6 +48,6 @@ export function worldKnownTo<T extends CastEntity & { gm_only?: boolean; lore?: 
   if (gm) return [...entities];
   return entities.flatMap((entity) => {
     if (entity.gm_only !== true || entity.id === viewerId) return [entity];
-    return entity.kind === 'person' ? [{ ...entity, summary: '', voice: null, lore: null } as T] : [];
+    return entity.kind === 'person' ? [{ ...entity, summary: '', voice: null, lore: null, invariants: null } as T] : [];
   });
 }

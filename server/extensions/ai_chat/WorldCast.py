@@ -46,5 +46,5 @@ def world_known_to(entities: Sequence[Mapping[str, Any]], viewer_id: str | None,
         if not entity.get("gm_only") or entity.get("id") == viewer_id:
             known.append(dict(entity))
         elif entity.get("kind") == "person":
-            known.append({**entity, "summary": "", "voice": None, "lore": None})
+            known.append({**entity, "summary": "", "voice": None, "lore": None, "invariants": None})
     return known

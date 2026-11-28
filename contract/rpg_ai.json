@@ -79,6 +79,8 @@
     "context_tokens": 8192
   },
   "prompt": {
+    "$person_invariants": "A person's invariants (wiki person.invariants; the operator, 2026-11-28): the lines they never cross, after their personality in every prompt that voices or describes them.",
+    "person_invariants": "Lines {{char}} never crosses, whatever happens:",
     "default_system_prompt": "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character, and write only {{char}}'s part. Never write what {{user}} says, does, thinks or feels, and never speak or act for anyone else. Keep it short: one to three short paragraphs, in proportion to the line you answer; a small action gets a small reaction, or none.",
     "author_note_depth": 4,
     "characters_per_token": 4,

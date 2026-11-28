@@ -99,6 +99,35 @@
           }
         }
       }
+    },
+    {
+      "name": "invariants after how they speak, blanks dropped",
+      "person": {
+        "id": "p9",
+        "name": "Brannoc",
+        "summary": "A dockhand.",
+        "invariants": [
+          " Never strikes a child. ",
+          "",
+          "Never breaks a sworn oath."
+        ],
+        "voice": {
+          "personality": "Loud, quick to anger.",
+          "speech": "Dockside slang."
+        }
+      },
+      "character": {
+        "id": "p9",
+        "name": "Brannoc",
+        "description": "A dockhand.",
+        "personality": "Loud, quick to anger.\nSpeech: Dockside slang.\nLines {{char}} never crosses, whatever happens:\n- Never strikes a child.\n- Never breaks a sworn oath.",
+        "scenario": "",
+        "example_messages": "",
+        "system_prompt": "",
+        "post_history_instructions": "",
+        "first_message": "",
+        "extensions": {}
+      }
     }
   ]
 }
