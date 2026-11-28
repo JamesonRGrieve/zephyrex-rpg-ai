@@ -293,9 +293,16 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
 /** Takes a seat as a person would (the seat switch), and holds continuity: the same chat, nothing of the story
  * lost, the seat shown and recorded as taken. What it found goes in the report. */
 async function switchSeat(page: Page, chatId: string, seat: string, people: { id: string; name: string }[]) {
-  const before = await page
-    .getByRole('article')
-    .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  // Each line by its message id (build86's re-run, 2026-11-28: by its text, a line counted as lost when its label landed
+  // or a name read differently from the new seat, with the line itself still there); its text goes in the report.
+  const lines = () =>
+    page.getByRole('article').evaluateAll((articles) =>
+      articles.map((one) => ({
+        id: one.getAttribute('data-message-id') ?? '',
+        text: (one.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      })),
+    );
+  const before = await lines();
   const gm = seat.toUpperCase() === 'GM';
   await page.getByRole('button', { name: /^Your seat:/ }).click();
   if (gm) await page.getByRole('button', { name: 'The GM' }).click();
@@ -310,9 +317,7 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
   const shown = `Your seat: ${gm ? 'the GM' : seat}`;
   await expect(page.getByRole('button', { name: shown })).toBeVisible({ timeout: 60_000 });
   await settled(page);
-  const after = await page
-    .getByRole('article')
-    .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  const after = await lines();
   const plays = await api<{ campaign_plays: { chat_id: string; playing_id: string | null }[] }>(
     page,
     'GET',
@@ -320,7 +325,8 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
   );
   const playing = plays.campaign_plays.find((one) => one.chat_id === chatId)?.playing_id ?? null;
   const wanted = gm ? null : (people.find((one) => one.name === seat)?.id ?? 'unknown');
-  const lost = before.filter((line) => !after.includes(line));
+  const kept = new Set(after.map((line) => line.id));
+  const lost = before.filter((line) => !kept.has(line.id)).map((line) => line.text);
   return {
     seat,
     same_chat: page.url().endsWith(chatId),

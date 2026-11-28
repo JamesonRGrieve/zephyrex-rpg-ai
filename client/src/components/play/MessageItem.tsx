@@ -354,6 +354,7 @@ export function MessageItem({
   if (message.xCarded === true) {
     return (
       <article
+        data-message-id={message.id}
         aria-label={`${speaker}, X-carded`}
         className='flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground'
       >
@@ -374,6 +375,7 @@ export function MessageItem({
 
   return (
     <article
+      data-message-id={message.id}
       aria-label={`${speaker}${label === null ? '' : `, ${label.toLowerCase()}`}${message.hidden === true ? ', hidden from the model' : ''}`}
       aria-busy={writing}
       className={cn(
