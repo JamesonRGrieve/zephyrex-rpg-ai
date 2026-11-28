@@ -178,10 +178,17 @@ export function CampaignStartForm({
   creep = 0,
   detail = null,
   onStart,
+  onCancel,
+  cancelling = false,
   mechanical = false,
   loading = false,
   settings = null,
 }: {
+  /** Stops the start and erases what it made (the operator, 2026-11-28: "there should be a cancel button that erases
+   * the in progress"). Offered until the campaign page itself is loading. */
+  onCancel?: () => void;
+  /** Cancel was pressed: what was made is being erased. */
+  cancelling?: boolean;
   /** The scenario's own settings, above the seat (its starting level, for its GM). */
   settings?: ReactNode;
   /** A campaign whose outcomes the rules decide: no freeform character there. */
@@ -223,6 +230,16 @@ export function CampaignStartForm({
       <div className='fixed inset-0 z-[100] flex items-center justify-center bg-background p-6 pt-safe pb-safe'>
         <div className='grid w-full max-w-md gap-4'>
           <StartProgress step={step} creep={creep} detail={detail} />
+          {cancelling ? (
+            <p className='text-sm text-muted-foreground' role='status'>
+              Erasing what was made…
+            </p>
+          ) : null}
+          {onCancel !== undefined && step < START_STEPS.length - 1 ? (
+            <Button variant='outline' className='justify-self-start' onClick={onCancel} disabled={cancelling}>
+              {cancelling ? 'Cancelling…' : 'Cancel'}
+            </Button>
+          ) : null}
         </div>
       </div>
     );
@@ -612,6 +629,18 @@ export function CampaignStart({
     person?: { id: string };
     played?: boolean;
   }>({});
+  /** Cancel pressed: rejects every step under way (set while a start runs, null once its page is loading). */
+  const cancel = useRef<(() => void) | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  /** A playthrough copy of the scenario deleted (never the scenario itself). */
+  const eraseCopy = (campaignId: string) =>
+    client
+      .get(`/v1/campaign/${campaignId}`)
+      .then((seen) => {
+        const row = Object(Reflect.get(Object(seen), 'campaign'));
+        return Reflect.get(row, 'is_scenario') === true ? undefined : client.delete(`/v1/campaign/${campaignId}`, row);
+      })
+      .catch(() => undefined);
   const start = async (choice: StartChoice) => {
     const scenario = campaign.data;
     if (scenario === undefined) {
@@ -621,6 +650,15 @@ export function CampaignStart({
     }
     setStarting(true);
     let started = false;
+    const gate = new Promise<never>((_, reject) => {
+      cancel.current = () => reject(new StartCancelled('The start was cancelled'));
+    });
+    gate.catch(() => undefined);
+    /** A slow step that Cancel stops where it is. The quick writes (the chat, its play, the opening lines) always
+     * finish and are recorded, so what Cancel erases is everything made; a press during one stops the next slow step. */
+    const go = <T,>(work: Promise<T>): Promise<T> => Promise.race([work, gate]);
+    /** The copy while the server makes it: a start stopped before it finished erases it once it has. */
+    let copying: Promise<{ campaign: { id: string } }> | null = null;
     setStep(0);
     setCreep(0);
     try {
@@ -633,10 +671,12 @@ export function CampaignStart({
       const picked = new Set([...(choice.playing === null ? [] : [choice.playing]), ...choice.party]);
       const copy =
         made.current.copy ??
-        (await copyScenario(
-          scenario.id,
-          scenario.name,
-          pregenList.filter((one) => picked.has(one.id)).map((one) => one.id),
+        (await go(
+          (copying = copyScenario(
+            scenario.id,
+            scenario.name,
+            pregenList.filter((one) => picked.has(one.id)).map((one) => one.id),
+          )),
         ));
       made.current.copy = copy;
       const strangers = strangersOf(choice, copy.id_map);
@@ -668,11 +708,11 @@ export function CampaignStart({
       if (made_person !== null && made.current.person === undefined && choice.make?.kind === 'described') {
         // The builder's picks from who they are, by the decision model among the builder's options; a
         // system without a builder, or no decision model, leaves the picks to the person.
-        await client
-          .post('/v1/ai_chat/builder_pick', {
+        await go(
+          client.post('/v1/ai_chat/builder_pick', {
             builder_pick: { person_id: made_person.id, concept: choice.make.concept ?? '' },
-          })
-          .catch(() => undefined);
+          }).catch(() => undefined),
+        );
       }
       if (made_person !== null) made.current.person = made_person;
       const playing = made_person?.id ?? remapped.playing;
@@ -708,7 +748,7 @@ export function CampaignStart({
       const situation = openingLine(scenario, notes.data ?? []);
       // The starting scene's banner is its own record, before the opening (the operator, 2026-11-24: the banner
       // "shouldn't be part of the narrative stream"; it marks the VTT's scene, here the one play starts on).
-      const told = made.current.opening === undefined ? await stalls(toldOpening(world.id, playing, situation)) : '';
+      const told = made.current.opening === undefined ? await go(stalls(toldOpening(world.id, playing, situation))) : '';
       const [bannerLine, story] = splitBanner(told);
       const banner =
         made.current.opening !== undefined || bannerLine === null
@@ -743,13 +783,15 @@ export function CampaignStart({
       if (opening !== null) made.current.opening = opening;
       setStep(3);
       // The party on the scene's map from the start, so who is present (who may speak) is real in round one.
-      if ((await placeParty(chat.id)) === null)
+      if ((await go(placeParty(chat.id))) === null)
         notify('The party is not on the map yet', 'Place their tokens from the Map before play.');
       // Session 1 starts at the opening, else at the banner; with neither (no scene, no written opening) the chat's
       // first line, once the narrator writes it, is where play begins.
       const startLine = opening ?? banner;
       if (startLine !== null) await stalls(createSession({ chat_id: chat.id, number: 1, start_message_id: startLine.id }));
       made.current = {};
+      // The campaign is whole: from here the page loads, and there is nothing left to cancel.
+      cancel.current = null;
       // Open the session first, then close the sheet: never a closed sheet onto nothing (the
       // operator, 2026-11-21); the scenarios list reads chats afresh.
       // Step 5: the chat page loading; the sheet stays, at this step, until the page is the chat.
@@ -764,22 +806,23 @@ export function CampaignStart({
       const half = made.current;
       made.current = {};
       if (half.chat !== undefined) await removeChat(half.chat).catch(() => undefined);
-      if (half.copy !== undefined)
-        await client
-          .get(`/v1/campaign/${half.copy.campaign.id}`)
-          .then((seen) => {
-            const row = Object(Reflect.get(Object(seen), 'campaign'));
-            return Reflect.get(row, 'is_scenario') === true
-              ? undefined
-              : client.delete(`/v1/campaign/${half.copy?.campaign.id}`, row);
-          })
+      if (half.copy !== undefined) await eraseCopy(half.copy.campaign.id);
+      // A copy the server was still making when the start stopped (cancelled, or a step failed meanwhile): erased once
+      // it is done (build85's suite, 2026-11-28: a start that gave up mid-copy left the finished copy behind).
+      else if (copying !== null)
+        await (copying as Promise<{ campaign: { id: string } }>)
+          .then((copy) => eraseCopy(copy.campaign.id))
           .catch(() => undefined);
+      if (error instanceof StartCancelled) notify('The start was cancelled', 'Nothing was kept.');
       // Never a silent hang (the operator, 2026-11-21: "Start the campaign now hangs"): say why.
-      notify(
-        'The campaign was not started',
-        `${error instanceof Error ? error.message : ''} Nothing was kept; start again.`.trim(),
-      );
+      else
+        notify(
+          'The campaign was not started',
+          `${error instanceof Error ? error.message : ''} Nothing was kept; start again.`.trim(),
+        );
     } finally {
+      cancel.current = null;
+      setCancelling(false);
       // A start that opened its chat keeps "Starting…" until the page has moved (the effect above).
       if (!started) setStarting(false);
     }
@@ -795,6 +838,12 @@ export function CampaignStart({
       loading={campaign.data === undefined}
       settings={<StartingLevel campaignId={campaignId} />}
       onStart={(choice) => void start(choice)}
+      cancelling={cancelling}
+      onCancel={() => {
+        if (cancel.current === null) return;
+        setCancelling(true);
+        cancel.current();
+      }}
     />
   );
 }
@@ -803,6 +852,9 @@ export function CampaignStart({
  * A step that hangs (a phone suspends a page in the background and its request may never answer)
  * fails after a while instead, so Start can be pressed again and carry on.
  */
+/** Cancel pressed during a start (not a failure: the notice says so, and what was made is erased the same way). */
+class StartCancelled extends Error {}
+
 function stalls<T>(work: Promise<T>, seconds = 60): Promise<T> {
   return Promise.race([
     work,

@@ -80,6 +80,35 @@ export const LoadingTheCampaign: Story = {
   },
 };
 
+/** Cancel on the progress page (the operator, 2026-11-28): stops the start; what it made is erased. */
+export const Cancel: Story = {
+  args: { starting: true, step: 2, creep: 0, onCancel: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+  },
+};
+
+/** Cancel pressed: it says what it is doing, and can't be pressed twice. */
+export const Cancelling: Story = {
+  args: { starting: true, step: 0, creep: 0.5, onCancel: fn(), cancelling: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await expect(canvas.getByRole('button', { name: 'Cancelling…' })).toBeDisabled();
+    await expect(canvas.getByText('Erasing what was made…')).toBeVisible();
+  },
+};
+
+/** The campaign page loading: the campaign is whole, so there is nothing left to cancel. */
+export const NoCancelOnceLoading: Story = {
+  args: { starting: true, step: 4, creep: 0, onCancel: fn() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  },
+};
+
 /** A character of their own: a freeform one, named, played from the start; none in a mechanical campaign. */
 export const MakeYourOwn: Story = {
   play: async ({ canvasElement, args }) => {
