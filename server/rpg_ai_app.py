@@ -119,4 +119,8 @@ if __name__ == "__main__":
         host=SERVER_HOST,
         port=SERVER_PORT,
         root_path=API_ROOT_PATH,
+        # An idle connection is held well past the client's own reuse window, so the API is never the side that closes
+        # a socket the Next server is about to reuse (dev's syslog, 2026-11-28: every bare 500 of build85's suite was
+        # the client's proxy reading ECONNRESET from 127.0.0.1:2000; uvicorn's default holds an idle socket 5 s).
+        timeout_keep_alive=65,
     )
