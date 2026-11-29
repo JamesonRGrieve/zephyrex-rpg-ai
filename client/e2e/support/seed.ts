@@ -48,8 +48,12 @@ export async function api<T>(
         .split('; ')
         .find((cookie) => cookie.startsWith('zx_csrf='))
         ?.slice('zx_csrf='.length);
+      // Bounded (build87's suite, 2026-11-29: The Haunted Manor hung twice after a round, an hour and more with no request
+      // answered, until the 3 h test timeout, with nothing saying which call waited): a call unanswered in 3 minutes
+      // fails, naming itself.
       const response = await fetch(`/api/v1/${path}`, {
         method,
+        signal: AbortSignal.timeout(180_000),
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
@@ -61,7 +65,9 @@ export async function api<T>(
       return { status: response.status, text: await response.text() };
     },
     { method, path, body, extraHeaders },
-  );
+  ).catch((error: unknown) => {
+    throw new Error(`${method} ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  });
   if (answer.status >= 400) throw new Error(`${method} ${path} answered ${answer.status}: ${answer.text}`);
   return JSON.parse(answer.text) as T;
 }
