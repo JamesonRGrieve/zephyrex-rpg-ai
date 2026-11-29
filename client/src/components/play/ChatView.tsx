@@ -1748,7 +1748,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     }
     let rolled: ChatMessage | null = null;
     for (const event of found.events) {
-      if ((event.check === 'item_use' || event.check === 'pickup') && event.name !== undefined)
+      if (event.check === 'pickup' && event.theft === true && event.name !== undefined)
+        notify(
+          `${who} took ${event.name}: it is ${event.owner ?? 'someone else'}'s`,
+          event.seen === true ? `${event.owner ?? 'They'} saw it.` : 'No one saw it, yet.',
+        );
+      else if ((event.check === 'item_use' || event.check === 'pickup') && event.name !== undefined)
         notify(
           event.applied
             ? `${who} ${event.check === 'pickup' ? 'picked up' : 'used'} ${event.name}`

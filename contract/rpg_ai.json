@@ -82,6 +82,11 @@
     "$comment": "Story checks (the operator, 2026-11-28: decision-model questions that keep the story's structure, sanity, cohesion and flow, and that it follows the game's state). Each check fires on cheap triggers, asks the decision model one question over a short state, and its verdict is a problem (an AI line is written once more with it named; the person's own line gets a notice) or an event (the records follow: clock, objectives, clues, dispositions, placement, items). StoryChecks.py; the route is POST /v1/story_check.",
     "$certainty": "How sure the decision model must be for a verdict: a problem by its option's own probability, a pick by the chosen one's; each check may set its own (the story lab, 2026-11-28: knowledge's real secrets scored 0.21-0.46 against 0.03-0.09).",
     "certainty": 0.6,
+    "$theft": "Theft (the operator, 2026-11-29: \"the system should model item ownership so that theft is appropriately reacted to\"): a pickup of an item another person owns (the wiki keeps its owner) is a theft. An owner present sees it: their stance toward the party goes one step colder. Either way the narrator is told, as a reminder note, until the story deals with it (the last few, StoryChecks.theft_notes).",
+    "theft_note": "{{thief}} took {{item}}, {{owner}}'s, without leave ({{seen}}).",
+    "theft_seen": "{{owner}} saw it",
+    "theft_unseen": "unnoticed so far",
+    "theft_notes_kept": 4,
     "flow_every": {
       "stall": 6,
       "spotlight": 4

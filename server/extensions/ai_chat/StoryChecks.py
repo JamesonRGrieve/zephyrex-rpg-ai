@@ -225,6 +225,25 @@ def round_rolls(history: Sequence[Mapping[str, Any]], playing_id: str | None, li
     return rolls[-limit:] if limit > 0 else []
 
 
+def theft_notes(state: Mapping[str, Any] | None) -> list[dict[str, str]]:
+    """The latest thefts as the narrator's reminder notes (contract story_checks.$theft), newest last."""
+    kept = int(STORY["theft_notes_kept"])
+    thefts = [one for one in (state or {}).get("thefts") or [] if isinstance(one, Mapping)][-kept:] if kept > 0 else []
+    notes = []
+    for one in thefts:
+        owner = str(one.get("owner") or "someone")
+        seen = str(STORY["theft_seen"] if one.get("seen") else STORY["theft_unseen"]).replace("{{owner}}", owner)
+        text = (
+            str(STORY["theft_note"])
+            .replace("{{thief}}", str(one.get("thief") or "Someone"))
+            .replace("{{item}}", str(one.get("item") or "something"))
+            .replace("{{owner}}", owner)
+            .replace("{{seen}}", seen)
+        )
+        notes.append({"kind": "reminder", "text": text})
+    return notes
+
+
 def clue_lines(documents: Sequence[Mapping[str, Any]]) -> list[str]:
     """The scenario's clues: the bullet lines under a heading that names clues, in its documents' own words."""
     clues: list[str] = []

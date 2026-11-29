@@ -112,6 +112,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     seat_place,
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.StoryChecks import theft_notes  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import described_people, seen_by_description  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
@@ -3537,7 +3538,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             next((objective["text"] for objective in (chat.objectives or []) if not objective["done"]), ""),
             self._data_bank(chat, story_texts, body.mode in ("narrate", "table")),
             {"content_rating": chat.content_rating, "lines": chat.lines or [], "veils": chat.veils or []},
-            chat.table_notes or [],
+            # The table's notes, and the latest thefts as reminders (contract story_checks.$theft).
+            [*(chat.table_notes or []), *theft_notes(getattr(chat, "story_state", None))],
             frame,
             scenario_of(self._manager(ScenarioManager).get(id=chat.scenario_id)) if chat.scenario_id else None,
             memories,

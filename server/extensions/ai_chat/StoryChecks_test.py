@@ -15,6 +15,7 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     story_questions,
     story_state,
     story_verdicts,
+    theft_notes,
     tone_of,
 )
 
@@ -193,3 +194,18 @@ def test_a_round_reads_only_its_own_rolls() -> None:
     # The GM's seat: the person's own lines (role user) start the round.
     gm = [{"role": "user", "channel": "ic", "content": "The door bursts open."}, *rolled[-1:]]
     assert round_rolls(gm, None, 4) == ["Ilsa: Insight. Rolled 9 against 12: fails."]
+
+
+def test_thefts_become_the_narrators_reminders() -> None:
+    # The operator, 2026-11-29: item ownership modelled so theft is reacted to.
+    state = {
+        "thefts": [
+            {"thief": "Fennick Quill", "item": "Tankard", "owner": "Brannoc", "seen": True},
+            {"thief": "Fennick Quill", "item": "Ledger", "owner": "Ysolde Varrin", "seen": False},
+        ]
+    }
+    assert theft_notes(state) == [
+        {"kind": "reminder", "text": "Fennick Quill took Tankard, Brannoc's, without leave (Brannoc saw it)."},
+        {"kind": "reminder", "text": "Fennick Quill took Ledger, Ysolde Varrin's, without leave (unnoticed so far)."},
+    ]
+    assert theft_notes(None) == []

@@ -235,7 +235,13 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         if items_here_raw is None and isinstance(scene, dict) and scene.get("location_id"):
             items_here_raw = await ability(items_at, self.model_registry, requester, str(scene["location_id"]))
         items_here = [
-            {"id": str(one.get("id") or one.get("item_instance_id")), "name": str(one.get("name"))}
+            {
+                "id": str(one.get("id") or one.get("item_instance_id")),
+                "name": str(one.get("name")),
+                # Whose it is, where the read says (theft: contract story_checks.$theft).
+                "owner_id": str(one.get("owner_person_id") or "") or None,
+                "owner": str(one.get("owner_name") or "") or None,
+            }
             for one in (items_here_raw or {}).get("items") or []
             if isinstance(one, dict) and (one.get("id") or one.get("item_instance_id")) and one.get("name")
         ]
@@ -364,6 +370,31 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 # Who carries what is the wiki's (VTT 3a8444d: the map follows on its own).
                 taken = await ability(wiki_take, self.model_registry, requester, speaker_id, event["id"])
                 applied = taken is not None
+                # Theft (contract story_checks.$theft): the item stays its owner's; another person's is stolen.
+                lying = next((one for one in items_here if one["id"] == str(event["id"])), None) or {}
+                owner_id = (lying.get("owner_id") or (taken or {}).get("owner_person_id")) if applied else None
+                if owner_id and str(owner_id) != speaker_id:
+                    owner_name = lying.get("owner") or str((persons.get(str(owner_id)) or {}).get("name") or "someone")
+                    seen = str(owner_id) in here_ids
+                    if seen:
+                        regard = dict(changes.get("dispositions") or getattr(chat, "dispositions", None) or {})
+                        mine = dict(regard.get(str(owner_id)) or {})
+                        now = str(mine.get("party") or "neutral").split(":")[0].strip().lower()
+                        mine["party"] = shifted(now, "colder")
+                        regard[str(owner_id)] = mine
+                        changes["dispositions"] = regard
+                        await ability(
+                            set_attitude, self.model_registry, requester, str(owner_id), "party", mine["party"]
+                        )
+                    theft = {
+                        "thief": speaker_name,
+                        "item": str(event.get("name") or lying.get("name") or ""),
+                        "owner": owner_name,
+                        "seen": seen,
+                    }
+                    state["thefts"] = [*(state.get("thefts") or []), theft]
+                    changes["story_state"] = state
+                    event = {**event, "theft": True, "owner": owner_name, "seen": seen}
             elif check == "environment" and speaker_id and "id" in event:
                 event = {**event, "person_id": speaker_id}
             elif check == "spotlight" and "id" in event:

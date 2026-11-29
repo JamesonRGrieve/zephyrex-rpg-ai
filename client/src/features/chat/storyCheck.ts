@@ -27,6 +27,10 @@ export interface StoryEvent {
   rest?: string | null;
   nudge?: string;
   applied?: boolean;
+  /** A pickup of another person's item (contract story_checks.$theft): whose it was, and whether they saw it. */
+  theft?: boolean;
+  owner?: string;
+  seen?: boolean;
 }
 
 export interface StoryCheck {
@@ -63,6 +67,9 @@ export function readStoryCheck(answer: unknown): StoryCheck | null {
         ...(text(at('rest')) === undefined ? {} : { rest: text(at('rest')) }),
         ...(text(at('nudge')) === undefined ? {} : { nudge: text(at('nudge')) }),
         applied: at('applied') === true,
+        ...(at('theft') === true
+          ? { theft: true, seen: at('seen') === true, ...(text(at('owner')) === undefined ? {} : { owner: text(at('owner')) }) }
+          : {}),
       },
     ];
   });
