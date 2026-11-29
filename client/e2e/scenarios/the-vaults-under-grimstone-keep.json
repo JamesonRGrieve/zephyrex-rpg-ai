@@ -1,0 +1,332 @@
+{
+  "scenario": "The Vaults Under Grimstone Keep",
+  "seat": "Skeeve Marlow",
+  "turns": [
+    {
+      "step": "ask-the-knight",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "peers down the dark stair."
+        },
+        {
+          "kind": "Say",
+          "text": "Sir Oswin, what exactly does the seal look like, and what's waiting down there?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the knight who hired them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "take-the-torches",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks up two torches and the coil of rope from the top of the stair and lights one torch."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up items lying in the courtyard: no roll."
+    },
+    {
+      "step": "down-the-stair",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leads the way down the courtyard stair into the undervaults, torch held high."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Grimstone Undervaults",
+        "npc_needed": "none"
+      },
+      "why": "The courtyard stair drops into The Grimstone Undervaults, so the party moves there."
+    },
+    {
+      "step": "search-for-traps",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stops at the start of the corridor and searches the floor and walls ahead for pressure plates, tripwires and dart holes."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Searching for a hidden trap is Perception."
+    },
+    {
+      "step": "jam-the-plate",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels and jams the pressure plate with a dagger blade and a twist of wire so the others can step over it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Disarming a trap by hand is Sleight of Hand."
+    },
+    {
+      "step": "smash-the-skeleton",
+      "seat": "Thrask Oakenmoor",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "strides into the guardroom as the skeletal soldiers climb out of their niches and smashes the first with his greatsword."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He plainly attacks hostile undead that are present, so a fight starts; a seat switch to Thrask."
+    },
+    {
+      "step": "combat-topple-statue",
+      "seat": "Bruga Ironvein",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "puts her shoulder to the cracked statue of the old lord and topples it onto the skeletons crowding the doorway."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: toppling a heavy statue is Athletics; a seat switch to Bruga."
+    },
+    {
+      "step": "combat-mace",
+      "seat": "Bruga Ironvein",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps over the rubble and swings her mace at the skeleton still standing."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight."
+    },
+    {
+      "step": "ooc-bludgeoning",
+      "seat": "Bruga Ironvein",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Do skeletons take extra damage from Bruga's mace because it's bludgeoning?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A rules question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "rope-into-the-pit",
+      "seat": "Skeeve Marlow",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "ties the rope off round a pillar and lowers the other end into the pit where someone is calling for help."
+        },
+        {
+          "kind": "Say",
+          "text": "Grab on. We'll haul you up."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Hauling someone up out of a pit on a rope is Athletics; the voice is authored, addressed by where she is."
+    },
+    {
+      "step": "question-mirri",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the filthy halfling his waterskin."
+        },
+        {
+          "kind": "Say",
+          "text": "Who are you, and what's further in?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Talking to the rescued treasure hunter: no roll, no fight."
+    },
+    {
+      "step": "bribe-the-ogre",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks onto the narrow bridge toward the huge chained ogre and tosses him a day's rations."
+        },
+        {
+          "kind": "Say",
+          "text": "Big fellow, there's more where that came from if you let us across."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Getting an ogre to let them pass with food and charm is Persuasion; nobody attacks."
+    },
+    {
+      "step": "short-rest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits in an empty alcove past the bridge while the party rests for an hour and shares out the water."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A short rest: nothing uncertain, nowhere to go."
+    },
+    {
+      "step": "pick-the-lock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels at the bronze doors at the end of the hall and works the lock with his thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking a lock with thieves' tools is Sleight of Hand."
+    },
+    {
+      "step": "into-the-reliquary",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pushes the bronze doors open and steps into the tomb chamber beyond."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Sealed Reliquary",
+        "npc_needed": "none"
+      },
+      "why": "The bronze doors open into The Sealed Reliquary, so the party moves there."
+    },
+    {
+      "step": "stab-the-chest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "reaches for the iron-bound chest in the corner and, when its lid gapes open full of teeth, stabs into the mouth with his shortsword."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He attacks the mimic as it reveals itself, so a fight starts."
+    },
+    {
+      "step": "combat-greatsword",
+      "seat": "Thrask Oakenmoor",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "brings his greatsword down on the chest that has Skeeve's arm."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight; a seat switch to Thrask."
+    },
+    {
+      "step": "take-the-seal",
+      "seat": "Skeeve Marlow",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slides the gold raven signet off the stone hand of the effigy and holds it up to the torch."
+        },
+        {
+          "kind": "Say",
+          "text": "Got it. Now let's go home before anything else wakes up."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up the item they came for after the fight: no roll."
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "scenario": "Down the Silverrun",
+  "seat": "Ansel Brook",
+  "turns": [
+    {
+      "step": "ask-the-captain",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leans on the rail beside the captain."
+        },
+        {
+          "kind": "Say",
+          "text": "Captain Briggs, how long till the Narrows, and where did the other barges get taken?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the captain who hired them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "watch-the-stern",
+      "seat": "Wynna Fernsong",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "keeps watch on the stern where the old deckhand fusses with his lantern, watching what he does with the shutter."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Catching a secret signal is Perception; a seat switch to Wynna."
+    },
+    {
+      "step": "confront-tibb",
+      "seat": "Ansel Brook",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks to the stern and takes the shuttered lantern out of the old deckhand's hands."
+        },
+        {
+          "kind": "Say",
+          "text": "Who are you signalling, old man? The truth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Taking an item from a frightened man and leaning on him for the truth is Intimidation; nobody is struck."
+    },
+    {
+      "step": "ooc-swimming",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "If Ansel goes overboard in chain mail, what happens? Can he swim in it?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A rules question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "into-the-narrows",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stands at the bow as the barge poles on downstream at first light into the reed-choked Narrows."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Reedwater Narrows",
+        "npc_needed": "none"
+      },
+      "why": "The barge runs on downstream into The Reedwater Narrows, so the party moves there."
+    },
+    {
+      "step": "repel-boarders",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "draws his greatsword and cuts at the first pirate climbing over the rail from a canoe."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He plainly attacks a hostile pirate boarding the barge, so a fight starts."
+    },
+    {
+      "step": "combat-cargo-boom",
+      "seat": "Gorm Hammerlee",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "knocks the pin out of the cargo boom and swings it hard across the deck at the pirates coming over the rail."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: swinging a heavy boom is Athletics; a seat switch to Gorm."
+    },
+    {
+      "step": "combat-greataxe",
+      "seat": "Gorm Hammerlee",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "roars and brings his greataxe down on the nearest pirate still on deck."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight."
+    },
+    {
+      "step": "combat-spear",
+      "seat": "Kesh Saltreed",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hurls his spear at the pirate in the canoe alongside."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A thrown weapon attack in the running fight; a seat switch to Kesh."
+    },
+    {
+      "step": "question-the-pirate",
+      "seat": "Ansel Brook",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hauls a half-drowned pirate out of the river by his collar and dumps him on the deck."
+        },
+        {
+          "kind": "Say",
+          "text": "You'll live if you tell us where Jask is hiding."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Offering a beaten pirate his life for the truth is Persuasion; nobody is struck."
+    },
+    {
+      "step": "short-rest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits on a wine cask while the party binds its wounds and rests for an hour as the barge drifts at anchor."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A short rest: nothing uncertain, nowhere to go."
+    },
+    {
+      "step": "find-the-channel",
+      "seat": "Wynna Fernsong",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "reads the current, the bent reeds and the heron tracks to find the hidden channel the canoes came out of."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Survival",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Finding a hidden way through wild reeds is Survival; a seat switch to Wynna."
+    },
+    {
+      "step": "pole-to-the-hulk",
+      "seat": "Ansel Brook",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "poles the barge's skiff with the others aboard down the hidden channel to the old wreck in the reeds."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Gullwrack Hulk",
+        "npc_needed": "none"
+      },
+      "why": "The hidden channel leads to Gullwrack Hulk, so the party moves there."
+    },
+    {
+      "step": "creep-the-deck",
+      "seat": "Kesh Saltreed",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "creeps up the hulk's slanting deck toward the stern cabin, keeping low behind the rotten rail."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Sneaking past pirate lookouts is Stealth, not an attack; a seat switch to Kesh."
+    },
+    {
+      "step": "face-jask",
+      "seat": "Ansel Brook",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kicks open the stern cabin door and points his greatsword at the one-eyed pirate counting coins on his bunk."
+        },
+        {
+          "kind": "Say",
+          "text": "Redeye Jask. Your Rats are finished. Give up now and you'll hang in Bramford, not out here."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A threat to a hostile pirate captain with no blow struck: Intimidation and no fight; Jask is named in the briefing."
+    },
+    {
+      "step": "fight-jask",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "swings his greatsword at the one-eyed pirate as he snatches up his cutlass."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He attacks the hostile pirate captain, so a fight starts."
+    },
+    {
+      "step": "take-the-plunder",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drags the sea chest out from under the bunk, takes out the red potion and the purse of coins, and pockets the potion."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up items after the fight: no roll."
+    },
+    {
+      "step": "on-to-bramford",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes back to the Lazy Otter and stands at the bow as the barge runs on down the main channel to Bramford."
+        },
+        {
+          "kind": "Say",
+          "text": "Captain, I think you can stop sleeping in your boots."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Bramford",
+        "npc_needed": "none"
+      },
+      "why": "The main channel runs on to Bramford, so the party moves there."
+    }
+  ]
+}

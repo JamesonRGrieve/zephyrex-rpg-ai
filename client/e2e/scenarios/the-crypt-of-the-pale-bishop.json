@@ -1,0 +1,337 @@
+{
+  "scenario": "The Crypt of the Pale Bishop",
+  "seat": "Wren Ashfield",
+  "turns": [
+    {
+      "step": "defend-the-priest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "plants herself between the priest and the nearest grave and swings her mace at the corpse clawing out of it."
+        },
+        {
+          "kind": "Say",
+          "text": "Father Leigh, into the chapel!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "She plainly attacks a hostile zombie that is present, so a fight starts."
+    },
+    {
+      "step": "combat-holy-water",
+      "seat": "Jory Tumbleweed",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "snatches a flask of holy water from the font by the chapel door and hurls it at the shambling corpse reaching for the gravedigger."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up an item and using it as a thrown attack in the running fight; a seat switch to Jory."
+    },
+    {
+      "step": "combat-longsword",
+      "seat": "Durgan Coalbeard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wades between the headstones and hews at the last corpse with his longsword."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight; a seat switch to Durgan."
+    },
+    {
+      "step": "ask-the-priest",
+      "seat": "Wren Ashfield",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "helps the priest to his feet."
+        },
+        {
+          "kind": "Say",
+          "text": "Father Leigh, when did this start, and has anyone been near the crypt?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the priest who sent for them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "watch-the-gravedigger",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "watches the hunched gravedigger while the priest answers: his hands, his eyes, how close he stays to the gate."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Reading a guilty man is Insight; he is authored and addressed by description."
+    },
+    {
+      "step": "press-the-gravedigger",
+      "seat": "Durgan Coalbeard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the gravedigger by the collar and walks him back against the churchyard wall."
+        },
+        {
+          "kind": "Say",
+          "text": "The dead don't get up for nothing. What did you take from the crypt?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Leaning on a frightened man for the truth is Intimidation; nobody is struck. A seat switch to Durgan."
+    },
+    {
+      "step": "take-the-ring",
+      "seat": "Wren Ashfield",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds out her hand for the gold ring the gravedigger pulls from his coat, and closes her fingers round it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Taking an item he hands over: no roll."
+    },
+    {
+      "step": "ooc-channel-divinity",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "How many spell slots does Wren have left, and can she use Turn Undead without spending one?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A rules question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "down-to-the-crypt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "opens the iron gate behind the altar and leads the way down the stair into the crypt."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Bishop's Crypt",
+        "npc_needed": "none"
+      },
+      "why": "The gate behind the altar opens on The Bishop's Crypt, so the party moves there."
+    },
+    {
+      "step": "read-the-inscriptions",
+      "seat": "Selka Mirewind",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds the lamp up to the carved inscriptions along the crypt wall and reads what they say about the bishop and his burial."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "History",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Reading old inscriptions for their history is History; a seat switch to Selka."
+    },
+    {
+      "step": "meet-the-ghoul",
+      "seat": "Durgan Coalbeard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "meets the grey thing as it leaps from the bone niches, driving his longsword into it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He attacks a hostile ghoul that is present, so a fight starts; a seat switch to Durgan."
+    },
+    {
+      "step": "short-rest",
+      "seat": "Wren Ashfield",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits on the crypt steps while the party binds wounds and rests for an hour before going on."
+        },
+        {
+          "kind": "Say",
+          "text": "Selka, what did those carvings say about thieves?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A short rest and a question to a party member: nothing uncertain."
+    },
+    {
+      "step": "into-the-tomb",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps through the arch at the end of the crypt into the round tomb."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Bishop's Tomb",
+        "npc_needed": "none"
+      },
+      "why": "The arch opens into The Bishop's Tomb, so the party moves there."
+    },
+    {
+      "step": "return-the-ring",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels before the bier as the tall corpse in rotted vestments sits up, and holds out the gold ring on her open palm."
+        },
+        {
+          "kind": "Say",
+          "text": "Your ring, Your Grace. A frightened man took it, and I bring it back. Rest now."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Offering the ring and begging the bishop to rest is Persuasion; she uses an item and nobody attacks."
+    },
+    {
+      "step": "strike-the-bishop",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "rises and swings her mace as the corpse reaches for its sword anyway."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "She attacks the hostile wight, so a fight starts."
+    },
+    {
+      "step": "combat-candle-wheel",
+      "seat": "Jory Tumbleweed",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "yanks the rusted pin from the chain winch on the wall so the great iron candle-wheel crashes down onto the corpse in vestments."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: forcing a rusted winch pin is Athletics; a seat switch to Jory."
+    },
+    {
+      "step": "combat-dagger",
+      "seat": "Selka Mirewind",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws her dagger at the wight as it climbs out from under the wheel."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A thrown weapon attack in the running fight; a seat switch to Selka."
+    },
+    {
+      "step": "back-to-the-chapel",
+      "seat": "Wren Ashfield",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs back up the stair into the chapel."
+        },
+        {
+          "kind": "Say",
+          "text": "Father, ring the bell. It's over."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Saint Caddoc's Chapel",
+        "npc_needed": "none"
+      },
+      "why": "The stair leads back up to Saint Caddoc's Chapel, so the party moves there."
+    }
+  ]
+}

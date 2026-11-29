@@ -1,0 +1,332 @@
+{
+  "scenario": "The Cult Beneath Ravensgate",
+  "seat": "Garran Holt",
+  "turns": [
+    {
+      "step": "ask-the-prioress",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits on the edge of Nell's empty cot."
+        },
+        {
+          "kind": "Say",
+          "text": "Sister Imelda, when did anyone last see Nell, and who locks the cellar at night?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the prioress who sent for them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "watch-the-sweeper",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "keeps half an eye on the stooped old sweeper while the prioress answers, watching where his eyes go and how his broom moves."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Reading a nervous man's behaviour is Insight; the sweeper is authored and addressed by description."
+    },
+    {
+      "step": "follow-the-footprints",
+      "seat": "Vexa Nightbloom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "crouches and follows the wet prints from the cot to the cellar grate, checking the small ones, the boot prints, and anything that has been swept over."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Working out what the marks show is Investigation; a seat switch to Vexa."
+    },
+    {
+      "step": "ooc-darkvision",
+      "seat": "Vexa Nightbloom",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Does Vexa have darkvision, and how far can she see in the sewers without a light?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A rules question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "down-the-grate",
+      "seat": "Garran Holt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the cellar grate and climbs down the iron rungs into the sewers below."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Ravensgate Sewers",
+        "npc_needed": "none"
+      },
+      "why": "The cellar grate drops into The Ravensgate Sewers, so the party moves there."
+    },
+    {
+      "step": "hire-the-tosher",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds out two silver pieces to the wiry tosher on the ledge."
+        },
+        {
+          "kind": "Say",
+          "text": "You know these tunnels. Take us toward that chanting and the silver's yours."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Paying the tosher's stated fee for guidance: talk with an authored NPC, nothing uncertain."
+    },
+    {
+      "step": "take-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the hooded lantern and the crowbar from the ledge by the tosher's camp and lights the lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up items lying in the sewers: no roll."
+    },
+    {
+      "step": "creep-to-the-chanting",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "shutters the lantern and creeps along the walkway toward the chanting, keeping to the wall and out of the water."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Sneaking up on a hostile cult is Stealth, not an attack."
+    },
+    {
+      "step": "into-the-chapel",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps through the broken arch into the flooded chapel."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Drowned Chapel",
+        "npc_needed": "none"
+      },
+      "why": "The broken arch opens into The Drowned Chapel, so the party moves there; stepping in is not an attack."
+    },
+    {
+      "step": "command-the-cult",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "raises his holy symbol so its light falls across the altar and the gaunt woman behind it."
+        },
+        {
+          "kind": "Say",
+          "text": "Let the girl go, Mother. Saint Orla's light sees you, and so do I."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A threat to a hostile cult leader who is present, with nobody struck: Intimidation and no fight."
+    },
+    {
+      "step": "strike-mother-vey",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wades at the gaunt woman at the altar and swings his mace at her."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He plainly attacks the hostile cult leader, so a fight starts."
+    },
+    {
+      "step": "combat-throw-dagger",
+      "seat": "Vexa Nightbloom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws her dagger at the nearest grey-hooded chanter."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A thrown weapon attack in the running fight; a seat switch to Vexa."
+    },
+    {
+      "step": "combat-sluice-gate",
+      "seat": "Odessa Flint",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs to the rusted sluice gate in the wall and hauls on its wheel to flood the chapel floor under the chanters."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: forcing a rusted gate wheel is Athletics; a seat switch to Odessa."
+    },
+    {
+      "step": "combat-greatsword",
+      "seat": "Odessa Flint",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops back into the water and swings her greatsword at the gaunt woman."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight."
+    },
+    {
+      "step": "force-the-cage",
+      "seat": "Garran Holt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "jams the crowbar into the door of the iron cage beside the altar and heaves it open."
+        },
+        {
+          "kind": "Say",
+          "text": "Nell! Grab my hand!"
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Forcing a locked cage is Athletics (the crowbar helps); Nell is authored and named in the briefing."
+    },
+    {
+      "step": "read-the-hymnal",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks up the water-stained hymnal from the altar and reads what the rite was meant to call."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Religion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up an item and making sense of a cult's rite is Religion."
+    },
+    {
+      "step": "back-to-the-almshouse",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries Nell back through the sewers and up the iron rungs into the almshouse."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Saint Orla's Almshouse",
+        "npc_needed": "none"
+      },
+      "why": "The sewers lead back up to Saint Orla's Almshouse, so the party moves there."
+    },
+    {
+      "step": "long-rest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands Nell to the prioress and settles down for the night in the almshouse loft with the others."
+        },
+        {
+          "kind": "Say",
+          "text": "Sister, bar the cellar tonight. And keep an eye on your sweeper."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A long rest and a word to the prioress: nothing uncertain, nowhere to go."
+    }
+  ]
+}

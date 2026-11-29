@@ -1,0 +1,336 @@
+{
+  "scenario": "The Red Hand Bandits",
+  "seat": "Sera Hallowell",
+  "turns": [
+    {
+      "step": "confront-the-toll",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps between the lanky bandit and the miller's cart, one hand on her sword hilt."
+        },
+        {
+          "kind": "Say",
+          "text": "Put the flour back. Oakhollow pays you nothing today."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A challenge to a hostile bandit who is present; nobody is struck, so Intimidation and no fight. The bandit is addressed by what he is doing."
+    },
+    {
+      "step": "strike-joss",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "draws her longsword and cuts at the lanky bandit as he reaches for his crossbow."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "She plainly attacks a hostile bandit on the green, so a fight starts; the swing is the VTT's attack, not a skill."
+    },
+    {
+      "step": "combat-javelin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws a javelin at the rider covering the reeve from beside the well."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A ranged weapon attack inside the running fight."
+    },
+    {
+      "step": "combat-hay-cart",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "puts her shoulder to the loaded hay cart at the top of the green and sends it rolling down the slope into the two bandits by the well."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene in the fight: a hard shove of a heavy cart is Athletics."
+    },
+    {
+      "step": "combat-fennick-stab",
+      "seat": "Fennick Burrows",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "darts in behind the bandit fighting Sera and drives his shortsword into the man's back."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A seat switch to Fennick for a melee attack in the same fight."
+    },
+    {
+      "step": "check-the-reeve",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sheathes her sword and crosses to the reeve by the miller's cart."
+        },
+        {
+          "kind": "Say",
+          "text": "Reeve Coyle, is anyone hurt?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A question to the reeve who hired them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "question-the-captive",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels by the bandit pinned under the hay cart."
+        },
+        {
+          "kind": "Say",
+          "text": "Tell me where your camp is and you'll walk away from this alive."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Pressing a beaten bandit with an honest offer is Persuasion; nobody is struck."
+    },
+    {
+      "step": "ooc-divine-sense",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "How many uses of Divine Sense does Sera have, and did she take any damage in that fight?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "up-the-quarry-road",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leads the party up the old quarry road into the hills, an hour's climb, to the bandits' quarry."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Redstone Quarry",
+        "npc_needed": "none"
+      },
+      "why": "The old quarry road runs from the village to Redstone Quarry, so the party moves there; walking a road is not uncertain."
+    },
+    {
+      "step": "scout-the-camp",
+      "seat": "Thalia Windrow",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lies flat at the quarry rim and studies the camp below: the tents, the cook fire, the old crane, the cave mouth, and how many bandits stand where."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Spotting details of a camp from cover is Perception; a seat switch to Thalia."
+    },
+    {
+      "step": "talk-to-tam",
+      "seat": "Sera Hallowell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps out of the gorse toward the gangly youth on watch at the rim, hands open and empty."
+        },
+        {
+          "kind": "Say",
+          "text": "Tam? Your mother sent us. She wants you home, not hanged."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Talking a reluctant lookout round is Persuasion; Tam is authored and named in the briefing. Nobody attacks."
+    },
+    {
+      "step": "charge-the-camp",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "charges down the ramp at the two bandits by the cook fire, longsword swinging."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "She attacks hostile bandits present in the quarry, so a fight starts."
+    },
+    {
+      "step": "combat-ore-cart",
+      "seat": "Dorn Ironmantle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "knocks the chock from under the loaded ore cart at the top of the ramp and heaves it down into the bandits below."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: sending a heavy ore cart down the ramp is Athletics; a seat switch to Dorn."
+    },
+    {
+      "step": "combat-greatsword",
+      "seat": "Dorn Ironmantle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wades in after the cart and swings his greatsword at the nearest bandit still standing."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight."
+    },
+    {
+      "step": "into-the-cave",
+      "seat": "Sera Hallowell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks across the quarry floor and into the cave in the far face."
+        },
+        {
+          "kind": "Say",
+          "text": "Tam, stay behind me."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Quarry Cave",
+        "npc_needed": "none"
+      },
+      "why": "The cave mouth leads from the quarry floor into The Quarry Cave, so the party moves there."
+    },
+    {
+      "step": "parley-the-captain",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lowers her sword point to the floor in front of the scarred woman in the red cloak."
+        },
+        {
+          "kind": "Say",
+          "text": "Your band is broken, captain. Take your share, leave these hills by dawn, and nobody else bleeds."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "An offer of terms to a hostile captain who has not attacked: Persuasion, and no fight."
+    },
+    {
+      "step": "drink-the-potion",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks the red potion off the captain's map table and drinks it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up and using an item lying in the cave: no roll."
+    },
+    {
+      "step": "rest-and-go-home",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits on the strongbox while the party binds wounds and catches its breath for an hour before the walk down."
+        },
+        {
+          "kind": "Say",
+          "text": "Tam, you carry the box. Your mother will want to see you bring it home."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A short rest and a word to Tam: nothing uncertain, nowhere to go yet."
+    }
+  ]
+}

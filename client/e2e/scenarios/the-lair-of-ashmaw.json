@@ -1,0 +1,334 @@
+{
+  "scenario": "The Lair of Ashmaw",
+  "seat": "Tharok Emberhide",
+  "turns": [
+    {
+      "step": "ask-the-elder",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "looks up at the claw marks on the lintel."
+        },
+        {
+          "kind": "Say",
+          "text": "Elder Ashby, how often does it come down, and which way does it fly home?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Questions to the elder who hired them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "visit-hulda",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks to the cottage at the edge of the village where a white-bearded dwarf woman sits smoking beside a cold forge."
+        },
+        {
+          "kind": "Say",
+          "text": "They say your clan built the forge on the peak. Is there anything inside we should know about?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Coaxing a reluctant old dwarf to share her clan's secrets is Persuasion; she is authored and named in the briefing."
+    },
+    {
+      "step": "study-the-scorch",
+      "seat": "Mirabel Quill",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "studies the glassy stone, the claw spread on the lintel and the shape of the burn, working out what kind of dragon this is and how old."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Arcana",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Identifying a dragon from its signs is Arcana; a seat switch to Mirabel."
+    },
+    {
+      "step": "ooc-breath-weapon",
+      "seat": "Tharok Emberhide",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "What does Tharok's breath weapon do at level 3, and is he resistant to fire?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A rules question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "climb-to-the-forge",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leads the party up the mule track, half a day's climb, to the gate of the old dwarven forge."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Cinder Peak Forge",
+        "npc_needed": "none"
+      },
+      "why": "The mule track climbs from Kettleford to Cinder Peak Forge, so the party moves there."
+    },
+    {
+      "step": "sneak-past-the-nest",
+      "seat": "Lyss Underbough",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slips along the wall of the gate hall, past the slag heaps where the glowing beetles crawl, toward the old smithy."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Creeping past hostile beasts is Stealth, not an attack; a seat switch to Lyss."
+    },
+    {
+      "step": "take-the-chain",
+      "seat": "Lyss Underbough",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the coil of chain and the bundle of iron spikes off the old smithy bench and slings them over her shoulder."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up items lying in the forge: no roll."
+    },
+    {
+      "step": "strike-the-beetle",
+      "seat": "Tharok Emberhide",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps between Lyss and the nearest glowing beetle and brings his longsword down on its shell."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He plainly attacks a hostile beast that is present, so a fight starts."
+    },
+    {
+      "step": "combat-javelin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws a javelin at the beetle crawling toward Mirabel."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A thrown weapon attack in the running fight."
+    },
+    {
+      "step": "combat-slag-heap",
+      "seat": "Rowan Ashdown",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kicks the rotten prop out from under the slag heap so the heap slides down onto the beetles' nest."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: kicking out a wedged timber prop is Athletics; a seat switch to Rowan."
+    },
+    {
+      "step": "combat-longbow",
+      "seat": "Rowan Ashdown",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps back and looses an arrow from her longbow at the last beetle still moving."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A ranged weapon attack in the running fight."
+    },
+    {
+      "step": "short-rest",
+      "seat": "Tharok Emberhide",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits on the smithy bench while the party binds its burns and rests for an hour before going deeper."
+        },
+        {
+          "kind": "Say",
+          "text": "Mirabel, tell me again what a wyrmling can and can't do."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A short rest and a question to a party member: nothing uncertain."
+    },
+    {
+      "step": "down-to-the-hoard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "follows the hot air down the great stair to the pillared hall where the dragon sleeps."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Hoard Hall",
+        "npc_needed": "none"
+      },
+      "why": "The great stair leads down to The Hoard Hall, so the party moves there."
+    },
+    {
+      "step": "parley-the-dragon",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps out from behind a pillar with his sword lowered and bows to the young red dragon on the gold."
+        },
+        {
+          "kind": "Say",
+          "text": "Great Ashmaw, Kettleford has nothing left worth your notice. A dragon as magnificent as you deserves a far bigger hoard than this valley can give."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Flattering a hostile dragon to buy a hearing is Persuasion; it is authored and named in the briefing. Nobody attacks."
+    },
+    {
+      "step": "charge-the-dragon",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "charges as the dragon rears and draws breath, swinging his longsword at its neck."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He plainly attacks the hostile dragon, so a fight starts."
+    },
+    {
+      "step": "combat-quench-lever",
+      "seat": "Lyss Underbough",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "darts to the old iron lever over the quench pit and hauls it down to flood the pit beside the dragon with mountain water."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: forcing an old lever is Athletics; Hulda's tip pays off. A seat switch to Lyss."
+    },
+    {
+      "step": "take-the-hammer",
+      "seat": "Tharok Emberhide",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "digs through the heap of coin by the fire vent and lifts out the old dwarven warhammer."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up an item from the hoard after the fight: no roll."
+    },
+    {
+      "step": "home-to-hulda",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries the hammer down the mountain to the cottage at the edge of Kettleford."
+        },
+        {
+          "kind": "Say",
+          "text": "Hulda Stonebrow. Your clan's hammer."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Kettleford",
+        "npc_needed": "none"
+      },
+      "why": "The mule track runs back down to Kettleford, so the party moves there; handing over the hammer needs no roll."
+    }
+  ]
+}

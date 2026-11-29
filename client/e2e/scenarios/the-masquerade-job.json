@@ -1,0 +1,338 @@
+{
+  "scenario": "The Masquerade Job",
+  "seat": "Rhea Sabletongue",
+  "turns": [
+    {
+      "step": "ask-the-fence",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks up an invitation and turns it in the lamplight."
+        },
+        {
+          "kind": "Say",
+          "text": "Madame Varro, what's in this ledger that's worth four hundred gold to somebody?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A question to the fence who hired them, named in the briefing: no roll, no fight."
+    },
+    {
+      "step": "put-on-the-disguise",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "opens the disguise kit on the table and paints a gilded mask round her eyes and gold leaf on her horns."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using an item lying in the room to prepare: nothing contested yet, so no roll."
+    },
+    {
+      "step": "ooc-timing",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "How much time do we have before midnight in game terms, and how long does the walk up the hill take?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A question to the GM: nothing happens in the story."
+    },
+    {
+      "step": "up-the-hill",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks with the others up through the lantern-lit streets to Duskmere House, invitation in hand."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Duskmere House",
+        "npc_needed": "none"
+      },
+      "why": "The streets climb from The Gilded Swan to Duskmere House, so the party moves there."
+    },
+    {
+      "step": "bluff-the-door",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands her invitation to the liveried doorman and sweeps past him without breaking stride."
+        },
+        {
+          "kind": "Say",
+          "text": "Countess Ilvara of the Southern Isles and party. Do try to keep up."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Getting in under a false name is Deception; nobody is attacked."
+    },
+    {
+      "step": "read-the-host",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "curtsies to the tall man in the gilded sun mask by the fountain and watches his eyes as he answers."
+        },
+        {
+          "kind": "Say",
+          "text": "What a house, my lord. They say you keep your real treasures somewhere very safe."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Talking to the host while reading his reactions is Insight; he is authored and addressed by his mask."
+    },
+    {
+      "step": "bribe-the-maid",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "catches the harried maid with the tray of glasses in a side passage and presses ten gold into her hand."
+        },
+        {
+          "kind": "Say",
+          "text": "Which stair goes down to the vault, and when do the guards change?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Buying a servant's help is Persuasion; a seat switch to Corin."
+    },
+    {
+      "step": "creep-down-the-stair",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits for the guard change, then leads the others down the servants' stair toward the vault door, keeping to the shadows."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Slipping past house guards unseen is Stealth, not an attack."
+    },
+    {
+      "step": "pick-the-vault-lock",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels at the iron vault door and works the lock with his thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking a lock with thieves' tools is Sleight of Hand."
+    },
+    {
+      "step": "into-the-vault",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "eases the iron door open and steps into the vault."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Duskmere Vault",
+        "npc_needed": "none"
+      },
+      "why": "The iron door opens into The Duskmere Vault, so the party moves there."
+    },
+    {
+      "step": "study-the-armour",
+      "seat": "Oona Gearwhistle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds up a hand to stop the others and studies the black-enamelled armour by the inner door, looking for runes or the shimmer of an enchantment."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Arcana",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Recognising an enchantment is Arcana; a seat switch to Oona."
+    },
+    {
+      "step": "strike-the-armour",
+      "seat": "Brakka Ironsides",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps in front of Oona as the armour's visor turns toward them and drives his spear into the gap at its throat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "He attacks the hostile guardian as it wakes, so a fight starts; a seat switch to Brakka."
+    },
+    {
+      "step": "combat-topple-rack",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "braces against the tall iron rack of strongboxes and heaves it over onto the armour."
+        }
+      ],
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Using the scene: toppling a heavy rack is Athletics; a seat switch to Corin."
+    },
+    {
+      "step": "combat-dagger",
+      "seat": "Oona Gearwhistle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "darts in and jabs her dagger into a joint of the pinned armour."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A melee weapon attack in the running fight; a seat switch to Oona."
+    },
+    {
+      "step": "take-the-ledger",
+      "seat": "Corin Vale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the brown leather ledger off the back shelf and tucks it inside his coat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Picking up the item they came for after the fight: no roll."
+    },
+    {
+      "step": "back-to-the-swan",
+      "seat": "Rhea Sabletongue",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leads the others back up the servants' stair, out through the terrace garden and down the hill to the Gilded Swan."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Gilded Swan",
+        "npc_needed": "none"
+      },
+      "why": "Leaving the house for the tavern moves the party to The Gilded Swan; the way out is not contested in this script."
+    },
+    {
+      "step": "deliver-the-ledger",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops the ledger on Madame Varro's table."
+        },
+        {
+          "kind": "Say",
+          "text": "Before midnight, as promised. Now, about that purse."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "Handing over the job to the fence: no roll, no fight."
+    },
+    {
+      "step": "long-rest",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes a room upstairs at the Gilded Swan with the others and sleeps until noon."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
+      "why": "A long rest: nothing uncertain, nowhere to go."
+    }
+  ]
+}
