@@ -6341,7 +6341,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     items = ItemStream(people, seat_name) if structured else None
                     async for piece in answer(upstream, items, budget=False):
                         yield piece
-                if items is not None and items.mode == "json":
+                # A structured reply's dice are checked before its lines are saved (build87's suite, chat 23783e70: a
+                # narration's "[Screen: Cogitator] SUCCESS: Turn Undead (1d4: 3)" was saved, and only then flagged).
+                rolled_first = (
+                    invented_rolls(str(flags["told"]))
+                    if items is not None
+                    and items.mode == "json"
+                    and body.generate.mode != "table"
+                    and str(flags["told"]).strip()
+                    else []
+                )
+                if items is not None and items.mode == "json" and not rolled_first:
                     outcome = {"saved": False}
                     async for piece in self._save_structured(
                         body.generate, _context, items, people, seat_name, latest, outcome
@@ -6371,7 +6381,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     # Mechanics are never a model's (Zephyrex RPG's live test, 2026-11-23: "Tam Quickfoot rolls
                     # Initiative: [roll=1d20+6]"; Mechanics.py): a reply that rolled dice itself is flagged,
                     # never reformatted or saved, and asked again by the client.
-                    rolled = invented_rolls(str(flags["told"]))
+                    rolled = rolled_first or invented_rolls(str(flags["told"]))
                     if rolled:
                         flags["saved"] = True
                         yield frame("mechanics_problem", {"spans": rolled, "note": "; ".join(rolled)})
