@@ -240,6 +240,8 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 "name": str(one.get("name")),
                 # Whose it is, where the read says (theft: contract story_checks.$theft).
                 "owner_id": str(one.get("owner_person_id") or "") or None,
+                # Or a faction's (wiki rpg_core 025): never both.
+                "faction_id": str(one.get("owner_faction_id") or "") or None,
                 "owner": str(one.get("owner_name") or "") or None,
             }
             for one in (items_here_raw or {}).get("items") or []
@@ -373,9 +375,15 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 # Theft (contract story_checks.$theft): the item stays its owner's; another person's is stolen.
                 lying = next((one for one in items_here if one["id"] == str(event["id"])), None) or {}
                 owner_id = (lying.get("owner_id") or (taken or {}).get("owner_person_id")) if applied else None
-                if owner_id and str(owner_id) != speaker_id:
-                    owner_name = lying.get("owner") or str((persons.get(str(owner_id)) or {}).get("name") or "someone")
-                    seen = str(owner_id) in here_ids
+                faction_id = (lying.get("faction_id") or (taken or {}).get("owner_faction_id")) if applied else None
+                if (owner_id and str(owner_id) != speaker_id) or (faction_id and not owner_id):
+                    owner_name = (
+                        lying.get("owner")
+                        or str((taken or {}).get("owner_name") or "")
+                        or str((persons.get(str(owner_id or "")) or {}).get("name") or "someone")
+                    )
+                    # A faction's item: no one person to see it here, so it counts unseen until the story says.
+                    seen = bool(owner_id) and str(owner_id) in here_ids
                     if seen:
                         regard = dict(changes.get("dispositions") or getattr(chat, "dispositions", None) or {})
                         mine = dict(regard.get(str(owner_id)) or {})
