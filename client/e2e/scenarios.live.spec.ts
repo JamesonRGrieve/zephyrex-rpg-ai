@@ -52,10 +52,28 @@ interface Turn {
   expect: Record<string, string>;
   why?: string;
 }
+/**
+ * A fork point (the operator, 2026-11-29: "2 story-rich fork points ... to provide completely different outcomes and
+ * exercise different parts of the system", one of them with "at least one combat that must be fully simulated with the
+ * vtt"): after the main line, the seat's line at `at` is edited into `line` through the page's own "Save and redo from
+ * here", its round judged by `expect`, then `turns` play on that branch. `combat` drives the fight that branch starts
+ * to its end: `line` each round until the VTT's encounter is over (at most `rounds`), then the encounter must be over
+ * with someone down.
+ */
+interface Fork {
+  name: string;
+  at: string;
+  line: string;
+  expect?: Record<string, string>;
+  why?: string;
+  turns?: Turn[];
+  combat?: { line: string; rounds?: number };
+}
 interface Script {
   scenario: string;
   seat: string;
   turns: Turn[];
+  forks?: Fork[];
 }
 interface Call {
   id: string;
@@ -491,7 +509,13 @@ for (const [slug, script] of scripts) {
     // Every character the person played this run: their lines are the seat's, wherever a fork is judged.
     const played = new Set<string>(seatId === null ? [] : [seatId]);
 
-    for (const turn of script.turns) {
+    // The seat's own line of each step (the first new line of its turn), for the forks to edit.
+    const seatLines = new Map<string, string>();
+    const articleIds = () =>
+      page
+        .getByRole('article')
+        .evaluateAll((articles) => articles.map((one) => one.getAttribute('data-message-id') ?? ''));
+    const playTurn = async (turn: Turn, branch: string) => {
       // A seat switch first, its continuity held: the same chat, nothing lost, the seat recorded.
       const switched = turn.seat === undefined ? undefined : await switchSeat(page, report.chat, turn.seat, people.persons);
       if (switched !== undefined) {
@@ -538,8 +562,10 @@ for (const [slug, script] of scripts) {
         .getByRole('article')
         .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
       const told = lines.slice(before);
+      const ids = await articleIds();
+      if (ids[before]) seatLines.set(turn.step, ids[before]);
       report.turns.push({
-        step: turn.step,
+        step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
         why: turn.why,
         lines: lines.slice(before),
@@ -552,6 +578,82 @@ for (const [slug, script] of scripts) {
       // The story answered: something besides the seat's own line (2026-11-26: every story turn failed on a dead model
       // tier for hours, and the suite passed on its decisions alone, the narration and everything after it missing).
       expect(told.length, `${turn.step}: the story answered the line`).toBeGreaterThan(1);
+    };
+    for (const turn of script.turns) await playTurn(turn, '');
+
+    // The fork points: each from the main line's seat line at its step, through the page's own edit-and-redo.
+    for (const fork of script.forks ?? []) {
+      const at = seatLines.get(fork.at);
+      expect(at, `${fork.name}: the main line's seat line at ${fork.at} is known`).toBeDefined();
+      const article = page.locator(`article[data-message-id="${at}"]`);
+      await article.scrollIntoViewIfNeeded();
+      await article.hover();
+      const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
+      const atIndex = (await articleIds()).indexOf(String(at));
+      await article.getByRole('button', { name: 'Edit' }).click();
+      await article.getByLabel('Edit message').fill(fork.line);
+      await article.getByRole('button', { name: 'Save and redo from here' }).click();
+      // The branch shows from the copy on: a new line where the old one was, then the story's answer to it.
+      await expect
+        .poll(
+          async () => {
+            const now = await articleIds();
+            return now[atIndex] !== at && now.length > atIndex + 1 ? 'branched' : 'waiting';
+          },
+          { timeout: TURN, intervals: [2000], message: `${fork.name}: the fork's round answered` },
+        )
+        .toBe('branched');
+      await settled(page);
+      const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
+      const forkTurn: Turn = {
+        step: `${fork.name}: ${fork.at}`,
+        items: [{ kind: 'Do', text: fork.line }],
+        expect: fork.expect ?? {},
+      };
+      const verdicts = await judge(page, forkTurn, made, seatId, false);
+      const ids = await articleIds();
+      report.turns.push({
+        step: forkTurn.step,
+        sent: forkTurn.items,
+        why: fork.why,
+        lines: [],
+        verdicts,
+        at: new Date().toISOString(),
+      });
+      save();
+      if (ids[atIndex]) seatLines.set(forkTurn.step, ids[atIndex]);
+      for (const turn of fork.turns ?? []) await playTurn(turn, fork.name);
+      if (fork.combat !== undefined) {
+        // The fight this branch started, played to its end through the VTT (the operator: "fully simulated").
+        type Encounter = { status?: string; round?: number; combatants?: { name?: string; is_defeated?: boolean }[] };
+        const current = async (): Promise<Encounter> =>
+          (
+            await api<{ encounter?: Encounter | null }>(page, 'POST', 'encounter/current', {
+              current: { campaign_id: chat.chat.campaign_id },
+            }).catch(() => ({ encounter: null }))
+          ).encounter ?? {};
+        const rounds = fork.combat.rounds ?? 12;
+        let fought = await current();
+        expect(fought.status, `${fork.name}: a fight is running when the combat starts`).toBe('running');
+        for (let round = 0; round < rounds && fought.status === 'running'; round += 1) {
+          await playTurn(
+            { step: `combat round ${round + 1}`, items: [{ kind: 'Do', text: fork.combat.line }], expect: {} },
+            fork.name,
+          );
+          fought = await current();
+        }
+        const down = (fought.combatants ?? []).filter((one) => one.is_defeated === true).map((one) => one.name ?? '');
+        report.turns.push({
+          step: `${fork.name}: the fight's end`,
+          sent: [],
+          lines: [`status ${fought.status ?? 'none'}, round ${fought.round ?? '?'}, down: ${down.join(', ')}`],
+          verdicts: [],
+          at: new Date().toISOString(),
+        });
+        save();
+        expect(fought.status, `${fork.name}: the fight ended within ${rounds} rounds`).not.toBe('running');
+        expect(down.length, `${fork.name}: the fight ended with someone down`).toBeGreaterThan(0);
+      }
     }
 
     const every = report.turns.flatMap((turn) => turn.verdicts);
@@ -568,7 +670,8 @@ for (const [slug, script] of scripts) {
     // What is never randomness: the person's story never forks. A fork whose branches all open with an AI line is
     // another telling of that moment (a story check's rewrite is saved beside the line it replaces, build86); a fork
     // with the seat's own line on one side is the story splitting under the person (build85's suite, 2026-11-28: the
-    // seat's next line forked off a rewrite the page never followed).
+    // seat's next line forked off a rewrite the page never followed). A fork with the seat's line on every side is a
+    // fork point's own edit-and-redo (2026-11-29).
     const rows = await api<{
       chat_messages: { id: string; parent_id: string | null; role: string; speaker_character_id: string | null }[];
     }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
@@ -579,7 +682,7 @@ for (const [slug, script] of scripts) {
       if (row.parent_id !== null) children.set(row.parent_id, [...(children.get(row.parent_id) ?? []), row]);
     expect(
       [...children.entries()]
-        .filter(([, under]) => under.length > 1 && under.some(seat))
+        .filter(([, under]) => under.length > 1 && under.some(seat) && !under.every(seat))
         .map(([parent, under]) => `${parent}: ${under.map((row) => `${row.id} (${row.role})`).join(', ')}`),
       "no fork with the seat's own line on one side",
     ).toEqual([]);
