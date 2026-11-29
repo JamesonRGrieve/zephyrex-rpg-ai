@@ -332,5 +332,52 @@
       },
       "why": "A short rest and a word to Tam: nothing uncertain, nowhere to go yet."
     }
+  ],
+  "forks": [
+    {
+      "name": "expose-joss",
+      "at": "strike-joss",
+      "line": "Sera Hallowell refuses the toll and looks past Joss to the bandits behind him.\nSera Hallowell (to The Red Hand): \"Your lieutenant means to knife your captain and keep the hills. Ask him.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "GM secrets: Joss plans to kill Vessa. Exposed on the green, the band splits instead of fighting.",
+      "turns": [
+        {
+          "step": "to-the-captain",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Take us to Vessa Thorn. She'll want to hear this from us."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Vessa, told, leaves by dawn (DC 10 once Joss is exposed)."
+        }
+      ]
+    },
+    {
+      "name": "fight-vessa",
+      "at": "parley-the-captain",
+      "line": "Sera Hallowell draws her blade on Vessa Thorn in the quarry cave.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Vessa (Bandit Captain) fights; played to its end through the VTT.",
+      "combat": {
+        "line": "attacks Vessa Thorn",
+        "rounds": 12
+      }
+    }
   ]
 }

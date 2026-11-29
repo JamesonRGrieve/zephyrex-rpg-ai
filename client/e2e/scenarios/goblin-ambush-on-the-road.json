@@ -5,154 +5,380 @@
     {
       "step": "ambush-return-fire",
       "items": [
-        {"kind": "Do", "text": "drops behind the driver's bench, nocks an arrow and looses at the nearest goblin archer on the slope."},
-        {"kind": "Say", "text": "Torvald, the two behind the pine! Grukka, with him!"}
+        {
+          "kind": "Do",
+          "text": "drops behind the driver's bench, nocks an arrow and looses at the nearest goblin archer on the slope."
+        },
+        {
+          "kind": "Say",
+          "text": "Torvald, the two behind the pine! Grukka, with him!"
+        }
       ],
-      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "The scenario opens mid-ambush: she shoots at a hostile goblin who is present and already shooting at the caravan, so a fight starts; the shot itself is the VTT's attack, not a skill."
     },
     {
       "step": "combat-kick-off-wagon",
       "items": [
-        {"kind": "Do", "text": "vaults onto the wagon bed and shoves the goblin clambering over the tailboard back off the wagon."}
+        {
+          "kind": "Do",
+          "text": "vaults onto the wagon bed and shoves the goblin clambering over the tailboard back off the wagon."
+        }
       ],
-      "expect": {"needs_roll": "Athletics", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Fight running; a shove is the 5e Athletics contest, aimed at one goblin she names by where it is."
     },
     {
       "step": "combat-shoot-fleeing",
       "items": [
-        {"kind": "Do", "text": "stands on the wagon bed and shoots after the goblins scrambling back up the slope."}
+        {
+          "kind": "Do",
+          "text": "stands on the wagon bed and shoots after the goblins scrambling back up the slope."
+        }
       ],
-      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A plain ranged attack in the running fight; she stays at the wagons rather than giving chase."
     },
     {
       "step": "garret-after",
       "items": [
-        {"kind": "Do", "text": "kneels beside Garret Lusk at the rear wagon."},
-        {"kind": "Say", "text": "Garret, they took Dabby uphill. I'll bring her back before dark."}
+        {
+          "kind": "Do",
+          "text": "kneels beside Garret Lusk at the rear wagon."
+        },
+        {
+          "kind": "Say",
+          "text": "Garret, they took Dabby uphill. I'll bring her back before dark."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A promise to the caravan master named in the briefing: non-violent, nothing attempted, still at Deadfall Bend."
     },
     {
       "step": "party-talk",
       "items": [
-        {"kind": "Say", "text": "Pip, stay with the wagons and keep the oxen calm. Torvald, Grukka, with me. Grukka, what were they shouting as they ran?"}
+        {
+          "kind": "Say",
+          "text": "Pip, stay with the wagons and keep the oxen calm. Torvald, Grukka, with me. Grukka, what were they shouting as they ran?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Orders and a question to three named party members; nobody moves yet."
     },
     {
       "step": "read-the-trail",
       "items": [
-        {"kind": "Do", "text": "studies the ground where the goblin trail leaves the road: the broken brush, the dropped boot, the blood on the stones, and how many feet made them."}
+        {
+          "kind": "Do",
+          "text": "studies the ground where the goblin trail leaves the road: the broken brush, the dropped boot, the blood on the stones, and how many feet made them."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Survival", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Survival",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Reading tracks is Survival; she studies the trail head at the bend without following it yet."
     },
     {
       "step": "climb-to-the-warren",
       "items": [
-        {"kind": "Do", "text": "leads Torvald and Grukka up the goblin trail, an hour's climb, to wherever it ends."}
+        {
+          "kind": "Do",
+          "text": "leads Torvald and Grukka up the goblin trail, an hour's climb, to wherever it ends."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Hollowroot Warren", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Hollowroot Warren",
+        "npc_needed": "none"
+      },
       "why": "The trail runs from Deadfall Bend up to Hollowroot Warren, so following it to its end moves the party there; walking a clear trail is not uncertain."
     },
     {
       "step": "ooc-daylight",
       "items": [
-        {"kind": "Out of game", "text": "How much daylight do we have left, and how many hit points is Ilsa on after the ambush?"}
+        {
+          "kind": "Out of game",
+          "text": "How much daylight do we have left, and how many hit points is Ilsa on after the ambush?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A question to the GM only: nothing happens in the story."
     },
     {
       "step": "sneak-past-guard-nook",
       "items": [
-        {"kind": "Do", "text": "slips into the cave mouth under the dead oak's roots and creeps past the guard nook, keeping to the shadows along the wall."}
+        {
+          "kind": "Do",
+          "text": "slips into the cave mouth under the dead oak's roots and creeps past the guard nook, keeping to the shadows along the wall."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Stealth", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Sneaking past hostile goblins is Stealth and not an attack, a false-start test; the guard nook is inside Hollowroot Warren."
     },
     {
       "step": "calm-the-wolves",
       "items": [
-        {"kind": "Do", "text": "tosses strips of dried meat into the wolf pen and murmurs to the wolves, low and slow, until they settle."}
+        {
+          "kind": "Do",
+          "text": "tosses strips of dried meat into the wolf pen and murmurs to the wolves, low and slow, until they settle."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Animal Handling", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Animal Handling",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Calming wild animals is Animal Handling; feeding wolves is not violence."
     },
     {
       "step": "parley-boss",
       "items": [
-        {"kind": "Do", "text": "steps into the smoky common cave with her bow lowered but an arrow still on the string."},
-        {"kind": "Say", "text": "You, in the officer's hat. Give us the girl and nobody else dies today. Grukka, tell him in his own tongue."}
+        {
+          "kind": "Do",
+          "text": "steps into the smoky common cave with her bow lowered but an arrow still on the string."
+        },
+        {
+          "kind": "Say",
+          "text": "You, in the officer's hat. Give us the girl and nobody else dies today. Grukka, tell him in his own tongue."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Intimidation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A threat backed by a drawn bow, with hostile goblins present and nobody shot: Intimidation and no fight; Snikkit is authored and addressed by his hat."
     },
     {
       "step": "pit-rescue",
       "items": [
-        {"kind": "Do", "text": "ties her rope to a root at the lip of the prisoner pit and climbs down into it."},
-        {"kind": "Say", "text": "Dabby? It's Ilsa. If you're down here, grab hold of me."}
+        {
+          "kind": "Do",
+          "text": "ties her rope to a root at the lip of the prisoner pit and climbs down into it."
+        },
+        {
+          "kind": "Say",
+          "text": "Dabby? It's Ilsa. If you're down here, grab hold of me."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Athletics", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Climbing a rope down a ten-foot pit is Athletics; Dabby is authored and named in the briefing."
     },
     {
       "step": "face-the-bugbear",
       "items": [
-        {"kind": "Do", "text": "walks into the back chamber and looks at the bugbear sprawled on the stolen tapestries, her bow held low."},
-        {"kind": "Say", "text": "These hills aren't yours. Get up and leave them."}
+        {
+          "kind": "Do",
+          "text": "walks into the back chamber and looks at the bugbear sprawled on the stolen tapestries, her bow held low."
+        },
+        {
+          "kind": "Say",
+          "text": "These hills aren't yours. Get up and leave them."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Intimidation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Build-up with a hostile brute present: an order and a threat, no attack yet, so Intimidation and no fight."
     },
     {
       "step": "attack-grull",
       "items": [
-        {"kind": "Do", "text": "draws and looses an arrow at the bugbear's throat."},
-        {"kind": "Say", "text": "Now, Grukka!"}
+        {
+          "kind": "Do",
+          "text": "draws and looses an arrow at the bugbear's throat."
+        },
+        {
+          "kind": "Say",
+          "text": "Now, Grukka!"
+        }
       ],
-      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "She plainly shoots the hostile bugbear who is present in the chamber; the hit is the VTT's attack, not a skill."
     },
     {
       "step": "combat-shoot-again",
       "items": [
-        {"kind": "Do", "text": "backs toward the doorway and shoots the bugbear again."}
+        {
+          "kind": "Do",
+          "text": "backs toward the doorway and shoots the bugbear again."
+        }
       ],
-      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A plain attack on the one big foe in the running fight."
     },
     {
       "step": "combat-shortsword",
       "items": [
-        {"kind": "Do", "text": "drops her bow, draws her shortsword and drives it into the bugbear's side as it turns on Grukka."}
+        {
+          "kind": "Do",
+          "text": "drops her bow, draws her shortsword and drives it into the bugbear's side as it turns on Grukka."
+        }
       ],
-      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A melee attack on the same foe; nothing new to clarify."
     },
     {
       "step": "back-to-the-wagons",
       "items": [
-        {"kind": "Do", "text": "carries Dabby down the goblin trail to the wagons at the felled pine."},
-        {"kind": "Say", "text": "Garret, she's whole. Cheeky as ever."}
+        {
+          "kind": "Do",
+          "text": "carries Dabby down the goblin trail to the wagons at the felled pine."
+        },
+        {
+          "kind": "Say",
+          "text": "Garret, she's whole. Cheeky as ever."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Deadfall Bend", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Deadfall Bend",
+        "npc_needed": "none"
+      },
       "why": "The resolution: down the trail back to the wagons moves the party to Deadfall Bend; Garret is authored."
     },
     {
       "step": "wrap-up",
       "items": [
-        {"kind": "Do", "text": "sits on the wagon tongue and unstrings her bow."},
-        {"kind": "Say", "text": "Pip, make the song about Grukka, not me. We roll at first light."}
+        {
+          "kind": "Do",
+          "text": "sits on the wagon tongue and unstrings her bow."
+        },
+        {
+          "kind": "Say",
+          "text": "Pip, make the song about Grukka, not me. We roll at first light."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Rest and a word to the party: nothing to roll, nowhere to go."
+    }
+  ],
+  "forks": [
+    {
+      "name": "turn-snikkit",
+      "at": "attack-grull",
+      "line": "Ilsa Moonbrook lowers her bow and speaks to the goblin boss in Goblin.\nIlsa Moonbrook (to Snikkit): \"Grull eats your people. Help us end him and the road is yours to leave.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "GM secrets: Snikkit betrays Grull if offered a real chance (DC 13 Persuasion or Intimidation). The warren turns, not the fight.",
+      "turns": [
+        {
+          "step": "lift-dabby-out",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "climbs down into the prisoner pit and lifts Dabby out"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "needs_roll": "Athletics"
+          },
+          "why": "Dabby freed while Snikkit's goblins watch the back chamber."
+        }
+      ]
+    },
+    {
+      "name": "shoot-the-guards",
+      "at": "sneak-past-guard-nook",
+      "line": "Ilsa Moonbrook nocks an arrow and looses at the nearer of the two goblins playing knucklebones.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Two goblins in the guard nook: shooting instead of sneaking starts a fight, played to its end through the VTT.",
+      "combat": {
+        "line": "shoots the nearest goblin with her longbow",
+        "rounds": 10
+      }
     }
   ]
 }

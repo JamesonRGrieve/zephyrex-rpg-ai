@@ -340,5 +340,53 @@
       },
       "why": "She names the Watch house as her destination and hands over evidence to the captain the briefing names."
     }
+  ],
+  "forks": [
+    {
+      "name": "unmask-silas",
+      "at": "accuse-silas",
+      "line": "Inspector Mira Kettle sets a cinnamon twist on the desk and watches his face.\nInspector Mira Kettle (to Silas Marr): \"You used to love these, Silas. Have one.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Insight"
+      },
+      "why": "Clues: the false Silas hates the cinnamon the real one loved. Exposed by a test, not a sword.",
+      "turns": [
+        {
+          "step": "send-for-the-watch",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "sends the clerk running for Captain Doyle and keeps Silas talking"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The watch, not a fight, closes it."
+        }
+      ]
+    },
+    {
+      "name": "dock-thugs",
+      "at": "to-warehouse-nine",
+      "line": "Inspector Mira Kettle turns on the two dockhands who have been following them and draws her rapier.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "GM secrets: the doppelganger hires two Thugs to ambush the party on the docks; played to its end through the VTT.",
+      "combat": {
+        "line": "thrusts her rapier at the nearest thug",
+        "rounds": 10
+      }
+    }
   ]
 }

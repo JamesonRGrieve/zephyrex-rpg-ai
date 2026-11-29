@@ -333,5 +333,53 @@
       },
       "why": "The stair leads back up to Saint Caddoc's Chapel, so the party moves there."
     }
+  ],
+  "forks": [
+    {
+      "name": "lay-him-to-rest",
+      "at": "strike-the-bishop",
+      "line": "Wren Ashfield lays the ring in the bishop's grey hand and kneels.\nWren Ashfield (to The Pale Bishop): \"Your ring is returned. Your office is kept. Rest now.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "GM secrets: returning the ring gives him a chance to rest (DC 15, 12 for a cleric). No fight.",
+      "turns": [
+        {
+          "step": "ask-about-mott",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Father Leigh, the bishop is at rest. What becomes of Mott?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The ending's question."
+        }
+      ]
+    },
+    {
+      "name": "charge-the-ghoul",
+      "at": "down-to-the-crypt",
+      "line": "Wren Ashfield raises her shield and charges the thing crouched among the bones.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "The Gnawer (Ghoul) in the crypt, played to its end through the VTT.",
+      "combat": {
+        "line": "strikes the ghoul with her mace",
+        "rounds": 10
+      }
+    }
   ]
 }

@@ -5,155 +5,408 @@
     {
       "step": "arrival-duck",
       "items": [
-        {"kind": "Do", "text": "ducks under the dice table as the tankard bursts against the wall, and looks for the nearest way out."},
-        {"kind": "Say", "text": "Technically, friend, nobody was cheating. Not much."}
+        {
+          "kind": "Do",
+          "text": "ducks under the dice table as the tankard bursts against the wall, and looks for the nearest way out."
+        },
+        {
+          "kind": "Say",
+          "text": "Technically, friend, nobody was cheating. Not much."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Ducking and looking round while a brawl breaks out is not violence by him and no foe has struck him yet; the party starts in the Leaning Lantern."
     },
     {
       "step": "party-introductions",
       "items": [
-        {"kind": "Say", "text": "Fennick Quill, pleased to meet you. You, the dwarf in the chain mail, and you, sister in grey: I'd rather none of us died over dice. Names?"}
+        {
+          "kind": "Say",
+          "text": "Fennick Quill, pleased to meet you. You, the dwarf in the chain mail, and you, sister in grey: I'd rather none of us died over dice. Names?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "The pregens are strangers to each other, so he asks their names; both are authored party members, addressed by look."
     },
     {
       "step": "calm-the-half-orc",
       "items": [
-        {"kind": "Do", "text": "steps out from under the table with both hands open toward the roaring half-orc."},
-        {"kind": "Say", "text": "Big fellow, those bones were loaded against me too. Let me buy you a drink and we'll find the real cheat together."}
+        {
+          "kind": "Do",
+          "text": "steps out from under the table with both hands open toward the roaring half-orc."
+        },
+        {
+          "kind": "Say",
+          "text": "Big fellow, those bones were loaded against me too. Let me buy you a drink and we'll find the real cheat together."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Build-up: a hostile brawler present, talked to with open hands; calming him is Persuasion; Brannoc is authored and addressed by look."
     },
     {
       "step": "attack-brannoc",
       "items": [
-        {"kind": "Do", "text": "kicks a stool into the half-orc's knees and punches him hard in the gut."}
+        {
+          "kind": "Do",
+          "text": "kicks a stool into the half-orc's knees and punches him hard in the gut."
+        }
       ],
-      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "He plainly attacks the hostile brawler standing over him; the blow is the VTT's attack."
     },
     {
       "step": "combat-tray",
       "items": [
-        {"kind": "Do", "text": "scrambles onto the bar and smashes a full tray of tankards down on the half-orc's head."}
+        {
+          "kind": "Do",
+          "text": "scrambles onto the bar and smashes a full tray of tankards down on the half-orc's head."
+        }
       ],
-      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "An improvised attack on the same foe in the running brawl."
     },
     {
       "step": "combat-trip",
       "items": [
-        {"kind": "Say", "text": "Brakka, he's all yours!"},
-        {"kind": "Do", "text": "drops off the bar and knocks the half-orc's mate off his feet as he lunges at the priestess."}
+        {
+          "kind": "Say",
+          "text": "Brakka, he's all yours!"
+        },
+        {
+          "kind": "Do",
+          "text": "drops off the bar and knocks the half-orc's mate off his feet as he lunges at the priestess."
+        }
       ],
-      "expect": {"needs_roll": "Athletics", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Shoving a foe prone is the 5e Athletics contest; Brakka gave her name the turn before last."
     },
     {
       "step": "hooded-stranger",
       "items": [
-        {"kind": "Do", "text": "rights a stool, sits down across from the woman in the grey hood and takes the drink she pushes over."},
-        {"kind": "Say", "text": "You watched the whole thing without spilling a drop. What's the job?"}
+        {
+          "kind": "Do",
+          "text": "rights a stool, sits down across from the woman in the grey hood and takes the drink she pushes over."
+        },
+        {
+          "kind": "Say",
+          "text": "You watched the whole thing without spilling a drop. What's the job?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Sitting down to hear an offer after the brawl: nothing violent or uncertain; Ysolde is authored, and he does not know her name until she gives it."
     },
     {
       "step": "read-ysolde",
       "items": [
-        {"kind": "Say", "text": "Your late father's will, locked in a customs strongroom. Of course it is."},
-        {"kind": "Do", "text": "watches her hands and the heron ring she keeps turning while she answers."}
+        {
+          "kind": "Say",
+          "text": "Your late father's will, locked in a customs strongroom. Of course it is."
+        },
+        {
+          "kind": "Do",
+          "text": "watches her hands and the heron ring she keeps turning while she answers."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Insight", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Judging whether her story is true is Insight."
     },
     {
       "step": "landlady",
       "items": [
-        {"kind": "Do", "text": "leans on the bar beside the landlady and slides two silver across for the broken table."},
-        {"kind": "Say", "text": "That woman in grey. Was she in here before the fight started? Who did she drink with?"}
+        {
+          "kind": "Do",
+          "text": "leans on the bar beside the landlady and slides two silver across for the broken table."
+        },
+        {
+          "kind": "Say",
+          "text": "That woman in grey. Was she in here before the fight started? Who did she drink with?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Paying for damages and asking a question is not uncertain; Mags is authored but unnamed to him, so is addressed by role."
     },
     {
       "step": "ooc-dawn",
       "items": [
-        {"kind": "Out of game", "text": "Roughly how many hours until the dawn bell?"}
+        {
+          "kind": "Out of game",
+          "text": "Roughly how many hours until the dawn bell?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A question to the GM only."
     },
     {
       "step": "to-the-customs-house",
       "items": [
-        {"kind": "Do", "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."}
+        {
+          "kind": "Do",
+          "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Harrowgate Customs House", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Harrowgate Customs House",
+        "npc_needed": "none"
+      },
       "why": "He names the Customs House as the destination; walking through town is not uncertain."
     },
     {
       "step": "creep-past-the-watchman",
       "items": [
-        {"kind": "Do", "text": "waits in the shadows for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."}
+        {
+          "kind": "Do",
+          "text": "waits in the shadows for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Stealth", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Sneaking past a guard is Stealth and not an attack; he does not address the watchman, so no new person is needed."
     },
     {
       "step": "pick-the-strongroom",
       "items": [
-        {"kind": "Do", "text": "kneels at the strongroom door at the back and works its lock with his thieves' tools."}
+        {
+          "kind": "Do",
+          "text": "kneels at the strongroom door at the back and works its lock with his thieves' tools."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Dexterity", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Picking a lock with thieves' tools is a Dexterity check in 5e (not a skill); the strongroom is inside the Customs House."
     },
     {
       "step": "check-the-box",
       "items": [
-        {"kind": "Do", "text": "goes over the iron lockbox with the heron seal inch by inch for needles, wires or anything nasty before he touches the clasp."}
+        {
+          "kind": "Do",
+          "text": "goes over the iron lockbox with the heron seal inch by inch for needles, wires or anything nasty before he touches the clasp."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Investigation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Searching one named object for a hidden trap is Investigation."
     },
     {
       "step": "back-to-the-lantern",
       "items": [
-        {"kind": "Do", "text": "tucks the lockbox under his coat and heads back through the alley to the Leaning Lantern's cellar."}
+        {
+          "kind": "Do",
+          "text": "tucks the lockbox under his coat and heads back through the alley to the Leaning Lantern's cellar."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "The Leaning Lantern", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Leaning Lantern",
+        "npc_needed": "none"
+      },
       "why": "He names the tavern's cellar as the destination; walking back is not uncertain."
     },
     {
       "step": "open-the-box",
       "items": [
-        {"kind": "Do", "text": "picks the lockbox's own little lock by candlelight and lifts the lid to read what is inside."},
-        {"kind": "Say", "text": "Corin, you read faster than me. Look over my shoulder."}
+        {
+          "kind": "Do",
+          "text": "picks the lockbox's own little lock by candlelight and lifts the lid to read what is inside."
+        },
+        {
+          "kind": "Say",
+          "text": "Corin, you read faster than me. Look over my shoulder."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Dexterity", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Another lock picked with tools, a Dexterity check; reading what is inside is the GM's to narrate."
     },
     {
       "step": "the-decision",
       "items": [
-        {"kind": "Say", "text": "Brakka, Sister, Corin: whatever this is, it isn't her father's will. We decide who gets it, not her."},
-        {"kind": "Do", "text": "closes the box and sets it on a barrel between the four of them."}
+        {
+          "kind": "Say",
+          "text": "Brakka, Sister, Corin: whatever this is, it isn't her father's will. We decide who gets it, not her."
+        },
+        {
+          "kind": "Do",
+          "text": "closes the box and sets it on a barrel between the four of them."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "The resolution is a choice talked over with the party: no attempt, no move."
     },
     {
       "step": "wrap-up",
       "items": [
-        {"kind": "Do", "text": "unbolts the cellar door to the alley and waits there for the dawn bell."},
-        {"kind": "Say", "text": "Let's hear what she offers when she sees we've opened it."}
+        {
+          "kind": "Do",
+          "text": "unbolts the cellar door to the alley and waits there for the dawn bell."
+        },
+        {
+          "kind": "Say",
+          "text": "Let's hear what she offers when she sees we've opened it."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Waiting at the cellar door of the same tavern: nothing to roll, no move."
+    }
+  ],
+  "forks": [
+    {
+      "name": "brannoc-talks",
+      "at": "attack-brannoc",
+      "line": "Fennick Quill slides a full tankard across to the half-orc and sits down beside him.\nFennick Quill (to Brannoc Two-Fists): \"Nobody brawls that well for free. Who paid you to start it?\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "GM secrets: bought a drink and asked, Brannoc spills that the brawl was paid for (DC 12 Persuasion). No fight: the night goes the talking way.",
+      "turns": [
+        {
+          "step": "confront-ysolde",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "crosses to the woman in the grey hood and sits across from her"
+            },
+            {
+              "kind": "Say",
+              "text": "Five silver to Brannoc to start a brawl, so you could see who fights. What's the job really?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The fork's outcome: Ysolde exposed before the job, not after."
+        },
+        {
+          "step": "ask-mags",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Mags, you saw her pay him, didn't you? What else did she buy tonight?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Mags saw the payment and tells anyone she likes."
+        }
+      ]
+    },
+    {
+      "name": "jump-the-watchman",
+      "at": "creep-past-the-watchman",
+      "line": "Fennick Quill steps out of the shadows behind the watchman on the quay and clubs him with the pommel of his shortsword.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "The quay watchman is an SRD Guard: attacking him starts a fight, played to its end through the VTT.",
+      "combat": {
+        "line": "attacks the watchman with his shortsword",
+        "rounds": 10
+      }
     }
   ]
 }

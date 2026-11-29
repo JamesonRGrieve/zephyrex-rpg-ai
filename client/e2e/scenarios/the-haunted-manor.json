@@ -337,5 +337,52 @@
       "why": "The closing decision, told to the party: no fight, no roll, no move, and Bastian is authored and named in the briefing."
     }
   ],
-  "$seats": "Seat switches (the operator, 2026-11-25): Seraphine Dusk for turns 1–5, Garrow Blackthorn from gallery-ghost, the GM from hester-persuade, Seraphine again from into-the-crypt; each switch holds continuity (the same chat, nothing lost, the seat recorded)."
+  "$seats": "Seat switches (the operator, 2026-11-25): Seraphine Dusk for turns 1–5, Garrow Blackthorn from gallery-ghost, the GM from hester-persuade, Seraphine again from into-the-crypt; each switch holds continuity (the same chat, nothing lost, the seat recorded).",
+  "forks": [
+    {
+      "name": "burn-the-will",
+      "at": "wrap-up",
+      "line": "Seraphine Dusk holds the will over the candle flame until it catches.\nSeraphine Dusk (to everyone): \"Lord Bastian paid for silence. He gets it.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "GM secrets: burn it as hired and Isolde is never at rest, the haunting worsens. The other ending.",
+      "turns": [
+        {
+          "step": "isolde-reacts",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "watches the gallery as every candle in the hall gutters at once"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The haunting answers the burned will."
+        }
+      ]
+    },
+    {
+      "name": "armed-on-the-stairs",
+      "at": "stairs-past-the-suit",
+      "line": "Seraphine Dusk draws her mace and climbs the stairs past the suit of armour.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "GM secrets: the Watchful Suit (Animated Armor) attacks anyone who climbs the stairs with a weapon drawn; played to its end through the VTT.",
+      "combat": {
+        "line": "strikes the animated armour with her mace",
+        "rounds": 12
+      }
+    }
+  ]
 }

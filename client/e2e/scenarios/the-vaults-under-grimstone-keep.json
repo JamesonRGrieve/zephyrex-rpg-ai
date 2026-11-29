@@ -328,5 +328,53 @@
       },
       "why": "Picking up the item they came for after the fight: no roll."
     }
+  ],
+  "forks": [
+    {
+      "name": "prod-the-chest",
+      "at": "stab-the-chest",
+      "line": "Skeeve Marlow prods the iron-bound chest with the butt of a torch from arm's length before touching it.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Investigation"
+      },
+      "why": "The chest is a Mimic: spotted, it is left alone and the seal taken from the effigy.",
+      "turns": [
+        {
+          "step": "take-the-gold",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "takes the reliquary gold from the alcove, well clear of the chest"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Out with the seal and the gold, no fight."
+        }
+      ]
+    },
+    {
+      "name": "fight-the-ogre",
+      "at": "bribe-the-ogre",
+      "line": "Skeeve Marlow throws a dagger at the chained ogre on the cistern bridge.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "GM secrets: insults or attacks make Bruk a deadly fight; played to its end through the VTT.",
+      "combat": {
+        "line": "throws a dagger at the ogre",
+        "rounds": 12
+      }
+    }
   ]
 }

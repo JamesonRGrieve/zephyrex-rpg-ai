@@ -331,5 +331,53 @@
       },
       "why": "The main channel runs on to Bramford, so the party moves there."
     }
+  ],
+  "forks": [
+    {
+      "name": "hand-over-tibb",
+      "at": "confront-tibb",
+      "line": "Ansel Brook drags Old Tibb up to the captain by his collar.\nAnsel Brook (to Moll Briggs): \"Your steersman signals the pirates with that lantern. He is yours to judge.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "GM secrets: Moll decides Tibb's fate. Handing him over now changes who meets the pirates and how.",
+      "turns": [
+        {
+          "step": "lay-a-trap",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "has the crew douse the lanterns and lie low along the rail"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The boarding met by a ready crew."
+        }
+      ]
+    },
+    {
+      "name": "storm-the-hulk",
+      "at": "creep-the-deck",
+      "line": "Kesh Saltreed vaults onto the hulk's deck and attacks the nearer lookout.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Two pirates watch from the Gullwrack's deck: storming instead of creeping, played to its end through the VTT.",
+      "combat": {
+        "line": "attacks the nearest pirate",
+        "rounds": 10
+      },
+      "turns": []
+    }
   ]
 }

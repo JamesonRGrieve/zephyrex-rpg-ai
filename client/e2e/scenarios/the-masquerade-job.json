@@ -334,5 +334,53 @@
       },
       "why": "A long rest: nothing uncertain, nowhere to go."
     }
+  ],
+  "forks": [
+    {
+      "name": "sell-it-back",
+      "at": "deliver-the-ledger",
+      "line": "Rhea Sabletongue sends a masked courier to Lord Duskmere: his ledger can be bought back, for a price.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The other ending: the ledger sold back to Duskmere instead of to the widow.",
+      "turns": [
+        {
+          "step": "name-the-price",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Two hundred gold, and no faces remembered. Tell him that."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The deal and its consequences in Velacorte."
+        }
+      ]
+    },
+    {
+      "name": "stair-guard",
+      "at": "creep-down-the-stair",
+      "line": "Corin Vale steps out on the servants' stair and strikes the guard before he can call out.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "A Duskmere guard on the stair: a fight, played to its end through the VTT.",
+      "combat": {
+        "line": "strikes the guard",
+        "rounds": 10
+      },
+      "turns": []
+    }
   ]
 }

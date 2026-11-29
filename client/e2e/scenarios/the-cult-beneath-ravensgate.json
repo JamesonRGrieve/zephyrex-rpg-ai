@@ -328,5 +328,54 @@
       },
       "why": "A long rest and a word to the prioress: nothing uncertain, nowhere to go."
     }
+  ],
+  "forks": [
+    {
+      "name": "talk-down-vey",
+      "at": "strike-mother-vey",
+      "line": "Garran Holt lowers his blade.\nGarran Holt (to Mother Vey): \"The thing in the cistern eats children. It is no god. Let the girl go.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "Mother Vey was an almshouse girl herself: the Choir talked down before the rite completes.",
+      "turns": [
+        {
+          "step": "open-the-cage",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "forces the iron cage open and lifts Nell out"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "needs_roll": "Athletics"
+          },
+          "why": "Nell freed without a fight."
+        }
+      ]
+    },
+    {
+      "name": "storm-the-chapel",
+      "at": "creep-to-the-chanting",
+      "line": "Garran Holt bursts into the chapel and attacks the nearest of the chanting cultists.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Mother Vey and four Cultists: storming in starts the fight, played to its end through the VTT.",
+      "combat": {
+        "line": "attacks the nearest cultist with his longsword",
+        "rounds": 12
+      }
+    }
   ]
 }

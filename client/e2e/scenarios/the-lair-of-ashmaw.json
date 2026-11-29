@@ -330,5 +330,54 @@
       },
       "why": "The mule track runs back down to Kettleford, so the party moves there; handing over the hammer needs no roll."
     }
+  ],
+  "forks": [
+    {
+      "name": "flatter-ashmaw",
+      "at": "charge-the-dragon",
+      "line": "Tharok Emberhide bows low to the wyrmling.\nTharok Emberhide (to Ashmaw): \"A hoard twice this size waits in the southern peaks, and a sheep a week until you go.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "GM secrets: flattery buys a hearing, and tribute plus a bigger hoard elsewhere (DC 16) sends it south.",
+      "turns": [
+        {
+          "step": "tell-hulda",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Hulda, the wyrmling flies south at dawn. The hammer stays on its hoard until then."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Kettleford spared a fight."
+        }
+      ]
+    },
+    {
+      "name": "beetle-fight",
+      "at": "sneak-past-the-nest",
+      "line": "Lyss Underbough throws a stone at the nearest fire beetle.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Three Giant Fire Beetles in the slag heaps: provoked, a fight played to its end through the VTT.",
+      "combat": {
+        "line": "attacks the nearest fire beetle",
+        "rounds": 10
+      },
+      "turns": []
+    }
   ]
 }

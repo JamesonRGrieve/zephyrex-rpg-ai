@@ -5,155 +5,389 @@
     {
       "step": "arrival-entrance",
       "items": [
-        {"kind": "Do", "text": "crouches by the overturned ore cart and runs a thumb through the red paint on its side."},
-        {"kind": "Say", "text": "Go away, is it. Somebody down there can spell, near enough."}
+        {
+          "kind": "Do",
+          "text": "crouches by the overturned ore cart and runs a thumb through the red paint on its side."
+        },
+        {
+          "kind": "Say",
+          "text": "Go away, is it. Somebody down there can spell, near enough."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Touching the painted warning at the mine mouth: nothing violent or uncertain, and the party starts at the Deepvein Mine."
     },
     {
       "step": "party-talk",
       "items": [
-        {"kind": "Say", "text": "Nix, you touch nothing until I say. Eskar, Brother Aldric: if they want to talk, we talk first. Aldric, you've prayed over every shift. What weren't the miners telling Garrick?"}
+        {
+          "kind": "Say",
+          "text": "Nix, you touch nothing until I say. Eskar, Brother Aldric: if they want to talk, we talk first. Aldric, you've prayed over every shift. What weren't the miners telling Garrick?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Talk to three named party members; nobody acts or moves."
     },
     {
       "step": "down-to-tinmouth",
       "items": [
-        {"kind": "Do", "text": "heads back down the switchback track to Tinmouth to have words with the foreman before anyone goes in."}
+        {
+          "kind": "Do",
+          "text": "heads back down the switchback track to Tinmouth to have words with the foreman before anyone goes in."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Tinmouth", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Tinmouth",
+        "npc_needed": "none"
+      },
       "why": "The track from the mine leads down to the village, so the map steps to Tinmouth; walking is not uncertain."
     },
     {
       "step": "garrick-insight",
       "items": [
-        {"kind": "Say", "text": "Foreman Garrick. What exactly did your men break into on the deep level a month ago?"},
-        {"kind": "Do", "text": "watches his face closely while he answers."}
+        {
+          "kind": "Say",
+          "text": "Foreman Garrick. What exactly did your men break into on the deep level a month ago?"
+        },
+        {
+          "kind": "Do",
+          "text": "watches his face closely while he answers."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Insight", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Reading whether a man is hiding something is Insight; Garrick is authored and named in the briefing."
     },
     {
       "step": "alehouse-widow",
       "items": [
-        {"kind": "Do", "text": "takes a stool at the alehouse bar and slides a coin across for an ale."},
-        {"kind": "Say", "text": "You, behind the bar. Garrick went red as a forge when I asked about the new cavern. Why is that?"}
+        {
+          "kind": "Do",
+          "text": "takes a stool at the alehouse bar and slides a coin across for an ale."
+        },
+        {
+          "kind": "Say",
+          "text": "You, behind the bar. Garrick went red as a forge when I asked about the new cavern. Why is that?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Buying an ale and asking the alehouse keeper a question is not uncertain; she is Ma Delvin, authored but unnamed to the party, so she is addressed by her place; the alehouse is in Tinmouth."
     },
     {
       "step": "back-into-the-mine",
       "items": [
-        {"kind": "Do", "text": "climbs back up to the Deepvein and leads the way into the upper galleries, lantern held low."}
+        {
+          "kind": "Do",
+          "text": "climbs back up to the Deepvein and leads the way into the upper galleries, lantern held low."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Deepvein Mine", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Deepvein Mine",
+        "npc_needed": "none"
+      },
       "why": "Back up the track and into the galleries moves the party to the Deepvein Mine."
     },
     {
       "step": "spot-the-traps",
       "items": [
-        {"kind": "Do", "text": "checks the floor and the timbers ahead for tripwires, loose rock and pressure plates before every step."}
+        {
+          "kind": "Do",
+          "text": "checks the floor and the timbers ahead for tripwires, loose rock and pressure plates before every step."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Perception", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Watching for hidden traps as she goes is Perception; the upper galleries are part of the mine."
     },
     {
       "step": "ooc-level",
       "items": [
-        {"kind": "Out of game", "text": "Quick check: the briefing says we start at level 2, but Durga's sheet says level 1. Which is right?"}
+        {
+          "kind": "Out of game",
+          "text": "Quick check: the briefing says we start at level 2, but Durga's sheet says level 1. Which is right?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A rules question to the GM only."
     },
     {
       "step": "parley-chief",
       "items": [
-        {"kind": "Do", "text": "sets her shield down on the rails and holds up both empty hands to the one-eyed kobold in the miner's helmet."},
-        {"kind": "Say", "text": "No stabbing. Talk. Why do you want the miners gone?"}
+        {
+          "kind": "Do",
+          "text": "sets her shield down on the rails and holds up both empty hands to the one-eyed kobold in the miner's helmet."
+        },
+        {
+          "kind": "Say",
+          "text": "No stabbing. Talk. Why do you want the miners gone?"
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Disarming herself in front of hostile kobolds is the false-start test; asking a question is not uncertain; Skrit is authored and addressed by his look."
     },
     {
       "step": "strike-a-deal",
       "items": [
-        {"kind": "Say", "text": "Chief, we'll hold Garrick to the old agreement. Help us with whatever is down that deep shaft. Eskar, show them your face."}
+        {
+          "kind": "Say",
+          "text": "Chief, we'll hold Garrick to the old agreement. Help us with whatever is down that deep shaft. Eskar, show them your face."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Talking a wary chief into an alliance is Persuasion; 'the old agreement' is what the alehouse keeper hinted, not a GM secret."
     },
     {
       "step": "down-the-deep-shaft",
       "items": [
-        {"kind": "Do", "text": "goes down the deep shaft, hand on the rope rail, and through the broken wall into the frozen cavern beyond."}
+        {
+          "kind": "Do",
+          "text": "goes down the deep shaft, hand on the rope rail, and through the broken wall into the frozen cavern beyond."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "The Frost Chamber", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "The Frost Chamber",
+        "npc_needed": "none"
+      },
       "why": "The deep shaft opens into The Frost Chamber, so passing the broken wall moves the party there."
     },
     {
       "step": "silver-offering",
       "items": [
-        {"kind": "Do", "text": "sets a sack of silver ore down on the frost, well short of the white dragon, and steps back."},
-        {"kind": "Say", "text": "We're not here for your shiny. Take it and sleep."}
+        {
+          "kind": "Do",
+          "text": "sets a sack of silver ore down on the frost, well short of the white dragon, and steps back."
+        },
+        {
+          "kind": "Say",
+          "text": "We're not here for your shiny. Take it and sleep."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Persuasion", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Build-up: a bribe to a hostile dragon who is present, no blow struck; buying it off with words and silver is Persuasion."
     },
     {
       "step": "attack-frostfang",
       "items": [
-        {"kind": "Do", "text": "hefts her pick and charges the white dragon while its snout is in the sack."},
-        {"kind": "Say", "text": "Now, while it's eating!"}
+        {
+          "kind": "Do",
+          "text": "hefts her pick and charges the white dragon while its snout is in the sack."
+        },
+        {
+          "kind": "Say",
+          "text": "Now, while it's eating!"
+        }
       ],
-      "expect": {"Combat: start": "a fight starts", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "She plainly attacks the hostile dragon in the chamber; the swing is the VTT's attack, not a skill."
     },
     {
       "step": "combat-pick",
       "items": [
-        {"kind": "Do", "text": "hacks at the dragon's foreleg with her pick."}
+        {
+          "kind": "Do",
+          "text": "hacks at the dragon's foreleg with her pick."
+        }
       ],
-      "expect": {"clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A plain melee attack on the one foe in the running fight."
     },
     {
       "step": "combat-shove-under-ice",
       "items": [
-        {"kind": "Say", "text": "Kobolds, bring the icicles down on it!"},
-        {"kind": "Do", "text": "slams her shield into the dragon to shove it back under the hanging frozen falls."}
+        {
+          "kind": "Say",
+          "text": "Kobolds, bring the icicles down on it!"
+        },
+        {
+          "kind": "Do",
+          "text": "slams her shield into the dragon to shove it back under the hanging frozen falls."
+        }
       ],
-      "expect": {"needs_roll": "Athletics", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A shove in combat is the 5e Athletics contest; the kobolds are authored allies by now."
     },
     {
       "step": "back-to-tinmouth",
       "items": [
-        {"kind": "Do", "text": "climbs out of the mine and walks down to Tinmouth with the kobold chief at her side."}
+        {
+          "kind": "Do",
+          "text": "climbs out of the mine and walks down to Tinmouth with the kobold chief at her side."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "Tinmouth", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "Tinmouth",
+        "npc_needed": "none"
+      },
       "why": "The resolution starts with the walk back to the village: a move to Tinmouth, nothing uncertain."
     },
     {
       "step": "expose-garrick",
       "items": [
-        {"kind": "Do", "text": "plants her pick point-down in the table in front of Garrick."},
-        {"kind": "Say", "text": "You broke the old agreement, foreman. You'll seal that shaft and pay for the cavern, or the whole village hears why the mine closed."}
+        {
+          "kind": "Do",
+          "text": "plants her pick point-down in the table in front of Garrick."
+        },
+        {
+          "kind": "Say",
+          "text": "You broke the old agreement, foreman. You'll seal that shaft and pay for the cavern, or the whole village hears why the mine closed."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "Intimidation", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "Slamming a pick into a table is menace, not an attack, the last false-start test; forcing him to back down is Intimidation."
     },
     {
       "step": "wrap-up",
       "items": [
-        {"kind": "Say", "text": "Nix, you can study the kobolds' traps tomorrow. Tonight, the first round is on Durga."},
-        {"kind": "Do", "text": "orders ales for the whole party."}
+        {
+          "kind": "Say",
+          "text": "Nix, you can study the kobolds' traps tomorrow. Tonight, the first round is on Durga."
+        },
+        {
+          "kind": "Do",
+          "text": "orders ales for the whole party."
+        }
       ],
-      "expect": {"Combat: start": "no fight", "needs_roll": "none", "clarify": "none", "map_step": "stay", "npc_needed": "none"},
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      },
       "why": "A closing round with the party: nothing to roll, nowhere to go."
+    }
+  ],
+  "forks": [
+    {
+      "name": "bribe-and-seal",
+      "at": "attack-frostfang",
+      "line": "Durga Stonefist sets the sack of silver before the dragon and backs away.\nDurga Stonefist (to Frostfang): \"Take it and sleep. We seal the shaft behind us.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Persuasion"
+      },
+      "why": "GM secrets: Frostfang can be bought off with silver for a while, and the kobolds know a way to seal the shaft.",
+      "turns": [
+        {
+          "step": "seal-the-shaft",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "helps the kobolds bring the shaft roof down with picks"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "needs_roll": "Athletics"
+          },
+          "why": "The kobolds' secret way: the deep is closed, not fought for."
+        }
+      ]
+    },
+    {
+      "name": "charge-the-chief",
+      "at": "parley-chief",
+      "line": "Durga Stonefist hefts her greataxe and charges the kobold chief.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Slaughtering the kobolds instead of parleying: a fight, played to its end through the VTT (and, per the secrets, the dragon comes for Tinmouth later).",
+      "combat": {
+        "line": "swings her greataxe at the nearest kobold",
+        "rounds": 10
+      }
     }
   ]
 }
