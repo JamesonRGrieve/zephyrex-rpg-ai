@@ -42,32 +42,34 @@ export async function api<T>(
   extraHeaders: Record<string, string> = {},
 ): Promise<T> {
   if (!page.url().startsWith('http')) await page.goto('/play');
-  const answer = await page.evaluate(
-    async ({ method, path, body, extraHeaders }) => {
-      const token = document.cookie
-        .split('; ')
-        .find((cookie) => cookie.startsWith('zx_csrf='))
-        ?.slice('zx_csrf='.length);
-      // Bounded (build87's suite, 2026-11-29: The Haunted Manor hung twice after a round, an hour and more with no request
-      // answered, until the 3 h test timeout, with nothing saying which call waited): a call unanswered in 3 minutes
-      // fails, naming itself.
-      const response = await fetch(`/api/v1/${path}`, {
-        method,
-        signal: AbortSignal.timeout(180_000),
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token === undefined ? {} : { 'X-CSRF-Token': token }),
-          ...extraHeaders,
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
-      return { status: response.status, text: await response.text() };
-    },
-    { method, path, body, extraHeaders },
-  ).catch((error: unknown) => {
-    throw new Error(`${method} ${path}: ${error instanceof Error ? error.message : String(error)}`);
-  });
+  const answer = await page
+    .evaluate(
+      async ({ method, path, body, extraHeaders }) => {
+        const token = document.cookie
+          .split('; ')
+          .find((cookie) => cookie.startsWith('zx_csrf='))
+          ?.slice('zx_csrf='.length);
+        // Bounded (build87's suite, 2026-11-29: The Haunted Manor hung twice after a round, an hour and more with no request
+        // answered, until the 3 h test timeout, with nothing saying which call waited): a call unanswered in 3 minutes
+        // fails, naming itself.
+        const response = await fetch(`/api/v1/${path}`, {
+          method,
+          signal: AbortSignal.timeout(180_000),
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token === undefined ? {} : { 'X-CSRF-Token': token }),
+            ...extraHeaders,
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        return { status: response.status, text: await response.text() };
+      },
+      { method, path, body, extraHeaders },
+    )
+    .catch((error: unknown) => {
+      throw new Error(`${method} ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    });
   if (answer.status >= 400) throw new Error(`${method} ${path} answered ${answer.status}: ${answer.text}`);
   return JSON.parse(answer.text) as T;
 }
@@ -199,11 +201,9 @@ export async function setMultiActor(page: Page, chatId: string): Promise<boolean
   // The page writes the chat as a session opens (its cast, the party's place), so a read can be stale by the
   // time it's written back: a 412 is read afresh and tried again.
   for (let attempt = 0; ; attempt += 1) {
-    const { chat } = await api<{ chat: { updated_at: string | null; created_at: string; group_settings?: Record<string, unknown> } }>(
-      page,
-      'GET',
-      `chat/${chatId}`,
-    );
+    const { chat } = await api<{
+      chat: { updated_at: string | null; created_at: string; group_settings?: Record<string, unknown> };
+    }>(page, 'GET', `chat/${chatId}`);
     try {
       await api(
         page,
