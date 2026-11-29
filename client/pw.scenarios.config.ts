@@ -10,6 +10,10 @@ export default defineConfig({
   outputDir: process.env.RC_OUT,
   use: {
     ...devices['Desktop Chrome'],
+    // A click on a control that never enables (a Send held disabled by a page that stays busy) fails after 10 minutes
+    // with a screenshot, instead of waiting out the 3 h test (build88's suite, 2026-11-29: Tavern Start sat silent 90
+    // minutes after a finished round, the page idle, no request made).
+    actionTimeout: 600_000,
     baseURL: process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
