@@ -606,6 +606,16 @@
         "required": false,
         "reads": [],
         "for": "a sheet shown or read"
+      },
+      "roll_location_loot": {
+        "args": [
+          "requester_id",
+          "campaign_id"
+        ],
+        "returns": "{campaign_id, level, dry_run, rolled: [{location_id, name, items, coins, gaps}], already_rolled}",
+        "required": false,
+        "reads": [],
+        "for": "every location's loot rolled once as play starts (VTT e56562e, the homebrew table)"
       }
     },
     "rpg_builder": {

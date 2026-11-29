@@ -16,8 +16,11 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
+from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import PARTY  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
+from zephyrex.lib.Logging import logger
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
 
@@ -113,6 +116,16 @@ class PlacePartyManager(AbstractBLLManager[Any], RouterMixin):
         wiki = wiki_campaign_for(
             CampaignFrameManager(requester_id=requester, model_registry=self.model_registry), chat.campaign_id
         )
+        if wiki:
+            # Every location's loot rolled once for the playthrough as play starts (the operator, 2026-11-29: "Each
+            # location should have loot generated", the homebrew table): the VTT's roll, idempotent (a second call
+            # rolls nothing new), authored loot untouched; a VTT without it, or a refusal, leaves only authored loot.
+            roll = loaded_ability(self.model_registry, "rpg_dice", "roll_location_loot")
+            if roll is not None:
+                try:
+                    await call_ability(roll, requester, wiki)
+                except Exception as error:
+                    logger.info(f"place_party: roll_location_loot answered {type(error).__name__}: {error}")
         scene = await scene_now(self.model_registry, requester, wiki) if wiki else None
         if scene is None:
             return PartyPlacedEnvelope(place_party=PartyPlaced())
