@@ -79,10 +79,17 @@ interface Verdict {
   note?: string;
 }
 
-const scripts: [string, Script][] = readdirSync(DIR)
-  .filter((file) => file.endsWith('.json'))
-  .map((file): [string, Script] => [file.replace(/\.json$/, ''), JSON.parse(readFileSync(join(DIR, file), 'utf8'))])
-  .filter(([slug]) => WANTED.length === 0 || WANTED.includes(slug));
+/**
+ * The scripts: this repo's (open content: the SRD's D&D) and any folder SUITE_DIRS names, colon-separated, for scripts
+ * that name a setting's own characters and places and so stay in its private vault (the operator, 2026-11-29: testing
+ * the other settings; Zephyrex RPG Settings' suites/, the 40k vault's Scripts/).
+ */
+const DIRS = [DIR, ...(process.env.SUITE_DIRS ?? '').split(':').filter((one) => one !== '')];
+const scripts: [string, Script][] = DIRS.flatMap((dir) =>
+  readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .map((file): [string, Script] => [file.replace(/\.json$/, ''), JSON.parse(readFileSync(join(dir, file), 'utf8'))]),
+).filter(([slug]) => WANTED.length === 0 || WANTED.includes(slug));
 
 async function signIn(page: Page): Promise<void> {
   await page.context().addCookies([
