@@ -30,6 +30,26 @@ def movers(items: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
     return [{"id": id_, "action": " ".join(actions)} for id_, actions in found.items()]
 
 
+def line_leaves(line: str) -> bool:
+    """Whether a line leaves the place it is in: an exit phrase, its words in order, not followed by one of
+    exit_not_before (contract map_step.$exit_not_before)."""
+    words = re.findall(r"[\w']+", line.lower())
+    never = [str(one).split() for one in MAP_STEP["exit_not_before"]]
+    for phrase in (str(one).split() for one in MAP_STEP["exit_words"]):
+        for start in range(len(words) - len(phrase) + 1):
+            if words[start : start + len(phrase)] != phrase:
+                continue
+            after = words[start + len(phrase) :]
+            if not any(after[: len(one)] == one for one in never):
+                return True
+    return False
+
+
+def named_in(name: str, line: str) -> bool:
+    """Whether the line names the place, as a whole name."""
+    return bool(name.strip()) and re.search(rf"(?<![\w']){re.escape(name.strip().lower())}(?![\w'])", line) is not None
+
+
 def map_questions(
     moving: Sequence[Mapping[str, str]],
     persons: Sequence[Mapping[str, Any]],
@@ -54,9 +74,15 @@ def map_questions(
         while at is not None and at.get("parent_id") and str(at["parent_id"]) not in holding:
             holding.add(str(at["parent_id"]))
             at = real.get(at["parent_id"])
-        words = set(re.findall(r"[\w']+", str(mover["action"]).lower()))
-        leaves = any(set(str(one).split()) <= words for one in MAP_STEP["exit_words"])
-        options = [id_ for id_ in options if leaves or id_ not in holding]
+        # Unless the line names it (build90's suite, The Haunted Manor: "walks down the drive to Hollin's End" from the
+        # manor in it could only stay).
+        action = str(mover["action"]).lower()
+        leaves = line_leaves(action)
+        options = [
+            id_
+            for id_ in options
+            if leaves or id_ not in holding or named_in(str((real.get(id_) or {}).get("name") or ""), action)
+        ]
         if len(options) < (1 if here is None else 2):
             continue
         labels: dict[str, str] = {}

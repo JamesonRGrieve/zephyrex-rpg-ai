@@ -110,9 +110,7 @@
     "tess": {
       "type": "choice",
       "instructions": "After this, where is Tessaly Kord? climbs into the Hab Deck. Pick the place the story now puts them, or stay.",
-      "criteria": [
-        "Hab Deck"
-      ]
+      "criteria": ["Hab Deck"]
     }
   },
   "picks": {
@@ -163,9 +161,7 @@
         "seat_location": {
           "id": "galley",
           "name": "Galley",
-          "chain": [
-            "The Ship"
-          ]
+          "chain": ["The Ship"]
         },
         "seat_moved": true
       }
@@ -184,9 +180,7 @@
         "seat_location": {
           "id": "bridge",
           "name": "the Bridge",
-          "chain": [
-            "The Ship"
-          ]
+          "chain": ["The Ship"]
         },
         "seat_moved": false
       }
@@ -205,10 +199,7 @@
         "seat_location": {
           "id": "bay2",
           "name": "Bay Two",
-          "chain": [
-            "Enginarium",
-            "The Ship"
-          ]
+          "chain": ["Enginarium", "The Ship"]
         },
         "seat_moved": true
       }
@@ -236,9 +227,7 @@
     {
       "id": "hesk",
       "name": "Old Hesk",
-      "aliases": [
-        "Hesk"
-      ]
+      "aliases": ["Hesk"]
     },
     {
       "id": "mags",
@@ -255,14 +244,9 @@
     {
       "name": "the GM narrates a departure (live chat ebff200f): asked, and the token comes off",
       "text": "Old Hesk pockets his coin and poles the ferry back across the river into the rain, leaving the party alone on the mill steps.",
-      "on_scene": [
-        "hesk",
-        "tam"
-      ],
+      "on_scene": ["hesk", "tam"],
       "seat": "tam",
-      "questions": [
-        "scene_hesk"
-      ],
+      "questions": ["scene_hesk"],
       "answers": {
         "scene_hesk": {
           "choice": "has left"
@@ -278,13 +262,9 @@
     {
       "name": "an NPC arrives: asked, and they get a token",
       "text": "Mags pushes through the door, dripping.",
-      "on_scene": [
-        "tam"
-      ],
+      "on_scene": ["tam"],
       "seat": "tam",
-      "questions": [
-        "scene_mags"
-      ],
+      "questions": ["scene_mags"],
       "answers": {
         "scene_mags": {
           "choice": "has arrived"
@@ -300,10 +280,7 @@
     {
       "name": "no one named: no question, no model call",
       "text": "Rain drums on the roof.",
-      "on_scene": [
-        "hesk",
-        "tam"
-      ],
+      "on_scene": ["hesk", "tam"],
       "seat": "tam",
       "questions": [],
       "answers": {},
@@ -312,14 +289,9 @@
     {
       "name": "named but staying: no change",
       "text": "Hesk spits into the river.",
-      "on_scene": [
-        "hesk",
-        "tam"
-      ],
+      "on_scene": ["hesk", "tam"],
       "seat": "tam",
-      "questions": [
-        "scene_hesk"
-      ],
+      "questions": ["scene_hesk"],
       "answers": {
         "scene_hesk": {
           "choice": "still here"
@@ -330,13 +302,30 @@
     {
       "name": "the seat's own character is never asked (the player moves them)",
       "text": "Tam walks down to the water.",
-      "on_scene": [
-        "tam"
-      ],
+      "on_scene": ["tam"],
       "seat": "tam",
       "questions": [],
       "answers": {},
       "changes": []
     }
+  ],
+  "leave_cases": [
+    { "line": "leaves the tavern for the street.", "leaves": true },
+    { "line": "steps out of the inn into the rain.", "leaves": true },
+    { "line": "heads out through the gate.", "leaves": true },
+    {
+      "line": "ducks under the dice table and looks for the nearest way out.",
+      "leaves": false
+    },
+    {
+      "line": "takes the shuttered lantern out of the old deckhand's hands.",
+      "leaves": false
+    },
+    {
+      "line": "steps out from under the table with both hands open.",
+      "leaves": false
+    },
+    { "line": "climbs the stairs to the gallery.", "leaves": false },
+    { "line": "waits outside by the door.", "leaves": true }
   ]
 }

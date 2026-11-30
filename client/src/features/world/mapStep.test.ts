@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/map-step-cases.json';
 import type { PlayerLine } from '~/features/chat/playerLines';
-import { groupHeads, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace } from './mapStep';
+import { groupHeads, lineLeaves, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace } from './mapStep';
 
 describe('the map step cases both twins run', () => {
   it('finds who moved: do lines with a movement word, never speech or narration', () => {
@@ -43,5 +43,30 @@ describe('groupHeads', () => {
   it('gives a named person or a single monster none', () => {
     expect(groupHeads({ name: 'Brannoc Two-Fists', person_kind: 'npc' })).toEqual([]);
     expect(groupHeads({ name: 'Snikkit', person_kind: 'monster' })).toEqual([]);
+  });
+});
+
+describe('lineLeaves (contract map-step-cases leave_cases)', () => {
+  it.each(cases.leave_cases)('$line', ({ line, leaves }) => {
+    expect(lineLeaves(line)).toBe(leaves);
+  });
+});
+
+describe('the town around the tavern', () => {
+  const locations = [
+    { id: 'harrowgate', name: 'Harrowgate', parent_id: null },
+    { id: 'lantern', name: 'The Leaning Lantern', parent_id: 'harrowgate' },
+    { id: 'customs', name: 'Harrowgate Customs House', parent_id: 'harrowgate' },
+  ];
+  const persons = [{ id: 'f', name: 'Fennick Quill', location_id: 'lantern' }];
+  it('is offered only when the line leaves, or names it', () => {
+    const ducking = mapQuestions(
+      [{ id: 'f', action: 'ducks under the table, looking for the nearest way out.' }],
+      persons,
+      locations,
+    );
+    expect(Object.keys(ducking.picks.f ?? {})).not.toContain('Harrowgate');
+    const naming = mapQuestions([{ id: 'f', action: 'walks down the street to Harrowgate proper.' }], persons, locations);
+    expect(Object.keys(naming.picks.f ?? {})).toContain('Harrowgate');
   });
 });

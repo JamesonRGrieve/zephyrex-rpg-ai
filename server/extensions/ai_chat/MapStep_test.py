@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-found]
     departures,
     group_heads,
+    line_leaves,
     map_questions,
     movers,
     scene_changed,
@@ -124,6 +125,12 @@ def test_the_town_around_the_tavern_is_offered_only_when_the_line_leaves() -> No
     if "f" in leaving:
         assert any(label.startswith("Stay at The Leaning Lantern, in Harrowgate") for label in leaving["f"]["criteria"])
 
+    # Unless the line names the town (build90's suite, The Haunted Manor: "walks down the drive to Hollin's End").
+    naming, _picks, _stay = map_questions(
+        [{"id": "f", "action": "walks down the street to Harrowgate proper."}], persons, locations
+    )
+    assert "Harrowgate" in naming["f"]["criteria"]
+
 
 def test_a_place_named_outright_is_offered_however_many_are_nearby() -> None:
     # The scenario suite, 2026-11-25 (The Split Antler): "walks into the Wading Crow" from a region with seven
@@ -157,3 +164,8 @@ def test_a_named_person_gets_no_head_noun() -> None:
     assert group_heads(brannoc) == []
     assert group_heads({"id": "s", "name": "Snikkit", "person_kind": "monster"}) == []
     assert scene_questions("Three goblins burst from the ditch.", [brannoc], [], None) == {}
+
+
+def test_a_line_leaves_only_by_a_whole_exit_phrase() -> None:
+    for case in CASES["leave_cases"]:
+        assert line_leaves(case["line"]) is case["leaves"], case["line"]

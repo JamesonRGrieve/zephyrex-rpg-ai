@@ -22,6 +22,24 @@ export function movers(items: readonly PlayerLine[]): { id: string; action: stri
   return [...found].map(([id, actions]) => ({ id, action: actions.join(' ') }));
 }
 
+/**
+ * Whether a line leaves the place it is in: an exit phrase, its words in order, not followed by one of
+ * exit_not_before (contract map_step.$exit_not_before), as the server's line_leaves.
+ */
+export function lineLeaves(line: string): boolean {
+  const words = line.toLowerCase().match(/[\p{L}\p{N}_']+/gu) ?? [];
+  const never = MAP_STEP.exit_not_before.map((one) => one.split(/\s+/));
+  return MAP_STEP.exit_words.some((one) => {
+    const phrase = one.split(/\s+/);
+    for (let start = 0; start + phrase.length <= words.length; start += 1) {
+      if (!phrase.every((word, at) => words[start + at] === word)) continue;
+      const after = words.slice(start + phrase.length);
+      if (!never.some((not) => not.every((word, at) => after[at] === word))) return true;
+    }
+    return false;
+  });
+}
+
 /** One question per mover, what each option picks (a location id), and staying as the fallback. */
 export function mapQuestions(
   moving: readonly { id: string; action: string }[],
@@ -48,10 +66,16 @@ export function mapQuestions(
       holding.add(at.parent_id);
       at = real.get(at.parent_id);
     }
-    const words = new Set(mover.action.toLowerCase().match(/[\p{L}\p{N}_']+/gu) ?? []);
-    const leaves = MAP_STEP.exit_words.some((one) => one.split(/\s+/).every((word) => words.has(word)));
+    // Unless the line names it (build90's suite, The Haunted Manor: "walks down the drive to Hollin's End" from the
+    // manor in it could only stay).
+    const action = mover.action.toLowerCase();
+    const leaves = lineLeaves(action);
+    const named = (id: string) => {
+      const name = (real.get(id)?.name ?? '').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return name !== '' && new RegExp(`(?<![\\p{L}\\p{N}_'])${name}(?![\\p{L}\\p{N}_'])`, 'u').test(action);
+    };
     const options = tickOptions({ ...person, routine: null, motivations: [mover.action] }, locations, clock).filter(
-      (id) => leaves || !holding.has(id),
+      (id) => leaves || !holding.has(id) || named(id),
     );
     if (options.length < (here === null ? 1 : 2)) continue;
     const labels: Record<string, string> = {};

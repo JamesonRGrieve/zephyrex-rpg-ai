@@ -1493,7 +1493,6 @@
       "exit",
       "exits",
       "outside",
-      "out",
       "outdoors",
       "depart",
       "departs",
@@ -1502,6 +1501,8 @@
       "steps out",
       "heads out"
     ],
+    "$exit_not_before": "Exit words are whole phrases in order, and not one followed by these (the scenario suite, 2026-11-30: a bare \"out\" read \"the nearest way out\" and \"the lantern out of his hands\" as leaving, and \"steps out from under the table\" moved Fennick to Harrowgate). contract/map-step-cases.json leave_cases.",
+    "exit_not_before": ["from under", "from behind", "from beneath"],
     "stay_within": "{{place}}, in {{parent}}",
     "scene": {
       "$comment": "Who the round's lines take off the scene or bring onto it (the operator, 2026-11-23: \"the DM correctly moves people on the map, triggering their presence updates\"; live chat ebff200f: \"Old Hesk … poles the ferry back across the river into the rain\" from the GM's seat moved no one). Everyone the lines name, whoever wrote them: on the scene, asked whether they're still here; off it, whether they've arrived. The decision model picks only these; the VTT moves the tokens (place_person, remove_person_from_scene). No one named, no call.",
@@ -1572,7 +1573,29 @@
       "jump",
       "jumps",
       "drop",
-      "drops"
+      "drops",
+      "lead",
+      "leads",
+      "pole",
+      "poles",
+      "sail",
+      "sails",
+      "ride",
+      "rides",
+      "swim",
+      "swims",
+      "wade",
+      "wades",
+      "march",
+      "marches",
+      "sneak",
+      "sneaks",
+      "creep",
+      "creeps",
+      "travel",
+      "travels",
+      "hurry",
+      "hurries"
     ]
   },
   "status_line": {
