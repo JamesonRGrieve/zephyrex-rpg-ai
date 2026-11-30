@@ -17,6 +17,7 @@ made just for it is ended.
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import time
 from collections.abc import Mapping, Sequence
@@ -278,8 +279,8 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # Who is on which side: the party friendly, each other person on the scene put to the decision model,
             # asked only once a fight starts (Zephyrex RPG's r47, chat 20845cf2: the foe came out neutral, so no
             # one could aim at it). Unanswered, the VTT's own rule stands for them.
-            seat, _marks = play_context(requester, self.model_registry, chat.id)
-            found = world_entities_by_id(self.model_registry, requester, list(people))
+            seat, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+            found = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, list(people))
             named = [{"id": str(one["id"]), "name": str(one.get("name") or "")} for one in found if one.get("name")]
             # The party: the seat, every PC (the wiki's PC tag, or a person_kind of "pc": a world entity's kind is
             # "person", so kind "pc" never matched, and Tam was asked about and turned on the seat), and, until the
@@ -494,7 +495,10 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id
 
         ids = [str(one["person_id"]) for one in combatants]
-        rows = {str(row["id"]): row for row in world_entities_by_id(self.model_registry, requester, ids)}
+        rows = {
+            str(row["id"]): row
+            for row in await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, ids)
+        }
         # The party as at the start: PCs, and (until the wiki carries a person's kind) the chat's cast not now hostile.
         members = {str(one) for one in getattr(chat, "character_ids", None) or []}
         party = [
@@ -587,7 +591,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             raise HTTPException(status_code=422, detail={"message": "No combat options", "code": "no_options"})
         if not options.get("turn"):
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="not its turn"))
-        rows = world_entities_by_id(self.model_registry, requester, [asked.person_id])
+        rows = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, [asked.person_id])
         person: dict[str, Any] = dict(next(iter(rows), None) or {})
         name = str(person.get("name") or "They")
         line_text = ""

@@ -12,6 +12,7 @@ extensions (``LINK``).
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, ClassVar
 
 from fastapi import HTTPException
@@ -107,7 +108,9 @@ class CardPersonManager(AbstractBLLManager[Any], RouterMixin):
         card = cards.get(id=body.card_person.card_id)
         link = card_link(card.extensions)
         # A link to a person who is still there is reused; one whose person was deleted is imported again.
-        if link is not None and world_entities_by_id(self.model_registry, requester, [link["person_id"]]):
+        if link is not None and await asyncio.to_thread(
+            world_entities_by_id, self.model_registry, requester, [link["person_id"]]
+        ):
             return CardPersonEnvelope(card_person=CardPerson(**link))
         importing = loaded_ability(self.model_registry, "rpg_core", "import_card_person")
         if importing is None:
