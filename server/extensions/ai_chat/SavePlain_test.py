@@ -49,3 +49,32 @@ def test_a_narration_with_something_left_is_saved_and_said_so() -> None:
     )
     assert got is not None and got.startswith("event: saved")
     assert len(messages.made) == 1 and messages.made[0]["role"] == "narrator"
+
+
+def test_a_voice_reply_in_the_narrators_name_is_not_saved_as_theirs() -> None:
+    # The build87 suite, chat 23783e70, line a215319b: a character's turn came back as narration, saved as theirs.
+    messages = _Messages()
+    context = {"chat": SimpleNamespace(id="c1"), "speaker_id": "garrow"}
+    got = AIChatManager._save_plain(
+        _owner(messages),
+        _asked("speak"),
+        context,
+        "Narrator: [Screen: Cogitator]\n\nSUCCESS: Turn Undead\n\n[/screen]",
+        "Seraphine Dusk",
+    )
+    assert got is None
+    assert messages.made == []
+
+
+def test_a_voice_reply_keeps_its_own_words_before_a_narrators_line() -> None:
+    messages = _Messages()
+    context = {"chat": SimpleNamespace(id="c1"), "speaker_id": "garrow"}
+    got = AIChatManager._save_plain(
+        _owner(messages),
+        _asked("speak"),
+        context,
+        '"Hold the light steady."\nNarrator: The shadow recoils.',
+        "Seraphine Dusk",
+    )
+    assert got is not None
+    assert messages.made[0]["role"] == "character" and messages.made[0]["swipes"] == ['"Hold the light steady."']
