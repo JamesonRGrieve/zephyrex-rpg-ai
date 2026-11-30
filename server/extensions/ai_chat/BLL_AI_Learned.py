@@ -11,6 +11,7 @@ calls it after a line is saved, without waiting on it.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, ClassVar
 
 from fastapi import HTTPException
@@ -106,17 +107,17 @@ async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, 
     here = await scene_people(model_registry, requester, wiki) or []
     pcs = [
         {"id": str(row["id"]), "name": str(row.get("name") or "")}
-        for row in world_entities_by_id(model_registry, requester, list(here))
+        for row in await asyncio.to_thread(world_entities_by_id, model_registry, requester, list(here))
         # A PC is the wiki's PC tag (Party.py), or kind "pc".
         if ("pc" in (row.get("kind"), row.get("person_kind")) or PARTY["tag"] in (row.get("tags") or []))
         and row.get("name")
     ]
     entities = [
         {**row, "aliases": list(row.get("aliases") or [])}
-        for row in world_entities_page(model_registry, requester, wiki) or []
+        for row in await asyncio.to_thread(world_entities_page, model_registry, requester, wiki) or []
         if row.get("name") and not row.get("deleted") and not row.get("canon")
     ]
-    facts = heard(said, pcs, naming_for(model_registry, requester, wiki, entities))
+    facts = heard(said, pcs, await asyncio.to_thread(naming_for, model_registry, requester, wiki, entities))
     questions, about = learn_questions(said, pcs, entities)
     if questions:
         chats = AIChatManager(requester_id=requester, model_registry=model_registry)

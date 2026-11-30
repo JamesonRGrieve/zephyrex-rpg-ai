@@ -11,6 +11,7 @@ or a scene, nothing.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
@@ -129,12 +130,14 @@ class PlacePartyManager(AbstractBLLManager[Any], RouterMixin):
         scene = await scene_now(self.model_registry, requester, wiki) if wiki else None
         if scene is None:
             return PartyPlacedEnvelope(place_party=PartyPlaced())
-        seat, _marks = play_context(requester, self.model_registry, chat.id)
+        seat, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
         on_scene = await scene_people(self.model_registry, requester, wiki) or []
         cast = [str(one) for one in chat.character_ids or []]
         rows = {
             str(row["id"]): row
-            for row in world_entities_by_id(self.model_registry, requester, [*cast, *([seat] if seat else [])])
+            for row in await asyncio.to_thread(
+                world_entities_by_id, self.model_registry, requester, [*cast, *([seat] if seat else [])]
+            )
         }
         placed: list[str] = []
         location = str(scene.get("location_id")) if scene.get("location_id") else None

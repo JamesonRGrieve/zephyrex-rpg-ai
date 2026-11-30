@@ -13,6 +13,7 @@ scene's nudge, the quiet player's turn, a scene's end). No decision model: nothi
 
 from __future__ import annotations
 
+import asyncio
 import re
 from types import SimpleNamespace
 from typing import Any, ClassVar
@@ -187,7 +188,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         line = manager(ChatMessageManager).get(id=asked.line_id)
         if str(line.chat_id) != asked.chat_id:
             return nothing
-        playing_id, _marks = play_context(requester, self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
         _assembled, _request, _sampler, _active, context = chats._inputs(
             GenerateRequest(chat_id=chat.id, leaf_id=line.id, mode="narrate"), save_timers=False
         )
@@ -267,7 +268,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         ]
 
         # The scenario: its documents' clues (less those already revealed), the GM's secrets and its tone.
-        documents = campaign_documents(self.model_registry, requester, wiki) if wiki else []
+        documents = (await asyncio.to_thread(campaign_documents, self.model_registry, requester, wiki)) if wiki else []
         state: dict[str, Any] = dict(getattr(chat, "story_state", None) or {})
         revealed = set(state.get("clues") or [])
         clues = [{"id": clue, "name": clue} for clue in clue_lines(documents) if clue not in revealed]

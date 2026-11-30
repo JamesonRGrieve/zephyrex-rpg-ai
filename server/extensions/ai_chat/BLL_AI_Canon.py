@@ -12,6 +12,7 @@ flag it can't make specific is no notice. With no decision model it answers ``no
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any, ClassVar
 
@@ -132,7 +133,7 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
         wiki = wiki_campaign_for(manager(CampaignFrameManager), chat.campaign_id)
         matched = [
             row
-            for row in world_matching(self.model_registry, requester, wiki, asked.text) or []
+            for row in await asyncio.to_thread(world_matching, self.model_registry, requester, wiki, asked.text) or []
             if not row.get("deleted")
         ]
         records = [
@@ -151,7 +152,8 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
         speaking = (
             [
                 row
-                for row in world_matching(self.model_registry, requester, wiki, asked.speaker) or []
+                for row in await asyncio.to_thread(world_matching, self.model_registry, requester, wiki, asked.speaker)
+                or []
                 if str(row.get("name") or "") == asked.speaker and not row.get("deleted")
             ]
             if asked.speaker

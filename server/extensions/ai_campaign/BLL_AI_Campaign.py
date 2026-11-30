@@ -251,10 +251,10 @@ def frame_for(frames: Any, campaign_id: str | None) -> Any:
     found = frames.list(wiki_campaign_id=campaign_id)
     if found:
         return found[0]
-    try:
-        return frames.get(id=campaign_id)
-    except HTTPException:
-        return None
+    # Nor a by-id get for the rest: a miss there is a logged 404 too ("Request searched CampaignFrameModel", the
+    # build89 suite's syslog, on every turn of a wiki campaign with no frame).
+    by_id = frames.list(id=campaign_id, limit=1)
+    return by_id[0] if by_id else None
 
 
 def copy_frame(frames: Any, scenarios: Any, source_id: str, made_id: str) -> Any:

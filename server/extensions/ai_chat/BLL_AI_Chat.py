@@ -960,10 +960,12 @@ def wiki_campaign_for(frames: Any, campaign_id: str | None) -> str | None:
     the frame it names (WorldLore.wiki_campaign_of). Remove with the frames."""
     if campaign_id is None:
         return None
-    try:
-        frame = frames.get(id=campaign_id)
-    except HTTPException:
+    # A list, never a by-id get: a miss there is a logged 404 ("Request searched CampaignFrameModel", the build89
+    # suite's syslog), and nearly every chat is a wiki campaign's, with no frame.
+    found = frames.list(id=campaign_id, limit=1)
+    if not found:
         return campaign_id
+    frame = found[0]
     wiki: str | None = wiki_campaign_of(campaign_id, {campaign_id: getattr(frame, "wiki_campaign_id", None)})
     return wiki
 
@@ -1015,11 +1017,8 @@ class ChatManager(AbstractBLLManager[ChatModel], RouterMixin):
     def _check_campaign(self, campaign_id: str) -> None:
         """A chat's campaign is a wiki campaign the requester can see (the composed suite), asked of the
         wiki's own world_entities ability; or, while frames remain, one of their campaign frames."""
-        try:
-            self._sibling(CampaignFrameManager).get(id=campaign_id)
+        if self._sibling(CampaignFrameManager).list(id=campaign_id, limit=1):
             return
-        except HTTPException:
-            pass
         read = loaded_ability(self.model_registry, "rpg_core", "world_entities")
         if read is None:
             raise not_yours("campaign_id")
@@ -3223,10 +3222,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
-        entities = persons_for(self.model_registry, str(self.requester.id), wiki, wanted)
+        entities = await asyncio.to_thread(persons_for, self.model_registry, str(self.requester.id), wiki, wanted)
         persona = seat_person(entities, playing_id)
         cast = {character["id"]: character for character in world_cast(entities, chat.character_ids or [])}
         if all(message.id != body.leaf_id for message in messages):
@@ -3689,8 +3688,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     async def prompt_route(self, body: GenerateEnvelope) -> InspectEnvelope:
         # A preview: the lore timers do not move and no chat model is asked (a model set to embed may
         # be, to recall the chat's older lines, A19).
-        assembled, _request, sampler, active, _context = self._inputs(
-            body.generate, save_timers=False, memories=await self._memories(body.generate)
+        assembled, _request, sampler, active, _context = await asyncio.to_thread(
+            self._inputs, body.generate, save_timers=False, memories=await self._memories(body.generate)
         )
         messages = [PromptMessage(**message, tokens=estimate_tokens(message)) for message in assembled.messages]
         return InspectEnvelope(
@@ -3716,7 +3715,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     )
     async def gen_route(self, body: GenRequestEnvelope) -> GenEnvelope:
         asked = body.gen
-        assembled, _request, sampler, _active, context = self._inputs(
+        assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
             GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, speaker_id=asked.speaker_id),
             save_timers=False,
         )
@@ -3737,8 +3737,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     )
     async def summarize_route(self, body: GenerateEnvelope) -> SummaryEnvelope:
         # Nothing is written: the person saves the summary to the chat like any other edit.
-        _assembled, _request, sampler, _active, context = self._inputs(
-            body.generate, save_timers=False, purpose="summary"
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs, body.generate, save_timers=False, purpose="summary"
         )
         asked = summary_prompt(
             context["cast"],
@@ -3762,8 +3762,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     )
     async def translate_route(self, body: TranslateEnvelope) -> TranslateEnvelope:
         asked = body.translate
-        _assembled, _request, sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id), save_timers=False, purpose="translate"
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs, GenerateRequest(chat_id=asked.chat_id), save_timers=False, purpose="translate"
         )
         text = await self._ask(context, sampler, translate_prompt(asked.text, asked.language))
         return TranslateEnvelope(translate=TranslateRequest(chat_id=asked.chat_id, text=text, language=asked.language))
@@ -3781,8 +3781,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     async def status_line_route(self, body: StatusLineRequestEnvelope) -> StatusLineEnvelope:
         asked = body.status_line
         chat = self._manager(ChatManager).get(id=asked.chat_id)
-        _assembled, _request, sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id), save_timers=False, purpose="summary"
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id),
+            save_timers=False,
+            purpose="summary",
         )
         story = set(PROMPT["story_channels"])
         lines = [
@@ -3909,8 +3912,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             decided = (answers or {}).get("expression")
             if decided is not None and "choice" in decided:
                 return ExpressionEnvelope(expression=Expression(label=decided["choice"]))
-        _assembled, _request, sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id), save_timers=False, purpose="summary"
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs, GenerateRequest(chat_id=asked.chat_id), save_timers=False, purpose="summary"
         )
         try:
             answer = await self._ask(
@@ -4304,9 +4307,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         persona = context["persona"]
         player = persona["name"] if persona is not None else DEFAULT_USER_NAME
@@ -4428,9 +4433,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         persona = context["persona"]
         player = persona["name"] if persona is not None else DEFAULT_USER_NAME
@@ -4548,9 +4555,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(requester, self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         world = context["world"]
         story = set(PROMPT["story_channels"])
@@ -4648,11 +4657,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
         if playing_id is None:
             return none
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         story = set(PROMPT["story_channels"])
         story_turns = [
@@ -4697,9 +4708,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         )
 
         requester = str(self.requester.id)
-        playing_id, _marks = play_context(requester, self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         story = set(PROMPT["story_channels"])
         story_turns = [
@@ -4817,13 +4830,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         )
 
         requester = str(self.requester.id)
-        playing_id, _marks = play_context(requester, self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
         if playing_id is None:
             return answer("no seat")
         rows = self._manager(ChatMessageManager).list(chat_id=chat.id)
         if not rows:
             return answer("nothing in the story yet")
-        _assembled, _request, sampler, _active, context = self._inputs(
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
             GenerateRequest(chat_id=chat.id, leaf_id=str(rows[-1].id), mode="narrate"),
             save_timers=False,
             purpose="summary",
@@ -5066,7 +5080,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         mark_drawn(scene_id)
         location_id = scene.get("location_id")
         place = (
-            next(iter(world_entities_by_id(self.model_registry, requester, [str(location_id)])), None)
+            next(
+                iter(await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, [str(location_id)])),
+                None,
+            )
             if location_id
             else None
         )
@@ -5145,9 +5162,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=message.id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs, GenerateRequest(chat_id=asked.chat_id, leaf_id=message.id, mode="narrate"), save_timers=False
         )
         story = set(PROMPT["story_channels"])
         story_turns = [
@@ -5213,7 +5230,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
         requester = str(self.requester.id)
         # Light (Zephyrex RPG, 2026-11-22: the client asks on every leaf change and focus): no prompt is
         # built; the chat's latest branch and the turn's world (persons_for_turn), and the answer kept a turn.
@@ -5237,7 +5254,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ]
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
-        world = persons_for_turn(self.model_registry, requester, chat.id, turn, wiki, wanted)
+        world = await asyncio.to_thread(persons_for_turn, self.model_registry, requester, chat.id, turn, wiki, wanted)
         tokens = await self._scene_tokens(chat)
         present = [
             one for one in present_people(chat, playing_id, world, story_turns, tokens) if one["id"] != asked.speaker_id
@@ -5308,9 +5325,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
 
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
-        _assembled, _request, _sampler, _active, context = self._inputs(
-            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"), save_timers=False
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
         )
         story = set(PROMPT["story_channels"])
         story_turns = [
@@ -5543,7 +5562,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 play_context,
             )
 
-            seat_id, _marks = play_context(requester, self.model_registry, chat.id)
+            seat_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
             await place_in_scene(self.model_registry, requester, wiki, person_id, seat_id)
             if drawing:
                 yield step(3, str(steps["picture"]))
@@ -5975,7 +5994,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         chat = self._manager(ChatManager).get(id=chat_id)
         rows = self._manager(ChatMessageManager).list(chat_id=chat.id)
         leaf = max(rows, key=lambda message: (str(message.created_at), str(message.id))) if rows else None
-        playing_id, _marks = play_context(str(self.requester.id), self.model_registry, chat.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
         _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
             self._inputs,
             GenerateRequest(chat_id=chat.id, leaf_id=str(leaf.id) if leaf else None, mode="narrate"),
