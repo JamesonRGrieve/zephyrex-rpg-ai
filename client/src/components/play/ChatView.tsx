@@ -170,6 +170,7 @@ import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/author
 import { fetchSpeechOptions } from '~/features/chat/speechOptions';
 import { namesIn } from '~/features/chat/namesIn';
 import { labelLines, readLabels } from '~/features/chat/labelLines';
+import { newestRows } from '~/features/chat/decisionRows';
 import type { Revision } from './RevisionButton';
 import useSWR from 'swr';
 import { mutate as globalMutate } from 'swr';
@@ -1214,11 +1215,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const [roundStep, setRoundStep] = useState<string | null>(null);
   // The decision models' calls, kept, grouped under the message each was about (GET /v1/decision_call);
   // read again when a turn ends, and while one runs.
+  // Per chat: the calls read so far, by id.
+  const knownCalls = useRef(new Map<string, Map<string, unknown>>());
   const decisionList = useSWR(
     ['rpg-ai', 'decision-calls', chat.id],
     async () => {
-      // Every one of them (the operator, 2026-11-24: they "do not persist" once the chat passed a page).
-      return everyRow(client, '/v1/decision_call', 'decision_calls', chat.id);
+      // Every one of them (the operator, 2026-11-24: they "do not persist" once the chat passed a page), read
+      // newest first only as far as anything new or running (decisionRows.ts: reading all, every 2 s, held the
+      // server up).
+      const known = knownCalls.current.get(chat.id) ?? new Map<string, unknown>();
+      knownCalls.current.set(chat.id, known);
+      return newestRows((path, query) => client.get(path, query), '/v1/decision_call', 'decision_calls', chat.id, known);
     },
     { shouldRetryOnError: false, refreshInterval: writing || roundStep !== null ? 2000 : 0 },
   );

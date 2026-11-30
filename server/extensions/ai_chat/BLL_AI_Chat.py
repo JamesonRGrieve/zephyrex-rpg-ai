@@ -6170,12 +6170,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.ai_chat.BLL_AI_Review import DecisionCallManager
         from zephyrex.extensions.ai_chat.Turns import turn_of
 
-        self._manager(ChatManager).get(id=chat_id)
+        await asyncio.to_thread(self._manager(ChatManager).get, id=chat_id)
         turn = turn_of(str(self.requester.id), chat_id)
         if turn is not None and not turn.done:
             started = datetime.fromtimestamp(turn.started_at, tz=UTC).isoformat()
             return ProcessingEnvelope(processing=Processing(processing=True, stage=turn.stage, started_at=started))
-        running = conversation_decisions(self._manager(DecisionCallManager).list(chat_id=chat_id))
+        # Only the running calls, by their index, off the event loop (the operator, 2026-11-30: "This chat could
+        # not be loaded"): every open chat asks this every 1.5 s, and reading all of a chat's calls each time,
+        # thousands of rows, held the whole server up.
+        calls = self._manager(DecisionCallManager)
+        running = conversation_decisions(await asyncio.to_thread(calls.list, chat_id=chat_id, status="running"))
         if running:
             first = min(running, key=lambda call: str(call.created_at))
             return ProcessingEnvelope(
