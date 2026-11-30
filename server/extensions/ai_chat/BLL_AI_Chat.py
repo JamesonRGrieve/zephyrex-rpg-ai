@@ -185,6 +185,8 @@ from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-fo
 from zephyrex.extensions.ai_chat.Regex import compile_find  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Remembering import forget_chat, memories_for  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
+    advantage_pick,
+    advantage_question,
     is_attempt,
     is_speech,
     roll_pick,
@@ -2120,6 +2122,8 @@ class NeedsRoll(PlainModel):
     label: str | None = None
     #: "system" when the roll is the campaign's system's own test; mechanics are never a model's.
     source: str | None = None
+    #: The GM's discretion (the operator, 2026-11-30): "advantage" or "disadvantage" for the VTT's test, or None.
+    advantage: str | None = None
 
 
 class NeedsRollEnvelope(PlainModel):
@@ -3150,7 +3154,7 @@ _SPEECH: dict[tuple[str, str, str], tuple[str, dict[str, Any]]] = {}
 #: Decisions about saved lines only, never the conversation's next step: they run after the round and stopping them
 #: means nothing, so they never show the chat as processing (build86's suite, 2026-11-28: a backlog of label_lines,
 #: 25 to 98 s each behind the decision model's queue, kept "Deciding" and the Stop button up minutes after a round).
-BACKGROUND_DECISIONS = frozenset({"label_lines"})
+BACKGROUND_DECISIONS = frozenset({"label_lines", "inspiration"})
 
 
 def conversation_decisions(calls: Sequence[Any]) -> list[Any]:
@@ -4560,6 +4564,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if pick is None:
             return undecided
         rolled = pick["kind"] != "none"
+        # The GM's discretion over the test (the operator, 2026-11-30), asked once the test is known, where the
+        # system's test has advantage; a plain roll unless the call is confident.
+        edge: str | None = None
+        discretion = advantage_question(options, actor, str(pick.get("label") or "")) if rolled else None
+        if discretion is not None:
+            judged = await self._decide("needs_roll: advantage", asked, state, {"advantage": discretion})
+            edge = advantage_pick((judged or {}).get("advantage"))
         return NeedsRollEnvelope(
             needs_roll=NeedsRoll(
                 decided=True,
@@ -4569,6 +4580,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 difficulty=pick.get("difficulty"),
                 label=pick.get("label"),
                 source=pick.get("source"),
+                advantage=edge,
             )
         )
 

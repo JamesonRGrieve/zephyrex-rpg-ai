@@ -84,7 +84,7 @@ import type { SavedLine } from '~/features/chat/replyStream';
 import { useDeviceSettings } from '~/features/settings/useDeviceSettings';
 import type { TextSize } from '~/features/settings/deviceSettings';
 import { cn } from '~/lib/utils';
-import { isSearchApi, LIMITS, PICTURE, TABLE } from '~/contract';
+import { INSPIRATION, isSearchApi, LIMITS, PICTURE, TABLE } from '~/contract';
 import { hasNote, type ProposedNote, proposedNote } from '~/features/chat/proposedNote';
 import { type ReplyStats, replyStats, timed } from '~/features/chat/replyStats';
 import {
@@ -157,7 +157,8 @@ async function everyRow(
 /** One element for the right-hand sidebar, so its content is set once, not on every render. */
 const CONTEXT_SIDEBAR = <ContextSidebar />;
 import { MapView } from './MapView';
-import { decideRoll, makeRoll } from '~/features/chat/rollStep';
+import { checkInspiration, inspirationOf, spendInspiration } from '~/features/chat/inspiration';
+import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
 import { storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { actedParts } from '~/features/chat/actionLines';
@@ -2169,12 +2170,19 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           return true;
         }
         let text: string;
+        const who = castById.get(actor)?.name ?? 'The character';
+        let made: unknown = null;
         try {
-          text = await makeRoll(roll, castById.get(actor)?.name ?? 'The character', setLastRoll);
+          text = await makeRoll(roll, who, (answer) => {
+            made = answer;
+            setLastRoll(answer);
+          });
         } catch (error) {
           notify('The roll was not made', error instanceof Error ? error.message : undefined);
           return true;
         }
+        if (superseded()) return false;
+        text = (await offerInspiration(roll, actor, who, made)) ?? text;
         if (superseded()) return false;
         const rolled = await append({
           chat_id: chat.id,
@@ -2496,7 +2504,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setLeafId(saved.id);
     if (channel === 'gm') await askGm(saved);
     // Paused (A25): the story waits; the line is kept for when the table resumes.
-    else if (channel === 'ic' && !chat.paused) await playRound(saved, [...path, saved]);
+    else if (channel === 'ic' && !chat.paused) {
+      await playRound(saved, [...path, saved]);
+      inspireAfter(saved);
+    }
     // A turn is one turn (the operator, 2026-11-25: "these are one turn the same as speech and action"): what the
     // person asked the GM out of game, sent with their story line, follows that line's round in the same chain and is
     // answered there, never a second turn of its own beside it.
@@ -2516,6 +2527,44 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       void send(formatLines([{ kind: 'do', speakerId: play.playingId, targetId, text: line }], names), 'ic');
     };
   });
+
+  /**
+   * The seat's failed test, and inspiration to spend (the operator, 2026-11-30; the VTT's SRD 5.2 Heroic Inspiration):
+   * asked before the story tells the roll, since it rerolls a die of that test and the new roll stands. The rerolled
+   * line in place of the roll's, or null (no inspiration, not the seat's, a success, or kept).
+   */
+  const offerInspiration = async (roll: NeededRoll, actor: string, who: string, made: unknown) => {
+    if (roll.kind !== 'test' || actor !== play.playingId) return null;
+    const test = Reflect.get(Object(made), 'test');
+    const testId = Reflect.get(Object(test), 'test_id');
+    const held = inspirationOf(Reflect.get(Object(test), 'inspiration'));
+    if (Reflect.get(Object(test), 'success') !== false || held === null || !held.canSpend || typeof testId !== 'string')
+      return null;
+    const fill = (words: string) => words.replaceAll('{{name}}', who).replaceAll('{{inspiration}}', held.name);
+    const spend = fill(INSPIRATION.spend);
+    const picked = await new Promise<string | null>((resolve) =>
+      setAsking({ prompt: fill(INSPIRATION.offer), options: [spend, INSPIRATION.keep], asker: 'The GM', resolve }),
+    );
+    if (picked !== spend) return null;
+    const spent = await during(spend, spendInspiration(actor, testId));
+    if (spent === null) {
+      notify(`${held.name} was not spent`, 'The roll stands as it fell.');
+      return null;
+    }
+    setLastRoll({ test: spent });
+    return testLine(who, `${roll.label}, rerolled with ${held.name}`, spent);
+  };
+
+  /** The seat's line judged for inspiration after its round, unawaited (a background decision, never "processing"). */
+  const inspireAfter = (line: ChatMessage) => {
+    const seat = play.playingId;
+    if (!play.isCampaign || seat === null) return;
+    void checkInspiration(chat.id, line.id, seat).then((held) => {
+      if (held === null) return;
+      const name = castById.get(seat)?.name ?? 'Your character';
+      notify(INSPIRATION.granted.replaceAll('{{name}}', name).replaceAll('{{inspiration}}', held.name));
+    });
+  };
 
   /**
    * A campaign rewound to a line goes back to that moment's place (docs/DESIGN.md, The play model: a campaign rewinds
