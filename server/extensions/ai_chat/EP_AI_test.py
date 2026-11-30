@@ -214,7 +214,7 @@ class FakeModel(BaseHTTPRequestHandler):
             self.wfile.write(f"data: {json.dumps({'choices': [choice]})}\n\n".encode())
         self.wfile.write(b"data: [DONE]\n\n")
 
-    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - the stdlib's name
+    def log_message(self, format: str, *args: Any) -> None:
         del format, args
 
 
@@ -1016,7 +1016,10 @@ class TestGenerate:
         assert RECEIVED[0]["body"]["messages"] == [
             {
                 "role": "system",
-                "content": "Translate the user's text into English. Keep its meaning, tone, names and any *action* markup. Write only the translation.",
+                "content": (
+                    "Translate the user's text into English. Keep its meaning, tone, names and any *action* markup. "
+                    "Write only the translation."
+                ),
             },
             {"role": "user", "content": "Bonjour."},
         ]
@@ -1899,6 +1902,7 @@ class TestGenerate:
             "formula": None,
             "label": None,
             "source": None,
+            "advantage": None,
         }
         assert (
             server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user)).json()["needs_roll"] == undecided
@@ -2011,7 +2015,7 @@ class TestGenerate:
             asked_of.append(questions)
             if "who" in questions:
                 return {"who": {"choice": "Ysolde Varrin"}}, None
-            return {"npc": {"choice": list(questions["npc"]["criteria"])[0]}}, None
+            return {"npc": {"choice": next(iter(questions["npc"]["criteria"]))}}, None
 
         monkeypatch.setattr(BLL_AI_Chat, "ask_decider_detailed", decide)
         answer = server.post(

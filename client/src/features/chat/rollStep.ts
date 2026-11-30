@@ -10,7 +10,15 @@ import { lightOutcome } from './rollDecision';
 import { csrfHeaders } from '@zephyrex/auth/lib/session';
 
 export type NeededRoll =
-  | { kind: 'test'; personId: string; name: string; difficulty: string | null; label: string }
+  | {
+      kind: 'test';
+      personId: string;
+      name: string;
+      difficulty: string | null;
+      label: string;
+      /** The GM's discretion (the operator, 2026-11-30), rolled by the VTT's test: two d20s, the higher or lower. */
+      advantage?: 'advantage' | 'disadvantage';
+    }
   | { kind: 'formula'; personId: string | null; formula: string; label: string };
 
 /** The decided roll after `characterId`'s line, or null (none, undecided, or any failure). */
@@ -35,6 +43,7 @@ export async function decideRoll(chatId: string, leafId: string, characterId: st
       name: answer.name,
       difficulty: typeof answer.difficulty === 'string' ? answer.difficulty : null,
       label: label || answer.name,
+      ...(answer.advantage === 'advantage' || answer.advantage === 'disadvantage' ? { advantage: answer.advantage } : {}),
     };
   // Mechanics are never invented by a model (CLAUDE.md): a formula is rolled only when the game
   // system supplied it (the operator, 2026-11-21: "Why did it roll 2d8 instead of a d20").
@@ -111,17 +120,27 @@ export async function makeRoll(
   onResult?: (answer: unknown) => void,
 ): Promise<string> {
   if (roll.kind === 'test') {
-    const raw = await post('/v1/dice/test', {
-      test: {
-        person_id: roll.personId,
-        name: roll.name,
-        modifiers: [],
-        ...(roll.difficulty ? { difficulty: roll.difficulty } : {}),
-      },
-    });
+    const test = {
+      person_id: roll.personId,
+      name: roll.name,
+      modifiers: [],
+      ...(roll.difficulty ? { difficulty: roll.difficulty } : {}),
+    };
+    // With the GM's edge or hindrance where the server judged one; a system whose test has none refuses it (422), and
+    // the roll is made plain rather than not at all.
+    let edge = roll.advantage;
+    let raw: unknown;
+    try {
+      raw = await post('/v1/dice/test', { test: edge === undefined ? test : { ...test, advantage: edge } });
+    } catch (error) {
+      if (edge === undefined) throw error;
+      edge = undefined;
+      raw = await post('/v1/dice/test', { test });
+    }
     onResult?.(raw);
     // Degrees only where the system has them, and a d20's natural 20 or 1 (the operator, 2026-11-26).
-    return testLine(who, roll.label, Reflect.get(Object(raw), 'test') as Record<string, unknown>);
+    const label = edge === undefined ? roll.label : `${roll.label}, with ${edge}`;
+    return testLine(who, label, Reflect.get(Object(raw), 'test') as Record<string, unknown>);
   }
   let total: number | null = null;
   try {

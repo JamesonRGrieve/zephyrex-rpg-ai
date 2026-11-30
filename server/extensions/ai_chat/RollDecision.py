@@ -115,6 +115,30 @@ def roll_pick(
     return {"kind": "test", "name": option["name"], "difficulty": difficulty, "label": label, "source": "system"}
 
 
+def advantage_question(options: Mapping[str, Any] | None, actor: str, roll: str) -> dict[str, Any] | None:
+    """The GM's discretion over a picked test (the operator, 2026-11-30): edge, none or hindrance, asked only where the
+    system's test has advantage (test_kind d20-over: two d20s, the higher or the lower); None elsewhere."""
+    if (options or {}).get("test_kind") != "d20-over":
+        return None
+    return {
+        "type": "choice",
+        "instructions": str(DECIDE_ROLL["advantage_question"]).replace("{{actor}}", actor).replace("{{roll}}", roll),
+        "criteria": dict(DECIDE_ROLL["advantage_kinds"]),
+    }
+
+
+def advantage_pick(answer: Mapping[str, Any] | None) -> str | None:
+    """ "advantage" or "disadvantage" on a confident call (decide_certainty's "needs_roll: advantage"), else None: a
+    plain roll stays the default."""
+    if not isinstance(answer, Mapping) or answer.get("choice") not in ("advantage", "disadvantage"):
+        return None
+    probability = answer.get("probability")
+    sure = float(CONTRACT["decide_certainty"]["needs_roll: advantage"])
+    if isinstance(probability, (int, float)) and probability < sure:
+        return None
+    return str(answer["choice"])
+
+
 def light_outcome(total: int) -> str:
     """The light dice style's outcome for a total."""
     return next((str(band["outcome"]) for band in DECIDE_ROLL["light"]["bands"] if total >= band["at_least"]), "")

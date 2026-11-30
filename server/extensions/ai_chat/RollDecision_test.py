@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
+    advantage_pick,
+    advantage_question,
     is_attempt,
     light_outcome,
     roll_pick,
@@ -47,3 +49,21 @@ def test_an_attempt(case: dict[str, Any]) -> None:
 def test_a_system_test_without_a_sheet(case: dict[str, Any]) -> None:
     _questions, picks = roll_questions(CASES["options_5e"], "narrative", "Fennick")
     assert roll_pick(case["answers"], picks, CASES["options_5e"]) == case["pick"]
+
+
+# The GM's discretion over a roll (the operator, 2026-11-30: "DM discretion to determine advantage / disadvantages via
+# decision model").
+def test_the_edge_is_asked_only_where_the_systems_test_has_advantage() -> None:
+    asked = advantage_question({"test_kind": "d20-over"}, "Wren", "Stealth (medium)")
+    assert asked is not None and set(asked["criteria"]) == {"advantage", "no edge either way", "disadvantage"}
+    assert "Wren" in asked["instructions"] and "Stealth (medium)" in asked["instructions"]
+    assert advantage_question({"test_kind": "d100-under"}, "Wren", "Awareness") is None
+    assert advantage_question(None, "Wren", "Stealth") is None
+
+
+def test_an_edge_only_on_a_confident_call() -> None:
+    assert advantage_pick({"choice": "advantage", "probability": 0.81}) == "advantage"
+    assert advantage_pick({"choice": "disadvantage", "probability": 0.7}) == "disadvantage"
+    assert advantage_pick({"choice": "advantage", "probability": 0.41}) is None
+    assert advantage_pick({"choice": "no edge either way", "probability": 0.95}) is None
+    assert advantage_pick(None) is None
