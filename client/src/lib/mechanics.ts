@@ -19,6 +19,10 @@ const PATTERNS: readonly RegExp[] = [
   /\brol(?:ls|led) an? \d+\b/giu,
   // A roll announced: "I'll roll for both characters - …" (live run 4, chat aa050327).
   /\b(?:I'll|I will|let me) roll\b[^.!?]*/giu,
+  // A labelled roll's result, and a roll against a target number (build89's suite, The Red Hand Bandits: "Attack
+  // roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
+  /\b(?:[A-Za-z]+ )?roll:\s*\d+\b/giu,
+  /\bvs\.?\s*(?:AC|DC)\s*\d+\b/giu,
 ];
 /** "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count). */
 const RESULT = /\b[A-Z][\w'’-]* gets? (?:a )?\d+\b/gu;

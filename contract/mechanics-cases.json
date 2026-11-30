@@ -4,24 +4,17 @@
     {
       "name": "the live test's line",
       "text": "Tam Quickfoot rolls Initiative: [roll=1d20+6]",
-      "spans": [
-        "[roll=1d20+6]",
-        "Tam Quickfoot rolls Initiative:"
-      ]
+      "spans": ["[roll=1d20+6]", "Tam Quickfoot rolls Initiative:"]
     },
     {
       "name": "dice notation in prose",
       "text": "She swings, 2d6+3 damage to the bandit.",
-      "spans": [
-        "2d6+3"
-      ]
+      "spans": ["2d6+3"]
     },
     {
       "name": "a rolled result",
       "text": "He rolls a 17 and clears the wall.",
-      "spans": [
-        "rolls a 17"
-      ]
+      "spans": ["rolls a 17"]
     },
     {
       "name": "asking for a test is fine",
@@ -50,6 +43,21 @@
     {
       "name": "a number someone gets, with no roll in the reply, is fine",
       "text": "Brenna gets 3 silver for the fish.",
+      "spans": []
+    },
+    {
+      "name": "build89's suite, The Red Hand Bandits: a labelled attack roll against an AC, the VTT's to roll",
+      "text": "Sera Hallowell throws a javelin at the rider. Attack roll: 10 (8 + 2) vs AC 15 → MISS. The javelin clatters off stone.",
+      "spans": ["Attack roll: 10", "vs AC 15"]
+    },
+    {
+      "name": "a DC said against a roll is the VTT's too",
+      "text": "The lock is tough: Dexterity check vs DC 15.",
+      "spans": ["vs DC 15"]
+    },
+    {
+      "name": "a bread roll is no roll",
+      "text": "She tears a warm roll in half and passes it over.",
       "spans": []
     }
   ]

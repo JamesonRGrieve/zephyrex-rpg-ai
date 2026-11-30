@@ -442,3 +442,21 @@ def test_an_attitude_given_as_a_record_is_read_as_its_word() -> None:
     attitudes = {"thing": {"brenna": {"attitude": "hostile", "since": "today"}, "party": {"attitude": "hostile"}}}
     stances, _questions = combat_stances(people, ["brenna"], {}, attitudes, [])
     assert stances["thing"] == {"stance": "hostile", "hostile_to": ["brenna"]}
+
+
+# Build89's suite, The Red Hand Bandits: a hay cart sent "into the two bandits by the well" came back as Sera Hallowell
+# attacking Dorn Ironmantle, her own party's.
+def test_an_attack_on_a_friend_is_taken_only_when_the_line_names_them() -> None:
+    _questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "", by_line=True)
+    at_bram = {"action": {"choice": "Longsword"}, "target": {"choice": "Bram"}}
+    assert (
+        combat_pick(at_bram, OPTIONS, by_action, by_target, "sends the cart into the two bandits by the well") is None
+    )
+    assert combat_pick(at_bram, OPTIONS, by_action, by_target, "turns on Bram and swings") == {
+        "action_id": "attack:longsword",
+        "target_ids": ["p-bram"],
+    }
+    # An AI-run turn (no line) never strikes a friend; an enemy is struck either way.
+    assert combat_pick(at_bram, OPTIONS, by_action, by_target) is None
+    at_wren = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
+    assert (combat_pick(at_wren, OPTIONS, by_action, by_target) or {}).get("target_ids") == ["p-wren"]

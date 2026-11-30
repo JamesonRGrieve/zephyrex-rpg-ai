@@ -21,6 +21,10 @@ _PATTERNS = (
     re.compile(r"\brol(?:ls|led) an? \d+\b", re.IGNORECASE),
     # A roll announced: "I'll roll for both characters - …" (live run 4, chat aa050327).
     re.compile(r"\b(?:I'll|I will|let me) roll\b[^.!?]*", re.IGNORECASE),
+    # A labelled roll's result, and a roll against a target number (build89's suite, The Red Hand Bandits: "Attack
+    # roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
+    re.compile(r"\b(?:[A-Za-z]+ )?roll:\s*\d+\b", re.IGNORECASE),
+    re.compile(r"\bvs\.?\s*(?:AC|DC)\s*\d+\b", re.IGNORECASE),
 )
 #: "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count).
 _RESULT = re.compile(r"\b[A-Z][\w'\u2019-]* gets? (?:a )?\d+\b")

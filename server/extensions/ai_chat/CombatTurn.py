@@ -6,6 +6,7 @@ the VTT's take_combat_action resolves them with its own rolls.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -57,13 +58,23 @@ def combat_questions(
     return questions, by_action, by_target
 
 
+def _named_in(line: str, name: str) -> bool:
+    """Whether ``line`` names ``name``: in full, or by its first word (``Dorn`` for Dorn Ironmantle), as a word."""
+    words = [name.strip(), *([name.split()[0]] if len(name.split()) > 1 and len(name.split()[0]) > 2 else [])]
+    return any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", line, re.IGNORECASE) for word in words if word)
+
+
 def combat_pick(
     answers: Mapping[str, Any] | None,
     options: Mapping[str, Any],
     by_action: Mapping[str, str],
     by_target: Mapping[str, str],
+    line: str | None = None,
 ) -> dict[str, Any] | None:
-    """The action to take ({action_id, target_ids}), or None to hold (or an answer outside the options)."""
+    """The action to take ({action_id, target_ids}), or None to hold (or an answer outside the options). An attack on a
+    friendly target is taken only when the person's own ``line`` names them (build89's suite, The Red Hand Bandits: a
+    hay cart sent "into the two bandits by the well" came back as Sera Hallowell attacking Dorn Ironmantle, her own
+    party's); an AI-run turn never strikes a friend."""
     chosen = ((answers or {}).get("action") or {}).get("choice")
     action_id = by_action.get(str(chosen)) if chosen else None
     if action_id is None:
@@ -75,6 +86,12 @@ def combat_pick(
     target = by_target.get(str(aimed)) if aimed else None
     if target is None or target not in {str(one) for one in action.get("targets") or []}:
         return None
+    aimed_at: Mapping[str, Any] = next(
+        (one for one in options.get("targets") or [] if str(one.get("person_id")) == target), {}
+    )
+    if action.get("kind") == "attack" and aimed_at and not aimed_at.get("hostile"):
+        if not line or not _named_in(line, str(aimed_at.get("name") or "")):
+            return None
     return {"action_id": action_id, "target_ids": [target]}
 
 

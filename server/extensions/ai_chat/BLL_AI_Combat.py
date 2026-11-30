@@ -619,7 +619,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         answers = await chats._decide("Combat: person's turn" if by_line else "Combat: turn", asked, state, questions)
         if answers is None:
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no decision model"))
-        pick = combat_pick(answers, options, by_action, by_target)
+        pick = combat_pick(answers, options, by_action, by_target, line_text if by_line else None)
         if pick is None and by_line:
             # Their line describes none of the options: the turn stays theirs, for them to say again.
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the line describes no action"))
