@@ -526,47 +526,51 @@ for (const [slug, script] of scripts) {
         expect(switched.recorded, `the seat switch to ${turn.seat} is recorded as the play`).toBe(true);
       }
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
-      const before = await page.getByRole('article').count();
+      const shownBefore = new Set(await articleIds());
+      // The lines this turn added, by message id: a count moved with earlier lines labelled into more articles (build89's
+      // suite, The Cult Beneath Ravensgate's ooc-darkvision: judged 2 s after its question was saved, no answer yet).
+      const added = async () => new Set((await articleIds()).filter((id) => id !== '' && !shownBefore.has(id))).size;
       for (const item of turn.items) await queue(page, item.kind, item.text);
       await page.getByRole('button', { name: /^Send/ }).click();
       // The GM's question (clarify) opens a dialog while the turn is worked out: noted, then answered first choice.
       let asked = false;
-      // A turn of out-of-game questions alone may add no line the page shows (table talk can be hidden): it only
-      // has to settle.
-      const story = turn.items.some((item) => item.kind !== 'Out of game');
-      if (!story) await page.waitForTimeout(5000);
-      if (story)
-        await expect
-          .poll(
-            async () => {
-              const dialog = page.getByRole('dialog');
-              if (await dialog.isVisible().catch(() => false)) {
-                asked = true;
-                await dialog.getByRole('button').first().click();
-              }
-              return page.getByRole('article').count();
-            },
-            { timeout: TURN, intervals: [2000] },
-          )
-          // The seat's own line and the story's answer to it (the build80 run, 2026-11-26: the seat's line alone
-          // passed this, and the turn was judged while the story, queued on a busy tier, was still to come).
-          .toBeGreaterThan(before + 1);
+      // Out of game too: the question and the GM's answer (build89's suite, The Haunted Manor's ooc-diary: a 5 s wait,
+      // then judged before the answer came).
+      await expect
+        .poll(
+          async () => {
+            const dialog = page.getByRole('dialog');
+            if (await dialog.isVisible().catch(() => false)) {
+              asked = true;
+              await dialog.getByRole('button').first().click();
+            }
+            return added();
+          },
+          { timeout: TURN, intervals: [2000] },
+        )
+        // The seat's own line and the story's answer to it (the build80 run, 2026-11-26: the seat's line alone
+        // passed this, and the turn was judged while the story, queued on a busy tier, was still to come).
+        .toBeGreaterThan(1);
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
       const verdicts = await judge(page, turn, made, seatId, asked);
       const map = await mapState(page, chat.chat.campaign_id).catch(() => undefined);
       if (map !== undefined) expect(map.stacked, `${turn.step}: no two tokens on one square`).toEqual([]);
-      const lines = await page
-        .getByRole('article')
-        .evaluateAll((articles) => articles.map((one) => (one.textContent ?? '').replace(/\s+/g, ' ').trim()));
-      const told = lines.slice(before);
-      const ids = await articleIds();
-      if (ids[before]) seatLines.set(turn.step, ids[before]);
+      const shown = await page.getByRole('article').evaluateAll((articles) =>
+        articles.map((one) => ({
+          id: one.getAttribute('data-message-id') ?? '',
+          text: (one.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        })),
+      );
+      // This turn's lines: those of the messages it added (a count offset took earlier lines labelled anew).
+      const fresh = shown.filter((one) => one.id !== '' && !shownBefore.has(one.id));
+      const told = fresh.map((one) => one.text);
+      if (fresh[0] !== undefined) seatLines.set(turn.step, fresh[0].id);
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
         why: turn.why,
-        lines: lines.slice(before),
+        lines: told,
         verdicts,
         at: new Date().toISOString(),
         ...(switched === undefined ? {} : { seat: switched }),

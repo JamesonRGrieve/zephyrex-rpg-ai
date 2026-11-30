@@ -1447,7 +1447,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const stillHeld = held !== null && held.list === list.data ? held : null;
   const shownParts = writingAfter !== null ? streamParts : (stillHeld?.parts ?? []);
   const shownSpeaker = writingAfter?.speakerId ?? stillHeld?.speakerId ?? null;
-  const roundRunning = writing || writingAfter !== null || roundStep !== null || storyChecking > 0;
+  // From Send on (build89's suite, The Haunted Manor and The Cult Beneath Ravensgate: the list read before the line is
+  // saved took 12-13 s on a busy server, and the page looked idle, to a reader and to the test, all that while).
+  const [sending, setSending] = useState(false);
+  const roundRunning = sending || writing || writingAfter !== null || roundStep !== null || storyChecking > 0;
 
   /**
    * Screenless play (the operator, 2026-11-25: "one of my testers is functionally blind. Once the campaign starts it
@@ -2452,6 +2455,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       notify('One moment', 'The campaign is still loading; send again.');
       return;
     }
+    setSending(true);
+    try {
+      await sendNow(text, channel, images, questions);
+    } finally {
+      setSending(false);
+    }
+  };
+  const sendNow = async (text: string, channel: ComposerChannel, images: string[], questions: readonly string[]) => {
     if (channel === 'ic') {
       // A new round: the one under way stops, and what it still writes is dropped.
       roundRef.current += 1;
