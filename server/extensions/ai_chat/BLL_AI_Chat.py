@@ -112,7 +112,6 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     seat_place,
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.StoryChecks import theft_notes  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import described_people, seen_by_description  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
@@ -212,6 +211,7 @@ from zephyrex.extensions.ai_chat.SpeechOptions import (  # type: ignore[import-n
     speech_manners,
 )
 from zephyrex.extensions.ai_chat.StatusLine import status_messages  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.StoryChecks import theft_notes  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Structured import (  # type: ignore[import-not-found]
     STRUCTURED,
     ItemStream,

@@ -512,9 +512,7 @@ for (const [slug, script] of scripts) {
     // The seat's own line of each step (the first new line of its turn), for the forks to edit.
     const seatLines = new Map<string, string>();
     const articleIds = () =>
-      page
-        .getByRole('article')
-        .evaluateAll((articles) => articles.map((one) => one.getAttribute('data-message-id') ?? ''));
+      page.getByRole('article').evaluateAll((articles) => articles.map((one) => one.getAttribute('data-message-id') ?? ''));
     const playTurn = async (turn: Turn, branch: string) => {
       // A seat switch first, its continuity held: the same chat, nothing lost, the seat recorded.
       const switched = turn.seat === undefined ? undefined : await switchSeat(page, report.chat, turn.seat, people.persons);

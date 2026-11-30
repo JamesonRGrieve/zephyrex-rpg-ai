@@ -40,7 +40,7 @@ describe('storyNote', () => {
     ).toBe('Brakka acts as if unhurt. The line breaks the tone.');
   });
 
-  it("reads a theft: whose the item was and whether they saw it (the operator, 2026-11-29)", () => {
+  it('reads a theft: whose the item was and whether they saw it (the operator, 2026-11-29)', () => {
     const read = readStoryCheck({
       story_check: {
         checked: true,

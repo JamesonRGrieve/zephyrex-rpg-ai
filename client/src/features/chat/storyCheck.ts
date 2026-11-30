@@ -68,7 +68,11 @@ export function readStoryCheck(answer: unknown): StoryCheck | null {
         ...(text(at('nudge')) === undefined ? {} : { nudge: text(at('nudge')) }),
         applied: at('applied') === true,
         ...(at('theft') === true
-          ? { theft: true, seen: at('seen') === true, ...(text(at('owner')) === undefined ? {} : { owner: text(at('owner')) }) }
+          ? {
+              theft: true,
+              seen: at('seen') === true,
+              ...(text(at('owner')) === undefined ? {} : { owner: text(at('owner')) }),
+            }
           : {}),
       },
     ];
