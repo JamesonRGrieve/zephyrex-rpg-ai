@@ -418,7 +418,18 @@ for (const [slug, script] of scripts) {
       if (watched(request.url())) note(`START ${request.method()} ${short(request.url())}`);
     });
     page.on('response', (response) => {
-      if (watched(response.url())) note(`HEADERS ${response.status()} ${short(response.url())}`);
+      if (!watched(response.url())) return;
+      note(`HEADERS ${response.status()} ${short(response.url())}`);
+      // A refusal's why (suite90, 2026-11-30: a status_line 422 left no trace of which check refused it).
+      if (response.status() >= 400)
+        void response
+          .text()
+          .then((text) =>
+            note(
+              `REFUSED ${response.status()} ${short(response.url())} sent=${(response.request().postData() ?? '').slice(0, 300)} got=${text.slice(0, 500)}`,
+            ),
+          )
+          .catch(() => undefined);
     });
     page.on('requestfinished', (request) => {
       if (watched(request.url())) note(`FINISHED ${short(request.url())}`);
