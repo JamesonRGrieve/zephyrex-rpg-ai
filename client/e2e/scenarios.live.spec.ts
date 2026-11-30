@@ -131,7 +131,12 @@ async function settled(page: Page): Promise<void> {
   let still = 0;
   while (Date.now() < deadline) {
     const asked = page.getByRole('dialog');
-    if (await asked.isVisible().catch(() => false)) await asked.getByRole('button').first().click();
+    if (await asked.isVisible().catch(() => false))
+      await asked
+        .getByRole('button')
+        .first()
+        .click({ timeout: 5000 })
+        .catch(() => undefined);
     const writing = await page.getByRole('button', { name: 'Stop the reply' }).count();
     const busy = await page.locator('[aria-busy="true"]').count();
     const count = await page.getByRole('article').count();
@@ -544,7 +549,13 @@ for (const [slug, script] of scripts) {
             const dialog = page.getByRole('dialog');
             if (await dialog.isVisible().catch(() => false)) {
               asked = true;
-              await dialog.getByRole('button').first().click();
+              // A dialog can close by itself (build89's suite, The Vaults Under Grimstone Keep: gone before the click,
+              // which then waited out the 10 minutes): a short try, then the poll goes on.
+              await dialog
+                .getByRole('button')
+                .first()
+                .click({ timeout: 5000 })
+                .catch(() => undefined);
             }
             return added();
           },
