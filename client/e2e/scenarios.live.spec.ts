@@ -580,14 +580,32 @@ for (const [slug, script] of scripts) {
     for (const turn of script.turns) await playTurn(turn, '');
 
     // The fork points: each from the main line's seat line at its step, through the page's own edit-and-redo.
+    // Where the last fork split: the page follows that fork's branch, so the main line's later lines aren't shown until
+    // the split is paged back to its first branch (build89's suite, Down the Silverrun: the second fork's line, after
+    // the first fork's point, was never on the page, and its scroll waited out the 10 minutes).
+    let split: number | null = null;
     for (const fork of script.forks ?? []) {
       const at = seatLines.get(fork.at);
       expect(at, `${fork.name}: the main line's seat line at ${fork.at} is known`).toBeDefined();
+      if (split !== null) {
+        const point = page.getByRole('article').nth(split);
+        await point.scrollIntoViewIfNeeded();
+        await point.hover();
+        const back = point.getByRole('button', { name: 'Previous branch' });
+        for (let step = 0; step < 5 && (await back.count()) > 0 && (await back.isEnabled()); step += 1) await back.click();
+        await expect
+          .poll(async () => (await articleIds()).includes(String(at)), {
+            timeout: 60_000,
+            message: `${fork.name}: the main line is shown again`,
+          })
+          .toBe(true);
+      }
       const article = page.locator(`article[data-message-id="${at}"]`);
       await article.scrollIntoViewIfNeeded();
       await article.hover();
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
       const atIndex = (await articleIds()).indexOf(String(at));
+      split = atIndex;
       await article.getByRole('button', { name: 'Edit' }).click();
       await article.getByLabel('Edit message').fill(fork.line);
       await article.getByRole('button', { name: 'Save and redo from here' }).click();
