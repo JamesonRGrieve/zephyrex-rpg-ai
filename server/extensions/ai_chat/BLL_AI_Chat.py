@@ -150,6 +150,7 @@ from zephyrex.extensions.ai_chat.Play import (  # type: ignore[import-not-found]
 )
 from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
     PLAYER_LINES,
+    location_line,
     parse_player_lines,
     story_reply,
     strip_markup,
@@ -2412,6 +2413,33 @@ class MapStepEnvelope(PlainModel):
     map_step: MapStep
 
 
+class RewindPlaceRequest(PlainModel):
+    """A campaign rewound to a line (edit and redo from it): the party back where it was then (build89's suite, The
+    Lair of Ashmaw's beetle-fight fork: the story went back to the slag heaps, the party stayed at the hoard the main
+    line had reached, and the fight found "no foe on the scene")."""
+
+    chat_id: str = Field(..., min_length=1)
+    #: The line the story goes on from: the place is the latest location banner on its branch up to it.
+    leaf_id: str | None = None
+
+
+class RewindPlaceRequestEnvelope(PlainModel):
+    rewind_place: RewindPlaceRequest
+
+
+class RewindPlace(PlainModel):
+    #: The banner's place and its location, when it is one of the campaign's.
+    place: str | None = None
+    location_id: str | None = None
+    #: Each person moved back there.
+    moved: list[str] = Field(default_factory=list)
+    reason: str | None = None
+
+
+class RewindPlaceEnvelope(PlainModel):
+    rewind_place: RewindPlace
+
+
 class StatusLineRequest(PlainModel):
     """A campaign's spoiler-safe status line, rewritten (the operator, 2026-11-21)."""
 
@@ -3096,6 +3124,20 @@ def shown_text(message: Any) -> str:
     """The alternative a message shows (its swipe at swipe_index), or "" without one."""
     swipes = list(message.swipes or [])
     return str(swipes[message.swipe_index]) if 0 <= message.swipe_index < len(swipes) else ""
+
+
+def place_on_branch(rows: Sequence[Any], leaf_id: str | None) -> str | None:
+    """The latest location banner (``[location: Place | where]``, the narrator's line on a scene change) on the branch
+    from the first line to ``leaf_id``, as its message's text; None without one."""
+    by_id = {str(row.id): row for row in rows}
+    at = by_id.get(str(leaf_id)) if leaf_id else None
+    while at is not None:
+        text = shown_text(at)
+        first = next((line for line in text.split("\n") if line.strip()), "")
+        if re.fullmatch(r"\s*\[location:\s*(.+?)\s*\]\s*", first, re.IGNORECASE):
+            return text
+        at = by_id.get(str(at.parent_id)) if at.parent_id else None
+    return None
 
 
 #: Background work a turn starts and nobody awaits (learning what it told): held so it isn't collected mid-run.
@@ -4803,6 +4845,69 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if await move_person(self.model_registry, requester, str(move["person_id"]), str(move["to"]), "the story")
         ]
         return await answer(moves, None)
+
+    @custom_route(
+        method="POST",
+        path="/rewind_place",
+        input_model=RewindPlaceRequestEnvelope,
+        output_model=RewindPlaceEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("AI Chat",),
+        summary="A rewound campaign's party back where it was at the line the story goes on from",
+    )
+    async def rewind_place_route(self, body: RewindPlaceRequestEnvelope) -> RewindPlaceEnvelope:
+        asked = body.rewind_place
+
+        def answer(
+            reason: str | None, found: Mapping[str, Any] | None = None, moved: list[str] | None = None
+        ) -> RewindPlaceEnvelope:
+            return RewindPlaceEnvelope(
+                rewind_place=RewindPlace(
+                    place=(found or {}).get("name"),
+                    location_id=(found or {}).get("location_id"),
+                    moved=moved or [],
+                    reason=reason,
+                )
+            )
+
+        chat = self._manager(ChatManager).get(id=asked.chat_id)
+        rows = await asyncio.to_thread(self._manager(ChatMessageManager).list, chat_id=chat.id)
+        banner = place_on_branch(rows, asked.leaf_id)
+        if banner is None:
+            return answer("no place on the branch")
+        from zephyrex.extensions.ai_chat.BLL_AI_Session import (  # type: ignore[import-not-found,unused-ignore]
+            play_context,
+        )
+
+        requester = str(self.requester.id)
+        playing_id, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+        _assembled, _request, _sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=asked.chat_id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
+        )
+        world = [entity for entity in context["world"] if not entity.get("deleted")]
+        locations = [
+            {"id": entity["id"], "name": entity["name"], "aliases": list(entity.get("aliases") or [])}
+            for entity in world
+            if entity.get("kind") == "location"
+        ]
+        found = location_line(banner, locations)
+        if found is None or found.get("location_id") is None:
+            return answer("the place isn't one of the campaign's locations", found)
+        where = {str(entity["id"]): entity.get("location_id") for entity in world if entity.get("kind") == "person"}
+        party = list(
+            dict.fromkeys([*([playing_id] if playing_id else []), *(str(one) for one in chat.character_ids or [])])
+        )
+        moved = [
+            person
+            for person in party
+            if person in where
+            and str(where[person] or "") != str(found["location_id"])
+            and await move_person(self.model_registry, requester, person, str(found["location_id"]), "rewound")
+        ]
+        return answer(None, found, moved)
 
     @custom_route(
         method="POST",

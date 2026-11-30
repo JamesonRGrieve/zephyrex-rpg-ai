@@ -164,7 +164,7 @@ import { actedParts } from '~/features/chat/actionLines';
 import { asksSeat } from '~/features/chat/askedOfSeat';
 import { caption, describedPeople, shownName } from '~/features/chat/naming';
 import { useAppendChain } from '~/features/chat/useAppendChain';
-import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, worldTick } from '~/features/chat/mapStep';
+import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, rewindPlace, worldTick } from '~/features/chat/mapStep';
 import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/authorNpc';
 import { fetchSpeechOptions } from '~/features/chat/speechOptions';
 import { namesIn } from '~/features/chat/namesIn';
@@ -2518,6 +2518,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   });
 
   /**
+   * A campaign rewound to a line goes back to that moment's place (docs/DESIGN.md, The play model: a campaign rewinds
+   * "back to an earlier moment"): the party where the latest location banner up to it put them (build89's suite, The
+   * Lair of Ashmaw: the fork went back to the slag heaps, the party stayed at the hoard, and its fight had no foe).
+   */
+  const backToThen = async (parentId: string | null) => {
+    if (!play.isCampaign || parentId === null) return;
+    await during('Going back to that moment', rewindPlace(chat.id, parentId));
+    void globalMutate((key) => typeof key === 'string' && /encounter|combat|token|scene/.test(key));
+  };
+
+  /**
    * Edit, fork and regenerate (the operator, 2026-11-23): the edited line becomes a new alternative beside the
    * old one, and play runs on from it: the round for the person's own line, the GM's narration after any other.
    */
@@ -2533,6 +2544,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       swipes: [text],
     });
     setLeafId(copy.id);
+    await backToThen(message.parent_id);
     const at = branch.findIndex((one) => one.id === message.id);
     const own =
       message.role === 'user' ||
@@ -2561,6 +2573,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       swipes: [stored(text, 'user_input')],
     });
     setLeafId(line.id);
+    await backToThen(message.parent_id);
     const at = branch.findIndex((one) => one.id === message.id);
     await playRound(line, [...(at === -1 ? branch : branch.slice(0, at)), line]);
   };

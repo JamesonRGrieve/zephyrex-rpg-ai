@@ -106,6 +106,25 @@ export async function placeParty(chatId: string): Promise<{ placed: number; scen
   };
 }
 
+/**
+ * A rewound campaign's party back where it was at `leafId`, the line the story goes on from (build89's suite, The Lair
+ * of Ashmaw: the fork went back to the slag heaps, the party stayed at the hoard, and the fight found no foe). The place
+ * and who moved; null when the server couldn't say.
+ */
+export async function rewindPlace(
+  chatId: string,
+  leafId: string,
+): Promise<{ place: string | null; moved: string[] } | null> {
+  const answer = await step('rewind_place', 'rewind_place', { chat_id: chatId, leaf_id: leafId });
+  if (answer === null || typeof answer !== 'object') return null;
+  const place = Reflect.get(answer, 'place');
+  const moved = Reflect.get(answer, 'moved');
+  return {
+    place: typeof place === 'string' ? place : null,
+    moved: Array.isArray(moved) ? moved.filter((one): one is string => typeof one === 'string') : [],
+  };
+}
+
 /** The campaign's one-line status, rewritten from the story so far (for the campaign list). */
 export async function refreshStatusLine(chatId: string, leafId: string): Promise<void> {
   await step('status_line', 'status_line', { chat_id: chatId, leaf_id: leafId });

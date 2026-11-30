@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aimAt, mapStep, placeParty } from './mapStep';
+import { aimAt, mapStep, placeParty, rewindPlace } from './mapStep';
 
 describe('aimAt', () => {
   it("aims the person's untargeted actions; speech and aimed actions stay", () => {
@@ -96,5 +96,29 @@ describe('placeParty', () => {
       vi.fn(async () => new Response('{}', { status: 404 })),
     );
     expect(await placeParty('c1')).toBeNull();
+  });
+});
+
+describe('rewindPlace', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads the place the party went back to and who moved', async () => {
+    const fetched = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ rewind_place: { place: 'The Slag Heaps', moved: ['p1', 'p2'] } }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetched);
+    expect(await rewindPlace('c1', 'm1')).toEqual({ place: 'The Slag Heaps', moved: ['p1', 'p2'] });
+    expect(JSON.parse(String(fetched.mock.calls[0]?.[1]?.body))).toEqual({
+      rewind_place: { chat_id: 'c1', leaf_id: 'm1' },
+    });
+  });
+
+  it('is null when the server could not say', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 404 })),
+    );
+    expect(await rewindPlace('c1', 'm1')).toBeNull();
   });
 });
