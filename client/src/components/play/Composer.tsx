@@ -26,7 +26,7 @@ import { isScript } from '~/features/chat/stscript';
 import { PICTURE_TYPES, pictureFromFile } from '~/features/media/picture';
 import { Textarea } from 'zephyrex/ui/textarea';
 import { cn } from '~/lib/utils';
-import { LineQueue, type QueueMember, type SpeechOptions, type VoicedItem } from './LineQueue';
+import { LineQueue, type QueuedLine, type QueueMember, type SpeechOptions, type VoicedItem } from './LineQueue';
 import { CanonNotice, type CanonNoticeValue } from './CanonNotice';
 
 /** A story line is checked against canon once it is this long, this long after the last keystroke. */
@@ -132,6 +132,8 @@ export function Composer({
   const checking = onCheckCanon !== undefined && channel === 'ic';
   // With the queue, the line checked is the queued items as they will be sent.
   const [draft, setDraft] = useState('');
+  // The story turn's queued items live here, not in the queue: the queue is unmounted while a reply is written.
+  const [queued, setQueued] = useState<QueuedLine[]>([]);
   const line = (queue !== undefined ? draft : text).trim();
   const known = checked.has(line);
   useEffect(() => {
@@ -323,6 +325,8 @@ export function Composer({
             onOutOfGame={(line) => runLine(line, 'gm')}
             onDraft={setDraft}
             onVoice={onVoice}
+            queued={queued}
+            onQueued={setQueued}
             tools={
               <>
                 {seatSwitch}

@@ -18,7 +18,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
+import { type Dispatch, type ReactElement, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { TargetPicker } from './TargetPicker';
 import { Button } from 'zephyrex/ui/button';
 import { Input } from 'zephyrex/ui/input';
@@ -131,6 +131,8 @@ export function LineQueue({
   onDraft,
   options,
   onVoice,
+  queued,
+  onQueued,
 }: {
   /** The seat's character: every item is theirs. Null for the GM, who picks a speaker per item. */
   me: QueueMember | null;
@@ -155,8 +157,17 @@ export function LineQueue({
    * fails, the phrase is one Do item to edit.
    */
   onVoice?: (phrase: string) => Promise<readonly VoicedItem[]>;
+  /**
+   * The queued items, held by the caller when given (with onQueued): the queue is unmounted while a reply is written,
+   * and its own state went with it (build89's suite, Goblin Ambush on the Road: a turn's items, queued as a server
+   * check made the page busy for a moment, were gone when the queue came back, and Send stayed disabled).
+   */
+  queued?: QueuedLine[];
+  onQueued?: Dispatch<SetStateAction<QueuedLine[]>>;
 }): ReactElement {
-  const [held, setQueue] = useState<QueuedLine[]>([]);
+  const [own, setOwn] = useState<QueuedLine[]>([]);
+  const held = queued ?? own;
+  const setQueue = onQueued ?? setOwn;
   const [sorting, setSorting] = useState(false);
   const voiced = async (phrase: string) => {
     setSorting(true);

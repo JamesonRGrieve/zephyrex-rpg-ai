@@ -52,6 +52,23 @@ describe('Composer', () => {
     );
   });
 
+  // Build89's suite, Goblin Ambush on the Road: the turn's items were queued, the page went busy for a moment (the queue
+  // gives way to Stop while a reply is written), and when it came back the items were gone and Send stayed disabled.
+  it('keeps the queued items while a reply is written for a moment, and sends them after', async () => {
+    const onSend = vi.fn();
+    const tess = { id: 'tess', name: 'Tessaly Kord' };
+    const queue = { me: tess, speakers: [tess], present: [] };
+    const { rerender } = render(<Composer writing={false} onSend={onSend} onStop={vi.fn()} queue={queue} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Do' }));
+    await userEvent.type(screen.getByLabelText('What is done'), 'ducks behind the wagon.');
+    rerender(<Composer writing onSend={onSend} onStop={vi.fn()} queue={queue} />);
+    expect(screen.queryByLabelText('What is done')).not.toBeInTheDocument();
+    rerender(<Composer writing={false} onSend={onSend} onStop={vi.fn()} queue={queue} />);
+    expect(screen.getByLabelText('What is done')).toHaveValue('ducks behind the wagon.');
+    await userEvent.click(screen.getByRole('button', { name: /^Send/ }));
+    expect(onSend).toHaveBeenCalledWith('Tessaly Kord ducks behind the wagon.', 'ic', undefined, undefined);
+  });
+
   it('fills the box with the line Impersonate writes, for the person to edit and send', async () => {
     const onSend = vi.fn();
     render(<Composer writing={false} onSend={onSend} onStop={vi.fn()} onImpersonate={async () => '  I wave back.  '} />);
