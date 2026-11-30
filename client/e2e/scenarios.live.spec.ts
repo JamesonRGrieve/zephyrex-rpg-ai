@@ -340,8 +340,10 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
       .click();
   }
   const shown = `Your seat: ${gm ? 'the GM' : seat}`;
-  await expect(page.getByRole('button', { name: shown })).toBeVisible({ timeout: 60_000 });
+  // Settled first: the seat switch sits in the line queue, which gives way to Stop while anything is written, and a
+  // seat taken can set the page working (build89's suite, The Masquerade Job: busy past the 60 s, the switch hidden).
   await settled(page);
+  await expect(page.getByRole('button', { name: shown })).toBeVisible({ timeout: 60_000 });
   const after = await lines();
   const plays = await api<{ campaign_plays: { chat_id: string; playing_id: string | null }[] }>(
     page,
