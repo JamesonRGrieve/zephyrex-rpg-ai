@@ -179,6 +179,7 @@ import { type DecisionCall, readDecisionCall } from './DecisionCalls';
 import { partsOfRuns } from '~/features/chat/reformatRuns';
 import {
   aiTurn,
+  type Combatant,
   combatCheck,
   combatLine,
   combatTurn,
@@ -1580,7 +1581,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         return undefined;
       }
       let parent = after;
-      if (passOwn && now !== undefined && now.personId !== null && !aiRuns(now.personId)) {
+      const campaignId: string = chat.campaign_id;
+      // The seat's own turn: what its line describes, among the VTT's options, is what its character does. Undefined
+      // when the turn was taken and the round goes on; else what the round returns.
+      const ownTurn = async (now: Combatant): Promise<ChatMessage | undefined> => {
+        if (encounter === null || now.personId === null) return parent;
         // The person's own turn: what their line describes, among the VTT's options, is what their character
         // does; the VTT rolls it (Parity's combat_turn with line_id), and the turn passes on.
         const own =
@@ -1600,7 +1605,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           });
           setLeafId(rolled.id);
           parent = (await narrateAfter(rolled.id)) ?? rolled;
-          encounter = (await currentEncounter(chat.campaign_id)) ?? encounter;
+          encounter = (await currentEncounter(campaignId)) ?? encounter;
         } else if (own !== null && own.reason === 'the line describes no action') {
           notify('What does your character do?', 'Your line names none of the actions open to you in this fight.');
           // The story still answers the line (live run, 2026-11-24: a fight with no legal target ended the round
@@ -1620,33 +1625,59 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           notify(`${now.name} could not act in the fight`, `The VTT says: ${own.reason}. The GM tells what happens.`);
           return (await narrateAfter(parent.id)) ?? parent;
         } else encounter = (await nextTurn(encounter.id)) ?? encounter;
-      }
-      for (let step = 0; step < encounter.combatants.length && roundRef.current === mine; step += 1) {
-        const turn = aiTurn(encounter, aiRuns);
-        if (turn === null || turn.personId === null) break;
-        const taken = await during(`${turn.name}'s turn`, combatTurn(chat.id, encounter.id, turn.personId));
-        // A roll line only for what the VTT did, or a combatant who chose to hold (the operator, 2026-11-25: "Wtf was
-        // that roll holds line about?"): "no action" (no one to strike) or "no decision model" was written as
-        // "Corin Ashvale holds.", a turn no one took.
-        if (taken !== null && (taken.acted || taken.reason === 'holds')) {
-          const names = taken.targetIds.map(
-            (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
-          );
-          const rolled = await append({
-            chat_id: chat.id,
-            parent_id: parent.id,
-            role: 'system',
-            channel: 'roll',
-            swipes: [combatLine(turn.name, names, taken.acted ? taken.result : null)],
-          });
-          setLeafId(rolled.id);
-          parent = (await narrateAfter(rolled.id)) ?? rolled;
+        return undefined;
+      };
+      // The AI-run combatants' turns, in order, until it's someone the person runs.
+      const aiTurns = async () => {
+        if (encounter === null) return;
+        for (let step = 0; step < encounter.combatants.length && roundRef.current === mine; step += 1) {
+          const turn = aiTurn(encounter, aiRuns);
+          if (turn === null || turn.personId === null) break;
+          const taken = await during(`${turn.name}'s turn`, combatTurn(chat.id, encounter.id, turn.personId));
+          // A roll line only for what the VTT did, or a combatant who chose to hold (the operator, 2026-11-25: "Wtf was
+          // that roll holds line about?"): "no action" (no one to strike) or "no decision model" was written as
+          // "Corin Ashvale holds.", a turn no one took.
+          if (taken !== null && (taken.acted || taken.reason === 'holds')) {
+            const names = taken.targetIds.map(
+              (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
+            );
+            const rolled = await append({
+              chat_id: chat.id,
+              parent_id: parent.id,
+              role: 'system',
+              channel: 'roll',
+              swipes: [combatLine(turn.name, names, taken.acted ? taken.result : null)],
+            });
+            setLeafId(rolled.id);
+            parent = (await narrateAfter(rolled.id)) ?? rolled;
+          }
+          // combat_turn passes the turn itself (Parity); an older server didn't, so it's passed here then.
+          const after2 = await currentEncounter(campaignId);
+          if (after2 === null) break;
+          encounter = after2.currentId === encounter.currentId ? ((await nextTurn(encounter.id)) ?? after2) : after2;
         }
-        // combat_turn passes the turn itself (Parity); an older server didn't, so it's passed here then.
-        const after2 = await currentEncounter(chat.campaign_id);
-        if (after2 === null) break;
-        encounter = after2.currentId === encounter.currentId ? ((await nextTurn(encounter.id)) ?? after2) : after2;
+      };
+      if (passOwn && now.personId !== null && !aiRuns(now.personId)) {
+        const answered = await ownTurn(now);
+        if (answered !== undefined) return answered;
+      } else if (
+        passOwn &&
+        after.role === 'character' &&
+        after.speaker_character_id !== null &&
+        !aiRuns(after.speaker_character_id) &&
+        encounter.combatants.some((one) => one.personId === after.speaker_character_id && !one.defeated)
+      ) {
+        // The seat's line came while another combatant has the turn (build89's suite, The Crypt of the Pale Bishop: the
+        // seat changed between fight steps, so Wren's mace swing came on Jory's turn; Jory's roll was told as her swing
+        // and her own was never taken). Those before the seat act first, in the VTT's order, then the line is her turn.
+        await aiTurns();
+        const at = encounter.combatants.find((one) => one.id === encounter?.currentId);
+        if (roundRef.current === mine && at !== undefined && at.personId === after.speaker_character_id) {
+          const answered = await ownTurn(at);
+          if (answered !== undefined) return answered;
+        }
       }
+      await aiTurns();
       void globalMutate((key) => typeof key === 'string' && /encounter|combat|token|scene/.test(key));
       return parent;
     } finally {
