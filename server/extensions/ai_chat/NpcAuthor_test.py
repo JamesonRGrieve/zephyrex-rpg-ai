@@ -13,6 +13,7 @@ from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-f
     attackers,
     known_people,
     npc_figures,
+    npc_writing,
 )
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "npc-author-cases.json").read_text())
@@ -86,3 +87,22 @@ def test_the_people_already_in_the_story_are_listed_by_name_and_description() ->
 def test_the_check_offers_another_name_for_someone_already_in_the_story() -> None:
     assert NPC_AUTHOR["known"] == "another name for someone already in the story"
     assert "{{known}}" in NPC_AUTHOR["question"] and "{{people}}" in NPC_AUTHOR["known_list"]
+
+
+def test_an_authored_person_is_written_with_how_the_party_sees_them_and_their_gender() -> None:
+    # The operator, 2026-12-01: an authored barkeep talked as "A stranger", with no description.
+    answer = (
+        'Here: {"summary": "The Leaning Lantern\'s barkeep", "description": "Broad and tired.", "personality": "Gruff.",'
+        ' "motive": "Keep the peace.", "voice": "Short, flat", "unnamed_as": "a weary barkeep", "gender": "man"}'
+    )
+    fields = npc_writing(answer)
+    assert fields["unnamed_as"] == "a weary barkeep" and fields["gender"] == "man"
+    assert npc_writing("Just a barkeep.") == {
+        "summary": "Just a barkeep.",
+        "description": "",
+        "personality": "",
+        "motive": "",
+        "voice": "",
+        "unnamed_as": "",
+        "gender": "",
+    }

@@ -5668,6 +5668,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             filled = {"summary": summary, "entry": npc_entry(fields)}
             filled |= {key: fields[key] for key in ("personality", "motive", "voice") if fields[key]}
             await update_person(self.model_registry, requester, person_id, {k: v for k, v in filled.items() if v})
+            # How the party sees them before they learn the name, and their gender (the operator, 2026-12-01: an
+            # authored barkeep talked as "A stranger"): their own call, so a wiki that can't fill them yet refuses
+            # only these.
+            seen = {key: fields[key] for key in ("unnamed_as", "gender") if fields[key]}
+            if seen:
+                try:
+                    await update_person(self.model_registry, requester, person_id, seen)
+                except HTTPException:
+                    pass
             yield step(2, str(steps["sheet"]))
             # 3. Their sheet from the VTT's compendium for the campaign's system: never a model's numbers. The
             # decision model picks which of the pack's options they are (the operator, 2026-11-23: "is a new

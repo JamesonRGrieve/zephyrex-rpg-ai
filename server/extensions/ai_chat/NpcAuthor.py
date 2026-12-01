@@ -118,13 +118,13 @@ def npc_figures(line: str, people: Sequence[Mapping[str, Any]]) -> list[dict[str
 
 def npc_writing(text: str) -> dict[str, str]:
     """The summary model's answer as the new person's fields (summary, description, personality, motive,
-    voice), each "" where it said nothing; a plain answer is the summary."""
+    voice, unnamed_as, gender), each "" where it said nothing; a plain answer is the summary."""
     start, end = text.find("{"), text.rfind("}")
     try:
         parsed = json.loads(text[start : end + 1]) if start != -1 and end > start else None
     except ValueError:
         parsed = None
-    keys = ("summary", "description", "personality", "motive", "voice")
+    keys = ("summary", "description", "personality", "motive", "voice", "unnamed_as", "gender")
     if not isinstance(parsed, dict):
         return {key: (text.strip() if key == "summary" else "") for key in keys}
     return {key: str(parsed.get(key) or "").strip() for key in keys}
