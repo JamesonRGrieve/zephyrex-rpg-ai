@@ -132,6 +132,26 @@ def _is_pc(entity: Mapping[str, Any]) -> bool:
     return "pc" in (entity.get("kind"), entity.get("person_kind")) or PARTY["tag"] in (entity.get("tags") or [])
 
 
+def party_ids(
+    found: Sequence[Mapping[str, Any]], seat: str | None, members: set[str], attacking: set[str]
+) -> list[str]:
+    """Who is the party in a fight: the seat, every PC, and a cast member whose own kind is unknown (an older record)
+    unless the line brings them in to attack. A cast member whose kind says otherwise (npc, monster) is never party
+    (build90's suite, The Crypt of the Pale Bishop: the ghoul was in the cast, so "charges the thing crouched among
+    the bones" found no foe on the scene and no fight started)."""
+    return [
+        str(one["id"])
+        for one in found
+        if _is_pc(one)
+        or str(one["id"]) == seat
+        or (
+            str(one["id"]) in members
+            and str(one["id"]) not in attacking
+            and not (one.get("person_kind") or one.get("kind") in ("npc", "monster"))
+        )
+    ]
+
+
 async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
     return await call_ability(ability, *args, **kwargs)
 
@@ -290,13 +310,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             said = shown_text(line)
             members = {str(one) for one in getattr(chat, "character_ids", None) or []}
             attacking_ids = set(attackers(said, named))
-            pcs = [
-                str(one["id"])
-                for one in found
-                if _is_pc(one)
-                or str(one["id"]) == seat
-                or (str(one["id"]) in members and str(one["id"]) not in attacking_ids)
-            ]
+            pcs = party_ids(found, seat, members, attacking_ids)
             # Each one's own disposition toward the others (the operator, 2026-11-24: "Combat sides should be
             # based on character disposition not blanket red team and blue team"): the chat's, then the
             # wiki's current attitude; the decision model only where there's none or the line names them.
