@@ -3351,7 +3351,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         wiki_campaign = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
         # One read of the world per turn: the turn is the person's latest line on this branch.
-        turn = turn_start(self._manager(ChatMessageManager).list(chat_id=chat.id), body.leaf_id, playing_id)
+        # The chat's lines, read once (build91's profile: a 422-line chat took 1.4 s a read, and this read them twice).
+        messages = self._manager(ChatMessageManager).list(chat_id=chat.id)
+        turn = turn_start(messages, body.leaf_id, playing_id)
         entities = persons_for_turn(self.model_registry, str(self.requester.id), chat.id, turn, wiki_campaign, wanted)
         # Who the party knows by name, and how everyone else is described (WikiReads.naming_for): the prompt and
         # the line labels show a person the party hasn't learned by their description, never their name.
@@ -3385,7 +3387,6 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             kept = set(ai_cast([character["id"] for character in cast], playing_id))
             cast = [character for character in cast if character["id"] in kept]
 
-        messages = self._manager(ChatMessageManager).list(chat_id=chat.id)
         if body.leaf_id is not None and all(message.id != body.leaf_id for message in messages):
             raise HTTPException(
                 status_code=422,

@@ -92,6 +92,7 @@ async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, 
     from zephyrex.extensions.ai_chat.LearnedFacts import heard, learn_questions, learned  # type: ignore[import-not-found]
     from zephyrex.extensions.ai_chat.Party import PARTY  # type: ignore[import-not-found]
     from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
+        forget_turns,
         naming_for,
         scene_people,
         world_entities_by_id,
@@ -129,4 +130,7 @@ async def learn_from(model_registry: Any, requester: str, chat: Any, said: str, 
         except HTTPException:
             continue
         kept.append({**fact, "created": bool(made.get("created")) if isinstance(made, dict) else False})
+    if kept:
+        # A name learned is read on the next build, not after the known-names cache's minute (WikiReads.READ_SECONDS).
+        forget_turns()
     return kept

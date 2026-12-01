@@ -14,6 +14,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from time import monotonic
 from typing import Any
 
 from fastapi import HTTPException
@@ -95,9 +96,12 @@ def naming_for(
     party: set[str] | None = None
     if read is not None:
         try:
-            answer = _sync(read(model_registry, requester_id, campaign_id))
-            # No PCs, no party to learn names: a chat of the person's own characters knows everyone (the gate, 2026-11-26:
-            # a sandbox character shown as "a stranger").
+            key = (id(read), requester_id, str(campaign_id))
+            fresh, answer = _kept(_KNOWN, key)
+            if not fresh:
+                answer = _keep(_KNOWN, key, _sync(read(model_registry, requester_id, campaign_id)))
+            # No PCs, no party to learn names: a chat of the person's own characters knows everyone (the gate,
+            # 2026-11-26: a sandbox character shown as "a stranger").
             if isinstance(answer, dict) and answer.get("party"):
                 party = {str(one) for one in answer.get("party") or []} | {str(one) for one in company}
         except HTTPException:
@@ -124,10 +128,14 @@ def world_matching(
     read = loaded_ability(model_registry, "rpg_core", "world_entities_matching")
     if read is None:
         return None
-    try:
-        page = _sync(read(model_registry, requester_id, campaign_id, text, limit=int(WORLD_LORE["matching_limit"])))
-    except HTTPException:
-        return []
+    key = (id(read), requester_id, str(campaign_id), text)
+    fresh, page = _kept(_MATCHING, key)
+    if not fresh:
+        try:
+            page = _sync(read(model_registry, requester_id, campaign_id, text, limit=int(WORLD_LORE["matching_limit"])))
+        except HTTPException:
+            return []
+        _keep(_MATCHING, key, page)
     rows = page.get("world_entities") if isinstance(page, dict) else None
     return list(rows) if isinstance(rows, list) else []
 
@@ -172,6 +180,32 @@ def forget_turns() -> None:
     """Every turn's world read again on its next build: rpg-ai just changed the wiki."""
     _TURNS.clear()
     _LORE.clear()
+    _KNOWN.clear()
+    _MATCHING.clear()
+
+
+#: The party's known names and the records a text names, kept a short while (build91's profile: each of a round's
+#: decision routes rebuilt the same context, and these two wiki reads were 2.7 s of a 7.8 s build). Keyed by the
+#: reading ability, the requester and campaign (and the text); dropped when rpg-ai changes the wiki (forget_turns)
+#: or after READ_SECONDS.
+READ_SECONDS = 60.0
+_KNOWN: dict[tuple[int, str, str], tuple[float, Any]] = {}
+_MATCHING: dict[tuple[int, str, str, str], tuple[float, Any]] = {}
+
+
+def _kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
+    """A cached answer still fresh: (True, it), else (False, None)."""
+    held = cache.get(key)
+    if held is not None and monotonic() - held[0] < READ_SECONDS:
+        return True, held[1]
+    return False, None
+
+
+def _keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
+    if len(cache) > 256:
+        cache.clear()
+    cache[key] = (monotonic(), value)
+    return value
 
 
 def lore_passages(
