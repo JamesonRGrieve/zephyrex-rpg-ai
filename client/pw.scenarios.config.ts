@@ -16,7 +16,9 @@ export default defineConfig({
     actionTimeout: 600_000,
     baseURL: process.env.LIVE_ORIGIN ?? 'https://rpg.jamesonrgrieve.ca',
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    // No screencast in the trace (the operator, 2026-12-01, a faster suite): a failed run of hours spent ~40 minutes
+    // saving its frames before the worker was force-killed (suite90). The DOM snapshots and the screenshot stay.
+    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true },
     launchOptions: { executablePath: '/usr/bin/chromium' },
   },
 });
