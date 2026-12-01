@@ -92,8 +92,9 @@ def test_the_check_offers_another_name_for_someone_already_in_the_story() -> Non
 def test_an_authored_person_is_written_with_how_the_party_sees_them_and_their_gender() -> None:
     # The operator, 2026-12-01: an authored barkeep talked as "A stranger", with no description.
     answer = (
-        'Here: {"summary": "The Leaning Lantern\'s barkeep", "description": "Broad and tired.", "personality": "Gruff.",'
-        ' "motive": "Keep the peace.", "voice": "Short, flat", "unnamed_as": "a weary barkeep", "gender": "man"}'
+        'Here: {"summary": "The Leaning Lantern\'s barkeep", "description": "Broad and tired.",'
+        ' "personality": "Gruff.", "motive": "Keep the peace.", "voice": "Short, flat",'
+        ' "unnamed_as": "a weary barkeep", "gender": "man"}'
     )
     fields = npc_writing(answer)
     assert fields["unnamed_as"] == "a weary barkeep" and fields["gender"] == "man"
