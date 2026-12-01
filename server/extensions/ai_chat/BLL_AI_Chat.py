@@ -19,6 +19,7 @@ Actions on ``/v1/ai_chat``:
 """
 
 import asyncio
+import copy
 import inspect
 import json
 import random
@@ -3328,6 +3329,43 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         return frame_from_framing(campaign_framing(self.model_registry, str(self.requester.id), campaign_id))
 
     def _inputs(
+        self, body: GenerateRequest, save_timers: bool = True, purpose: str = "reply", memories: str = ""
+    ) -> tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]]:
+        """Everything a reply needs (_built). A decision route's build (save_timers off: it moves no lore timers) is
+        reused while the chat is unchanged: a round's routes each built the same one (build91's profile, a 422-line
+        chat: 5-12 s a build, about ten a turn, on a server held to one core). The chat's state is its own update
+        time, its line count and its newest line's update; the copy handed out is the caller's own."""
+        if save_timers:
+            return self._built(body, save_timers, purpose, memories)
+        from zephyrex.extensions.ai_chat.WikiReads import BUILDS, keep, kept
+
+        try:
+            chat = self._manager(ChatManager).get(id=body.chat_id)
+        except HTTPException:
+            return self._built(body, save_timers, purpose, memories)
+        lines = self._manager(ChatMessageManager)
+        newest = lines.list(chat_id=body.chat_id, sort_by="updated_at", sort_order="desc", limit=1) or []
+        key = (
+            str(self.requester.id),
+            body.model_dump_json(),
+            purpose,
+            memories,
+            str(getattr(chat, "updated_at", "")),
+            lines.count(chat_id=body.chat_id),
+            str(getattr(newest[0], "updated_at", "")) if newest else "",
+        )
+        fresh, built = kept(BUILDS, key)
+        if not fresh:
+            built = keep(BUILDS, key, self._built(body, save_timers, purpose, memories))
+        try:
+            copied: tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]] = copy.deepcopy(built)
+            return copied
+        except (TypeError, copy.Error):
+            # Something in it can't be copied: built afresh, and not kept.
+            BUILDS.pop(key, None)
+            return self._built(body, save_timers, purpose, memories)
+
+    def _built(
         self, body: GenerateRequest, save_timers: bool = True, purpose: str = "reply", memories: str = ""
     ) -> tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]]:
         """Everything a reply needs, read as the requester sees it (lib/generate.ts, step for step)."""

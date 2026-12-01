@@ -10,18 +10,19 @@ from zephyrex.extensions.ai_chat import WikiReads  # type: ignore[import-not-fou
 
 def test_a_fresh_answer_is_kept_and_forget_turns_drops_it() -> None:
     cache: dict[Any, tuple[float, Any]] = {}
-    assert WikiReads._kept(cache, "k") == (False, None)
-    WikiReads._keep(cache, "k", {"party": ["a"]})
-    assert WikiReads._kept(cache, "k") == (True, {"party": ["a"]})
-    WikiReads._keep(WikiReads._KNOWN, "k", 1)
-    WikiReads._keep(WikiReads._MATCHING, "k", 2)
+    assert WikiReads.kept(cache, "k") == (False, None)
+    WikiReads.keep(cache, "k", {"party": ["a"]})
+    assert WikiReads.kept(cache, "k") == (True, {"party": ["a"]})
+    WikiReads.keep(WikiReads._KNOWN, "k", 1)
+    WikiReads.keep(WikiReads._MATCHING, "k", 2)
+    WikiReads.keep(WikiReads.BUILDS, "k", 3)
     WikiReads.forget_turns()
-    assert WikiReads._KNOWN == {} and WikiReads._MATCHING == {}
+    assert WikiReads._KNOWN == {} and WikiReads._MATCHING == {} and WikiReads.BUILDS == {}
 
 
 def test_a_stale_answer_is_read_again(monkeypatch: Any) -> None:
     cache: dict[Any, tuple[float, Any]] = {}
-    WikiReads._keep(cache, "k", 1)
+    WikiReads.keep(cache, "k", 1)
     later = WikiReads.monotonic() + WikiReads.READ_SECONDS + 1
     monkeypatch.setattr(WikiReads, "monotonic", lambda: later)
-    assert WikiReads._kept(cache, "k") == (False, None)
+    assert WikiReads.kept(cache, "k") == (False, None)

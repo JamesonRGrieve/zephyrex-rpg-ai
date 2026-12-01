@@ -97,9 +97,9 @@ def naming_for(
     if read is not None:
         try:
             key = (id(read), requester_id, str(campaign_id))
-            fresh, answer = _kept(_KNOWN, key)
+            fresh, answer = kept(_KNOWN, key)
             if not fresh:
-                answer = _keep(_KNOWN, key, _sync(read(model_registry, requester_id, campaign_id)))
+                answer = keep(_KNOWN, key, _sync(read(model_registry, requester_id, campaign_id)))
             # No PCs, no party to learn names: a chat of the person's own characters knows everyone (the gate,
             # 2026-11-26: a sandbox character shown as "a stranger").
             if isinstance(answer, dict) and answer.get("party"):
@@ -129,13 +129,13 @@ def world_matching(
     if read is None:
         return None
     key = (id(read), requester_id, str(campaign_id), text)
-    fresh, page = _kept(_MATCHING, key)
+    fresh, page = kept(_MATCHING, key)
     if not fresh:
         try:
             page = _sync(read(model_registry, requester_id, campaign_id, text, limit=int(WORLD_LORE["matching_limit"])))
         except HTTPException:
             return []
-        _keep(_MATCHING, key, page)
+        keep(_MATCHING, key, page)
     rows = page.get("world_entities") if isinstance(page, dict) else None
     return list(rows) if isinstance(rows, list) else []
 
@@ -182,6 +182,7 @@ def forget_turns() -> None:
     _LORE.clear()
     _KNOWN.clear()
     _MATCHING.clear()
+    BUILDS.clear()
 
 
 #: The party's known names and the records a text names, kept a short while (build91's profile: each of a round's
@@ -190,10 +191,13 @@ def forget_turns() -> None:
 #: or after READ_SECONDS.
 READ_SECONDS = 60.0
 _KNOWN: dict[tuple[int, str, str], tuple[float, Any]] = {}
+#: A chat's built context (AIChatManager._inputs) for a decision route, by what it was built from and the chat's
+#: state: a round's routes each built the same one (build91's profile: 5-12 s each). Dropped with the world reads.
+BUILDS: dict[tuple[Any, ...], tuple[float, Any]] = {}
 _MATCHING: dict[tuple[int, str, str, str], tuple[float, Any]] = {}
 
 
-def _kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
+def kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
     """A cached answer still fresh: (True, it), else (False, None)."""
     held = cache.get(key)
     if held is not None and monotonic() - held[0] < READ_SECONDS:
@@ -201,7 +205,7 @@ def _kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
     return False, None
 
 
-def _keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
+def keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
     if len(cache) > 256:
         cache.clear()
     cache[key] = (monotonic(), value)
