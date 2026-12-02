@@ -3,9 +3,10 @@
 (build89's suite, The Lair of Ashmaw's beetle-fight fork: the party stayed where the main line had gone, and the fight
 found no foe)."""
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from zephyrex.extensions.ai_chat.BLL_AI_Chat import place_on_branch  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.BLL_AI_Chat import began_after, place_on_branch  # type: ignore[import-not-found]
 
 
 def _line(id_: str, parent: str | None, text: str) -> SimpleNamespace:
@@ -33,3 +34,12 @@ def test_no_banner_on_the_branch_is_no_place() -> None:
     assert place_on_branch([_line("x", None, "Rain on the road.")], "x") is None
     assert place_on_branch(ROWS, None) is None
     assert place_on_branch(ROWS, "missing") is None
+
+
+def test_a_fight_begun_after_the_moment_is_the_left_branchs() -> None:
+    # build91's suite, Down the Silverrun: the first fork's fight still ran at the second fork.
+    line = datetime(2026, 12, 1, 22, 40, tzinfo=UTC)
+    assert began_after("2026-12-01T22:41:00Z", line)
+    assert began_after("2026-12-01T22:41:00", datetime(2026, 12, 1, 22, 40))
+    assert not began_after("2026-12-01T20:34:50+00:00", line)
+    assert not began_after(None, line) and not began_after("not a time", line) and not began_after("2026", None)

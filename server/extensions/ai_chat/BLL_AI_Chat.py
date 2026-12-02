@@ -3131,6 +3131,24 @@ def shown_text(message: Any) -> str:
     return str(swipes[message.swipe_index]) if 0 <= message.swipe_index < len(swipes) else ""
 
 
+def began_after(started: Any, moment: Any) -> bool:
+    """Whether a time (an encounter's created_at) is after another (a line's), both read as UTC; False when either is
+    missing or unreadable."""
+
+    def utc(value: Any) -> datetime | None:
+        if isinstance(value, datetime):
+            found = value
+        else:
+            try:
+                found = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            except ValueError:
+                return None
+        return found.replace(tzinfo=UTC) if found.tzinfo is None else found.astimezone(UTC)
+
+    one, other = (utc(started) if started else None), (utc(moment) if moment else None)
+    return one is not None and other is not None and one > other
+
+
 def place_on_branch(rows: Sequence[Any], leaf_id: str | None) -> str | None:
     """The latest location banner (``[location: Place | where]``, the narrator's line on a scene change) on the branch
     from the first line to ``leaf_id``, as its message's text; None without one."""
@@ -4897,6 +4915,31 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ]
         return await answer(moves, None)
 
+    async def _end_later_fight(self, chat: Any, rows: Sequence[Any], leaf_id: str | None) -> bool:
+        """The campaign's running fight ended when it began after the line at `leaf_id`; whether one was."""
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+
+        line = next((one for one in rows if str(one.id) == leaf_id), None)
+        current = loaded_ability(self.model_registry, "rpg_combat", "current_encounter")
+        ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
+        wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
+        if line is None or current is None or ending is None or not wiki:
+            return False
+        requester = str(self.requester.id)
+        try:
+            going = await call_ability(current, requester, wiki)
+        except HTTPException:
+            return False
+        if not isinstance(going, dict) or not going.get("id") or going.get("status") == "ended":
+            return False
+        if not began_after(going.get("created_at"), getattr(line, "created_at", None)):
+            return False
+        try:
+            await call_ability(ending, requester, str(going["id"]))
+        except HTTPException:
+            return False
+        return True
+
     @custom_route(
         method="POST",
         path="/rewind_place",
@@ -4924,6 +4967,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
 
         chat = self._manager(ChatManager).get(id=asked.chat_id)
         rows = await asyncio.to_thread(self._manager(ChatMessageManager).list, chat_id=chat.id)
+        # A fight begun after that moment belongs to the branch left behind (build91's suite, Down the Silverrun: the
+        # first fork's fight still ran at the second fork, so its attack was a turn in the old fight and no new one
+        # started): ended in the VTT, whatever the place.
+        await self._end_later_fight(chat, rows, asked.leaf_id)
         banner = place_on_branch(rows, asked.leaf_id)
         if banner is None:
             return answer("no place on the branch")
