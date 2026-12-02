@@ -251,6 +251,16 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         frames = CampaignFrameManager(requester_id=requester, model_registry=self.model_registry)
         frame = await asyncio.to_thread(frame_for, frames, chat.campaign_id)
         if not fights_in(getattr(frame, "resolution_mode", None)):
+            # A fight still open from before (a campaign played by the rules until now, or one left by a failure) is
+            # ended, so no line waits on its turns (the operator's dev campaign, 2026-12-02: every line held at Brakka's
+            # turn of a fight nothing would play).
+            ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
+            going = await _called(current, requester, wiki)
+            if ending is not None and isinstance(going, dict) and going.get("id") and going.get("status") != "ended":
+                try:
+                    await _called(ending, requester, str(going["id"]))
+                except HTTPException:
+                    pass
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="narrative play"))
         going = await _called(current, requester, wiki)
         # Only a running fight is one already going: an encounter still in setup (a start that failed, or one
