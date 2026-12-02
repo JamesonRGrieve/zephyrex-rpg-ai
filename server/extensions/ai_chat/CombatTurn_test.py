@@ -18,6 +18,7 @@ from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-
     combat_questions,
     combat_stances,
     defaulted_choices,
+    line_target,
     open_questions,
     settled,
 )
@@ -460,3 +461,20 @@ def test_an_attack_on_a_friend_is_taken_only_when_the_line_names_them() -> None:
     assert combat_pick(at_bram, OPTIONS, by_action, by_target) is None
     at_wren = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
     assert (combat_pick(at_wren, OPTIONS, by_action, by_target) or {}).get("target_ids") == ["p-wren"]
+
+
+def test_the_line_names_its_target_by_what_the_world_says_of_them() -> None:
+    # build91's suite: "strikes the ghoul" was played on the bishop; "attacks the watchman" on Ysolde for ten rounds.
+    crypt = [
+        {"person_id": "gnawer", "name": "a grey, long-tongued thing crouched among the bones", "hostile": True},
+        {"person_id": "bishop", "name": "a tall corpse in rotted bishop's vestments", "hostile": True},
+    ]
+    about = {"gnawer": "The Gnawer Crypt ghoul ghoul monster", "bishop": "The Pale Bishop Specter monster"}
+    assert line_target("Wren Ashfield strikes the ghoul with her mace", crypt, about, "Wren Ashfield") == "gnawer"
+    tavern = [
+        {"person_id": "ysolde", "name": "a composed woman in a grey hood", "hostile": True},
+        {"person_id": "pell", "name": "a paunchy watch constable", "hostile": True},
+    ]
+    assert line_target("Fennick Quill attacks the watchman with his shortsword", tavern, {}, "Fennick Quill") == "pell"
+    # Nothing singles anyone out: the decision model's choice stands.
+    assert line_target("attacks with his shortsword", tavern, {}, "") is None

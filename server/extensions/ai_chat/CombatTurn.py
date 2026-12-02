@@ -64,12 +64,91 @@ def _named_in(line: str, name: str) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", line, re.IGNORECASE) for word in words if word)
 
 
+#: Words a line uses that never single out a target (verbs of the attack, the weapon's hand, articles).
+_PLAIN = {
+    "with",
+    "their",
+    "them",
+    "they",
+    "then",
+    "into",
+    "onto",
+    "from",
+    "that",
+    "this",
+    "your",
+    "will",
+    "while",
+    "attacks",
+    "attack",
+    "strikes",
+    "strike",
+    "swings",
+    "swing",
+    "hits",
+    "hit",
+    "slashes",
+    "stabs",
+    "shoots",
+    "fires",
+    "casts",
+    "throws",
+    "charges",
+    "lunges",
+    "again",
+    "nearest",
+    "nearer",
+    "other",
+    "another",
+}
+
+
+def _words(text: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z']+", text.lower()) if len(word) >= 4 and word not in _PLAIN}
+
+
+def _matches(said: str, known: str) -> bool:
+    """One line word against one target word: the same, or one the start of the other at five letters or more
+    ("watchman" and "watch")."""
+    if said == known:
+        return True
+    short, long = sorted((said, known), key=len)
+    return len(short) >= 5 and long.startswith(short)
+
+
+def line_target(
+    line: str, targets: Sequence[Mapping[str, Any]], about: Mapping[str, str], actor: str = ""
+) -> str | None:
+    """The one target the person's line names (build91's suite: "strikes the ghoul" was played on the bishop, "attacks
+    the watchman" on Ysolde for ten rounds): each target read by its label and what the world says of them (``about``:
+    name, aliases, summary, tags, by person id). The line's words that only the actor's name or every target share
+    single out no one. None unless exactly one target scores highest."""
+    said = _words(line) - _words(actor)
+    known = {
+        str(one["person_id"]): _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}")
+        for one in targets
+        if one.get("person_id")
+    }
+    if not said or not known:
+        return None
+    shared = set.intersection(*known.values()) if len(known) > 1 else set()
+    scores = {
+        who: sum(1 for word in said if any(_matches(word, one) for one in words - shared))
+        for who, words in known.items()
+    }
+    best = max(scores.values())
+    leaders = [who for who, score in scores.items() if score == best]
+    return leaders[0] if best > 0 and len(leaders) == 1 else None
+
+
 def combat_pick(
     answers: Mapping[str, Any] | None,
     options: Mapping[str, Any],
     by_action: Mapping[str, str],
     by_target: Mapping[str, str],
     line: str | None = None,
+    about: Mapping[str, str] | None = None,
+    actor: str = "",
 ) -> dict[str, Any] | None:
     """The action to take ({action_id, target_ids}), or None to hold (or an answer outside the options). An attack on a
     friendly target is taken only when the person's own ``line`` names them (build89's suite, The Red Hand Bandits: a
@@ -84,13 +163,19 @@ def combat_pick(
         return {"action_id": action_id, "target_ids": []}
     aimed = ((answers or {}).get("target") or {}).get("choice")
     target = by_target.get(str(aimed)) if aimed else None
+    # The person's own line names its target: that one, whatever the decision model chose.
+    allowed = {str(one) for one in action.get("targets") or []}
+    reachable = [one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed]
+    named = line_target(line, reachable, about or {}, actor) if line else None
+    if named is not None:
+        target = named
     if target is None or target not in {str(one) for one in action.get("targets") or []}:
         return None
     aimed_at: Mapping[str, Any] = next(
         (one for one in options.get("targets") or [] if str(one.get("person_id")) == target), {}
     )
     if action.get("kind") == "attack" and aimed_at and not aimed_at.get("hostile"):
-        if not line or not _named_in(line, str(aimed_at.get("name") or "")):
+        if not line or (named != target and not _named_in(line, str(aimed_at.get("name") or ""))):
             return None
     return {"action_id": action_id, "target_ids": [target]}
 

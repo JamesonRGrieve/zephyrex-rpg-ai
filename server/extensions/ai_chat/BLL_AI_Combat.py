@@ -633,7 +633,29 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         answers = await chats._decide("Combat: person's turn" if by_line else "Combat: turn", asked, state, questions)
         if answers is None:
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no decision model"))
-        pick = combat_pick(answers, options, by_action, by_target, line_text if by_line else None)
+        about: dict[str, str] = {}
+        if by_line:
+            # What the world says of each target, for the line's words to find the one it names.
+            ids = [str(one.get("person_id")) for one in options.get("targets") or [] if one.get("person_id")]
+            found = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, ids)
+            about = {
+                str(one.get("id")): " ".join(
+                    str(part)
+                    for part in (
+                        one.get("name"),
+                        " ".join(one.get("aliases") or []),
+                        " ".join(one.get("keywords") or []),
+                        one.get("unnamed_as"),
+                        one.get("summary"),
+                        " ".join(one.get("tags") or []),
+                    )
+                    if part
+                )
+                for one in found
+            }
+        pick = combat_pick(
+            answers, options, by_action, by_target, line_text if by_line else None, about, name if by_line else ""
+        )
         if pick is None and by_line:
             # Their line describes none of the options: the turn stays theirs, for them to say again.
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the line describes no action"))
