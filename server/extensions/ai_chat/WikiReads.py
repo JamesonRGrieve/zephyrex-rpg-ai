@@ -12,6 +12,7 @@ A reply is assembled synchronously, so an ability that answers asynchronously gi
 from __future__ import annotations
 
 import inspect
+import os
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from time import monotonic
@@ -176,13 +177,55 @@ _TURNS: dict[tuple[str, str], tuple[str, tuple[str, ...], list[dict[str, Any]]]]
 _LORE: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
 
 
-def forget_turns() -> None:
-    """Every turn's world read again on its next build: rpg-ai just changed the wiki."""
+def _clear_local() -> None:
     _TURNS.clear()
     _LORE.clear()
     _KNOWN.clear()
     _MATCHING.clear()
     BUILDS.clear()
+
+
+#: Several workers (VALKEY_URI set): a change to the wiki in one clears every worker's caches. forget_turns bumps a
+#: shared generation; each cache read first drops this worker's entries when the generation moved (_current).
+_GENERATION: list[str | None] = [None]
+_SHARED: list[Any] = [None]
+GENERATION_KEY = "rpgai:world-generation"
+
+
+def _shared() -> Any:
+    uri = os.environ.get("VALKEY_URI", "").strip()
+    if not uri:
+        return None
+    if _SHARED[0] is None:
+        import redis  # type: ignore[import-not-found,unused-ignore]
+
+        _SHARED[0] = redis.Redis.from_url(uri, decode_responses=True, socket_timeout=2)
+    return _SHARED[0]
+
+
+def _current() -> None:
+    """This worker's caches dropped when another worker changed the wiki since they were filled."""
+    client = _shared()
+    if client is None:
+        return
+    try:
+        now = str(client.get(GENERATION_KEY) or "0")
+    except Exception:  # Valkey away: the caches' own minute still bounds them
+        return
+    if now != _GENERATION[0]:
+        _GENERATION[0] = now
+        _clear_local()
+
+
+def forget_turns() -> None:
+    """Every turn's world read again on its next build, in every worker: rpg-ai just changed the wiki."""
+    _clear_local()
+    client = _shared()
+    if client is not None:
+        try:
+            _GENERATION[0] = str(client.incr(GENERATION_KEY))
+        except Exception:
+            pass
 
 
 #: The party's known names and the records a text names, kept a short while (build91's profile: each of a round's
@@ -199,6 +242,7 @@ _MATCHING: dict[tuple[int, str, str, str], tuple[float, Any]] = {}
 
 def kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
     """A cached answer still fresh: (True, it), else (False, None)."""
+    _current()
     held = cache.get(key)
     if held is not None and monotonic() - held[0] < READ_SECONDS:
         return True, held[1]
@@ -223,6 +267,7 @@ def lore_passages(
     if not campaign_id or not text.strip():
         return []
     key = (requester_id, chat_id)
+    _current()
     cached = _LORE.get(key)
     if turn is not None and cached is not None and cached[0] == turn:
         return list(cached[1])
@@ -259,6 +304,7 @@ def persons_for_turn(
 ) -> list[dict[str, Any]]:
     """persons_for, read once per turn (``turn``: the id of the person's line that started it)."""
     key = (requester_id, chat_id)
+    _current()
     cached = _TURNS.get(key)
     if turn is not None and cached is not None and cached[0] == turn and cached[1] == tuple(ids):
         return list(cached[2])

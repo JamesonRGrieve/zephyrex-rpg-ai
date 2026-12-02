@@ -6052,7 +6052,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     async def turn_route(self, body: GenerateEnvelope) -> Response:
         """Fully asynchronous turns (the operator, 2026-11-23; Turns.py): the reply runs as a server task,
         whatever happens to the person's connection."""
-        from zephyrex.extensions.ai_chat.Turns import start_turn  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.Turns import begin_turn  # type: ignore[import-not-found]
 
         chat_id = body.generate.chat_id
         self._manager(ChatManager).get(id=chat_id)  # an unknown chat is refused here, as for every route
@@ -6071,7 +6071,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             logger.info(f"turn on chat {chat_id} failed: {error!r}")
             return frame("error", {"detail": message or "The reply failed"})
 
-        turn = start_turn(
+        turn = await begin_turn(
             str(self.requester.id), chat_id, run, HEARTBEAT, failed, frame("done", {"stopped": True, "dropped": 0})
         )
         if turn is None:
@@ -6194,9 +6194,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         summary="A chat's turn followed: its frames from `start` (0 replays the whole reply), then live",
     )
     async def turn_stream_route(self, chat_id: str, start: int = 0) -> StreamingResponse:
-        from zephyrex.extensions.ai_chat.Turns import turn_of
+        from zephyrex.extensions.ai_chat.Turns import turn_now
 
-        turn = turn_of(str(self.requester.id), chat_id)
+        turn = await turn_now(str(self.requester.id), chat_id)
         if turn is None:
             raise HTTPException(status_code=404, detail={"message": "No turn on this chat", "code": "no_turn"})
         return event_stream(turn.follow(start, HEARTBEAT, HEARTBEAT_SECONDS))
@@ -6216,10 +6216,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         while waiting for formatting." True from a turn's post until its reply is formatted and saved, and
         while any of the chat's decisions is still running."""
         from zephyrex.extensions.ai_chat.BLL_AI_Review import DecisionCallManager
-        from zephyrex.extensions.ai_chat.Turns import turn_of
+        from zephyrex.extensions.ai_chat.Turns import turn_now
 
         await asyncio.to_thread(self._manager(ChatManager).get, id=chat_id)
-        turn = turn_of(str(self.requester.id), chat_id)
+        turn = await turn_now(str(self.requester.id), chat_id)
         if turn is not None and not turn.done:
             started = datetime.fromtimestamp(turn.started_at, tz=UTC).isoformat()
             return ProcessingEnvelope(processing=Processing(processing=True, stage=turn.stage, started_at=started))
@@ -6248,9 +6248,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         summary="A chat's running turn interrupted on the server (Stop is its own request)",
     )
     async def turn_stop_route(self, body: TurnStopRequestEnvelope) -> TurnStoppedEnvelope:
-        from zephyrex.extensions.ai_chat.Turns import stop_turn
+        from zephyrex.extensions.ai_chat.Turns import stop_now
 
-        stopped = stop_turn(str(self.requester.id), body.turn_stop.chat_id)
+        stopped = await stop_now(str(self.requester.id), body.turn_stop.chat_id)
         return TurnStoppedEnvelope(turn_stop=TurnStopped(chat_id=body.turn_stop.chat_id, stopped=stopped))
 
     @custom_route(
