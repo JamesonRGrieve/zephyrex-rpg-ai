@@ -43,8 +43,33 @@ def test_an_action_without_an_attempt_word_is_still_asked_with_no_roll_offered()
 def test_a_plain_attempt_has_the_model_pick_the_test_outright() -> None:
     climbing = "Garrow Blackthorn tries to climb the ivy to the upper window."
     assert is_attempt(climbing)
-    questions, _picks = roll_questions(OPTIONS, "narrative", "Garrow Blackthorn", is_attempt(climbing))
+    questions, _picks = roll_questions(OPTIONS, "mechanical", "Garrow Blackthorn", is_attempt(climbing))
     assert "gate" not in questions and NO_ROLL not in list(questions["roll"]["criteria"])
+
+
+def test_narrative_play_rolls_far_less() -> None:
+    # The operator, 2026-12-02: "Skill check frequency should also be a lot lower in narrative mode".
+    from zephyrex.extensions.ai_chat.RollDecision import roll_pick
+
+    climbing = "Garrow Blackthorn tries to climb the ivy to the upper window."
+    questions, picks = roll_questions(OPTIONS, "narrative", "Garrow Blackthorn", is_attempt(climbing))
+    assert "gate" in questions and picks[NO_ROLL] == {"kind": "none"}
+    stakes = set(CONTRACT["decide_roll"]["narrative_roll_kinds"])
+    ordinary = set(CONTRACT["decide_roll"]["gate_ordinary"])
+    for mode in ("narrative", "hybrid"):
+        for kind in CONTRACT["decide_roll"]["gate_kinds"]:
+            sure = {"gate": {"choice": kind, "probability": 0.9}, "roll": {"choice": "Perception"}}
+            rolled = (roll_pick(sure, picks, OPTIONS, mode) or {}).get("kind") == "test"
+            assert rolled == (kind in stakes and kind not in ordinary), (mode, kind)
+        lock = next(iter(stakes))
+        unsure = {"gate": {"choice": lock, "probability": 0.3}, "roll": {"choice": "Perception"}}
+        assert roll_pick(unsure, picks, OPTIONS, mode) == {"kind": "none"}
+    # Rules as written keeps every kind and the low gate.
+    searching = {
+        "gate": {"choice": "searching for something hidden", "probability": 0.3},
+        "roll": {"choice": "Perception"},
+    }
+    assert (roll_pick(searching, picks, OPTIONS, "mechanical") or {}).get("kind") == "test"
 
 
 def test_each_option_says_what_it_covers() -> None:

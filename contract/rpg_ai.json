@@ -1148,6 +1148,15 @@
       "asking or answering": "asking a question, answering one, telling what happened",
       "ordering or thanking": "ordering a drink or a room, paying, thanking"
     },
+    "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate.",
+    "narrative_roll_kinds": [
+      "sneaking or hiding",
+      "picking or forcing a lock",
+      "a hard climb, jump, swim, trip or shove",
+      "talking past a guard or gatekeeper",
+      "lying or bluffing",
+      "threatening"
+    ],
     "gate_ordinary": [
       "walking, travelling or going somewhere",
       "carrying, helping or handling things",
@@ -1931,6 +1940,7 @@
     "Combat: start": 0.5,
     "Combat: over": 0.2,
     "needs_roll: gate": 0.18,
+    "needs_roll: gate narrative": 0.45,
     "$needs_roll: advantage": "An edge or a hindrance only on a confident call (the operator's GM discretion, 2026-11-30): a plain roll stays the default.",
     "needs_roll: advantage": 0.6,
     "$inspiration": "Inspiration for a seat's excellent in-canon roleplay only on a confident call (the operator, 2026-11-30): it is rare by design.",

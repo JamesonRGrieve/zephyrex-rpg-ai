@@ -50,6 +50,20 @@ OPTIONS: dict[str, Any] = {
 }
 
 
+def _rules_as_written(server: TestClient, headers: dict[str, str], world: str) -> None:
+    """The campaign played by the rules, as a start that chose it keeps it (its frame by wiki_campaign_id): only then
+    does a fight open in the VTT (the operator, 2026-12-02)."""
+    framed = {"campaign_frame": {"name": "Rules", "wiki_campaign_id": world, "resolution_mode": "mechanical"}}
+    assert server.post("/v1/campaign_frame", json=framed, headers=headers).status_code in (200, 201)
+
+
+def test_a_fight_opens_only_where_the_rules_decide() -> None:
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import fights_in  # type: ignore[import-not-found]
+
+    assert fights_in("mechanical") and fights_in("hybrid")
+    assert not fights_in("narrative") and not fights_in(None)
+
+
 def test_the_questions_offer_only_the_vtts_actions_and_targets() -> None:
     questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "A tired gate guard.")
     assert set(questions["action"]["criteria"]) == {"Longsword", "hold"}
@@ -118,6 +132,7 @@ def test_a_fight_the_story_starts_opens_the_vtts_encounter(server: TestClient, m
     user = create_user(server)  # type: ignore[no-untyped-call]
     headers = {"Authorization": f"Bearer {user.jwt}"}
     world = server.post("/v1/campaign", json={"campaign": {"name": "River"}}, headers=headers).json()["campaign"]["id"]
+    _rules_as_written(server, headers, world)
     tam = server.post(
         "/v1/person", json={"person": {"name": "Tam", "kind": "npc", "campaign_id": world}}, headers=headers
     ).json()["person"]
@@ -180,6 +195,7 @@ def test_a_fight_the_vtt_cant_start_is_said_and_a_stuck_one_is_started(
     user = create_user(server)  # type: ignore[no-untyped-call]
     headers = {"Authorization": f"Bearer {user.jwt}"}
     world = server.post("/v1/campaign", json={"campaign": {"name": "Mill"}}, headers=headers).json()["campaign"]["id"]
+    _rules_as_written(server, headers, world)
     brenna = server.post(
         "/v1/person", json={"person": {"name": "Brenna", "kind": "pc", "campaign_id": world}}, headers=headers
     ).json()["person"]
@@ -327,6 +343,7 @@ def test_a_fight_opens_with_each_ones_disposition(server: TestClient, monkeypatc
     user = create_user(server)  # type: ignore[no-untyped-call]
     headers = {"Authorization": f"Bearer {user.jwt}"}
     world = server.post("/v1/campaign", json={"campaign": {"name": "Weir"}}, headers=headers).json()["campaign"]["id"]
+    _rules_as_written(server, headers, world)
     tam = server.post(
         "/v1/person", json={"person": {"name": "Tam", "kind": "pc", "campaign_id": world}}, headers=headers
     ).json()["person"]

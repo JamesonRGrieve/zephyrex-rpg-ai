@@ -1421,10 +1421,10 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
         ? await askDecider(deciding, state, questions, nextRequest.signal)
         : await askDecider(deciding, turnState([{ name: actor, text: acted.content }]), { gate }, nextRequest.signal);
     if (gate !== undefined && answers !== null && answers.gate) {
-      const gated = rollPick(answers, picks, options);
+      const gated = rollPick(answers, picks, options, frame?.resolutionMode ?? 'narrative');
       if (gated === null) answers = { ...answers, ...((await askDecider(deciding, state, rest, nextRequest.signal)) ?? {}) };
     }
-    const pick = rollPick(answers, picks, options);
+    const pick = rollPick(answers, picks, options, frame?.resolutionMode ?? 'narrative');
     if (pick === null) return undecided;
     return Response.json({
       needs_roll: {

@@ -4620,11 +4620,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             turn_only = turn_state([{"name": actor, "text": acted["content"]}])
             answers = await self._decide("needs_roll", asked, turn_only, {"gate": questions["gate"]})
             # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
-            if (answers or {}).get("gate") and roll_pick(answers, picks, options) is None:
+            if (answers or {}).get("gate") and roll_pick(answers, picks, options, mode) is None:
                 answers = {**(answers or {}), **((await self._decide("needs_roll", asked, state, rest)) or {})}
         else:
             answers = await self._decide("needs_roll", asked, state, questions)
-        pick = roll_pick(answers, picks, options)
+        pick = roll_pick(answers, picks, options, mode)
         if pick is None:
             return undecided
         rolled = pick["kind"] != "none"

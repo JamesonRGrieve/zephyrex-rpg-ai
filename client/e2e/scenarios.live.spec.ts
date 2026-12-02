@@ -72,6 +72,8 @@ interface Fork {
 interface Script {
   scenario: string;
   seat: string;
+  /** The play style chosen at start (contract campaign.resolution_modes); rules as written when absent. */
+  mode?: string;
   turns: Turn[];
   forks?: Fork[];
 }
@@ -497,6 +499,10 @@ for (const [slug, script] of scripts) {
       .first()
       .click({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Start the campaign' })).toBeVisible({ timeout: 60_000 });
+    // The play style (the operator, 2026-12-02: combat only in rules as written; few rolls in narrative): the scripts
+    // were written for rules as written, so that unless one names another.
+    const modes: Record<string, RegExp> = { mechanical: /Rules as written/, narrative: /^Narrative/, hybrid: /^Hybrid/ };
+    await page.getByRole('radio', { name: modes[script.mode ?? 'mechanical'] ?? /Rules as written/ }).click();
     await page.getByRole('radio', { name: /A character/ }).click();
     await page.getByLabel('Find a character').fill(script.seat);
     await page

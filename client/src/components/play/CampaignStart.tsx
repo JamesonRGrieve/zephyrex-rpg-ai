@@ -22,7 +22,8 @@ import { Avatar, AvatarFallback, AvatarImage } from 'zephyrex/ui/avatar';
 import { Button } from 'zephyrex/ui/button';
 import { Input } from 'zephyrex/ui/input';
 import { Textarea } from 'zephyrex/ui/textarea';
-import { LIMITS } from '~/contract';
+import { CAMPAIGN, LIMITS } from '~/contract';
+import { MODE_LABELS } from '~/components/campaign/CampaignForm';
 import { campaignPlays, chatSessions } from '~/features/data/playRecords';
 import { PARTY_TAG, personAsCast, useCast } from '~/features/data/cast';
 import useSWR from 'swr';
@@ -112,7 +113,22 @@ export interface StartChoice {
    * (narrative mode only)"): made in the playthrough at start and played; `playing` is then null.
    */
   make?: { kind: MakeKind; name: string; concept?: string };
+  /**
+   * How the campaign's outcomes are decided (the operator, 2026-12-02: "Combat should only be an option in RAW mode,
+   * not narrative mode"; chosen at campaign start): rules as written and hybrid fight in the VTT, narrative tells it.
+   */
+  mode?: PlayMode;
 }
+
+/** A campaign's resolution mode (contract campaign.resolution_modes). */
+export type PlayMode = (typeof CAMPAIGN.resolution_modes)[number];
+
+/** What each mode means at the start, beside its name. */
+const MODE_HINTS_AT_START: Record<PlayMode, string> = {
+  narrative: 'The story decides; fights are told, few rolls',
+  mechanical: 'The rules decide; fights run in the VTT',
+  hybrid: 'Fights by the rules, the rest by the story',
+};
 
 /**
  * New: the character builder. Freeform: a name, filled in by play (narrative only). Described: the person
@@ -181,6 +197,7 @@ export function CampaignStartForm({
   onCancel,
   cancelling = false,
   mechanical = false,
+  defaultMode = 'narrative',
   loading = false,
   settings = null,
 }: {
@@ -193,6 +210,8 @@ export function CampaignStartForm({
   settings?: ReactNode;
   /** A campaign whose outcomes the rules decide: no freeform character there. */
   mechanical?: boolean;
+  /** The play mode offered first (the scenario's own, else narrative). */
+  defaultMode?: PlayMode;
   /** The scenario is still being read: Start waits for it (a press before then would do nothing). */
   loading?: boolean;
   cast: readonly Character[];
@@ -203,6 +222,8 @@ export function CampaignStartForm({
   onStart: (choice: StartChoice) => void;
 }): ReactElement {
   const [seat, setSeat] = useState<'gm' | 'player'>('gm');
+  const [mode, setMode] = useState<PlayMode>(defaultMode);
+  const rules = mechanical || mode === 'mechanical';
   const [playing, setPlaying] = useState<string | null>(null);
   const [party, setParty] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
@@ -251,6 +272,29 @@ export function CampaignStartForm({
       <div className='grid flex-1 gap-4 overflow-y-auto p-4'>
         {settings}
         <div className='grid gap-2'>
+          <span id='start-mode' className='text-sm font-medium'>
+            Play style
+          </span>
+          <div role='radiogroup' aria-labelledby='start-mode' className='grid gap-2 sm:grid-cols-3'>
+            {CAMPAIGN.resolution_modes.map((value) => (
+              <button
+                key={value}
+                type='button'
+                role='radio'
+                aria-checked={mode === value}
+                onClick={() => {
+                  setMode(value);
+                  if (value === 'mechanical' && make?.kind === 'freeform') setMake(null);
+                }}
+                className={cn('min-h-11 rounded-lg border px-3 text-left', mode === value && 'border-primary bg-primary/10')}
+              >
+                <span className='block font-medium'>{MODE_LABELS[value]}</span>
+                <span className='block text-xs text-muted-foreground'>{MODE_HINTS_AT_START[value]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className='grid gap-2'>
           <span id='start-seat' className='text-sm font-medium'>
             You start as
           </span>
@@ -282,7 +326,7 @@ export function CampaignStartForm({
             </h3>
             <div role='group' aria-label='Make your own' className='grid gap-2 sm:grid-cols-2'>
               {(['new', 'described', 'freeform'] as const)
-                .filter((kind) => kind !== 'freeform' || !mechanical)
+                .filter((kind) => kind !== 'freeform' || !rules)
                 .map((kind) => (
                   <button
                     key={kind}
@@ -399,6 +443,7 @@ export function CampaignStartForm({
           onClick={() =>
             onStart({
               seat,
+              mode,
               playing: playingId,
               party: chosenParty.filter((id) => id !== playingId),
               ...(seat === 'player' && make !== null
@@ -476,6 +521,7 @@ export function remapChoice(choice: StartChoice, idMap: Readonly<Record<string, 
     playing: choice.playing === null ? null : to(choice.playing),
     party: choice.party.map(to),
     ...(choice.make === undefined ? {} : { make: choice.make }),
+    ...(choice.mode === undefined ? {} : { mode: choice.mode }),
   };
 }
 
@@ -628,6 +674,7 @@ export function CampaignStart({
     opening?: ChatMessage;
     person?: { id: string };
     played?: boolean;
+    framed?: boolean;
   }>({});
   /** Cancel pressed: rejects every step under way (set while a start runs, null once its page is loading). */
   const cancel = useRef<(() => void) | null>(null);
@@ -679,6 +726,20 @@ export function CampaignStart({
           )),
         ));
       made.current.copy = copy;
+      // The play mode chosen at the start, kept as the playthrough's frame (frame_for reads it by wiki_campaign_id):
+      // the fight check and the roll gate read it there.
+      if (choice.mode !== undefined && made.current.framed !== true) {
+        await go(
+          client.post('/v1/campaign_frame', {
+            campaign_frame: {
+              name: scenario.name.slice(0, LIMITS.name_characters),
+              wiki_campaign_id: copy.campaign.id,
+              resolution_mode: choice.mode,
+            },
+          }),
+        );
+        made.current.framed = true;
+      }
       const strangers = strangersOf(choice, copy.id_map);
       if (strangers.length > 0) {
         const named = strangers.map((id) => all.find((one) => one.id === id)?.name ?? id);

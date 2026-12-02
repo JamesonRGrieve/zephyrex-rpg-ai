@@ -132,6 +132,12 @@ def _is_pc(entity: Mapping[str, Any]) -> bool:
     return "pc" in (entity.get("kind"), entity.get("person_kind")) or PARTY["tag"] in (entity.get("tags") or [])
 
 
+def fights_in(mode: str | None) -> bool:
+    """Whether a campaign of this resolution mode runs fights in the VTT: rules as written (mechanical) and hybrid;
+    narrative play, and a campaign with no mode, tells them in the story (the operator, 2026-12-02)."""
+    return mode in ("mechanical", "hybrid")
+
+
 def party_ids(
     found: Sequence[Mapping[str, Any]], seat: str | None, members: set[str], attacking: set[str]
 ) -> list[str]:
@@ -203,6 +209,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
             CampaignFrameManager,
+            frame_for,
         )
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import (
             AIChatManager,
@@ -238,6 +245,13 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         begin = loaded_ability(self.model_registry, "rpg_combat", "start_combat")
         if not wiki or None in (current, start, roll, begin):
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no combat here"))
+        # Combat only where the rules decide (the operator, 2026-12-02: "Combat should only be an option in RAW mode,
+        # not narrative mode"): rules as written and hybrid play fight; narrative play (the default, a campaign with
+        # no mode chosen) tells its fights in the story.
+        frames = CampaignFrameManager(requester_id=requester, model_registry=self.model_registry)
+        frame = await asyncio.to_thread(frame_for, frames, chat.campaign_id)
+        if not fights_in(getattr(frame, "resolution_mode", None)):
+            return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="narrative play"))
         going = await _called(current, requester, wiki)
         # Only a running fight is one already going: an encounter still in setup (a start that failed, or one
         # the GM is preparing) is started, never a reason to stop (Zephyrex RPG's live run, chat 54763f15:

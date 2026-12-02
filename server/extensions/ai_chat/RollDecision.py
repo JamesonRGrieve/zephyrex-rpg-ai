@@ -41,9 +41,12 @@ def roll_questions(
     (and how hard). Any other line is first asked which kind of thing it is ("gate": the rule's kinds and the everyday
     ones, contract decide_roll.gate_kinds), and which test separately, among the tests only: a roll is made when the
     kind isn't an ordinary one (roll_pick; the operator, 2026-11-26: "TRY OTHER QUESTIONS, OTHER CONTEXT INJECTION").
-    ``mode`` and ``speech`` are no longer read (the gate's kinds hold action and words alike, in any mode); they stay
-    for the callers."""
-    del mode, speech
+    ``speech`` is no longer read (the gate's kinds hold action and words alike). Outside rules as written (``mode``
+    narrative or hybrid) an attempt goes through the gate too, so it may be no roll (contract
+    decide_roll.$narrative_roll_kinds)."""
+    del speech
+    if mode != "mechanical":
+        attempt = False
     which = str(DECIDE_ROLL["attempt"] if attempt else DECIDE_ROLL["skill"]).replace("{{actor}}", actor)
     # Mechanics are never a model's: only the campaign's system's own tests, sheet or no sheet; with no
     # system, no roll and no question.
@@ -83,19 +86,26 @@ def roll_questions(
 
 
 def roll_pick(
-    answers: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]], options: Mapping[str, Any] | None
+    answers: Mapping[str, Any] | None,
+    picks: Mapping[str, Mapping[str, str]],
+    options: Mapping[str, Any] | None,
+    mode: str = "mechanical",
 ) -> dict[str, str] | None:
-    """What the answers pick, or None when the roll question named no option."""
+    """What the answers pick, or None when the roll question named no option. Outside rules as written only the
+    narrative roll kinds roll, and only at the narrative gate's certainty (contract
+    decide_roll.$narrative_roll_kinds)."""
     # Asked first whether to roll at all (picks offer no roll): a roll only on a confident yes
     # (decide_certainty's "needs_roll: gate").
     if DECIDE_ROLL["none"] in picks:
         gate = (answers or {}).get("gate")
         if not isinstance(gate, Mapping) or "choice" not in gate:
             return None
-        sure = float(CONTRACT["decide_certainty"]["needs_roll: gate"])
+        rules = mode == "mechanical"
+        sure = float(CONTRACT["decide_certainty"]["needs_roll: gate" if rules else "needs_roll: gate narrative"])
         probability = gate.get("probability")
         ordinary = set(DECIDE_ROLL["gate_ordinary"])
-        if gate["choice"] in ordinary or (isinstance(probability, (int, float)) and probability < sure):
+        rolls = not rules and gate["choice"] not in set(DECIDE_ROLL["narrative_roll_kinds"])
+        if gate["choice"] in ordinary or rolls or (isinstance(probability, (int, float)) and probability < sure):
             return {"kind": "none"}
     answer = (answers or {}).get("roll")
     if not isinstance(answer, Mapping) or "choice" not in answer:

@@ -1936,7 +1936,13 @@ class TestGenerate:
         kord = _cast(server, user, "character", name="Fennick Quill").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
         _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
-        chat = _chat(server, user, "chat", title="Tavern", character_ids=[kord["id"]]).json()["chat"]
+        # Played by the rules (the operator, 2026-12-02: an attempt is asked straight for its test only there; narrative
+        # play puts it through the gate).
+        world = server.post("/v1/campaign", json={"campaign": {"name": "Tavern"}}, headers=_headers(user)).json()
+        world_id = world["campaign"]["id"]
+        _create(server, user, "campaign_frame", name="Tavern", wiki_campaign_id=world_id, resolution_mode="mechanical")
+        made = _chat(server, user, "chat", title="Tavern", character_ids=[kord["id"]], campaign_id=world_id)
+        chat = made.json()["chat"]
         _create(server, user, "campaign_play", chat_id=chat["id"], playing_id=kord["id"])
         said = "Fennick Quill tries to stab the half-orc in the back with his knife."
         line = _create(

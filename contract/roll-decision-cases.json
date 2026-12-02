@@ -96,20 +96,12 @@
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
-          "criteria": [
-            "Agility",
-            "Tech-Use",
-            "Dodge"
-          ]
+          "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": [
-            "easy",
-            "challenging",
-            "hard"
-          ]
+          "criteria": ["easy", "challenging", "hard"]
         }
       },
       "picks": {
@@ -205,20 +197,12 @@
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
-          "criteria": [
-            "Agility",
-            "Tech-Use",
-            "Dodge"
-          ]
+          "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": [
-            "easy",
-            "challenging",
-            "hard"
-          ]
+          "criteria": ["easy", "challenging", "hard"]
         }
       },
       "picks": {
@@ -275,27 +259,19 @@
         "default_difficulty": "challenging",
         "has_sheet": true
       },
-      "mode": "narrative",
+      "mode": "mechanical",
       "actor": "Tessaly Kord",
       "attempt": true,
       "questions": {
         "roll": {
           "type": "choice",
           "instructions": "Tessaly Kord is attempting something whose outcome is uncertain. Pick the characteristic or skill the game's rules would test.",
-          "criteria": [
-            "Agility",
-            "Tech-Use",
-            "Dodge"
-          ]
+          "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": [
-            "easy",
-            "challenging",
-            "hard"
-          ]
+          "criteria": ["easy", "challenging", "hard"]
         }
       },
       "picks": {
@@ -380,20 +356,12 @@
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
-          "criteria": [
-            "Agility",
-            "Tech-Use",
-            "Dodge"
-          ]
+          "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": [
-            "easy",
-            "challenging",
-            "hard"
-          ]
+          "criteria": ["easy", "challenging", "hard"]
         }
       },
       "picks": {

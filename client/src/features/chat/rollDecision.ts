@@ -48,8 +48,9 @@ export function isAttempt(line: string): boolean {
  * The decision model's questions, and what each option picks. An attempt (isAttempt) is asked only which test (and how
  * hard). Any other line is first asked which kind of thing it is ("gate": the rule's kinds and the everyday ones,
  * contract decide_roll.gate_kinds), and which test separately, among the tests only: a roll is made when the kind
- * isn't an ordinary one (rollPick; the d1lab, 2026-11-26: AUC 0.92 against 0.49 for a yes/no gate). `mode` and
- * `speech` are no longer read (the kinds hold action and words alike, in any mode); they stay for the callers.
+ * isn't an ordinary one (rollPick; the d1lab, 2026-11-26: AUC 0.92 against 0.49 for a yes/no gate). `speech` is no
+ * longer read. Outside rules as written (`mode` narrative or hybrid) an attempt goes through the gate too, so it may be
+ * no roll (contract decide_roll.$narrative_roll_kinds), as the server's roll_questions.
  */
 export function rollQuestions(
   options: TestOptions | null,
@@ -58,8 +59,8 @@ export function rollQuestions(
   attempt = false,
   speech = false,
 ): { questions: Record<string, DecideQuestion>; picks: Record<string, Option> } {
-  void mode;
   void speech;
+  if (mode !== 'mechanical') attempt = false;
   const which = (attempt ? DECIDE_ROLL.attempt : DECIDE_ROLL.skill).replaceAll('{{actor}}', actor);
   // Mechanics are never a model's (the operator: "Why ... did it roll 2d8 instead of a d20"): only the
   // campaign's system's own tests, sheet or no sheet; with no system, no roll and no question.
@@ -106,15 +107,23 @@ export function rollPick(
   answers: Readonly<Record<string, DecideAnswer | null | undefined>> | null | undefined,
   picks: Readonly<Record<string, Option>>,
   options: TestOptions | null,
+  mode = 'mechanical',
 ): RollPick | null {
   // Asked first whether to roll at all (picks offer no roll): a roll only on a confident yes
-  // (decide_certainty's "needs_roll: gate").
+  // (decide_certainty's "needs_roll: gate"); outside rules as written only the narrative roll kinds, at the narrative
+  // gate's certainty (contract decide_roll.$narrative_roll_kinds), as the server's roll_pick.
   if (DECIDE_ROLL.none in picks) {
     const gate = answers?.gate;
     if (gate === undefined || gate === null || !('choice' in gate)) return null;
-    const sure = DECIDE_CERTAINTY['needs_roll: gate'];
+    const rules = mode === 'mechanical';
+    const sure = DECIDE_CERTAINTY[rules ? 'needs_roll: gate' : 'needs_roll: gate narrative'];
     const ordinary: readonly string[] = DECIDE_ROLL.gate_ordinary;
-    if (ordinary.includes(gate.choice) || (typeof gate.probability === 'number' && gate.probability < sure))
+    const stakes: readonly string[] = DECIDE_ROLL.narrative_roll_kinds;
+    if (
+      ordinary.includes(gate.choice) ||
+      (!rules && !stakes.includes(gate.choice)) ||
+      (typeof gate.probability === 'number' && gate.probability < sure)
+    )
       return { kind: 'none' };
   }
   const answer = answers?.roll;
