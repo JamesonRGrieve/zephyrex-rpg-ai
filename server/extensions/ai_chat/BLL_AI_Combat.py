@@ -300,6 +300,10 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # asked only once a fight starts (Zephyrex RPG's r47, chat 20845cf2: the foe came out neutral, so no
             # one could aim at it). Unanswered, the VTT's own rule stands for them.
             seat, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+            # The seat is always in its own fight (build91's suite, The Missing Merchant: Inspector Mira Kettle's
+            # place had fallen behind the story, so the fight she drew her rapier in opened without her).
+            if seat and str(seat) not in {str(one) for one in people}:
+                people = [*people, str(seat)]
             found = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, list(people))
             named = [{"id": str(one["id"]), "name": str(one.get("name") or "")} for one in found if one.get("name")]
             # The party: the seat, every PC (the wiki's PC tag, or a person_kind of "pc": a world entity's kind is
