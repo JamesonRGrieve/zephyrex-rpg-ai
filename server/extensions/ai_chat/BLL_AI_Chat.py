@@ -3277,9 +3277,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         request _inputs refuses."""
         if body.mode == "table" or body.leaf_id is None:
             return ""
-        try:
+
+        def read() -> tuple[Any, list[Any], str | None, list[Any]]:
+            # Off the event loop (Zephyrex Server, 2026-12-02: a 2.2 s loop stall here, the chat's lines and the
+            # endpoints read inline).
             chat = self._manager(ChatManager).get(id=body.chat_id)
             messages = self._manager(ChatMessageManager).list(chat_id=chat.id)
+            wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
+            return chat, messages, wiki, self._manager(ModelEndpointManager).list()
+
+        try:
+            chat, messages, wiki, endpoints = await asyncio.to_thread(read)
         except HTTPException:
             return ""
         # The cast and the seat from the wiki, as _inputs reads them (the composed suite).
@@ -3288,7 +3296,6 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         )
 
         playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
-        wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
         entities = await asyncio.to_thread(persons_for, self.model_registry, str(self.requester.id), wiki, wanted)
         persona = seat_person(entities, playing_id)
@@ -3318,7 +3325,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         speaker = None if body.mode == "narrate" else cast.get(body.speaker_id or next(iter(cast), ""))
         text: str = await memories_for(
             self._manager(MemoryManager),
-            self._manager(ModelEndpointManager).list(),
+            endpoints,
             chat.id,
             lines,
             None
