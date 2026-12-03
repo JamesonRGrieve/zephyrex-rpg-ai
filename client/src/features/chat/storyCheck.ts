@@ -31,6 +31,16 @@ export interface StoryEvent {
   theft?: boolean;
   owner?: string;
   seen?: boolean;
+  /**
+   * Something taken that the records don't hold (contract item_finds): whether it would be here (here, luck or
+   * absent), the chance in percent and the VTT's roll line when luck was rolled, whether the luck held, and the note
+   * for an absent thing.
+   */
+  verdict?: 'here' | 'luck' | 'absent';
+  chance?: number;
+  roll_text?: string;
+  lucky?: boolean;
+  note?: string;
 }
 
 export interface StoryCheck {
@@ -67,6 +77,13 @@ export function readStoryCheck(answer: unknown): StoryCheck | null {
         ...(text(at('rest')) === undefined ? {} : { rest: text(at('rest')) }),
         ...(text(at('nudge')) === undefined ? {} : { nudge: text(at('nudge')) }),
         applied: at('applied') === true,
+        ...(['here', 'luck', 'absent'].includes(String(at('verdict')))
+          ? { verdict: at('verdict') as 'here' | 'luck' | 'absent' }
+          : {}),
+        ...(typeof at('chance') === 'number' ? { chance: at('chance') as number } : {}),
+        ...(text(at('roll_text')) === undefined ? {} : { roll_text: text(at('roll_text')) }),
+        ...(typeof at('lucky') === 'boolean' ? { lucky: at('lucky') as boolean } : {}),
+        ...(text(at('note')) === undefined ? {} : { note: text(at('note')) }),
         ...(at('theft') === true
           ? {
               theft: true,

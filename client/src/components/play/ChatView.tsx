@@ -184,6 +184,7 @@ import {
   type Combatant,
   combatCheck,
   combatLine,
+  unresolvedLine,
   combatTurn,
   currentEncounter,
   fightRefusal,
@@ -1599,6 +1600,18 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (encounter === null || now.personId === null) return parent;
         // The person's own turn: what their line describes, among the VTT's options, is what their character
         // does; the VTT rolls it (Parity's combat_turn with line_id), and the turn passes on.
+        // The roll line for a turn the VTT resolved nothing for, as the narration's latest line.
+        const unresolved = async (name: string): Promise<ChatMessage> => {
+          const said = await append({
+            chat_id: chat.id,
+            parent_id: parent.id,
+            role: 'system',
+            channel: 'roll',
+            swipes: [unresolvedLine(name)],
+          });
+          setLeafId(said.id);
+          return said;
+        };
         const own =
           after.role === 'character' && after.speaker_character_id === now.personId
             ? await during(`${now.name}'s turn`, combatTurn(chat.id, encounter.id, now.personId, after.id))
@@ -1620,8 +1633,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         } else if (own !== null && own.reason === 'the line describes no action') {
           notify('What does your character do?', 'Your line names none of the actions open to you in this fight.');
           // The story still answers the line (live run, 2026-11-24: a fight with no legal target ended the round
-          // without a word); the narrator tells what happens, the VTT's order waits for a real action.
-          return (await narrateAfter(parent.id)) ?? parent;
+          // without a word); the narrator tells what happens, the VTT's order waits for a real action. A roll line
+          // says nothing was resolved, so the narration never lands the blow itself (unresolvedLine).
+          return (await narrateAfter((await unresolved(now.name)).id)) ?? parent;
         } else if (own === null && after.role === 'character' && after.speaker_character_id === now.personId) {
           // The VTT refused the seat's turn (build60's live run, 2026-11-24: "This campaign's game system has no
           // rules pack yet; use a check instead"): the line is still answered, by the narrator, and the order
@@ -1634,7 +1648,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           // Tavern Start brawl came back "no action", the turn passed in silence and the line was never answered).
           // The server passes the turn itself when no one could act.
           notify(`${now.name} could not act in the fight`, `The VTT says: ${own.reason}. The GM tells what happens.`);
-          return (await narrateAfter(parent.id)) ?? parent;
+          return (await narrateAfter((await unresolved(now.name)).id)) ?? parent;
         } else encounter = (await nextTurn(encounter.id)) ?? encounter;
         return undefined;
       };
@@ -1765,6 +1779,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * roll line it wrote, if any.
    */
   const storyRewritten = useRef(new Set<string>());
+  /** A line told again beside itself → the last line of its new telling, where play goes on from. */
+  const toldBeside = useRef(new Map<string, string>());
   const checkStory = async (line: ChatMessage, own: boolean): Promise<ChatMessage | null> => {
     if (!play.isCampaign) return null;
     setStoryChecking((count) => count + 1);
@@ -1806,7 +1822,23 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               ? undefined
               : 'The VTT kept it as it was (only consumables are spent); narrate it, or update the inventory.',
         );
-      else if (event.check === 'environment' && own && rolled === null && event.id !== undefined) {
+      else if (event.check === 'item_find') {
+        // Something taken that the records don't hold (contract item_finds): the VTT's luck roll is a roll line in the
+        // story, and the round goes on from it; what was found, or not, is said.
+        if (event.roll_text !== undefined && event.roll_text !== '' && rolled === null) {
+          rolled = await append({
+            chat_id: chat.id,
+            parent_id: line.id,
+            role: 'system',
+            channel: 'roll',
+            swipes: [event.roll_text],
+          });
+          setLeafId(rolled.id);
+        }
+        if (event.verdict === 'absent') notify(`${who} finds nothing of the kind`, event.note);
+        else if (event.verdict === 'luck' && event.lucky === false) notify(`${who} is out of luck`, event.roll_text);
+        else if (event.applied && event.name !== undefined) notify(`${who} took ${event.name}`);
+      } else if (event.check === 'environment' && own && rolled === null && event.id !== undefined) {
         // The surroundings used in a fight: the test it calls for, rolled by the VTT like any other.
         try {
           const test = {
@@ -1859,8 +1891,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       const message = (fresh ?? []).find((one) => one.id === line.id);
       if (message !== undefined && message.channel === 'ic') await checkStory(message, false);
     }
-    const banner = play.isCampaign && last !== undefined ? await followOnMap(last.id) : null;
-    return banner ?? saved;
+    // The turn's newest line told again beside itself (a story check's rewrite) is where play goes on: the round, the
+    // map and the next turn follow the new telling, never the line it replaced (build94b's suite, The Red Hand
+    // Bandits, 2026-12-03: the fight's next turn was written under Dorn's replaced line, the story forked under him).
+    const retold = last === undefined ? undefined : toldBeside.current.get(last.id);
+    const tail = retold ?? last?.id;
+    const ended = retold === undefined ? saved : (((await list.mutate()) ?? []).find((one) => one.id === retold) ?? saved);
+    const banner = play.isCampaign && tail !== undefined ? await followOnMap(tail) : null;
+    return banner ?? ended;
   };
   /**
    * A story reply without the model's thinking (the local RC run, 2026-11-22: a thinking model's
@@ -2578,6 +2616,18 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * "back to an earlier moment"): the party where the latest location banner up to it put them (build89's suite, The
    * Lair of Ashmaw: the fork went back to the slag heaps, the party stayed at the hoard, and its fight had no foe).
    */
+  /**
+   * The person's own line: theirs as typed (role user), the seat's voice, or one they typed in the voice of a character
+   * they played earlier in the chat (never a model's). Edited or sent again, it runs the round, its fight check first
+   * (build94b's suite, The Masquerade Job, 2026-12-03: Corin's typed strike, edited with the seat now Rhea, was only
+   * narrated, and the narrator made a Dexterity check of it with no fight).
+   */
+  const ownLine = (message: ChatMessage): boolean =>
+    message.role === 'user' ||
+    (play.isCampaign &&
+      message.speaker_character_id !== null &&
+      (message.speaker_character_id === play.playingId || (message.role === 'character' && message.generated === false)));
+
   const backToThen = async (parentId: string | null) => {
     if (!play.isCampaign || parentId === null) return;
     await during('Going back to that moment', rewindPlace(chat.id, parentId));
@@ -2602,10 +2652,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     setLeafId(copy.id);
     await backToThen(message.parent_id);
     const at = branch.findIndex((one) => one.id === message.id);
-    const own =
-      message.role === 'user' ||
-      (play.isCampaign && message.speaker_character_id !== null && message.speaker_character_id === play.playingId);
-    if (own) await playRound(copy, [...(at === -1 ? branch : branch.slice(0, at)), copy]);
+    if (ownLine(message)) await playRound(copy, [...(at === -1 ? branch : branch.slice(0, at)), copy]);
     else if (message.channel === 'ic') await narrateAfter(copy.id);
   };
 
@@ -2640,9 +2687,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * page follows that fork, the old telling a branch arrow away, and adds no swipe of the same words to the old line
    * (build85's suite, 2026-11-28: a story check's rewrite showed twice, as a swipe and again as lines at the end).
    */
-  const tookBeside = async (result: { saved?: readonly { id: string; text: string }[] } | null): Promise<boolean> => {
+  const tookBeside = async (
+    result: { saved?: readonly { id: string; text: string }[] } | null,
+    replaced: string,
+  ): Promise<boolean> => {
     const last = result?.saved?.at(-1);
     if (last === undefined) return false;
+    toldBeside.current.set(replaced, last.id);
     await list.mutate();
     setLeafId(last.id);
     // What any saved line gets (takeSaved), but no story check: a telling written again is never checked into another.
@@ -2661,10 +2712,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // The person's own line is never rewritten by the model (the operator, 2026-11-22: "The regenerate
     // button is also not working... I can't get a response"; the server refused to voice the seat's
     // character): regenerating it answers it, the round running again from it.
-    const own =
-      message.role === 'user' ||
-      (play.isCampaign && message.speaker_character_id !== null && message.speaker_character_id === play.playingId);
-    if (own) {
+    if (ownLine(message)) {
       // A fork (the operator, 2026-11-22: "It also didnt trigger a fork and stacked up under existing
       // messages"): the line is resubmitted as a new alternative beside the old one, and the round runs
       // from it; the old branch stays, a page of the branch arrows away.
@@ -2702,7 +2750,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         ...(forbid === undefined ? {} : { forbid }),
       });
       setWritingAfter(null);
-      if (await tookBeside(told)) return;
+      if (await tookBeside(told, message.id)) return;
       if (told === null || told.text.trim() === '') return;
       await update(message, {
         swipes: [...message.swipes, stored(told.text, 'ai_output')],
@@ -2724,7 +2772,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       ...(forbid === undefined ? {} : { forbid }),
     });
     setWritingAfter(null);
-    if (await tookBeside(result)) return;
+    if (await tookBeside(result, message.id)) return;
     if (result === null || result.text.trim() === '') return;
     await update(message, {
       swipes: [

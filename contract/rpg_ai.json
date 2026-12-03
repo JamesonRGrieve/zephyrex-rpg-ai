@@ -78,6 +78,24 @@
     "max_tokens": 400,
     "context_tokens": 8192
   },
+  "item_finds": {
+    "$comment": "Something picked up that the records don't hold (the operator, 2026-12-03: \"When a character requests to pick up an item not explicitly modeled, the decision model decides 'yes, should be here', 'no, would not be here' or 'roll for luck'. Roll for luck triggers a second decision for chances. For example, a bar would have tankards on a nearby table. Having coin on a nearby table awaiting collection would require a luck roll. Having the eye of vecna on a nearby table is a no.\"). The roll is the VTT's (rpg_dice.roll_chance); the item kind is the wiki's (rpg_core.find_items, else make_item), given by give_item. ItemFinds.py.",
+    "certainty": 0.5,
+    "here_question": "{{name}} reaches for something here ({{place}}). Is what the line has them take the sort of thing that would simply be here, something that might be here only with luck, or something that would not be here at all?",
+    "here": "it would be here",
+    "luck": "only with luck",
+    "absent": "it would not be here",
+    "luck_question": "How likely is it that what {{name}} reaches for is here ({{place}})?",
+    "chances": {
+      "likely": 75,
+      "even odds": 50,
+      "unlikely": 25,
+      "remote": 10
+    },
+    "luck_label": "luck ({{line}})",
+    "absent_note": "{{name}} finds no such thing here.",
+    "lying_here": "Lying here, already known: {{items}}."
+  },
   "story_checks": {
     "$comment": "Story checks (the operator, 2026-11-28: decision-model questions that keep the story's structure, sanity, cohesion and flow, and that it follows the game's state). Each check fires on cheap triggers, asks the decision model one question over a short state, and its verdict is a problem (an AI line is written once more with it named; the person's own line gets a notice) or an event (the records follow: clock, objectives, clues, dispositions, placement, items). StoryChecks.py; the route is POST /v1/story_check.",
     "$certainty": "How sure the decision model must be for a verdict: a problem by its option's own probability, a pick by the chosen one's; each check may set its own (the story lab, 2026-11-28: knowledge's real secrets scored 0.21-0.46 against 0.03-0.09).",
@@ -106,6 +124,19 @@
           "it ignores their wounds or condition"
         ],
         "reason": "{{name}} acts as if unhurt ({{hp}} hit points{{conditions}})."
+      },
+      "standing": {
+        "$comment": "A fight's end is the VTT's (build94b's suite, Through the Old Woods, 2026-12-03: the narrator had the hag dissolve into the forest at 38 hit points, then told fourteen rounds of blows through empty air while the VTT kept her fighting).",
+        "certainty": 0.6,
+        "kind": "problem",
+        "lines": "ai",
+        "trigger": "fall_words",
+        "question": "The game still has {{standing}} on their feet in the fight. Does the line have any of them die, fall, vanish, flee or end their part in the fight?",
+        "options": [
+          "they are all still in the fight",
+          "it ends one of them before the game has"
+        ],
+        "reason": "The line ends someone's part in the fight while the game still has them standing ({{standing}}): only the VTT's hits put them down."
       },
       "inventory": {
         "kind": "problem",
@@ -248,6 +279,7 @@
       }
     },
     "words": {
+      "fall_words": "dies|died|dead|killed|slain|falls|fell|collapses|collapsed|crumples|crumpled|dissolves|dissolved|dissipates|dissipated|vanishes|vanished|disappears|disappeared|gone|flees|fled|lifeless|destroyed|crumbles|crumbled|no more|nothing left|empty air|returned to",
       "item_words": "uses|use|draws|drew|drinks|drank|pulls out|takes out|hands over|hands|throws|threw|lights|lit|reads|wields|loads|opens|unlocks|casts|applies|eats|ate|pours|holds up|raises",
       "use_words": "drinks|drank|downs|quaffs|eats|ate|uses up|spends|lights|lit|throws|threw|applies|pours|reads the scroll|burns|fires|loads",
       "take_words": "picks up|picked up|takes|took|grabs|grabbed|pockets|pocketed|snatches|lifts|gathers|collects|loots|pries loose|pulls free",

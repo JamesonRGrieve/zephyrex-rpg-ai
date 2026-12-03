@@ -37,6 +37,11 @@ def test_the_story_the_model_reads_names_no_one_the_party_does_not_know(text: st
     assert shown_text(text, CASES["cast"]) == shown
 
 
+@pytest.mark.parametrize(("text", "shown"), CASES["role_names"]["texts"])
+def test_a_role_name_is_swapped_whole_and_never_inside_another_name(text: str, shown: str) -> None:
+    assert shown_text(text, CASES["role_names"]["cast"]) == shown
+
+
 def test_a_description_is_an_alias() -> None:
     people = described_people(CASES["people"], CASES["cast"])
     assert [person["aliases"] for person in people] == CASES["described_aliases"]

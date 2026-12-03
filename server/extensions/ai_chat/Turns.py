@@ -23,7 +23,7 @@ import os
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
-from typing import Any
+from typing import Any, ClassVar
 
 #: How long a finished turn's frames stay for a reconnect.
 KEEP_SECONDS = 900.0
@@ -148,8 +148,18 @@ def stop_turn(requester_id: str, chat_id: str) -> bool:
 
 #: How long a running turn's keys live before they're taken as abandoned (a worker that died mid-turn).
 RUNNING_SECONDS = 6 * 3600.0
-#: A running turn whose worker wrote nothing for this long is taken as abandoned, so the chat isn't held.
-SILENT_SECONDS = 600.0
+#: A running turn whose worker hasn't beaten for this long is taken as abandoned (the worker died: build94's suite,
+#: 2026-12-03, a worker re-spawned mid-turn left the page on "Narrator is writing…" for good), so the chat isn't held.
+SILENT_SECONDS = 120.0
+#: How often the worker running a turn says it's alive, frames or not (a story queued on a busy tier writes none).
+BEAT_SECONDS = 15.0
+
+
+class TurnLostError(Exception):
+    """The worker running a turn stopped before it finished."""
+
+    detail: ClassVar[dict[str, str]] = {"message": "The server lost this reply before it finished. Send it again."}
+
 
 _CLIENT: Any = None
 #: The running turns' stop listeners, held so none is collected while it listens.
@@ -237,8 +247,16 @@ async def turn_now(requester_id: str, chat_id: str) -> Turn | SharedTurn | None:
     if not state:
         return None
     if state.get("done") != "1" and time.time() - float(state.get("beat") or 0.0) > SILENT_SECONDS:
-        # Its worker died mid-turn: ended, so the chat isn't held.
-        await client.hset(f"rpgai:turn-by-id:{turn_id}", mapping={"done": "1"})
+        # Its worker died mid-turn: ended with the turn's own failure frame, so the page says so and the chat isn't
+        # held. Only the first to see it ends it (hsetnx on "lost_at"), so the frame goes in once.
+        by_id = f"rpgai:turn-by-id:{turn_id}"
+        if await client.hsetnx(by_id, "lost_at", str(time.time())):
+            if state.get("lost"):
+                await client.rpush(_frames_key(turn_id), state["lost"])
+            await client.hset(by_id, mapping={"done": "1", "finished_at": str(time.time())})
+            for key in (by_id, _frames_key(turn_id), _state_key(requester_id, chat_id)):
+                await client.expire(key, int(KEEP_SECONDS))
+            await client.publish(_wake_channel(turn_id), "1")
         state["done"] = "1"
     return SharedTurn(client, state)
 
@@ -266,7 +284,7 @@ async def begin_turn(
         by_id = f"rpgai:turn-by-id:{turn_id}"
         now = time.time()
         state = {"id": turn_id, "chat_id": chat_id, "stage": "generating", "started_at": str(now), "done": "0"}
-        await client.hset(by_id, mapping={**state, "beat": str(now)})
+        await client.hset(by_id, mapping={**state, "beat": str(now), "lost": on_error(TurnLostError())})
         await client.expire(by_id, int(RUNNING_SECONDS))
         await client.set(_state_key(requester_id, chat_id), turn_id, ex=int(RUNNING_SECONDS))
     finally:
@@ -313,12 +331,17 @@ async def begin_turn(
         # Stop is asked of any worker; this one, which runs the turn, listens for it.
         listening = client.pubsub()
         await listening.subscribe(_stop_channel(turn_id))
+        beat = time.monotonic()
         try:
             while not task.done():
                 asked = await listening.get_message(ignore_subscribe_messages=True, timeout=1.0)
                 if asked is not None:
                     task.cancel()
                     return
+                if time.monotonic() - beat >= BEAT_SECONDS and not task.done():
+                    # Alive, frames or not: SILENT_SECONDS without this means the worker died.
+                    beat = time.monotonic()
+                    await client.hset(by_id, mapping={"beat": str(time.time())})
         finally:
             try:
                 await listening.unsubscribe(_stop_channel(turn_id))

@@ -30,6 +30,16 @@ WORLD_LORE: dict[str, Any] = CONTRACT["world_lore"]
 #: 2026-11-22: the wait was spent before the GPU). Each requester's campaign is read whole once; after
 #: that only what changed since (the ability's since, tombstones included), merged by id.
 _WORLD: dict[tuple[str, str], tuple[datetime, dict[str, dict[str, Any]]]] = {}
+#: When each campaign's world was last read: one unread for WORLD_IDLE_SECONDS is let go (read whole again if it's
+#: played again), so a worker holds the worlds being played, not every campaign it has ever served.
+_WORLD_READ: dict[tuple[str, str], float] = {}
+WORLD_IDLE_SECONDS = 900.0
+
+
+def _forget_idle_worlds(now: float) -> None:
+    for key in [one for one, at in _WORLD_READ.items() if now - at >= WORLD_IDLE_SECONDS]:
+        _WORLD.pop(key, None)
+        _WORLD_READ.pop(key, None)
 
 
 def _sync(answer: Any) -> Any:
@@ -49,6 +59,9 @@ def world_entities_page(model_registry: Any, requester_id: str, campaign_id: str
     if read is None:
         return []
     key = (requester_id, campaign_id)
+    read_at = monotonic()
+    _forget_idle_worlds(read_at)
+    _WORLD_READ[key] = read_at
     cached = _WORLD.get(key)
     since = cached[0] if cached is not None else None
     # Taken before reading, so a change made while the pages are read is read again next time.
@@ -66,6 +79,7 @@ def world_entities_page(model_registry: Any, requester_id: str, campaign_id: str
         except HTTPException:
             # A campaign the requester can't see, or one that's gone, holds nothing for them.
             _WORLD.pop(key, None)
+            _WORLD_READ.pop(key, None)
             return []
         if not isinstance(page, dict):
             return found if cached is None else list(cached[1].values())
@@ -250,9 +264,14 @@ def kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
 
 
 def keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
+    """Kept for READ_SECONDS. Stale entries go on each write: a built context is large, and six workers each
+    holding up to 256 stale ones ran dev out of memory (build94, 2026-12-03: four OOM kills)."""
+    now = monotonic()
+    for old in [one for one, held in cache.items() if now - held[0] >= READ_SECONDS]:
+        del cache[old]
     if len(cache) > 256:
         cache.clear()
-    cache[key] = (monotonic(), value)
+    cache[key] = (now, value)
     return value
 
 

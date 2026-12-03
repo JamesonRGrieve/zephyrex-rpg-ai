@@ -65,6 +65,13 @@ class _Valkey:
     async def hset(self, key: str, mapping: dict[str, str]) -> None:
         self.hashes.setdefault(key, {}).update(mapping)
 
+    async def hsetnx(self, key: str, field: str, value: str) -> bool:
+        held = self.hashes.setdefault(key, {})
+        if field in held:
+            return False
+        held[field] = value
+        return True
+
     async def hgetall(self, key: str) -> dict[str, str]:
         return dict(self.hashes.get(key, {}))
 
@@ -140,5 +147,67 @@ def test_stop_asked_of_any_worker_interrupts_the_turn(monkeypatch: Any) -> None:
         assert frames[-1] == "event: done\ndata: stopped\n\n"
         assert not await Turns.stop_now("u1", "c1")
         assert await Turns.turn_now("u2", "c1") is None
+
+    asyncio.run(go())
+
+
+def test_a_turn_whose_worker_died_ends_once_with_its_failure_frame(monkeypatch: Any) -> None:
+    server = _Valkey()
+    monkeypatch.setattr(Turns, "_valkey", lambda: server)
+    stage = 'event: stage\ndata: {"stage": "generating"}\n\n'
+    lost = _error(Turns.TurnLostError())
+    # What a worker that died mid-turn leaves: a running turn, its last beat long ago, its failure frame made ahead.
+    server.values["rpgai:turn:u1:c1"] = "t1"
+    server.hashes["rpgai:turn-by-id:t1"] = {
+        "id": "t1",
+        "chat_id": "c1",
+        "stage": "generating",
+        "started_at": "1",
+        "done": "0",
+        "beat": "1",
+        "lost": lost,
+    }
+    server.lists["rpgai:turn-frames:t1"] = [stage]
+
+    async def go() -> None:
+        ended = await Turns.turn_now("u1", "c1")
+        assert ended is not None and ended.done
+        assert await asyncio.wait_for(_collect(ended), timeout=5) == [stage, lost]
+        again = await Turns.turn_now("u1", "c1")
+        assert again is not None and await _collect(again) == [stage, lost]
+
+        async def run() -> AsyncIterator[str]:
+            async def pieces() -> AsyncIterator[str]:
+                yield "event: token\ndata: next\n\n"
+
+            return pieces()
+
+        # The chat isn't held: the person's next turn starts.
+        assert await Turns.begin_turn("u1", "c1", run, BEAT, _error, "stopped") is not None
+
+    asyncio.run(go())
+
+
+def test_a_quiet_turn_keeps_beating_while_its_worker_lives(monkeypatch: Any) -> None:
+    server = _Valkey()
+    monkeypatch.setattr(Turns, "_valkey", lambda: server)
+    monkeypatch.setattr(Turns, "BEAT_SECONDS", 0.0)
+
+    async def go() -> None:
+        async def run() -> AsyncIterator[str]:
+            async def pieces() -> AsyncIterator[str]:
+                await asyncio.sleep(1.5)
+                yield "event: token\ndata: late\n\n"
+
+            return pieces()
+
+        started = await Turns.begin_turn("u1", "c1", run, BEAT, _error, "stopped")
+        assert started is not None
+        server.hashes[f"rpgai:turn-by-id:{started.id}"]["beat"] = "0"
+        await asyncio.sleep(1.2)
+        alive = await Turns.turn_now("u1", "c1")
+        assert alive is not None and not alive.done
+        frames = await asyncio.wait_for(_collect(alive), timeout=5)
+        assert [piece for piece in frames if piece != BEAT] == ["event: token\ndata: late\n\n"]
 
     asyncio.run(go())

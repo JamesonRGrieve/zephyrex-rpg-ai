@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { aiTurn, combatLine, fightRefusal, readEncounter } from './combat';
+import { aiTurn, combatLine, fightRefusal, readEncounter, unresolvedLine } from './combat';
 
 const RAW = {
   id: 'e1',
@@ -30,6 +30,12 @@ describe('combat', () => {
       'Drowned Thing attacks Tam Quickfoot (rolled 4): miss.',
     );
     expect(combatLine('Drowned Thing', [], null)).toBe('Drowned Thing holds.');
+  });
+
+  it('says a turn the VTT resolved nothing for struck no blow', () => {
+    expect(unresolvedLine('Wren Ashfield')).toBe(
+      "Wren Ashfield's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",
+    );
   });
 });
 

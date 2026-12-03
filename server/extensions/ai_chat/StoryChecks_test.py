@@ -209,3 +209,25 @@ def test_thefts_become_the_narrators_reminders() -> None:
         {"kind": "reminder", "text": "Fennick Quill took Ledger, Ysolde Varrin's, without leave (unnoticed so far)."},
     ]
     assert theft_notes(None) == []
+
+
+def test_a_line_ending_someone_the_vtt_has_standing_is_checked() -> None:
+    # build94b's suite, Through the Old Woods: the hag dissolved into the forest at 38 hit points.
+    hag = [{"id": "nettle", "name": "Granny Nettle"}]
+    told = _ctx(
+        narration=True,
+        speaker_id=None,
+        speaker_name="The GM",
+        line="The last of Mother Nettlewick dissolves into the forest floor.",
+        in_combat=True,
+        standing=hag,
+    )
+    assert "standing" in applicable(told)
+    assert "standing" not in applicable({**told, "in_combat": False})
+    assert "standing" not in applicable({**told, "standing": []})
+    assert "standing" not in applicable({**told, "line": "The blade bites into her shoulder."})
+    assert "standing" not in applicable({**told, "role": "person"})
+    asked = story_questions(["standing"], told)
+    assert "Granny Nettle on their feet" in asked["standing"]["instructions"]
+    answer = {"standing": {"choice": "it ends one of them before the game has", "probability": 0.9}}
+    assert [one["check"] for one in story_verdicts(answer, ["standing"], told)["problems"]] == ["standing"]

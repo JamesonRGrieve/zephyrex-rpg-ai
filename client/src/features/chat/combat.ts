@@ -126,6 +126,15 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
   return `${actor} attacks${whom}${rolled}: ${hit ? 'hit' : 'miss'}${damage}${left}${down}.`;
 }
 
+/**
+ * The roll line for a person's turn the VTT resolved nothing for (their line named none of their actions, or the VTT
+ * refused the turn), so the narration that answers it tells no blow landing (build94's suite, The Crypt of the Pale
+ * Bishop: ten mace swings the VTT never rolled, each narrated as crushing the ghoul's skull).
+ */
+export function unresolvedLine(actor: string): string {
+  return `${actor}'s attempt matches nothing the VTT can resolve in this fight: no blow is struck.`;
+}
+
 /** Whose turn it is, when the AI runs them (`aiRuns` of their person) and they're still standing. */
 export function aiTurn(encounter: Encounter, aiRuns: (personId: string) => boolean): Combatant | null {
   const now = encounter.combatants.find((one) => one.id === encounter.currentId);

@@ -235,6 +235,32 @@
         "reads": [],
         "for": "story checks: an item spent, when the VTT has no use_item (no rules effect)"
       },
+      "find_items": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "campaign_id",
+          "text",
+          "limit"
+        ],
+        "returns": "{items: [{id, name, kind, stack_size}]}",
+        "required": false,
+        "reads": ["items"],
+        "for": "item finds: the kind of item a line takes that the records don't hold (contract item_finds)"
+      },
+      "give_item": {
+        "args": [
+          "model_registry",
+          "requester_id",
+          "person_id",
+          "item_id",
+          "quantity"
+        ],
+        "returns": "{item_instance_id, quantity}",
+        "required": false,
+        "reads": [],
+        "for": "item finds: what was found made the person's and carried by them"
+      },
       "set_attitude": {
         "args": [
           "model_registry",
@@ -433,6 +459,13 @@
         "required": false,
         "reads": [],
         "for": "a sheet shown or read"
+      },
+      "roll_chance": {
+        "args": ["requester_id", "campaign_id", "chance", "label", "person_id"],
+        "returns": "{roll, chance, success, text}",
+        "required": false,
+        "reads": [],
+        "for": "item finds: the luck roll, a d100 against the chance the decision model picked (contract item_finds)"
       },
       "roll_location_loot": {
         "args": ["requester_id", "campaign_id"],

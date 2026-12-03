@@ -202,8 +202,13 @@ def _cvc(word: str) -> bool:
 
 def short_names(name: str) -> list[str]:
     """What a person may be called besides their whole name: their first name and their last, never a title
-    ("Old Hesk" is Hesk, never Old; "Inspector Mira Kettle" is Mira or Kettle)."""
-    words = [word for word in name.split() if word.lower() not in ACTIONS["titles"]]
+    ("Old Hesk" is Hesk, never Old; "Inspector Mira Kettle" is Mira or Kettle), never a possessive ("The Boy's Father"
+    is never "Boy's": that's the boy's)."""
+    words = [
+        word
+        for word in name.split()
+        if word.lower() not in ACTIONS["titles"] and not re.search(r"['\u2019]s$", word, re.IGNORECASE)
+    ]
     return list(dict.fromkeys([*words[:1], *words[-1:]])) if len(name.split()) > 1 else []
 
 

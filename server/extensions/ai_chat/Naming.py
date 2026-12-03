@@ -62,6 +62,9 @@ def _forms(name: str) -> list[str]:
     return [name, *short_names(name)]
 
 
+# The next word capitalised: what precedes it is part of a longer name.
+_CAPITALISED_NEXT = re.compile(r"[ \t]+[A-Z\u00c0-\u00de]")
+
 # Speech in quotes: what is said aloud, heard by whoever is there.
 _SPOKEN = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d')
 
@@ -88,8 +91,14 @@ def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
     pattern = re.compile(r"\b(?:" + "|".join(re.escape(one) for one in sorted(swaps, key=len, reverse=True)) + r")\b")
     spoken = _spoken(text)
 
+    whole = {name for name in names if name}
+
     def swap(match: re.Match[str]) -> str:
         if any(start < match.start() < end for start, end in spoken):
+            return match.group(0)
+        # A first or last name followed by a capitalised word is part of another name ("Split" of the barkeep called
+        # Split Antler Barkeep, in "The Split Antler"): left as it is.
+        if match.group(0) not in whole and _CAPITALISED_NEXT.match(text, match.end()):
             return match.group(0)
         before = re.sub(r"[\s\"“(*_]+$", "", text[: match.start()])
         described = swaps[match.group(0)]

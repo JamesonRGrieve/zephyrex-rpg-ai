@@ -127,6 +127,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             wiki_campaign_for,
         )
         from zephyrex.extensions.ai_chat.BLL_AI_Session import play_context  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.ItemFinds import reaches_for  # type: ignore[import-not-found]
         from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found]
             STORY,
             applicable,
@@ -180,6 +181,10 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         wiki_take = loaded_ability(self.model_registry, "rpg_core", "take_item")
         wiki_spend = loaded_ability(self.model_registry, "rpg_core", "spend_item")
         set_attitude = loaded_ability(self.model_registry, "rpg_core", "set_attitude")
+        # Something taken that the records don't hold (ItemFinds.py): the wiki's kind, the VTT's luck, the wiki's give.
+        find_items = loaded_ability(self.model_registry, "rpg_core", "find_items")
+        give_item = loaded_ability(self.model_registry, "rpg_core", "give_item")
+        roll_chance = loaded_ability(self.model_registry, "rpg_dice", "roll_chance")
         nothing = StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=False))
         chats = manager(AIChatManager)
         if chats._decider() is None:
@@ -293,6 +298,12 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             "narration": narration,
             "sheet": sheet_facts(sheet, combat),
             "in_combat": in_combat,
+            # Who the VTT still has fighting: a line may not end them (the standing check).
+            "standing": [
+                {"id": str(one.get("person_id") or one.get("id") or ""), "name": str(one["name"])}
+                for one in ((encounter or {}).get("combatants") or [] if in_combat else [])
+                if isinstance(one, dict) and one.get("name") and not one.get("is_defeated")
+            ],
             "tests": tests,
             "items_here": items_here,
             "clock": None,
@@ -309,14 +320,18 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             "flow": asked.round > 0,
         }
         keys = applicable(ctx)
-        if not keys:
+        # A line that takes something may take what the records don't hold (ItemFinds.py), even with no check to ask.
+        reaching = bool(speaker_id and wiki and reaches_for(str(ctx["line"])))
+        if not keys and not reaching:
             return StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=True))
         # Kept against the line, so the page shows the call under it with the others (BLL_AI_Review.py).
         about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
-        answers = await chats._decide("story_check", about, story_state(ctx, keys), story_questions(keys, ctx))
-        if answers is None:
-            return nothing
-        found = story_verdicts(answers, keys, ctx)
+        found: dict[str, list[dict[str, Any]]] = {"problems": [], "events": []}
+        if keys:
+            answers = await chats._decide("story_check", about, story_state(ctx, keys), story_questions(keys, ctx))
+            if answers is None:
+                return nothing
+            found = story_verdicts(answers, keys, ctx)
 
         # What the records can follow, applied here (the GM's own campaign; a refusal leaves it unapplied).
         changes: dict[str, Any] = {}
@@ -409,8 +424,72 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             elif check == "spotlight" and "id" in event:
                 event = {**event, "person_id": event["id"]}
             events.append({**event, "applied": applied})
+        if reaching and speaker_id and wiki and not any(one["check"] == "pickup" for one in events):
+            # Nothing lying here was taken: whether what the line reaches for would be here at all (the operator,
+            # 2026-12-03: a tankard on a bar's table is there, coins left on it need luck, the Eye of Vecna is not).
+            events.append(
+                await self._found_item(
+                    chats, about, ctx, requester, wiki, speaker_id, ability, find_items, give_item, roll_chance
+                )
+            )
         if changes:
             manager(ChatManager).update_trusted(chat.id, **changes)
         return StoryCheckResultEnvelope(
             story_check=StoryCheckResult(checked=True, problems=found["problems"], events=events)
         )
+
+    async def _found_item(
+        self,
+        chats: Any,
+        about: Any,
+        ctx: dict[str, Any],
+        requester: str,
+        wiki: str,
+        speaker_id: str,
+        ability: Any,
+        find_items: Any,
+        give_item: Any,
+        roll_chance: Any,
+    ) -> dict[str, Any]:
+        """Something the line takes that the records don't hold (ItemFinds.py): here, here only with luck (how likely,
+        then the VTT's roll), or not here. Found, the wiki's item kind the line means is the person's (give_item).
+        The event is {check: item_find, verdict, chance?, roll_text?, lucky?, name?, applied}."""
+        from zephyrex.extensions.ai_chat.ItemFinds import (
+            absent_note,
+            chance_of,
+            here_question,
+            item_state,
+            luck_label,
+            luck_question,
+            verdict,
+        )
+
+        state = item_state(ctx)
+        asked = await chats._decide("Item: here", about, state, here_question(ctx))
+        judged = verdict((asked or {}).get("here"))
+        event: dict[str, Any] = {"check": "item_find", "verdict": judged, "applied": False}
+        if judged is None:
+            return event
+        if judged == "absent":
+            return {**event, "note": absent_note(ctx)}
+        if judged == "luck":
+            odds = await chats._decide("Item: luck", about, state, luck_question(ctx))
+            chance = chance_of((odds or {}).get("luck"))
+            if chance is None:
+                return event
+            # The luck is the VTT's roll (mechanics are never a model's); a VTT without roll_chance rolls nothing.
+            rolled = await ability(roll_chance, requester, wiki, chance, luck_label(ctx), speaker_id)
+            if not isinstance(rolled, dict):
+                return {**event, "chance": chance}
+            lucky = bool(rolled.get("success"))
+            event = {**event, "chance": chance, "roll_text": str(rolled.get("text") or ""), "lucky": lucky}
+            if not rolled.get("success"):
+                return event
+        # Here: the kind of item the line means, from what the campaign can see (never one a model names), then theirs.
+        kinds = await ability(find_items, self.model_registry, requester, wiki, str(ctx["line"]), 8)
+        rows = [one for one in (kinds or {}).get("items") or [] if isinstance(one, dict) and one.get("id")]
+        kind = rows[0] if rows else None
+        if kind is None:
+            return event
+        given = await ability(give_item, self.model_registry, requester, speaker_id, str(kind["id"]), 1)
+        return {**event, "name": str(kind.get("name") or ""), "id": str(kind["id"]), "applied": given is not None}

@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Something picked up that the records don't hold (the operator, 2026-12-03): the decision model judges whether it
+would be here, would be here only with luck, or would not be here at all; luck is a second question, how likely, and
+the VTT's roll against that chance (rpg_dice.roll_chance). A tankard on a bar's table is simply there; coins left on
+it need luck; the Eye of Vecna is not there. Pure: the route (BLL_AI_StoryCheck.py) asks, rolls and gives the item.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+
+FINDS: dict[str, Any] = CONTRACT["item_finds"]
+TAKE_WORDS = re.compile(rf"\b(?:{CONTRACT['story_checks']['words']['take_words']})\b", re.IGNORECASE)
+
+
+def reaches_for(line: str) -> bool:
+    """Whether the line has someone take something (the story checks' take words)."""
+    return TAKE_WORDS.search(line) is not None
+
+
+def _fill(text: str, values: Mapping[str, str]) -> str:
+    return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
+
+
+def _values(ctx: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        "name": str(ctx.get("speaker_name") or "They"),
+        "place": str(ctx.get("place") or "here"),
+        "line": str(ctx.get("line") or "").strip()[:80],
+    }
+
+
+def here_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Would it be here: here, only with luck, or not at all (the caller's options, never the model's)."""
+    return {
+        "here": {
+            "type": "choice",
+            "instructions": _fill(str(FINDS["here_question"]), _values(ctx)),
+            "criteria": [str(FINDS["here"]), str(FINDS["luck"]), str(FINDS["absent"])],
+        }
+    }
+
+
+def luck_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """How likely it is to be here, among the contract's chances."""
+    return {
+        "luck": {
+            "type": "choice",
+            "instructions": _fill(str(FINDS["luck_question"]), _values(ctx)),
+            "criteria": list(FINDS["chances"]),
+        }
+    }
+
+
+def item_state(ctx: Mapping[str, Any]) -> str:
+    """What the decision model reads: where it is, what is known to lie here, the lines before and the line."""
+    lying = ctx.get("items_here") or []
+    names = [str(one.get("name")) for one in lying if isinstance(one, Mapping) and one.get("name")]
+    recent = [str(one) for one in (ctx.get("recent") or [])][-3:]
+    line = f"{ctx.get('speaker_name') or 'The GM'}: {str(ctx.get('line') or '').strip()}"
+    parts = [f"Where: {ctx.get('place') or 'unknown'}."]
+    if names:
+        parts.append(_fill(str(FINDS["lying_here"]), {"items": ", ".join(names)}))
+    parts.extend(one for one in recent if one != line)
+    parts.append(line)
+    return "\n".join(parts)
+
+
+def choice(answer: Any, options: Sequence[str]) -> str | None:
+    """The answer's choice, among the options and sure enough (item_finds.certainty); else None."""
+    if not isinstance(answer, Mapping) or answer.get("choice") not in options:
+        return None
+    probability = answer.get("probability")
+    sure = float(probability) if isinstance(probability, (int, float)) else 1.0
+    return str(answer["choice"]) if sure >= float(FINDS["certainty"]) else None
+
+
+def verdict(answer: Any) -> str | None:
+    """ "here", "luck" or "absent" from the first question's answer."""
+    picked = choice(answer, [str(FINDS["here"]), str(FINDS["luck"]), str(FINDS["absent"])])
+    return next((key for key in ("here", "luck", "absent") if picked == str(FINDS[key])), None)
+
+
+def chance_of(answer: Any) -> int | None:
+    """The chance, in percent, from the luck question's answer."""
+    picked = choice(answer, list(FINDS["chances"]))
+    return int(FINDS["chances"][picked]) if picked is not None else None
+
+
+def luck_label(ctx: Mapping[str, Any]) -> str:
+    return _fill(str(FINDS["luck_label"]), _values(ctx))
+
+
+def absent_note(ctx: Mapping[str, Any]) -> str:
+    return _fill(str(FINDS["absent_note"]), _values(ctx))

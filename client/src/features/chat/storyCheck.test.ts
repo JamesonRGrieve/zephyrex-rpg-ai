@@ -58,4 +58,39 @@ describe('storyNote', () => {
       owner: 'Brannoc',
     });
   });
+
+  it('reads something taken that the records do not hold: the verdict, the luck and the VTT roll (2026-12-03)', () => {
+    const read = readStoryCheck({
+      story_check: {
+        checked: true,
+        problems: [],
+        events: [
+          { check: 'item_find', verdict: 'here', name: 'Tankard', id: 'k1', applied: true },
+          {
+            check: 'item_find',
+            verdict: 'luck',
+            chance: 25,
+            roll_text: 'Fennick: luck, 25%. Rolled 42: no luck.',
+            lucky: false,
+            applied: false,
+          },
+          { check: 'item_find', verdict: 'absent', note: 'Fennick finds no such thing here.', applied: false },
+          { check: 'item_find', verdict: 'maybe', applied: false },
+        ],
+      },
+    });
+    expect(read?.events).toEqual([
+      { check: 'item_find', verdict: 'here', name: 'Tankard', id: 'k1', applied: true },
+      {
+        check: 'item_find',
+        verdict: 'luck',
+        chance: 25,
+        roll_text: 'Fennick: luck, 25%. Rolled 42: no luck.',
+        lucky: false,
+        applied: false,
+      },
+      { check: 'item_find', verdict: 'absent', note: 'Fennick finds no such thing here.', applied: false },
+      { check: 'item_find', applied: false },
+    ]);
+  });
 });

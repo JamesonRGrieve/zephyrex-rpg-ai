@@ -23,6 +23,10 @@ describe('naming (contract/naming-cases.json)', () => {
     expect(shownText(text, cast)).toBe(shown);
   });
 
+  it.each(cases.role_names.texts)('a role name in the story: %s', (text, shown) => {
+    expect(shownText(text, cases.role_names.cast as NamedPerson[])).toBe(shown);
+  });
+
   it('makes a description an alias', () => {
     expect(describedPeople(cases.people, cast).map((one) => one.aliases)).toEqual(cases.described_aliases);
   });

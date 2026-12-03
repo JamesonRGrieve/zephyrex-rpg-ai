@@ -91,8 +91,12 @@ export function shownText(text: string, cast: readonly NamedPerson[]): string {
   const alternatives = [...swaps.keys()].sort((a, b) => b.length - a.length).map(escaped);
   const pattern = new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gu');
   const said = spoken(text);
+  const whole = new Set(names.filter((name) => name !== ''));
   return text.replace(pattern, (match: string, at: number) => {
     if (said.some(([start, end]) => start < at && at < end)) return match;
+    // A first or last name followed by a capitalised word is part of another name ("Split" of the barkeep called
+    // Split Antler Barkeep, in "The Split Antler"): left as it is.
+    if (!whole.has(match) && /^[ \t]+[A-Z\u00c0-\u00de]/u.test(text.slice(at + match.length))) return match;
     const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
     const described = swaps.get(match) ?? match;
     return before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;

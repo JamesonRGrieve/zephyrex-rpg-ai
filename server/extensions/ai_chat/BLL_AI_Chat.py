@@ -6122,7 +6122,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         def failed(error: BaseException) -> str:
             detail = getattr(error, "detail", None)
             message = detail.get("message") if isinstance(detail, dict) else (str(detail) if detail else "")
-            logger.info(f"turn on chat {chat_id} failed: {error!r}")
+            from zephyrex.extensions.ai_chat.Turns import TurnLostError
+
+            # A lost turn's frame is made ahead, at the start, in case it's needed: nothing failed then.
+            if not isinstance(error, TurnLostError):
+                logger.info(f"turn on chat {chat_id} failed: {error!r}")
             return frame("error", {"detail": message or "The reply failed"})
 
         turn = await begin_turn(
@@ -6697,11 +6701,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             for one in people
                             if tokens is None or str(one["id"]) in tokens or (own and str(one["id"]) == str(own))
                         ]
+                        # Another telling of one character's line (beside) is that character's alone: a line it
+                        # credits to anyone else is cut, never made theirs (build94b's suite, 2026-12-03: Bramble
+                        # Quickfoot's line told again came back as Vexa Nightbloom's, and Tam Coyle's as Dorn's).
                         voiced = credited_runs(
                             str(flags["told"]),
                             described_people(here, _context.get("naming") or []),
                             str(own) if own else None,
-                            multi,
+                            multi and not (body.generate.beside and own),
                             _context.get("playing_id"),
                         )
                         if voiced:

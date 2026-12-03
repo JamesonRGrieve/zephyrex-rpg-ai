@@ -61,6 +61,9 @@ def _triggered(key: str, spec: Mapping[str, Any], ctx: Mapping[str, Any]) -> boo
         return bool(sheet.get("gear")) and _words("use_words").search(line) is not None
     if trigger == "take_words":
         return bool(ctx.get("items_here")) and _words("take_words").search(line) is not None
+    if trigger == "fall_words":
+        # Someone the VTT still has standing, and the line has words of a fight's end.
+        return bool(ctx.get("in_combat") and ctx.get("standing")) and _words("fall_words").search(line) is not None
     if trigger == "combat_and_scene_words":
         return bool(ctx.get("in_combat") and ctx.get("tests")) and _words("scene_words").search(line) is not None
     if trigger == "time_words":
@@ -107,6 +110,7 @@ def _fill(text: str, ctx: Mapping[str, Any]) -> str:
         "place": str(ctx.get("place") or "here"),
         "rolls": "; ".join(str(one) for one in ctx.get("rolls") or []),
         "tone": str(ctx.get("tone") or ""),
+        "standing": ", ".join(_names(ctx.get("standing"))) or "no one",
     }
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
 

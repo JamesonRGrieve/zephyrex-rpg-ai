@@ -157,9 +157,7 @@ export function reheaded(runs: readonly ActionRun[], people: readonly ActionPers
         .find((one) => {
           if (line.kind !== 'say' || !text.startsWith(one.name)) return false;
           const rest = text.slice(one.name.length);
-          return (
-            /^\s*(\([^)]*\)\s*)?:/u.test(rest) || (/^\s+[a-z]/u.test(rest) && /["“]/u.test(text)) || acts(rest)
-          );
+          return /^\s*(\([^)]*\)\s*)?:/u.test(rest) || (/^\s+[a-z]/u.test(rest) && /["“]/u.test(text)) || acts(rest);
         });
       const items = opened === undefined ? [] : parsePlayerLines(text, known);
       if (items.length === 0) {
@@ -177,7 +175,12 @@ export function reheaded(runs: readonly ActionRun[], people: readonly ActionPers
           target_name: item.target_name,
           text: item.text,
         };
-        out.push({ speaker_id: speaker, speaker_name: speaker === null ? null : (names.get(speaker) ?? null), lines: [read], from: null });
+        out.push({
+          speaker_id: speaker,
+          speaker_name: speaker === null ? null : (names.get(speaker) ?? null),
+          lines: [read],
+          from: null,
+        });
       }
     }
   }
@@ -277,7 +280,8 @@ function cvc(word: string): boolean {
 export function shortNames(name: string): string[] {
   const all = name.split(/\s+/).filter((word) => word !== '');
   if (all.length <= 1) return [];
-  const words = all.filter((word) => !TITLES.includes(word.toLowerCase()));
+  // Never a title ("Old Hesk" is Hesk) nor a possessive ("The Boy's Father" is never "Boy's": that's the boy's).
+  const words = all.filter((word) => !TITLES.includes(word.toLowerCase()) && !/['\u2019]s$/iu.test(word));
   return [...new Set([...words.slice(0, 1), ...words.slice(-1)])];
 }
 
@@ -557,7 +561,11 @@ export function actionLines(
           const marks = ['"', '“'].map((mark) => whole.indexOf(mark)).filter((at) => at >= 0);
           if (marks.length > 0) {
             const at = Math.min(...marks);
-            const before = whole.slice(0, at).trim().replace(/[,:;]+$/, '').trim();
+            const before = whole
+              .slice(0, at)
+              .trim()
+              .replace(/[,:;]+$/, '')
+              .trim();
             if (before !== '') own.push(before);
             if (own.length > 0) {
               lines.push(ownLine(line, speaker, own.join(' '), people, names, wrong));
@@ -577,7 +585,12 @@ export function actionLines(
               own = [];
             }
             wrong.push(`${names.get(speaker) ?? ''} ${sentence}`.trim());
-            lines.push({ ...line, speaker_id: null, kind: 'narrate', text: thing === null ? sentence : `${names.get(speaker) ?? ''}${sentence}` });
+            lines.push({
+              ...line,
+              speaker_id: null,
+              kind: 'narrate',
+              text: thing === null ? sentence : `${names.get(speaker) ?? ''}${sentence}`,
+            });
             continue;
           }
           const [actor, rest, owned] = who(sentence, people, [...recent, speaker]);
@@ -625,7 +638,9 @@ function ownLine(
   // Their own name before an aside ("Kettle, who's been silent until now, taps her pipe", chat d219ba90) is the
   // name the stored form already gives: stored "Inspector Mira Kettle, who's been silent...", never "Kettle Kettle".
   const name = names.get(speaker) ?? '';
-  for (const form of [...new Set([name, ...shortNames(name)])].filter((one) => one !== '').sort((a, b) => b.length - a.length)) {
+  for (const form of [...new Set([name, ...shortNames(name)])]
+    .filter((one) => one !== '')
+    .sort((a, b) => b.length - a.length)) {
     if (new RegExp(`^${escape(form)},\\s`, 'u').test(text)) {
       wrong.push(`${name} ${text}`.trim());
       return { ...line, speaker_id: speaker, text: text.slice(form.length) };

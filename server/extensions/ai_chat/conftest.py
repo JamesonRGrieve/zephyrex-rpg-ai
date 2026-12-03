@@ -19,6 +19,7 @@ def _fresh_wiki_reads() -> Iterator[None]:
             return
         WikiReads._clear_local()
         WikiReads._WORLD.clear()
+        WikiReads._WORLD_READ.clear()
 
     clear()
     yield

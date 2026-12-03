@@ -48,56 +48,20 @@
     }
   ],
   "shown": [
-    [
-      "Delphine Halloway",
-      "the hooded woman"
-    ],
-    [
-      "delphine halloway",
-      "the hooded woman"
-    ],
-    [
-      "Bram Holloway",
-      "Bram Holloway"
-    ],
-    [
-      "Old Hesk",
-      "Old Hesk"
-    ],
-    [
-      "Quentin Ashford",
-      "Quentin Ashford"
-    ],
-    [
-      "Joss Varne",
-      "a dockhand"
-    ],
-    [
-      "Pell Ostry",
-      "a second dockhand"
-    ],
-    [
-      "Wim Carrow",
-      "a third dockhand"
-    ],
-    [
-      "Ida Marsh",
-      "the second hooded woman"
-    ]
+    ["Delphine Halloway", "the hooded woman"],
+    ["delphine halloway", "the hooded woman"],
+    ["Bram Holloway", "Bram Holloway"],
+    ["Old Hesk", "Old Hesk"],
+    ["Quentin Ashford", "Quentin Ashford"],
+    ["Joss Varne", "a dockhand"],
+    ["Pell Ostry", "a second dockhand"],
+    ["Wim Carrow", "a third dockhand"],
+    ["Ida Marsh", "the second hooded woman"]
   ],
   "captions": [
-    [
-      "the hooded woman",
-      "The hooded woman"
-    ],
-    [
-      "Bram Holloway",
-      "Bram Holloway"
-    ],
-    [
-      "",
-      ""
-    ]
+    ["the hooded woman", "The hooded woman"],
+    ["Bram Holloway", "Bram Holloway"],
+    ["", ""]
   ],
   "texts": [
     [
@@ -124,22 +88,13 @@
       "Bram (to Delphine): \"Delphine, enough.\"",
       "Bram (to the hooded woman): \"Delphine, enough.\""
     ],
-    [
-      "Old Hesk grunts.",
-      "Old Hesk grunts."
-    ],
+    ["Old Hesk grunts.", "Old Hesk grunts."],
     [
       "Tam Quickfoot hands a letter to Tam Brightwater.",
       "The halfling courier hands a letter to Tam Brightwater."
     ],
-    [
-      "Quickfoot grins; Tam shrugs.",
-      "The halfling courier grins; Tam shrugs."
-    ],
-    [
-      "Joss Varne nods to Pell Ostry.",
-      "A dockhand nods to a second dockhand."
-    ],
+    ["Quickfoot grins; Tam shrugs.", "The halfling courier grins; Tam shrugs."],
+    ["Joss Varne nods to Pell Ostry.", "A dockhand nods to a second dockhand."],
     [
       "The hooded woman (to Bram Holloway): \"Call me Delphine.\" Delphine Halloway smiles.",
       "The hooded woman (to Bram Holloway): \"Call me Delphine.\" The hooded woman smiles."
@@ -149,9 +104,7 @@
     {
       "id": "del",
       "name": "Delphine Halloway",
-      "aliases": [
-        "Del"
-      ]
+      "aliases": ["Del"]
     },
     {
       "id": "hesk",
@@ -159,20 +112,10 @@
       "aliases": []
     }
   ],
-  "described_aliases": [
-    [
-      "Del",
-      "the hooded woman",
-      "The hooded woman"
-    ],
-    []
-  ],
+  "described_aliases": [["Del", "the hooded woman", "The hooded woman"], []],
   "prompt": {
     "$comment": "The story history read back to a voice names no one the party knows only by sight; the speaker knows their own name. (System-prompt naming is the narrator prompt's, apart.)",
-    "characters": [
-      "ada",
-      "bram"
-    ],
+    "characters": ["ada", "bram"],
     "speaker_id": "c-ada",
     "persona": {
       "name": "Sam",
@@ -224,9 +167,7 @@
         "content": "Ada (to the cook): \"Thanks.\""
       }
     ],
-    "absent": [
-      "Bram"
-    ]
+    "absent": ["Bram"]
   },
   "hidden": {
     "$comment": "The narrator's list of people the party knows only by sight, with their real names (contract naming.hidden fills {{people}}): Naming.hidden_names, naming.ts hiddenNames. Empty when everyone is known.",
@@ -238,6 +179,39 @@
         "unnamed_as": "the broad-shouldered man",
         "known": true
       }
+    ]
+  },
+  "role_names": {
+    "$comment": "People named by a role (a scenario's 'Split Antler Barkeep', 'The Boy's Father'): a first or last name followed by a capitalised word is part of another name and stays; a possessive is never a short name (build94b, 2026-12-03: \"The a surly dwarf barkeep with a braided beard Antler\").",
+    "cast": [
+      {
+        "name": "Split Antler Barkeep",
+        "unnamed_as": "a surly dwarf barkeep with a braided beard",
+        "known": false
+      },
+      {
+        "name": "The Boy's Father",
+        "unnamed_as": "a farmer pushing a handcart",
+        "known": false
+      }
+    ],
+    "texts": [
+      [
+        "Narrator: The Split Antler's common room is quiet.",
+        "Narrator: The Split Antler's common room is quiet."
+      ],
+      [
+        "Narrator: Split Antler Barkeep wipes the bar.",
+        "Narrator: A surly dwarf barkeep with a braided beard wipes the bar."
+      ],
+      [
+        "Narrator: Behind the bar, Barkeep scowls.",
+        "Narrator: Behind the bar, a surly dwarf barkeep with a braided beard scowls."
+      ],
+      [
+        "Narrator: The Boy's voice cracks. The Boy's Father runs.",
+        "Narrator: The Boy's voice cracks. A farmer pushing a handcart runs."
+      ]
     ]
   }
 }
