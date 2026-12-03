@@ -23,6 +23,12 @@ const PATTERNS: readonly RegExp[] = [
   // roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
   /\b(?:[A-Za-z]+ )?roll:\s*\d+\b/giu,
   /\bvs\.?\s*(?:AC|DC)\s*\d+\b/giu,
+  // The VTT's own result lines, copied into the narration (build94's suite, Down the Silverrun: "Ansel Brook attacks
+  // Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
+  // and the hit points left.
+  /\(rolled \d+\)/giu,
+  /(?<![\w+-])\d+ damage\b/giu,
+  /\b\d+ (?:HP|hit points?) left\b/giu,
 ];
 /** "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count). */
 const RESULT = /\b[A-Z][\w'’-]* gets? (?:a )?\d+\b/gu;

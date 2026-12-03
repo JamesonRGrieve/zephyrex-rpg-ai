@@ -25,6 +25,12 @@ _PATTERNS = (
     # roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
     re.compile(r"\b(?:[A-Za-z]+ )?roll:\s*\d+\b", re.IGNORECASE),
     re.compile(r"\bvs\.?\s*(?:AC|DC)\s*\d+\b", re.IGNORECASE),
+    # The VTT's own result lines, copied into the narration (build94's suite, Down the Silverrun: "Ansel Brook attacks
+    # Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
+    # and the hit points left.
+    re.compile(r"\(rolled \d+\)", re.IGNORECASE),
+    re.compile(r"(?<![\w+-])\d+ damage\b", re.IGNORECASE),
+    re.compile(r"\b\d+ (?:HP|hit points?) left\b", re.IGNORECASE),
 )
 #: "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count).
 _RESULT = re.compile(r"\b[A-Z][\w'\u2019-]* gets? (?:a )?\d+\b")

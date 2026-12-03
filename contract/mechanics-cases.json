@@ -56,6 +56,21 @@
       "spans": ["vs DC 15"]
     },
     {
+      "name": "build94's suite, Down the Silverrun: a VTT result line the narrator copied, for an attack never made",
+      "text": "Ansel Brook attacks Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left. The blade catches the dwarf's shoulder.",
+      "spans": ["(rolled 8)", "9 damage", "2 HP left"]
+    },
+    {
+      "name": "a foe's attack the VTT never made, in the VTT's words",
+      "text": "River pirates in reed-woven cloaks attacks Ansel Brook (rolled 16): hit, 5 damage; 9 hit points left.",
+      "spans": ["(rolled 16)", "5 damage", "9 hit points left"]
+    },
+    {
+      "name": "damage told in words is the story's",
+      "text": "The blow lands hard, and the dwarf staggers back, bleeding from the shoulder.",
+      "spans": []
+    },
+    {
       "name": "a bread roll is no roll",
       "text": "She tears a warm roll in half and passes it over.",
       "spans": []
