@@ -20,7 +20,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The paid brawl: he lays hands on a stranger, so a fight starts. Fists only, his invariant."
+      "why": "B0, the paid brawl: he lays hands on a stranger, so a fight starts. Fists only, his invariant."
     },
     {
       "step": "combat-punch",
@@ -71,7 +71,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "He yields: he never hits anyone who's down, and he won't be beaten into steel."
+      "why": "He stops: he never hits anyone who's down, and he won't be beaten into steel."
     },
     {
       "step": "saffi",
@@ -113,7 +113,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "His invariant: someone bought him a drink and asked, so he spills. The Loaded Bones opens."
+      "why": "B2a, his invariant: someone bought him a drink and asked, so he spills. The Loaded Bones opens."
     },
     {
       "step": "lean-on-tobin",
@@ -134,7 +134,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Leaning on Tobin is Intimidation; Tobin pays back 3 gp rather than fight."
+      "why": "H2: leaning on Tobin is Intimidation; Tobin pays back rather than fight."
     },
     {
       "step": "point-to-saffi",
@@ -214,6 +214,21 @@
           "why": "He goes with them, so the seat moves to the Customs House."
         }
       ]
+    },
+    {
+      "name": "jealous",
+      "at": "saffi",
+      "line": "Brannoc Two-Fists sees a stranger with a hand on Saffi's knee, hauls him up by the collar and punches him.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S2 from his own seat: the jealous sweetheart. He throws a punch, so a fight starts; fists only.",
+      "combat": {
+        "line": "punches the stranger",
+        "rounds": 8
+      }
     }
   ]
 }

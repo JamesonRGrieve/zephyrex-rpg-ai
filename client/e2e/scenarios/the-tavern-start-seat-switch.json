@@ -1,0 +1,266 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Sister Maelis Varn",
+  "turns": [
+    {
+      "step": "stop-the-brawl",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps into the middle of the brawl with her sickle symbol held high."
+        },
+        {
+          "kind": "Say",
+          "text": "Enough! Sit down, all of you, before somebody draws steel."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B0c as Maelis: Persuasion."
+    },
+    {
+      "step": "bind-the-scalp",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels beside the dockhand with the split scalp and binds it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Medicine",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Healing the hurt: Medicine."
+    },
+    {
+      "step": "take-the-job",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down with the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "We'll fetch your box."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B1a as Maelis."
+    },
+    {
+      "step": "to-the-customs-house",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks the three streets down to the Customs House on the quay with the others."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "creep-past",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "creeps along the wall past the watchman to the warehouse doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B3a: Stealth past the watchman."
+    },
+    {
+      "step": "sleep-the-clerk",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts Sleep on the clerk dozing in the office, to make sure he stays that way."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Seat switch to Corin: Maelis's peace, the job and the quay carry over and the switch is recorded. Sleep needs no check from the caster."
+    },
+    {
+      "step": "take-the-key",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slips into the office and unhooks the strongroom key from the sleeping clerk's belt."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking a key off an enchanted sleeper: nothing uncertain."
+    },
+    {
+      "step": "find-the-flagstone",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "unlocks the strongroom and holds his light low over the floor, looking for the scraped flagstone."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Perception (DC 13)."
+    },
+    {
+      "step": "down-the-stair",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the heron box from the shelf, heaves up the ring-handled flagstone and goes down the stair into the dark."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Old Library Undercroft"
+      },
+      "why": "The stair leads to the Old Library Undercroft."
+    },
+    {
+      "step": "climb-for-the-chest",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the rotted shelving to the highest shelf and lifts down the tar-sealed cedar chest."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4d as Corin: Athletics."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "seat": "Corin Ashvale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs back up with the chest and the box and slips out to the Leaning Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "gm-dawn",
+      "seat": "GM",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The dawn bell tolls. At the Lantern's cellar door, someone raps twice."
+        },
+        {
+          "kind": "Say",
+          "text": "Ysolde: \"Do you have it?\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Seat switch to the GM: every item is the narrator's now, nothing from Maelis's or Corin's turns is lost, and map_step stays."
+    },
+    {
+      "step": "gm-deliver",
+      "seat": "GM",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The priestess hands over the heron box, seal unbroken. Ysolde counts forty gold into each hand and is gone into the rain."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6 from the GM seat: B6a, delivered."
+    }
+  ],
+  "forks": [
+    {
+      "name": "gm-keeps-it",
+      "at": "gm-deliver",
+      "line": "The wizard keeps the box under his arm and tells Ysolde it is somewhere safe, and that the magistrate will be getting a letter too.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B6d from the GM seat: kept as blackmail. Both sides hunt the party from here."
+    }
+  ]
+}

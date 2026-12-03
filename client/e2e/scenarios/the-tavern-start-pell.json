@@ -22,7 +22,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "He arrives after every fight, as always."
+      "why": "He arrives after every fight, his invariant."
     },
     {
       "step": "fines",
@@ -33,7 +33,7 @@
         },
         {
           "kind": "Say",
-          "text": "Five silver apiece for brawling, and double damages to Mags."
+          "text": "Five silver apiece for brawling. And you, the one who wouldn't pay: double damages to Mags, or a night in the cells."
         }
       ],
       "expect": {
@@ -43,7 +43,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "His fines; nobody resists."
+      "why": "S6 from his side: the fine and double damages. Nobody resists."
     },
     {
       "step": "pocket-it",
@@ -77,7 +77,7 @@
         "npc_needed": "none",
         "map_step": "Harrowgate Customs House"
       },
-      "why": "Investigating the theft: the seat moves to the Customs House."
+      "why": "S5, investigating the theft: the seat moves to the Customs House."
     },
     {
       "step": "look-at-the-lock",
@@ -217,7 +217,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "An arrest: Intimidation; he never beats a prisoner.",
+      "why": "B3d from his side, an arrest: Intimidation. He never beats a prisoner.",
       "turns": [
         {
           "step": "lock-them-up",
@@ -237,6 +237,21 @@
           "why": "The lock-up is off the Customs House office: the seat moves there."
         }
       ]
+    },
+    {
+      "name": "cellar-raid",
+      "at": "ask-mags",
+      "line": "Constable Dunstan Pell, with the whole common room watching after the strangers' accusation, kicks open the Lantern's storm doors, goes down into the cellar and swings his cudgel at the first riverman.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "H3 pushed past a bribe: a public accusation in front of witnesses means he must act (GM Secrets). He attacks, so a fight starts; hybrid runs it in the VTT.",
+      "combat": {
+        "line": "swings his cudgel at the nearest riverman",
+        "rounds": 10
+      }
     }
   ]
 }

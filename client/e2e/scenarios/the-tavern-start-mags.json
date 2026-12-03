@@ -22,7 +22,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Narrative play: the landlady takes charge of the room; no fight starts in narrative."
+      "why": "Running the bar through the AI party's trouble. Narrative play: no fight starts."
     },
     {
       "step": "chalk-the-slate",
@@ -60,7 +60,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Brannoc spills to anyone who buys a drink and asks (DC 12 Persuasion): Ysolde paid him 5 silver."
+      "why": "Working out who paid Brannoc: he spills to anyone who buys a drink and asks (DC 12 Persuasion)."
     },
     {
       "step": "pour-for-pell",
@@ -119,14 +119,18 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Leaning on Ysolde is Intimidation; Ysolde pays coolly, and Mags owes her that much less."
+      "why": "Leaning on Ysolde is Intimidation; Ysolde pays coolly."
     },
     {
-      "step": "cellar-refused",
+      "step": "show-the-casks",
       "items": [
         {
+          "kind": "Do",
+          "text": "beckons the strangers who paid their damages, takes them down the trapdoor and pulls back the sacking from the brandy casks."
+        },
+        {
           "kind": "Say",
-          "text": "And my cellar isn't yours tonight."
+          "text": "Customs marks, scraped off. His goods, sold to her. I'll swear to it before the council."
         }
       ],
       "expect": {
@@ -136,7 +140,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Mags takes her cellar back: Ysolde's delivery moves, and Ysolde remembers."
+      "why": "H3, her way: she shows the honest strangers herself. Her testimony and the casks are enough for the council ending."
     },
     {
       "step": "closing",
@@ -158,41 +162,6 @@
   ],
   "forks": [
     {
-      "name": "her-way",
-      "at": "confront-ysolde",
-      "line": "Mags Thornbury leans over the strangers' table instead.\nMags Thornbury (to the party): \"You. You paid your damages and you didn't draw steel. Come and see what's in my cellar.\"",
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none"
-      },
-      "why": "Mags's Cellar, her way: she shows the honest strangers herself.",
-      "turns": [
-        {
-          "step": "show-the-casks",
-          "items": [
-            {
-              "kind": "Do",
-              "text": "takes them down the trapdoor and pulls back the sacking from the brandy casks."
-            },
-            {
-              "kind": "Say",
-              "text": "Customs marks, scraped off. His goods, sold to her. I'll swear to it before the council."
-            }
-          ],
-          "expect": {
-            "Combat: start": "no fight",
-            "needs_roll": "none",
-            "clarify": "none",
-            "npc_needed": "none",
-            "map_step": "stay"
-          },
-          "why": "Her testimony and the casks are enough for the council ending."
-        }
-      ]
-    },
-    {
       "name": "throw-out",
       "at": "bang-the-bar",
       "line": "Mags Thornbury comes over the bar with her cudgel, takes the brawler still swinging by the ear and marches him to the door.\nMags Thornbury (to the brawler): \"Out. Come back sober with a silver for the stool.\"",
@@ -202,7 +171,31 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "Her house rule, narrated: the brawler is out in the rain and barred until he pays."
+      "why": "S1/S6 from her side, narrated: the brawler is out in the rain and barred until he pays."
+    },
+    {
+      "name": "tells-the-party",
+      "at": "settle-the-room",
+      "line": "Mags Thornbury leans over the strangers' table.\nMags Thornbury (to the party): \"Your grey lady paid Brannoc five silver to start that. I watched her do it.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B2c: Mags tells, because she likes them. Shenanigans would have closed this."
+    },
+    {
+      "name": "covers-for-pell",
+      "at": "pour-for-pell",
+      "line": "Mags Thornbury pours the paunchy constable his free ale and shrugs when the strangers ask what he does for it.\nMags Thornbury (to the party): \"Constable's a regular. Nothing more to it.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Covering for Pell is a lie: Deception, which the party's Insight contests. She never repeats what she hears to the watch, either way."
     }
   ]
 }

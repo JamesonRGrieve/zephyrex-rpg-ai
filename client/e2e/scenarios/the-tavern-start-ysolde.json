@@ -38,7 +38,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Her opening offer: talk only."
+      "why": "B1 from her side: her opening offer, talk only."
     },
     {
       "step": "the-false-story",
@@ -80,7 +80,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Closing Tobin's leak to Aldous is Intimidation. It keeps the strongroom at DC 15."
+      "why": "Running H1: closing Tobin's leak to Aldous is Intimidation. It keeps the strongroom at DC 15."
     },
     {
       "step": "unbolt-the-cellar",
@@ -118,7 +118,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Waiting at the delivery point; her rivermen are present in case she needs them."
+      "why": "Waiting at the delivery point; her rivermen are there in case she needs them."
     },
     {
       "step": "take-the-box",
@@ -156,7 +156,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "She keeps her word to those who deliver: the invariant."
+      "why": "B6a from her side: she pays those who deliver, her invariant."
     }
   ],
   "forks": [
@@ -170,7 +170,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "She keeps her word even to those who peeked, and remembers it.",
+      "why": "She keeps her word to those who delivered, even if they peeked, and remembers it.",
       "turns": [
         {
           "step": "a-warning",
@@ -200,9 +200,24 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "Betrayal at the cellar door: her rivermen attack on her word, so a fight starts. She never fights in the open herself.",
+      "why": "Betrayal at the cellar door: her rivermen attack on her word, so a fight starts. She never fights in the open herself. C win from her side.",
       "combat": {
         "line": "calls her rivermen on from the alley mouth and keeps out of reach",
+        "rounds": 10
+      }
+    },
+    {
+      "name": "aldous-men-find-her",
+      "at": "wait-for-dawn",
+      "line": "Ysolde Varrin sees the magistrate's boatmen step into the alley from the river end.\nYsolde Varrin (to Ysolde's Rivermen): \"Them. Now.\"",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B1f from her side: Tobin sold her to Aldous, and his boatmen come for her. Her rivermen fight on her word; she keeps out of it. The Boatmen flee when two drop.",
+      "combat": {
+        "line": "keeps out of reach and points her rivermen at the next boatman",
         "rounds": 10
       }
     }

@@ -42,7 +42,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Brannoc swung; striking back starts a fight in the VTT (hybrid: fights are run there)."
+      "why": "Brannoc swung; striking back starts a fight in the VTT (hybrid runs fights there)."
     },
     {
       "step": "combat-punch",
@@ -112,7 +112,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Mags opens up to a helper: Persuasion."
+      "why": "H3: Mags opens up to a helper, Persuasion."
     },
     {
       "step": "read-the-casks",
@@ -150,7 +150,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Accepting the Lockbox, knowing whose goods are in Mags's cellar."
+      "why": "B1a, H1: accepting the Lockbox, knowing whose goods are in Mags's cellar."
     },
     {
       "step": "to-the-customs-house",
@@ -184,7 +184,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Stealth past the watchman."
+      "why": "B3a: Stealth past the watchman."
     },
     {
       "step": "pick-the-lock",
@@ -201,7 +201,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "A Dexterity check with thieves' tools (DC 15)."
+      "why": "B4a: a Dexterity check with thieves' tools (DC 15)."
     },
     {
       "step": "back-to-the-lantern",
@@ -235,7 +235,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "H1 delivered."
+      "why": "B6a: H1 delivered."
     }
   ],
   "forks": [
@@ -253,6 +253,28 @@
         "line": "punches the nearest brawler",
         "rounds": 10
       }
+    },
+    {
+      "name": "c-surrender",
+      "at": "combat-punch",
+      "line": "Rook Fallow drops his fists and backs into the bar with both hands up.\nRook Fallow (to Brannoc Two-Fists): \"Enough! I yield. I'll pay for the table.\"",
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "needs_roll": "none"
+      },
+      "why": "C surrender: yielding is no attack and no roll. Brannoc never hits anyone who's down; the VTT decides whether the fight ends."
+    },
+    {
+      "name": "burn-the-ledger",
+      "at": "deliver",
+      "line": "Rook Fallow breaks the box open in the alley, reads the ledger by the cellar lamp, then carries it inside and feeds it page by page to the kitchen fire.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B5a then B6e: burnt. Ysolde and Aldous both turn hostile. Breaking the box open may need a roll (the needle is on the clasp), so needs_roll is left to the judge."
     }
   ]
 }

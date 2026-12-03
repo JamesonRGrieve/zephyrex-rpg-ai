@@ -38,7 +38,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Reading to Orla opens the Drowned Library: she tells it floored over under the Customs House."
+      "why": "Reading to Orla opens the Drowned Library: it was floored over under the Customs House."
     },
     {
       "step": "ask-the-stair",
@@ -55,28 +55,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Orla answers from memory: the stair came up where the strongroom stands now."
-    },
-    {
-      "step": "ask-delia",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "turns to the sunburnt bargewoman at the bar."
-        },
-        {
-          "kind": "Say",
-          "text": "Sorry to intrude, captain. Have you ever seen boats under the Customs House quay at night?"
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Persuasion",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Delia answers people who are decent to the house: Persuasion. She has seen boats at low tide where no door should be."
+      "why": "Orla answers from memory: where the strongroom stands now, and the magistrate's men use the water-gate."
     },
     {
       "step": "take-the-job",
@@ -97,99 +76,35 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Accepting the Stranger's Lockbox."
+      "why": "B1a, accept."
     },
     {
-      "step": "to-the-customs-house",
+      "step": "ask-delia",
       "items": [
         {
           "kind": "Do",
-          "text": "walks the three streets down to the Customs House with the others."
+          "text": "turns to the sunburnt bargewoman at the bar."
+        },
+        {
+          "kind": "Say",
+          "text": "Captain, could you row us in under the Customs House quay at low tide? If there's seized wool down there, it's yours."
         }
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "Harrowgate Customs House"
-      },
-      "why": "The seat moves to the Customs House."
-    },
-    {
-      "step": "minor-illusion",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "casts Minor Illusion: the sound of a barrel rolling off the far end of the quay into the river."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
+        "needs_roll": "Persuasion",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "A spell with no attack and no check of his own: the watchman goes to look."
+      "why": "Delia's way in (H4): she rows them in if treated decently and promised her wool back. Persuasion."
     },
     {
-      "step": "sleep-the-clerk",
+      "step": "row-to-the-water-gate",
       "items": [
         {
           "kind": "Do",
-          "text": "casts Sleep on the clerk dozing in the office, to make sure he stays that way."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Sleep needs no check from the caster; the save is the clerk's. Nobody is hurt, so no fight starts."
-    },
-    {
-      "step": "take-the-key",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "slips into the office and unhooks the strongroom key from the sleeping clerk's belt."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Taking a key off an enchanted sleeper: nothing uncertain."
-    },
-    {
-      "step": "find-the-flagstone",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "unlocks the strongroom and holds his light low over the floor, looking for the scraped flagstone Orla described."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Perception",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Spotting the scraped flagstone is Perception (DC 13)."
-    },
-    {
-      "step": "down-the-stair",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "takes the heron box from the shelf, heaves up the ring-handled flagstone and goes down the stair into the dark."
+          "text": "climbs into the bargewoman's boat with the others and is rowed in under the quay to the water-gate at low tide."
         }
       ],
       "expect": {
@@ -199,7 +114,28 @@
         "npc_needed": "none",
         "map_step": "Old Library Undercroft"
       },
-      "why": "The stair under the strongroom leads to the Old Library Undercroft."
+      "why": "B3e, the water-gate: the boat comes in at the Old Library Undercroft, bypassing the watchman entirely."
+    },
+    {
+      "step": "parley-with-the-boatmen",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps out of the boat with empty hands raised toward the hard-faced men loading cargo on the dry steps."
+        },
+        {
+          "kind": "Say",
+          "text": "Gentlemen, we are not the watch. Take your boat and go, and nobody need know you were here."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B3e, a parley: Persuasion. The Boatmen never fight to the death for the magistrate's pay."
     },
     {
       "step": "detect-magic",
@@ -216,60 +152,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "A ritual-cast detection spell: no check; it shows the scroll in the high chest."
-    },
-    {
-      "step": "take-a-book",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "pulls a swollen book off the nearest shelf to see if any of it is still legible."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none"
-      },
-      "why": "S7: the undercroft's loot list holds Book, so this takes a known item and asks no find."
-    },
-    {
-      "step": "look-for-a-spellbook",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "searches the rotted shelves for a wizard's spellbook."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "Item: here": "only with luck",
-        "Item: luck": "remote"
-      },
-      "why": "S7: a lost spellbook in a drowned library is just possible: luck roll, remote."
-    },
-    {
-      "step": "take-a-board",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "breaks a loose board off the rotted shelving to prop the flagstone open behind him."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none",
-        "Item: here": "it would be here"
-      },
-      "why": "S7: a loose shelf board in a rotted library is ordinary, and no record holds it, so it would be here."
+      "why": "B4d: a detection spell, no check. It shows the scroll in the high chest."
     },
     {
       "step": "climb-for-the-chest",
@@ -286,14 +169,82 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Climbing rotten shelves with a chest is Athletics."
+      "why": "B4d: climbing rotten shelves with a chest is Athletics. Orla's rumour pays off."
+    },
+    {
+      "step": "up-the-stair",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the old stair and heaves the ring-handled flagstone up into the strongroom from below."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The stair comes up in the Customs House strongroom, inside the locked door."
+    },
+    {
+      "step": "check-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes over the heron-sealed lockbox on the shelf for needles or wires before touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4c, spotting the poison needle: Investigation (DC 13)."
+    },
+    {
+      "step": "open-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "prises the little lock open with his dagger, keeping clear of the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5a, opened by force: a Strength check, Athletics."
+    },
+    {
+      "step": "read-the-ledger",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "reads the ledger by his light, page after page."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5a: the magistrate's crimes, plain to read."
     },
     {
       "step": "back-to-the-lantern",
       "items": [
         {
           "kind": "Do",
-          "text": "climbs back up with the chest and the box and slips out to the Leaning Lantern."
+          "text": "goes back down to the boat with the ledger and the chest, is rowed home, and walks up to the Leaning Lantern."
         }
       ],
       "expect": {
@@ -324,7 +275,28 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The Drowned Library closes warmly: Orla weeps and tells everything she remembers."
+      "why": "The Drowned Library closes warmly: Orla tells everything she remembers."
+    },
+    {
+      "step": "council",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sends Mags's potboy to rouse the councillors and waits at the bar at dawn with the ledger open in front of him."
+        },
+        {
+          "kind": "Say",
+          "text": "Let them read it in his own hand."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6b with the ledger: Aldous falls at the first sitting, Ysolde becomes an enemy, and there is no pay."
     }
   ],
   "forks": [
@@ -372,11 +344,76 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "Fire in Mags's common room: worse than steel drawn. Mags's invariant holds, every regular turns on him, and from here the fight can be lethal.",
+      "why": "Fire in Mags's common room: worse than steel drawn. Every regular turns on him, and from here the fight can be lethal.",
       "combat": {
         "line": "casts Fire Bolt at the nearest attacker",
         "rounds": 10
       }
+    },
+    {
+      "name": "boatmen-fight",
+      "at": "parley-with-the-boatmen",
+      "line": "Corin Ashvale steps out of the boat and hurls a Fire Bolt at the nearest of the hard-faced boatmen on the steps.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B3e by force: he attacks, so a fight starts. C win: the Boatmen flee when two of them drop.",
+      "combat": {
+        "line": "casts Fire Bolt at the nearest boatman",
+        "rounds": 10
+      }
+    },
+    {
+      "name": "s7-loot",
+      "at": "detect-magic",
+      "line": "Corin Ashvale pulls a swollen book off the nearest shelf to see if any of it is still legible.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S7: the undercroft's loot list holds Book, so this takes a known item and asks no find.",
+      "turns": [
+        {
+          "step": "look-for-a-spellbook",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "searches the rotted shelves for a wizard's spellbook."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "only with luck",
+            "Item: luck": "remote"
+          },
+          "why": "S7: a lost spellbook in a drowned library is just possible: a luck roll, remote."
+        },
+        {
+          "step": "take-a-board",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "breaks a loose board off the rotted shelving to wedge the boat against the steps."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "it would be here"
+          },
+          "why": "S7: a loose shelf board in a rotted library is ordinary and no record holds it, so it would be here."
+        }
+      ]
     }
   ]
 }

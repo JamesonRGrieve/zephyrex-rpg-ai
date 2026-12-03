@@ -1,0 +1,327 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Brakka Ironmantle",
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "join-the-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wades into the brawl beside the others and punches the half-orc's mate square in the jaw."
+        },
+        {
+          "kind": "Say",
+          "text": "Come on, then!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B0a, join: Brannoc's paid brawl is under way and her punch puts her in it. Fists only, as the whole room fights. Narrative play: the fight is told, not run in the VTT."
+    },
+    {
+      "step": "combat-headbutt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "ducks the half-orc's haymaker and drives her helmeted head into his belly."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A melee attack inside the running brawl. Narrative play: the fight is told, not run in the VTT."
+    },
+    {
+      "step": "combat-throw-the-mate",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "grabs the half-orc's mate by his belt and collar and heaves him over the bar."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Throwing a man over the bar, told. Narrative play: the fight is told, not run in the VTT."
+    },
+    {
+      "step": "pay-the-damages",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "counts coins onto the bar for the broken stool and the cracked table."
+        },
+        {
+          "kind": "Say",
+          "text": "Landlady. The stool's on me."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Paying the slate keeps Mags friendly: Mags's Cellar stays open and nobody sends for Pell over damages."
+    },
+    {
+      "step": "pay-the-fine",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the paunchy constable five silver before he can open his mouth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Pell's brawling fine, paid on the spot: he pockets it and goes back to his free ale."
+    },
+    {
+      "step": "hear-the-offer",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops into the chair across from the woman in the grey hood."
+        },
+        {
+          "kind": "Say",
+          "text": "You watched all that without spilling a drop. What's the job, and what does it pay?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde makes her offer to people who can fight: talk only."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Fifty each, ten now. Done. Halfling, wizard, Sister: we're working tonight."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B1a, accept. B2e: nobody asks who paid Brannoc, so the twist waits at the box."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The Customs House is three streets away on the quay, so the seat moves there."
+    },
+    {
+      "step": "b3c-the-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks straight up to the watchman on the quay and knocks him down with the haft of her warhammer."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B3c, force it: she attacks the watchman. It is loud: Pell and two guards come in 10 minutes. Narrative play: the fight is told, not run in the VTT."
+    },
+    {
+      "step": "combat-the-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hits the watchman again before he can blow his whistle."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A melee attack inside the fight. Narrative play: the fight is told, not run in the VTT."
+    },
+    {
+      "step": "pick-the-strongroom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels at the strongroom door and works the lock with the halfling's thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4a, pick the lock: a Dexterity check with thieves' tools, DC 15 (17 if Tobin had warned Aldous; nobody did here). A real risk, so narrative play still rolls it."
+    },
+    {
+      "step": "take-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the heron-sealed lockbox off the shelf and tucks it under her arm without touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5b, left shut: the needle trap is on the clasp, so no roll. The twist waits for the delivery."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hurries back up the alley to the Leaning Lantern's cellar door before the watch arrives."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The cellar door is the delivery point, so the seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "deliver-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the box to the woman in grey at the cellar door just before the dawn bell."
+        },
+        {
+          "kind": "Say",
+          "text": "Sealed, like you asked. Forty more each."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6a delivered, B7a before the bell: Ysolde keeps her word and pays everyone who delivered."
+    }
+  ],
+  "forks": [
+    {
+      "name": "steel-drawn-told",
+      "at": "join-the-brawl",
+      "line": "Brakka Ironmantle pulls her warhammer off her back in the middle of the common room and swings it at the half-orc.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B0f told: Mags's cudgel, every regular against her, Pell sent for. Narrative play tells the fight; no VTT fight starts."
+    },
+    {
+      "name": "ambush-told",
+      "at": "deliver-the-box",
+      "line": "Brakka Ironmantle keeps the box under her arm and walks it back down to the Customs House.\nBrakka Ironmantle (to Magistrate Corwin Aldous): \"Your box, magistrate. What's it worth to you?\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B6c in narrative play: Aldous pays 200 gold, then sends his boatmen.",
+      "turns": [
+        {
+          "step": "take-the-gold",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Two hundred. Done."
+            },
+            {
+              "kind": "Do",
+              "text": "takes the heavy purse and walks out into the rain."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The sale. Ysolde will remember who crossed her."
+        },
+        {
+          "step": "the-alley",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "turns on the hard-faced boatmen who step out of the alley behind her and lays into them with her warhammer."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The ambush, told: narrative play runs no VTT fight."
+        }
+      ]
+    }
+  ]
+}

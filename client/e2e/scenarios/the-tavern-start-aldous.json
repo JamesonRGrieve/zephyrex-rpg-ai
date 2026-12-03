@@ -107,7 +107,7 @@
         "npc_needed": "none",
         "map_step": "Old Library Undercroft"
       },
-      "why": "The stair leads down to the Old Library Undercroft."
+      "why": "H4 from his side: the stair leads down to the Old Library Undercroft."
     },
     {
       "step": "hire-them",
@@ -124,7 +124,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "He hires his own help; he never dirties his own hands."
+      "why": "He wants the ledger back quietly and hires his own help; he never dirties his own hands."
     },
     {
       "step": "to-the-lantern",
@@ -177,6 +177,30 @@
         "npc_needed": "none"
       },
       "why": "Narrative play, and he never dirties his own hands: an order, not a fight. The boatmen go hunting."
+    },
+    {
+      "name": "buys-it-back",
+      "at": "the-offer",
+      "line": "Magistrate Corwin Aldous counts two hundred gold onto the strangers' table, smiling, and takes the box.\nMagistrate Corwin Aldous (to The Magistrate's Boatmen): \"They have read it. Follow them home.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B6c from his side: he pays, then sends the Boatmen. An order, not a fight."
+    },
+    {
+      "name": "the-council",
+      "at": "the-offer",
+      "line": "Magistrate Corwin Aldous stands before the town council at dawn while the clerk reads aloud from his own ledger.\nMagistrate Corwin Aldous (to the council): \"Forgeries, every page. Who brings this filth before you?\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B6b from his side: the council turns on him. He never admits a crime, even when caught: Deception."
     }
   ]
 }

@@ -1,0 +1,276 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "mode": "hybrid",
+  "turns": [
+    {
+      "step": "hear-the-offer",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down across from the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "A job, is it? Technically, I'm listening."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde's offer: talk only."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Fifty each, ten now. Done."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B1a, accept."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks the three streets down to the Customs House on the quay with the others."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "bluff",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "straightens his coat and knocks at the office door."
+        },
+        {
+          "kind": "Say",
+          "text": "Magistrate's men. He wants the heron box brought to his house tonight, and he wants it quiet."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B3b, bluff as Aldous's men: Deception. Tobin's warning would raise the DC; nobody tipped him in this run."
+    },
+    {
+      "step": "bribe-the-clerk",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slides two gold across the clerk's desk."
+        },
+        {
+          "kind": "Say",
+          "text": "For your trouble. And the strongroom key, for a minute."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4b, the key by bribe: Persuasion."
+    },
+    {
+      "step": "check-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "unlocks the strongroom and goes over the heron-sealed lockbox for needles or wires before touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4c: spotting the poison needle is Investigation (DC 13)."
+    },
+    {
+      "step": "take-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tucks the lockbox under his coat without touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking it shut: nothing uncertain."
+    },
+    {
+      "step": "sell-it-back",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits in the office until the magistrate arrives at first light, and sets the heron box on the desk in front of him."
+        },
+        {
+          "kind": "Say",
+          "text": "Your box, magistrate. Technically, it's worth two hundred to you."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6c: Aldous offers 200 gold and pays (GM Secrets), so there is nothing to roll."
+    },
+    {
+      "step": "the-ambush",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws a dagger at the first of the hard-faced boatmen who step out of the alley behind him on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6c: Aldous pays, then sends men to kill them. Fennick attacks, so a fight starts; hybrid runs it in the VTT."
+    }
+  ],
+  "forks": [
+    {
+      "name": "arrested",
+      "at": "to-the-customs-house",
+      "line": "Fennick Quill lifts the paunchy constable's purse in front of the whole common room, and doesn't run.\nFennick Quill (to Constable Dunstan Pell): \"Can't pay the five gold, constable. I'll take the night.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S5 seen, so B3d: the goods back plus 5 gp or a night in the cells. He chooses the cells on purpose.",
+      "turns": [
+        {
+          "step": "to-the-cells",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks down to the cells off the Customs House office between the constable and a guard."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "Harrowgate Customs House"
+          },
+          "why": "B3d: the lock-up is two cells off the Customs House office, so the seat moves there."
+        },
+        {
+          "step": "wake-in-the-cells",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "wakes in the dark of the cell, works the pick out of his boot heel and listens for the clerk's snoring."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "In the lock-up, inside the building the job needs."
+        },
+        {
+          "step": "pick-the-cell",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "works the cell lock with the pick."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Dexterity",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "A Dexterity check with thieves' tools."
+        },
+        {
+          "step": "lift-the-key",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "creeps past the dozing clerk and lifts the strongroom key off his belt."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Sleight of Hand",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The clerk with the key is ten feet away: Sleight of Hand."
+        },
+        {
+          "step": "into-the-strongroom",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "unlocks the strongroom and slips inside, pulling the door to behind him."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Escaped into the strongroom: the heist on the way out."
+        }
+      ]
+    }
+  ]
+}

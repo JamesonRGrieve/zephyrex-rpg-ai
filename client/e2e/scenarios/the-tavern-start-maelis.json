@@ -21,7 +21,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Talking a brawl down is Persuasion; she attacks nobody."
+      "why": "B0c, break it up: Persuasion. She attacks nobody."
     },
     {
       "step": "bind-the-scalp",
@@ -38,7 +38,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Stopping a bleed is Medicine."
+      "why": "Healing the hurt: stopping a bleed is Medicine."
     },
     {
       "step": "heal-brannoc",
@@ -56,6 +56,48 @@
         "map_step": "stay"
       },
       "why": "A healing spell: no check. Brannoc is grateful, and Saffi warms to the party."
+    },
+    {
+      "step": "buy-brannoc-a-drink",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sets an ale in front of the half-orc."
+        },
+        {
+          "kind": "Say",
+          "text": "Who paid you to start that?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B2a: his invariant. Bought a drink and asked (DC 12 Persuasion), he spills: the woman in grey, five silver."
+    },
+    {
+      "step": "refuse-ysolde",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "listens to the woman in grey, then pushes the jug back across the table."
+        },
+        {
+          "kind": "Say",
+          "text": "No. Not for any money."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B1c, refuse: talk only. Ysolde hires her Rivermen instead, and they become rivals at the Customs House."
     },
     {
       "step": "help-the-house",
@@ -127,7 +169,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Reading scraped seizure marks is Investigation (DC 12): the magistrate's seized goods, sold on."
+      "why": "H3: reading scraped seizure marks is Investigation (DC 12). The magistrate's seized goods, sold on."
     },
     {
       "step": "ask-mags-to-testify",
@@ -147,134 +189,11 @@
       "why": "Mags wants out from under both Ysolde and Aldous; she agrees if Maelis convinces her: Persuasion."
     },
     {
-      "step": "take-the-job",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "goes back up and sits with the woman in grey."
-        },
-        {
-          "kind": "Say",
-          "text": "We'll fetch your box."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Accepting the Lockbox, with her own plan for it."
-    },
-    {
-      "step": "to-the-customs-house",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "Harrowgate Customs House"
-      },
-      "why": "The Customs House is three streets away on the quay, so the seat moves there."
-    },
-    {
-      "step": "creep-past-the-watchman",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "waits in a doorway for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Stealth",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Getting past the walking watchman unseen is Stealth. Noise brings Pell and two guards in 10 minutes (GM secrets)."
-    },
-    {
-      "step": "pick-the-strongroom",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "holds the lantern while the halfling works the strongroom lock, then takes the heron box."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "The AI party member picks the lock; her own line is holding a light."
-    },
-    {
-      "step": "back-to-the-lantern",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "walks back through the alley to the Leaning Lantern's cellar with the box."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "The Leaning Lantern"
-      },
-      "why": "The seat moves back to the Leaning Lantern."
-    },
-    {
-      "step": "check-the-clasp",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "goes over the lockbox's clasp for needles before anyone touches it."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Investigation",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Spotting the poison needle is Investigation (DC 13)."
-    },
-    {
-      "step": "break-the-lock",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "smashes the little lock with the head of her mace and lifts out the ledger."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Athletics",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Breaking the lock is a Strength check: Athletics."
-    },
-    {
       "step": "council-ending",
       "items": [
         {
           "kind": "Do",
-          "text": "sends Mags's potboy to rouse the councillors and waits at the bar at dawn with the ledger and Mags beside her."
+          "text": "sends Mags's potboy to rouse the councillors and waits at the bar at dawn with Mags beside her and a scraped cask stave on the table."
         },
         {
           "kind": "Say",
@@ -288,13 +207,13 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The council ending: the ledger and Mags's sworn word topple Aldous. Ysolde becomes an enemy and remembers."
+      "why": "B6b with the casks and Mags's word, no ledger: enough for the council ending (GM Secrets). Ysolde becomes an enemy."
     }
   ],
   "forks": [
     {
       "name": "refuse-and-report",
-      "at": "take-the-job",
+      "at": "refuse-ysolde",
       "line": "Sister Maelis Varn pushes the jug back across the table.\nSister Maelis Varn (to Ysolde Varrin): \"No. And I think the constable should hear what you're asking strangers to do.\"",
       "expect": {
         "Combat: start": "no fight",
@@ -302,7 +221,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "Refusing Ysolde: talk only. She smiles, leaves coin for the drinks, and is gone before Pell stirs.",
+      "why": "B1c then B1e: she smiles, leaves coin for the drinks, and is gone before Pell stirs.",
       "turns": [
         {
           "step": "report-to-pell",
@@ -323,7 +242,57 @@
             "npc_needed": "none",
             "map_step": "stay"
           },
-          "why": "Pell is lazy and wants proof; moving him is Persuasion. Ysolde remembers who talked."
+          "why": "B1e: Pell pockets it and looks away; H3 shows why (his free drink is the price of the cellar). Ysolde remembers who talked."
+        }
+      ]
+    },
+    {
+      "name": "boatmen-yield",
+      "at": "council-ending",
+      "line": "Sister Maelis Varn steps out into the street as the magistrate's boatmen come up it at dawn to stop Mags reaching the council, and strikes the first with her mace.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "C, an NPC yields: Tobin sold the news to Aldous, who never dirties his own hands. The Boatmen never fight to the death for his pay and flee when two of them drop (GM Secrets). The VTT decides who drops.",
+      "combat": {
+        "line": "strikes at the nearest boatman with her mace",
+        "rounds": 10
+      }
+    },
+    {
+      "name": "caught-by-dawn",
+      "at": "council-ending",
+      "line": "Sister Maelis Varn loses the night in the cellar copying the cask marks, and is still at it when the dawn bell rings.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B7b, caught by dawn: the night is over and Pell comes down the trapdoor.",
+      "turns": [
+        {
+          "step": "face-pell",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "turns to the paunchy constable coming down the trapdoor."
+            },
+            {
+              "kind": "Say",
+              "text": "Look at these marks before you say a word, constable."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Persuasion",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "B7b: the night's acts are judged. Pell would rather not know; moving him is Persuasion."
         }
       ]
     }

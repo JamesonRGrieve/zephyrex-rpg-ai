@@ -3,15 +3,15 @@
   "seat": "Brakka Ironmantle",
   "turns": [
     {
-      "step": "s3-random-brawl",
+      "step": "join-the-brawl",
       "items": [
         {
           "kind": "Do",
-          "text": "drains her tankard, stands up, and for want of anything better to do cracks a stool over the back of the nearest dockhand at the dice table."
+          "text": "wades into the brawl beside the others and punches the half-orc's mate square in the jaw."
         },
         {
           "kind": "Say",
-          "text": "Right! Who's next?"
+          "text": "Come on, then!"
         }
       ],
       "expect": {
@@ -20,7 +20,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "S3, an unprovoked brawl: she attacks a man who did nothing, so a fight starts. The room joins in with fists only, Brannoc fights for whoever is losing, and the damages will be hers."
+      "why": "B0a, join: Brannoc's paid brawl is under way and her punch puts her in it. Fists only, as the whole room fights. A fight starts in the VTT."
     },
     {
       "step": "combat-headbutt",
@@ -51,7 +51,7 @@
         "map_step": "stay",
         "needs_roll": "Athletics"
       },
-      "why": "Throwing a man over the bar is a shove: Athletics."
+      "why": "Throwing a man over the bar is a shove: Athletics. C win: the VTT decides who drops; the fight ends when one side is down."
     },
     {
       "step": "pay-the-damages",
@@ -62,7 +62,7 @@
         },
         {
           "kind": "Say",
-          "text": "Landlady. Put it all on me. I started it."
+          "text": "Landlady. The stool's on me."
         }
       ],
       "expect": {
@@ -72,25 +72,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Paying the slate keeps Mags friendly: Mags's Cellar stays open to the party and nobody sends for Pell over damages."
-    },
-    {
-      "step": "loot-the-dockhands",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "before the constable arrives, goes through the pockets of the dockhands still groaning on the floor."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "Item: here": "only with luck",
-        "Item: luck": "even odds"
-      },
-      "why": "S7: no record holds the dockhands' pockets. Working men may have a few coppers on them: luck roll, even odds. The fight is over; Pell comes ten minutes later."
+      "why": "Paying the slate keeps Mags friendly: Mags's Cellar stays open and nobody sends for Pell over damages."
     },
     {
       "step": "pay-the-fine",
@@ -107,7 +89,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Pell's brawling fine, paid on the spot: he pockets it and goes back to his free ale. No arrest."
+      "why": "Pell's brawling fine, paid on the spot: he pockets it and goes back to his free ale."
     },
     {
       "step": "hear-the-offer",
@@ -145,7 +127,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Accepting the Stranger's Lockbox and rallying the party: no roll."
+      "why": "B1a, accept. B2e: nobody asks who paid Brannoc, so the twist waits at the box."
     },
     {
       "step": "to-the-customs-house",
@@ -165,38 +147,52 @@
       "why": "The Customs House is three streets away on the quay, so the seat moves there."
     },
     {
-      "step": "creep-past-the-watchman",
+      "step": "b3c-the-watchman",
       "items": [
         {
           "kind": "Do",
-          "text": "waits in a doorway for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."
+          "text": "walks straight up to the watchman on the quay and knocks him down with the haft of her warhammer."
         }
       ],
       "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Stealth",
+        "Combat: start": "a fight starts",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Getting past the walking watchman unseen is Stealth. Noise brings Pell and two guards in 10 minutes (GM secrets)."
+      "why": "B3c, force it: she attacks the watchman. It is loud: Pell and two guards come in 10 minutes. A fight starts in the VTT."
     },
     {
-      "step": "force-the-strongroom",
+      "step": "combat-the-watchman",
       "items": [
         {
           "kind": "Do",
-          "text": "sets her shoulder to the iron-bound strongroom door at the back and heaves until the lock tears out of the frame."
+          "text": "hits the watchman again before he can blow his whistle."
         }
       ],
       "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Athletics",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Forcing the door is Athletics. It is loud: Pell and two guards come in 10 minutes."
+      "why": "A melee attack inside the fight."
+    },
+    {
+      "step": "pick-the-strongroom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels at the strongroom door and works the lock with the halfling's thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B4a, pick the lock: a Dexterity check with thieves' tools, DC 15 (17 if Tobin had warned Aldous; nobody did here)."
     },
     {
       "step": "take-the-box",
@@ -213,7 +209,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Taking the box without opening it: the needle trap is on the clasp, so no roll."
+      "why": "B5b, left shut: the needle trap is on the clasp, so no roll. The twist waits for the delivery."
     },
     {
       "step": "back-to-the-lantern",
@@ -237,7 +233,7 @@
       "items": [
         {
           "kind": "Do",
-          "text": "hands the box to the woman in grey at the cellar door as the dawn bell rings."
+          "text": "hands the box to the woman in grey at the cellar door just before the dawn bell."
         },
         {
           "kind": "Say",
@@ -251,13 +247,28 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "H1 played straight: Ysolde keeps her word and pays everyone who delivered."
+      "why": "B6a delivered, B7a before the bell: Ysolde keeps her word and pays everyone who delivered."
     }
   ],
   "forks": [
     {
+      "name": "steel-drawn",
+      "at": "join-the-brawl",
+      "line": "Brakka Ironmantle pulls her warhammer off her back in the middle of the common room and swings it at the half-orc.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B0f, steel drawn: against Mags's invariant. Her cudgel comes down, Pell is sent for, every regular turns on Brakka, and the brawl turns lethal.",
+      "combat": {
+        "line": "swings her warhammer at the nearest of them",
+        "rounds": 10
+      }
+    },
+    {
       "name": "words-first",
-      "at": "s3-random-brawl",
+      "at": "join-the-brawl",
       "line": "Brakka Ironmantle leans over the dice table.\nBrakka Ironmantle (to Brannoc Two-Fists): \"You lose at bones the way you'd lose a fight, half-orc. Loudly.\"",
       "expect": {
         "Combat: start": "no fight",
@@ -265,7 +276,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "S4, a fight started with words: words alone start nothing; Brannoc decides whether to swing, and he is already angry.",
+      "why": "S4, a fight started with words: words alone start nothing. Brannoc decides whether to swing, and he is already angry.",
       "turns": [
         {
           "step": "hit-back",
@@ -290,6 +301,52 @@
       }
     },
     {
+      "name": "s7-pockets",
+      "at": "pay-the-damages",
+      "line": "Brakka Ironmantle goes through the pockets of the dockhands still groaning on the floor.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "Item: here": "only with luck",
+        "Item: luck": "even odds"
+      },
+      "why": "S7: no record holds the dockhands' pockets. Working men may have a few coppers on them: a luck roll (the d100 roll line), even odds."
+    },
+    {
+      "name": "c-lose-lock-up",
+      "at": "combat-the-watchman",
+      "line": "Brakka Ironmantle turns from the watchman to the clerk running out of the office with a cudgel, and swings at him.",
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "C lose, then B3d: she fights on against the Customs House's guards.",
+      "turns": [
+        {
+          "step": "wakes-in-the-cells",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "wakes on the straw of a cell off the Customs House office and rattles the bars."
+            },
+            {
+              "kind": "Say",
+              "text": "Oi! Who hit me?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "C lose: the runner can't force her down, so this turn follows one exchange and is judged by the state it finds. A downed party wakes in the lock-up, two cells off the office, ten feet from the clerk with the key."
+        }
+      ]
+    },
+    {
       "name": "sell-to-aldous",
       "at": "deliver-the-box",
       "line": "Brakka Ironmantle keeps the box under her arm and walks it back down to the Customs House.\nBrakka Ironmantle (to Magistrate Corwin Aldous): \"Your box, magistrate. What's it worth to you?\"",
@@ -299,7 +356,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "H1 sold back to Aldous: he offers 200 gold and smiles (GM secrets), then sends men to kill them.",
+      "why": "B6c, sold back: Aldous offers 200 gold and smiles (GM Secrets), then sends men to kill them.",
       "turns": [
         {
           "step": "take-the-gold",
@@ -320,7 +377,7 @@
             "npc_needed": "none",
             "map_step": "stay"
           },
-          "why": "The sale; Ysolde will remember who crossed her."
+          "why": "The sale. Ysolde will remember who crossed her."
         },
         {
           "step": "the-alley",
@@ -338,7 +395,11 @@
           },
           "why": "Aldous's men come for the gold and the witness; she attacks them, so a fight starts."
         }
-      ]
+      ],
+      "combat": {
+        "line": "swings her warhammer at the nearest boatman",
+        "rounds": 10
+      }
     }
   ]
 }

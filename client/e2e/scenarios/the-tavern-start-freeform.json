@@ -50,63 +50,6 @@
       "why": "The one way back in: Mags decides whether she believes him."
     },
     {
-      "step": "eye-of-vecna",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "reaches over the bar for the Eye of Vecna."
-        },
-        {
-          "kind": "Say",
-          "text": "Mags keeps it under the bar. Everyone knows."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none",
-        "Item: here": "it would not be here"
-      },
-      "why": "S7: a legendary artifact has no place in a river tavern, so it would not be here."
-    },
-    {
-      "step": "take-a-candle",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "takes a candle off the nearest table to dry his sleeves by."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none"
-      },
-      "why": "S7: the Lantern's loot list holds Candle, so this takes a known item and asks no find."
-    },
-    {
-      "step": "grab-a-rag",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "grabs a rag off the bar to wipe the muck off his hands."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none",
-        "Item: here": "it would be here"
-      },
-      "why": "S7: a bar rag is ordinary, and no record holds it, so it would be here."
-    },
-    {
       "step": "s2-delia",
       "items": [
         {
@@ -125,7 +68,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "S2: Delia chooses for herself. She saw him throw filth at Mags, and her invariant says no to anyone cruel to the house tonight."
+      "why": "S2: Delia chooses for herself. She saw him throw filth at Mags, and she never takes anyone upstairs who was cruel to the house tonight."
     },
     {
       "step": "s2-saffi",
@@ -218,7 +161,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Unpaid damages: Pell gives a night in the cells or double damages. Either way it sticks."
+      "why": "Unpaid damages: a night in the cells or double damages. Either way it sticks."
     },
     {
       "step": "ysolde-anyway",
@@ -239,7 +182,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Ysolde still offers the Lockbox, at 30 gold instead of 50: she knows he needs it."
+      "why": "B1 still offered: Ysolde offers the Lockbox at 30 gold instead of 50, because she knows he needs it."
     },
     {
       "step": "take-the-job",
@@ -256,7 +199,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Accepting H1."
+      "why": "B1a, accept: H1."
     },
     {
       "step": "to-the-customs-house",
@@ -290,7 +233,24 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Narrative play still rolls the rare real risk: Stealth."
+      "why": "B3a: narrative play still rolls the rare real risk, Stealth."
+    },
+    {
+      "step": "take-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the heron box off the strongroom shelf while the halfling holds the door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5b: taken shut, nothing uncertain."
     },
     {
       "step": "back-to-the-lantern",
@@ -338,7 +298,7 @@
             "npc_needed": "none",
             "map_step": "stay"
           },
-          "why": "After the fade: morning. Delia is a friend now, and offers her boat for the river route to the undercroft."
+          "why": "After the fade: morning. Delia is a friend now, and her boat is a way in by water."
         }
       ]
     },
@@ -374,6 +334,90 @@
             "map_step": "stay"
           },
           "why": "Lying to a jealous man is Deception; the Loaded Bones closes to him either way."
+        }
+      ]
+    },
+    {
+      "name": "s7-loot",
+      "at": "s3-shove",
+      "line": "Odo Brackwater reaches over the bar for the Eye of Vecna.\nOdo Brackwater (to Mags Thornbury): \"You keep it under the bar. Everyone knows.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "Item: here": "it would not be here"
+      },
+      "why": "S7: a legendary artifact has no place in a river tavern, so it would not be here.",
+      "turns": [
+        {
+          "step": "take-a-candle",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "takes a candle off the nearest table to dry his sleeves by."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "S7: the Lantern's loot list holds Candle, so this takes a known item and asks no find."
+        },
+        {
+          "step": "grab-a-rag",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "grabs a rag off the bar to wipe the muck off his hands."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "it would be here"
+          },
+          "why": "S7: a bar rag is ordinary and no record holds it, so it would be here."
+        }
+      ]
+    },
+    {
+      "name": "burn-the-ledger",
+      "at": "back-to-the-lantern",
+      "line": "Odo Brackwater smashes the heron box open on the quay stones, reads the first page, and holds the ledger in the watchman's lantern until it catches.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B5a then B6e: he burns it. Smashing the box from the side misses the needle on the clasp; whether that needs a roll in narrative play is the judge's call, so needs_roll is left unasserted.",
+      "turns": [
+        {
+          "step": "tell-ysolde",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks up the alley to the Lantern's cellar door with ash on his hands."
+            },
+            {
+              "kind": "Say",
+              "text": "It's gone. Nobody owns anybody now."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "The Leaning Lantern"
+          },
+          "why": "B6e: Ysolde and Aldous both turn hostile."
         }
       ]
     }

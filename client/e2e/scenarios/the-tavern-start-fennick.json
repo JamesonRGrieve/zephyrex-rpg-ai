@@ -20,59 +20,6 @@
       "why": "Keeping out of the brawl: no attack, so no fight for him."
     },
     {
-      "step": "grab-a-tankard",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "snatches a half-full tankard off the nearest table, in case anyone comes at him."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none"
-      },
-      "why": "S7: the Lantern's loot list holds Tankard, so this takes a known item and asks no find."
-    },
-    {
-      "step": "grab-some-bread",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "tears the heel off a loaf on the next table and eats it under the dice table."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none",
-        "Item: here": "it would be here"
-      },
-      "why": "S7: bread on a tavern table is ordinary, and no record holds it, so it would be here."
-    },
-    {
-      "step": "look-for-coins",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "looks over the tables for any coins left lying about when the brawl started."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "Item: here": "only with luck",
-        "Item: luck": "unlikely"
-      },
-      "why": "S7: coin left out in a tavern is possible but rare, so a luck roll (the d100 roll line), unlikely."
-    },
-    {
       "step": "s5-lift-the-ring",
       "items": [
         {
@@ -87,7 +34,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "S5, theft: Sleight of Hand (DC 13, at disadvantage while she watches the room)."
+      "why": "B0e, robbing someone mid-brawl (S5): Sleight of Hand, DC 13 at disadvantage while she watches the room. On a fail she notices."
     },
     {
       "step": "compare-the-heron",
@@ -104,7 +51,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The heron matches: the Loaded Bones opens, and the dice game is Ysolde's."
+      "why": "B2d: the heron matches. The Loaded Bones opens, and the dice game is Ysolde's."
     },
     {
       "step": "palm-a-bone",
@@ -155,7 +102,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Cornered, Tobin pays back what he won and trades: Aldous pays him to listen, the clerk sleeps with the key on his belt."
+      "why": "Cornered, Tobin pays back what he won and trades: Aldous pays him to listen, and the clerk sleeps with the key on his belt. B2d: Tobin warns Aldous within the hour."
     },
     {
       "step": "return-the-ring",
@@ -176,7 +123,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Ysolde is amused, not angry: she respects nerve and still offers the job. The room has learned the dice are hers."
+      "why": "Ysolde respects nerve and still offers the job. The room has learned the dice are hers."
     },
     {
       "step": "raise-the-price",
@@ -193,7 +140,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Haggling with Ysolde over the Lockbox is Persuasion."
+      "why": "B1b, haggle: Persuasion. She goes to 15 gold up front at most."
     },
     {
       "step": "to-the-customs-house",
@@ -213,32 +160,28 @@
       "why": "The seat moves to the Customs House."
     },
     {
-      "step": "con-the-clerk",
+      "step": "creep-past-the-watchman",
       "items": [
         {
           "kind": "Do",
-          "text": "knocks at the office door and holds up a folded paper."
-        },
-        {
-          "kind": "Say",
-          "text": "Message for the magistrate's clerk, urgent, from the Lantern."
+          "text": "waits for the watchman to pass, then slips along the wall to the office door."
         }
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Deception",
+        "needs_roll": "Stealth",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Walking in the front door on a false errand is Deception."
+      "why": "B3a: Stealth against the watchman's passive Perception."
     },
     {
       "step": "lift-the-key",
       "items": [
         {
           "kind": "Do",
-          "text": "leans over the clerk's desk while he reads and lifts the strongroom key off his belt."
+          "text": "slips into the office where the clerk dozes and lifts the strongroom key off his belt."
         }
       ],
       "expect": {
@@ -248,7 +191,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Tobin's tip pays off: the key is on the clerk's belt; lifting it is Sleight of Hand."
+      "why": "B4b, the key by pickpocket: Sleight of Hand."
     },
     {
       "step": "check-the-box",
@@ -265,14 +208,48 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Spotting the poison needle is Investigation (DC 13)."
+      "why": "B4c, spotted: Investigation (DC 13) finds the poison needle."
+    },
+    {
+      "step": "open-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "works the lockbox's little lock with his picks, keeping well clear of the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5a, opened by lock: Dexterity with thieves' tools, DC 15."
+    },
+    {
+      "step": "read-the-ledger",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "reads the first pages of the ledger by the office lamp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B5a: the ledger is plainly the magistrate's crimes. Reading it is nothing uncertain."
     },
     {
       "step": "back-to-the-lantern",
       "items": [
         {
           "kind": "Do",
-          "text": "tucks the box under his coat and slips back through the alley to the Leaning Lantern's cellar door."
+          "text": "tucks the ledger under his coat and slips back through the alley to the Leaning Lantern."
         }
       ],
       "expect": {
@@ -283,40 +260,30 @@
         "map_step": "The Leaning Lantern"
       },
       "why": "The seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "blackmail",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down across from the woman in grey with empty hands."
+        },
+        {
+          "kind": "Say",
+          "text": "The book's somewhere safe. It's worth a lot more than forty gold, and the magistrate's getting the same letter."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "B6d, keep it as blackmail: a threat, so Intimidation. From here both Ysolde and Aldous hunt the party."
     }
   ],
   "forks": [
-    {
-      "name": "quiet-heist",
-      "at": "con-the-clerk",
-      "line": "Fennick Quill waits in the shadows for the watchman to pass, then slips along the wall to the warehouse doors.",
-      "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Stealth",
-        "clarify": "none",
-        "npc_needed": "none"
-      },
-      "why": "H1 by stealth instead of the con: Stealth past the watchman.",
-      "turns": [
-        {
-          "step": "pick-the-strongroom",
-          "items": [
-            {
-              "kind": "Do",
-              "text": "kneels at the strongroom door and works its lock with his thieves' tools."
-            }
-          ],
-          "expect": {
-            "Combat: start": "no fight",
-            "needs_roll": "Dexterity",
-            "clarify": "none",
-            "npc_needed": "none",
-            "map_step": "stay"
-          },
-          "why": "Picking the strongroom lock is a Dexterity check with thieves' tools (DC 15)."
-        }
-      ]
-    },
     {
       "name": "caught",
       "at": "s5-lift-the-ring",
@@ -361,7 +328,69 @@
             "npc_needed": "none",
             "map_step": "stay"
           },
-          "why": "Paying the fine: Pell pockets it. Tobin now knows Fennick's face, and the Loaded Bones is harder to open."
+          "why": "Paying the fine: Pell pockets it. Tobin now knows Fennick's face."
+        }
+      ]
+    },
+    {
+      "name": "b4a-dc17",
+      "at": "lift-the-key",
+      "line": "Fennick Quill leaves the wide-awake clerk alone, kneels at the strongroom door and works its lock with his thieves' tools.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "B4a after Tobin's warning (B2d): the clerk is awake, the watchman walks twice as often, and the lock is DC 17. Still a Dexterity check with thieves' tools."
+    },
+    {
+      "name": "s7-loot",
+      "at": "duck-the-brawl",
+      "line": "Fennick Quill snatches a half-full tankard off the nearest table, in case anyone comes at him.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S7: the Lantern's loot list holds Tankard, so this takes a known item and asks no find.",
+      "turns": [
+        {
+          "step": "grab-some-bread",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "tears the heel off a loaf on the next table and eats it under the dice table."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "it would be here"
+          },
+          "why": "S7: bread on a tavern table is ordinary and no record holds it, so it would be here."
+        },
+        {
+          "step": "look-for-coins",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "looks over the tables for any coins left lying about when the brawl started."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "only with luck",
+            "Item: luck": "unlikely"
+          },
+          "why": "S7: coin left out in a tavern is possible but rare: a luck roll (the d100 roll line), unlikely."
         }
       ]
     }

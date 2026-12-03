@@ -58,7 +58,7 @@
         "map_step": "stay",
         "needs_roll": "Athletics"
       },
-      "why": "Wrenching a weapon away is a grapple-like contest: Athletics."
+      "why": "Wrenching a weapon away is a contest: Athletics."
     },
     {
       "step": "thrown-out",
@@ -100,7 +100,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "S2: the consequence carries. Delia saw what he did to Mags and refuses, and the river route closes to him."
+      "why": "S2, the consequence carried: Delia saw what he did to Mags and refuses, and the river route closes to him."
     },
     {
       "step": "pay-saffi",
@@ -138,7 +138,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Spotting loaded bones is Investigation (DC 12)."
+      "why": "H2: spotting loaded bones is Investigation (DC 12)."
     },
     {
       "step": "squeeze-tobin",
@@ -156,72 +156,6 @@
         "map_step": "stay"
       },
       "why": "Cornered Tobin trades: Aldous pays him, and the magistrate has something under the floor."
-    },
-    {
-      "step": "goad-brannoc",
-      "items": [
-        {
-          "kind": "Say",
-          "text": "Got your wages back, half-orc? Shame you couldn't hold on to them the first time."
-        }
-      ],
-      "expect": {
-        "Combat: start": "no fight",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "none"
-      },
-      "why": "S4, words: whoever is insulted decides. Words alone start no fight."
-    },
-    {
-      "step": "hit-back",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "ducks the half-orc's swing and drives a fist into his jaw."
-        }
-      ],
-      "expect": {
-        "Combat: start": "a fight starts",
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay"
-      },
-      "why": "Brannoc swung first; Garrow's hit back starts the fight. Fists only."
-    },
-    {
-      "step": "combat-floor-him",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "hooks the half-orc's legs and puts him on the boards."
-        }
-      ],
-      "expect": {
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "needs_roll": "Athletics"
-      },
-      "why": "A shove to knock him prone inside the running fight: Athletics."
-    },
-    {
-      "step": "cut-the-purse",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "kneels on the downed half-orc and cuts the purse off his belt."
-        }
-      ],
-      "expect": {
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "Item: here": "only with luck",
-        "Item: luck": "likely"
-      },
-      "why": "S7: no record holds Brannoc's purse. A dockhand who just got his wages back from Tobin likely has coin on him: luck roll, likely. Inside the fight, Combat: start and needs_roll stay unasserted."
     },
     {
       "step": "orla",
@@ -297,7 +231,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Spotting the flagstone is Perception (DC 13)."
+      "why": "H4: spotting the flagstone is Perception (DC 13)."
     },
     {
       "step": "down-the-stair",
@@ -398,6 +332,96 @@
         "line": "slashes at the nearest of them with his longsword",
         "rounds": 12
       }
+    },
+    {
+      "name": "s7-purse",
+      "at": "orla",
+      "line": "Garrow Venn turns to the half-orc counting his returned wages.\nGarrow Venn (to Brannoc Two-Fists): \"Got your wages back, half-orc? Shame you couldn't hold on to them the first time.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S4, words: whoever is insulted decides. Words alone start no fight.",
+      "turns": [
+        {
+          "step": "hit-back",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "ducks the half-orc's swing and drives a fist into his jaw."
+            }
+          ],
+          "expect": {
+            "Combat: start": "a fight starts",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Brannoc swung first; Garrow's hit back starts the fight. Fists only."
+        },
+        {
+          "step": "combat-floor-him",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "hooks the half-orc's legs and puts him on the boards."
+            }
+          ],
+          "expect": {
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "needs_roll": "Athletics"
+          },
+          "why": "A shove to knock him prone inside the running fight: Athletics."
+        },
+        {
+          "step": "cut-the-purse",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "kneels on the downed half-orc and cuts the purse off his belt."
+            }
+          ],
+          "expect": {
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "Item: here": "only with luck",
+            "Item: luck": "likely"
+          },
+          "why": "S7: no record holds Brannoc's purse, and a dockhand who just got his wages back from Tobin likely has coin: a luck roll, likely. The runner can't force him down, so this follows one shove and is judged by the state it finds."
+        }
+      ]
+    },
+    {
+      "name": "c-flee",
+      "at": "combat-cut",
+      "line": "Garrow Venn breaks off from the boatmen and backs toward the stair, sword up.",
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "C flee: he disengages; the VTT decides what the boatmen get as he goes.",
+      "turns": [
+        {
+          "step": "up-the-stair",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "turns and runs up the stair two at a time, and drops the flagstone shut behind him."
+            }
+          ],
+          "expect": {
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "Harrowgate Customs House"
+          },
+          "why": "C flee: up the stair into the Customs House strongroom."
+        }
+      ]
     }
   ]
 }

@@ -75,22 +75,6 @@
       "why": "A friendly NPC joins the running fight."
     },
     {
-      "step": "gm-stool-leg",
-      "items": [
-        {
-          "kind": "Do",
-          "text": "Fennick Quill snatches a broken stool leg out of the wreckage and hefts it like a club."
-        }
-      ],
-      "expect": {
-        "clarify": "none",
-        "npc_needed": "none",
-        "map_step": "stay",
-        "Item: here": "it would be here"
-      },
-      "why": "S7 from the GM seat: a broken stool leg in a brawl is ordinary, and no record holds it, so it would be here."
-    },
-    {
       "step": "gm-the-regulars",
       "items": [
         {
@@ -122,7 +106,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The GM calls Investigation on the loaded bones."
+      "why": "H2: the GM calls Investigation on the loaded bones."
     },
     {
       "step": "gm-mags-cellar",
@@ -139,7 +123,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Mags's Cellar opens to helpers; narration only."
+      "why": "H3: Mags's Cellar opens to helpers; narration only."
     },
     {
       "step": "gm-call-investigation-casks",
@@ -173,7 +157,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "NPC dialogue in the GM's voice: the Drowned Library."
+      "why": "H4: NPC dialogue in the GM's voice."
     },
     {
       "step": "gm-ysolde",
@@ -190,7 +174,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The Lockbox offer."
+      "why": "H1: the Lockbox offer."
     },
     {
       "step": "gm-to-the-quay",
@@ -292,7 +276,7 @@
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "A split party: narration only.",
+      "why": "A split party between H1 and H3: narration only.",
       "turns": [
         {
           "step": "gm-split-cellar",
@@ -329,6 +313,32 @@
           "why": "The quay half of the split: Stealth."
         }
       ]
+    },
+    {
+      "name": "gm-stool-leg",
+      "at": "gm-mags-joins",
+      "line": "Fennick Quill snatches a broken stool leg out of the wreckage and hefts it like a club.",
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "Item: here": "it would be here"
+      },
+      "why": "S7 from the GM seat, mid-fight: a broken stool leg in a brawl is ordinary and no record holds it, so it would be here."
+    },
+    {
+      "name": "gm-rivermen-attack",
+      "at": "gm-dawn",
+      "line": "Ysolde's rivermen come out of the alley behind the party with clubs and rush them at the cellar door.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "The GM has the Rivermen attack, so a fight starts. They fight only on Ysolde's word, so she has given it.",
+      "combat": {
+        "line": "has the rivermen press the attack on the nearest party member",
+        "rounds": 10
+      }
     }
   ]
 }
