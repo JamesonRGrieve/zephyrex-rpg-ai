@@ -165,7 +165,16 @@ import { actedParts } from '~/features/chat/actionLines';
 import { asksSeat } from '~/features/chat/askedOfSeat';
 import { caption, describedPeople, shownName } from '~/features/chat/naming';
 import { useAppendChain } from '~/features/chat/useAppendChain';
-import { aimAt, clarify, ensurePerson, mapStep, refreshStatusLine, rewindPlace, worldTick } from '~/features/chat/mapStep';
+import {
+  aimAt,
+  clarify,
+  ensurePerson,
+  mapStep,
+  placeParty,
+  refreshStatusLine,
+  rewindPlace,
+  worldTick,
+} from '~/features/chat/mapStep';
 import { type AuthoringStep, authorNpc, npcNeeded } from '~/features/chat/authorNpc';
 import { fetchSpeechOptions } from '~/features/chat/speechOptions';
 import { namesIn } from '~/features/chat/namesIn';
@@ -1374,6 +1383,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         setSeatSaving(true);
         void play
           .setSeat(next, (id) => castById.get(id)?.tags.includes(PARTY_TAG) ?? false)
+          // The new seat's character on the current scene (place_party places whoever isn't on it, the seat first):
+          // a party member the story walked off while the AI played them was never put back when the person took
+          // their seat (build94's suite, The Tavern Start: Fennick Quill's token removed three times, then gone).
+          .then(async () => {
+            if (!play.isCampaign) return;
+            if ((await placeParty(chat.id)) !== null)
+              await globalMutate((key) => typeof key === 'string' && /token|scene/.test(key));
+          })
           .catch((error: unknown) => notify('The seat was not changed', error instanceof Error ? error.message : undefined))
           .finally(() => setSeatSaving(false));
       }}
