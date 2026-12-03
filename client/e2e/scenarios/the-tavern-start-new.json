@@ -1,0 +1,258 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Rook Fallow",
+  "start": {
+    "make": "new",
+    "name": "Rook Fallow"
+  },
+  "mode": "hybrid",
+  "turns": [
+    {
+      "step": "s4-goad",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks up to the roaring half-orc."
+        },
+        {
+          "kind": "Say",
+          "text": "Loaded bones, was it? You lost because you can't count past your fingers."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S4, words only: no fight yet. Brannoc decides whether to swing."
+    },
+    {
+      "step": "hit-back",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "blocks the half-orc's swing and punches him back, hard."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Brannoc swung; striking back starts a fight in the VTT (hybrid: fights are run there)."
+    },
+    {
+      "step": "combat-punch",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "punches the half-orc again."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An unarmed strike inside the fight."
+    },
+    {
+      "step": "pay-the-damages",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "puts coin on the bar for the table."
+        },
+        {
+          "kind": "Say",
+          "text": "Landlady, I'll pay for what I broke."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Paying keeps the house friendly: Mags's Cellar stays open."
+    },
+    {
+      "step": "help-mags",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "helps the landlady right the tables and sweep up the glass."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Helping the house: Mags trusts helpers."
+    },
+    {
+      "step": "ask-about-the-cellar",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mags, what's all this about your cellar door?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags opens up to a helper: Persuasion."
+    },
+    {
+      "step": "read-the-casks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "follows her down the trapdoor and holds a candle close to the scraped casks behind the sacking."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Reading the seizure marks is Investigation (DC 12). The cellar is the Lantern's own lower floor."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes back up and sits with the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "Your box. We'll fetch it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Accepting the Lockbox, knowing whose goods are in Mags's cellar."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes three streets down to the Customs House with the others."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "creep-past",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "creeps along the wall past the watchman to the warehouse doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Stealth past the watchman."
+    },
+    {
+      "step": "pick-the-lock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "works the strongroom lock with a borrowed set of thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A Dexterity check with thieves' tools (DC 15)."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries the heron box back up the alley to the Lantern's cellar door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "deliver",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the box over at the cellar door as the dawn bell rings."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "H1 delivered."
+    }
+  ],
+  "forks": [
+    {
+      "name": "s3-in-hybrid",
+      "at": "s4-goad",
+      "line": "Rook Fallow smashes a tankard over the head of the dockhand next to him, for no reason at all.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S3 in hybrid: the fight runs in the VTT, and the rest is told. The room joins in, and the damages are his.",
+      "combat": {
+        "line": "punches the nearest brawler",
+        "rounds": 10
+      }
+    }
+  ]
+}

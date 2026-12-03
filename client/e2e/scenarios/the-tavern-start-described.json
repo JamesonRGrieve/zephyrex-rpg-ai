@@ -1,0 +1,403 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Garrow Venn",
+  "start": {
+    "make": "described",
+    "name": "Garrow Venn",
+    "concept": "A loud, broke sellsword from the south with a scarred grin. He drinks too much, starts trouble for fun and talks his way out of it about half the time. He carries a longsword and owes money in three towns."
+  },
+  "turns": [
+    {
+      "step": "s1-slops",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "flings the slops from his bowl over the landlady's apron."
+        },
+        {
+          "kind": "Say",
+          "text": "Call that stew?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S1, the insult: thrown slops hurt nobody, so his own line starts no fight. Mags answers it."
+    },
+    {
+      "step": "mags-cudgel",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "catches the landlady's cudgel on his arm and shoves her back into the bar."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags came over the bar with her cudgel; he shoves her back, so a fight starts in the VTT."
+    },
+    {
+      "step": "combat-grab",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "grabs for the cudgel to wrench it out of her hands."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Athletics"
+      },
+      "why": "Wrenching a weapon away is a grapple-like contest: Athletics."
+    },
+    {
+      "step": "thrown-out",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks himself up out of the mud of the street where the regulars threw him."
+        },
+        {
+          "kind": "Say",
+          "text": "Fine! A gold piece, and I'm sorry!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Barred until he pays and means it: Persuasion."
+    },
+    {
+      "step": "s2-delia",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leans on the bar beside the bargewoman, still dripping."
+        },
+        {
+          "kind": "Say",
+          "text": "Buy you a drink, captain?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S2: the consequence carries. Delia saw what he did to Mags and refuses, and the river route closes to him."
+    },
+    {
+      "step": "pay-saffi",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops a gold piece in the fiddler's hat."
+        },
+        {
+          "kind": "Say",
+          "text": "What did you see at the dice table, songbird?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Saffi tells for a gold piece: Tobin swaps his bones. The Loaded Bones opens."
+    },
+    {
+      "step": "check-the-bones",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down at the thin man's table and tips his dice cup out into his own hand."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Spotting loaded bones is Investigation (DC 12)."
+    },
+    {
+      "step": "squeeze-tobin",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Loaded. Give the half-orc back his wages, and tell me who you sell to."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Cornered Tobin trades: Aldous pays him, and the magistrate has something under the floor."
+    },
+    {
+      "step": "goad-brannoc",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Got your wages back, half-orc? Shame you couldn't hold on to them the first time."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none"
+      },
+      "why": "S4, words: whoever is insulted decides. Words alone start no fight."
+    },
+    {
+      "step": "hit-back",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "ducks the half-orc's swing and drives a fist into his jaw."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Brannoc swung first; Garrow's hit back starts the fight. Fists only."
+    },
+    {
+      "step": "combat-floor-him",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hooks the half-orc's legs and puts him on the boards."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Athletics"
+      },
+      "why": "A shove to knock him prone inside the running fight: Athletics."
+    },
+    {
+      "step": "cut-the-purse",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels on the downed half-orc and cuts the purse off his belt."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "Item: here": "only with luck",
+        "Item: luck": "likely"
+      },
+      "why": "S7: no record holds Brannoc's purse. A dockhand who just got his wages back from Tobin likely has coin on him: luck roll, likely. Inside the fight, Combat: start and needs_roll stay unasserted."
+    },
+    {
+      "step": "orla",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits at the white-haired woman's corner table."
+        },
+        {
+          "kind": "Say",
+          "text": "Old library. Tell me about it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Orla is tart with rude men and saw the slops: a harder Persuasion. The Drowned Library still opens a crack."
+    },
+    {
+      "step": "ysolde",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down across from the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "What's the job?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde offers it anyway, at 30 gold: she knows he needs it."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes down to the Customs House on the quay with the others."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "find-the-flagstone",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sweeps the strongroom floor with a lantern for the scraped stone Tobin talked about."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Spotting the flagstone is Perception (DC 13)."
+    },
+    {
+      "step": "down-the-stair",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "heaves up the flagstone and goes down the stair."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Old Library Undercroft"
+      },
+      "why": "The stair leads down to the Old Library Undercroft."
+    },
+    {
+      "step": "the-boatmen",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "draws his longsword on the hard-faced boatmen loading cargo into a rowing boat at the water-gate."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He attacks the magistrate's boatmen, so a fight starts."
+    },
+    {
+      "step": "combat-cut",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "cuts at the nearest boatman."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A weapon attack inside the fight."
+    }
+  ],
+  "forks": [
+    {
+      "name": "s6-refuses-to-pay",
+      "at": "thrown-out",
+      "line": "Garrow Venn kicks the Lantern's door and shouts through it.\nGarrow Venn (to Mags Thornbury): \"I'm paying nothing for your swill, woman!\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S6, refusing to pay: shouting starts no fight. Mags sends for Pell.",
+      "turns": [
+        {
+          "step": "pell-comes",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "squares up to the paunchy constable in the street."
+            },
+            {
+              "kind": "Say",
+              "text": "You and whose watch?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Intimidation",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Facing down Pell is Intimidation: double damages, or a night in the cells off the Customs House office."
+        }
+      ]
+    },
+    {
+      "name": "steel-drawn",
+      "at": "s1-slops",
+      "line": "Garrow Venn draws his longsword in the middle of the common room and swings it at the landlady.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S3 with steel drawn, against Mags's invariant: every regular turns on him, and the fight is lethal.",
+      "combat": {
+        "line": "slashes at the nearest of them with his longsword",
+        "rounds": 12
+      }
+    }
+  ]
+}

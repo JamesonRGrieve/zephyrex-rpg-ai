@@ -71,7 +71,14 @@ interface Fork {
 }
 interface Script {
   scenario: string;
+  /** The seat played: a pregen's name, "GM", or the name of the character made at `start`. */
   seat: string;
+  /**
+   * How the person starts (the operator, 2026-12-03: "Each setting must also have at least one DM only run, one freeform
+   * character run and one custom character"): the GM's seat, or a character made at start (freeform: a name, narrative
+   * play only; described: the builder filled from who they are; new: the builder). A pregen's seat when absent.
+   */
+  start?: { seat: 'gm' } | { make: 'freeform' | 'described' | 'new'; name: string; concept?: string };
   /** The play style chosen at start (contract campaign.resolution_modes); rules as written when absent. */
   mode?: string;
   turns: Turn[];
@@ -503,17 +510,32 @@ for (const [slug, script] of scripts) {
     // were written for rules as written, so that unless one names another.
     const modes: Record<string, RegExp> = { mechanical: /Rules as written/, narrative: /^Narrative/, hybrid: /^Hybrid/ };
     await page.getByRole('radio', { name: modes[script.mode ?? 'mechanical'] ?? /Rules as written/ }).click();
-    await page.getByRole('radio', { name: /A character/ }).click();
-    await page.getByLabel('Find a character').fill(script.seat);
-    await page
-      .getByRole('group', { name: 'Characters to play' })
-      .getByRole('button', { name: new RegExp(script.seat) })
-      .first()
-      .click();
+    const start = script.start;
+    const asGm = start !== undefined && 'seat' in start;
+    if (asGm) await page.getByRole('radio', { name: /The GM/ }).click();
+    else {
+      await page.getByRole('radio', { name: /A character/ }).click();
+      if (start !== undefined && 'make' in start) {
+        // A character made at start, played from the first line (CampaignStart's Make your own).
+        const kinds = { new: /New character/, described: /Describe them/, freeform: /Freeform character/ };
+        await page.getByRole('group', { name: 'Make your own' }).getByRole('button', { name: kinds[start.make] }).click();
+        await page.getByLabel('Their name').fill(start.name);
+        if (start.make === 'described') await page.getByLabel('Who they are').fill(start.concept ?? '');
+      } else {
+        await page.getByLabel('Find a character').fill(script.seat);
+        await page
+          .getByRole('group', { name: 'Characters to play' })
+          .getByRole('button', { name: new RegExp(script.seat) })
+          .first()
+          .click();
+      }
+    }
     await page.getByRole('button', { name: 'Start the campaign' }).click();
     await expect(page).toHaveURL(/\/play\/[\w-]+$/, { timeout: 15 * 60_000 });
     report.chat = page.url().split('/').pop() ?? '';
-    await expect(page.getByRole('button', { name: `Your seat: ${script.seat}` })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('button', { name: `Your seat: ${asGm ? 'the GM' : script.seat}` })).toBeVisible({
+      timeout: 120_000,
+    });
     await settled(page);
     save();
     const chat = await api<{ chat: { campaign_id: string; character_ids: string[] } }>(page, 'GET', `chat/${report.chat}`);
@@ -529,7 +551,7 @@ for (const [slug, script] of scripts) {
       chat.chat.character_ids.filter((id) => !own.has(id)),
       'every member of the start cast is of the playthrough',
     ).toEqual([]);
-    let seatId = people.persons.find((one) => one.name === script.seat)?.id ?? null;
+    let seatId = asGm ? null : (people.persons.find((one) => one.name === script.seat)?.id ?? null);
     // Every character the person played this run: their lines are the seat's, wherever a fork is judged.
     const played = new Set<string>(seatId === null ? [] : [seatId]);
 
@@ -656,6 +678,15 @@ for (const [slug, script] of scripts) {
       const article = page.locator(`article[data-message-id="${at}"]`);
       await article.scrollIntoViewIfNeeded();
       await article.hover();
+      // A fork branches the chat, but the VTT's fight is the campaign's: one left open by the last branch is ended first.
+      const open = (
+        await api<{ encounter?: { id?: string; status?: string } | null }>(page, 'POST', 'encounter/current', {
+          current: { campaign_id: chat.chat.campaign_id },
+        }).catch(() => ({ encounter: null }))
+      ).encounter;
+      if (open?.id && open.status === 'running') {
+        await api(page, 'POST', `encounter/${open.id}/end`, { control: {} });
+      }
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
       const atIndex = (await articleIds()).indexOf(String(at));
       await article.getByRole('button', { name: 'Edit' }).click();
@@ -693,7 +724,12 @@ for (const [slug, script] of scripts) {
       for (const turn of fork.turns ?? []) await playTurn(turn, fork.name);
       if (fork.combat !== undefined) {
         // The fight this branch started, played to its end through the VTT (the operator: "fully simulated").
-        type Encounter = { status?: string; round?: number; combatants?: { name?: string; is_defeated?: boolean }[] };
+        type Encounter = {
+          id?: string;
+          status?: string;
+          round?: number;
+          combatants?: { name?: string; is_defeated?: boolean }[];
+        };
         const current = async (): Promise<Encounter> =>
           (
             await api<{ encounter?: Encounter | null }>(page, 'POST', 'encounter/current', {
@@ -703,14 +739,23 @@ for (const [slug, script] of scripts) {
         const rounds = fork.combat.rounds ?? 12;
         let fought = await current();
         expect(fought.status, `${fork.name}: a fight is running when the combat starts`).toBe('running');
+        // An ended fight is no longer current: it is read back by its id for who went down.
+        let last = fought;
         for (let round = 0; round < rounds && fought.status === 'running'; round += 1) {
           await playTurn(
             { step: `combat round ${round + 1}`, items: [{ kind: 'Do', text: fork.combat.line }], expect: {} },
             fork.name,
           );
           fought = await current();
+          if (fought.status === 'running') last = fought;
         }
-        const down = (fought.combatants ?? []).filter((one) => one.is_defeated === true).map((one) => one.name ?? '');
+        if (fought.status !== 'running' && last.id !== undefined) {
+          const ended = await api<{ encounter?: Encounter | null }>(page, 'GET', `encounter/${last.id}/order`).catch(() => ({
+            encounter: null,
+          }));
+          if (ended.encounter) fought = last = ended.encounter;
+        }
+        const down = (last.combatants ?? []).filter((one) => one.is_defeated === true).map((one) => one.name ?? '');
         report.turns.push({
           step: `${fork.name}: the fight's end`,
           sent: [],
@@ -741,10 +786,19 @@ for (const [slug, script] of scripts) {
     // seat's next line forked off a rewrite the page never followed). A fork with the seat's line on every side is a
     // fork point's own edit-and-redo (2026-11-29).
     const rows = await api<{
-      chat_messages: { id: string; parent_id: string | null; role: string; speaker_character_id: string | null }[];
+      chat_messages: {
+        id: string;
+        parent_id: string | null;
+        role: string;
+        speaker_character_id: string | null;
+        generated?: boolean;
+      }[];
     }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
-    const seat = (row: { role: string; speaker_character_id: string | null }) =>
-      row.role === 'user' || (row.speaker_character_id !== null && played.has(row.speaker_character_id));
+    // A line a model wrote is never the seat's, even in the voice of a character the person played earlier in the run
+    // (build94b's suite, The Red Hand Bandits: Dorn's line, written while the seat was Sera, told again beside itself).
+    const seat = (row: { role: string; speaker_character_id: string | null; generated?: boolean }) =>
+      row.role === 'user' ||
+      (row.generated !== true && row.speaker_character_id !== null && played.has(row.speaker_character_id));
     const children = new Map<string, (typeof rows.chat_messages)[number][]>();
     for (const row of rows.chat_messages)
       if (row.parent_id !== null) children.set(row.parent_id, [...(children.get(row.parent_id) ?? []), row]);

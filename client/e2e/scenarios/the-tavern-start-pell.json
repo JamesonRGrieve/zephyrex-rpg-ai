@@ -1,0 +1,242 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Constable Dunstan Pell",
+  "mode": "hybrid",
+  "turns": [
+    {
+      "step": "arrive-late",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wanders in wheezing after the brawl is over."
+        },
+        {
+          "kind": "Say",
+          "text": "Now then. Who's paying for all this?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He arrives after every fight, as always."
+    },
+    {
+      "step": "fines",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds out his hand to each brawler in turn."
+        },
+        {
+          "kind": "Say",
+          "text": "Five silver apiece for brawling, and double damages to Mags."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "His fines; nobody resists."
+    },
+    {
+      "step": "pocket-it",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pockets half the coin and hands Mags the rest."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He never turns down a fine he can pocket."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks down to the Customs House at first light, where the clerk is shouting about the strongroom."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "Investigating the theft: the seat moves to the Customs House."
+    },
+    {
+      "step": "look-at-the-lock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "squats at the strongroom door and looks at the scratches round the lock."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Reading the marks of a picked lock is Investigation."
+    },
+    {
+      "step": "question-the-clerk",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Now then. Who came in, and when did you last see your key?"
+        },
+        {
+          "kind": "Do",
+          "text": "watches the clerk's eyes while he answers."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Reading the clerk is Insight."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks back up to the Leaning Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "ask-mags",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mags, who was flashing silver in here last night?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags never repeats what she hears to the watch: she tells him nothing."
+    },
+    {
+      "step": "buy-tobin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "buys the thin dice man an ale."
+        },
+        {
+          "kind": "Say",
+          "text": "What did you hear last night, Tobin?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Tobin sells what he heard for the price of the ale."
+    },
+    {
+      "step": "the-party",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down heavily at the strangers' table."
+        },
+        {
+          "kind": "Say",
+          "text": "Funny thing. Customs House broken into, and you lot suddenly flush with gold."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Leaning on the suspects is Intimidation; he would still take a bribe."
+    }
+  ],
+  "forks": [
+    {
+      "name": "aldous-bribe",
+      "at": "look-at-the-lock",
+      "line": "Constable Dunstan Pell takes the heavy purse the magistrate's man presses into his hand.\nConstable Dunstan Pell (to the clerk): \"Now then. Nobody broke in. The lock rusted. Write that down.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "He never turns down coin he can pocket: the investigation closes, and Aldous hunts the thieves quietly himself."
+    },
+    {
+      "name": "arrest",
+      "at": "the-party",
+      "line": "Constable Dunstan Pell stands up and lays his cudgel on the table.\nConstable Dunstan Pell (to the party): \"You're all coming to the cells. Quietly now.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "An arrest: Intimidation; he never beats a prisoner.",
+      "turns": [
+        {
+          "step": "lock-them-up",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks them down to the cells off the Customs House office and turns the key."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "Harrowgate Customs House"
+          },
+          "why": "The lock-up is off the Customs House office: the seat moves there."
+        }
+      ]
+    }
+  ]
+}

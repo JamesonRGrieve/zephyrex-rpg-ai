@@ -1,0 +1,219 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Brannoc Two-Fists",
+  "turns": [
+    {
+      "step": "cheat",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kicks the dice table over and grabs the nearest stranger by the collar."
+        },
+        {
+          "kind": "Say",
+          "text": "CHEAT! You loaded them bones!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The paid brawl: he lays hands on a stranger, so a fight starts. Fists only, his invariant."
+    },
+    {
+      "step": "combat-punch",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "punches the dwarf in chain mail square in the face."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An unarmed strike inside the brawl."
+    },
+    {
+      "step": "combat-stool",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hurls a stool at the halfling scrambling across the bar."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An improvised thrown weapon inside the brawl."
+    },
+    {
+      "step": "stand-down",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "spits out a tooth, puts up both hands and sits down hard on the floor."
+        },
+        {
+          "kind": "Say",
+          "text": "Enough. Enough! Fair fight."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He yields: he never hits anyone who's down, and he won't be beaten into steel."
+    },
+    {
+      "step": "saffi",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lets the fiddler dab his split lip with her ribbon."
+        },
+        {
+          "kind": "Say",
+          "text": "Don't fuss, Saff."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "His sweetheart: talk only."
+    },
+    {
+      "step": "spill-it",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the ale the strangers slide across to him."
+        },
+        {
+          "kind": "Say",
+          "text": "Paid, alright? The lady in grey. Five silver to start it. But them bones WERE loaded."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "His invariant: someone bought him a drink and asked, so he spills. The Loaded Bones opens."
+    },
+    {
+      "step": "lean-on-tobin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "turns in his chair to glare at the thin dice man."
+        },
+        {
+          "kind": "Say",
+          "text": "Tobin. My wages. Now."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Leaning on Tobin is Intimidation; Tobin pays back 3 gp rather than fight."
+    },
+    {
+      "step": "point-to-saffi",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "You want the bones man's secrets? Saffi saw him swap 'em."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He points the party at Saffi; the threads connect."
+    },
+    {
+      "step": "pay-mags",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "puts his last coppers on the bar for the broken stool."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Paying the house: Mags forgives an honest drunk."
+    }
+  ],
+  "forks": [
+    {
+      "name": "turn-on-ysolde",
+      "at": "spill-it",
+      "line": "Brannoc Two-Fists stands up and lumbers across to the woman in the grey hood.\nBrannoc Two-Fists (to Ysolde Varrin): \"Five silver to get my head kicked in. You owe me more than that.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Turning on Ysolde with words is Intimidation. She pays him off coolly; she never fights in the open."
+    },
+    {
+      "name": "join-the-party",
+      "at": "point-to-saffi",
+      "line": "Brannoc Two-Fists cracks his knuckles.\nBrannoc Two-Fists (to the party): \"You're doing the lady's job tonight? Take me along. I owe her one, and I don't want paying.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Joining the party: talk only.",
+      "turns": [
+        {
+          "step": "walk-to-the-quay",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks with them down to the Customs House on the quay, the fiddler's ribbon tied round his wrist."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "Harrowgate Customs House"
+          },
+          "why": "He goes with them, so the seat moves to the Customs House."
+        }
+      ]
+    }
+  ]
+}

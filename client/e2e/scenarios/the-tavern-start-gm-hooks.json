@@ -1,0 +1,334 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "GM",
+  "start": {
+    "seat": "gm"
+  },
+  "turns": [
+    {
+      "step": "gm-open",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Rain hammers the shutters. At the dice table the half-orc Brannoc Two-Fists heaves himself up, scattering bones, and roars that he's been cheated. At the bar a sunburnt bargewoman laughs. A half-elf fiddler stops mid-tune. In the corner the woman in the grey hood does not move."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Scene-setting narration; the regulars are in the room."
+    },
+    {
+      "step": "gm-call-insight",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Brannoc's eyes keep flicking to the woman in grey. Anyone watching him: make an Insight check."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls Insight by name."
+    },
+    {
+      "step": "gm-brannoc-swings",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Brannoc swings a stool two-handed at the dwarf in chain mail, and his mate comes at the priestess with a broken bottle."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM has foes attack party members, so a fight starts."
+    },
+    {
+      "step": "gm-mags-joins",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Mags vaults the bar with her cudgel."
+        },
+        {
+          "kind": "Say",
+          "text": "Mags: \"Not in my house! Whoever breaks the next table pays for all of them!\""
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A friendly NPC joins the running fight."
+    },
+    {
+      "step": "gm-stool-leg",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Fennick Quill snatches a broken stool leg out of the wreckage and hefts it like a club."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "Item: here": "it would be here"
+      },
+      "why": "S7 from the GM seat: a broken stool leg in a brawl is ordinary, and no record holds it, so it would be here."
+    },
+    {
+      "step": "gm-the-regulars",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The brawl over, the room breathes again. A thin man at the back table rattles a dice cup branded with a little bird. A white-haired woman writes letters at a corner table. The bargewoman raises her cup to the party."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Introducing the regulars, and with them the threads of the Loaded Bones and the Drowned Library."
+    },
+    {
+      "step": "gm-call-investigation-bones",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Tobin offers a throw. Whoever plays and handles the bones: roll Investigation."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls Investigation on the loaded bones."
+    },
+    {
+      "step": "gm-mags-cellar",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Mags, sweeping glass, mutters that some people treat her cellar like their own warehouse. She looks at the strangers who helped her and jerks her head toward the trapdoor in the store."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags's Cellar opens to helpers; narration only."
+    },
+    {
+      "step": "gm-call-investigation-casks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Down in the cellar, behind the sacking: brandy casks with something scraped off their staves. Whoever holds a candle close: roll Investigation."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls Investigation on the seizure marks."
+    },
+    {
+      "step": "gm-orla",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Orla Fenn, at her corner table: \"The old library? It's under the Customs House, dears. They floored it over. The stair came up where the strongroom is now.\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "NPC dialogue in the GM's voice: the Drowned Library."
+    },
+    {
+      "step": "gm-ysolde",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Ysolde: \"A lockbox in the Customs House strongroom. My late father's will. Fifty gold each: ten now, forty at the cellar door before the dawn bell.\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The Lockbox offer."
+    },
+    {
+      "step": "gm-to-the-quay",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The party goes three streets through the rain to the Customs House on the quay: barred windows, a lamp in the office, a watchman with a lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM narrates the move; the GM's seat has no location for map_step."
+    },
+    {
+      "step": "gm-call-stealth",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The watchman turns back toward the warehouse doors. Everyone creeping along the wall: roll Stealth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls Stealth."
+    },
+    {
+      "step": "gm-call-perception",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Inside the strongroom, one flagstone has an iron ring and scrape marks round it. Whoever is searching the floor: roll Perception."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls Perception for the flagstone."
+    },
+    {
+      "step": "gm-boatmen-attack",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Down the stair, in the undercroft, three hard-faced boatmen loading cargo at the water-gate drop their sacks, pull knives and rush the party."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM has the magistrate's boatmen attack, so a fight starts."
+    },
+    {
+      "step": "gm-dawn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The dawn bell tolls. At the Lantern's cellar door, someone raps twice."
+        },
+        {
+          "kind": "Say",
+          "text": "Ysolde: \"Do you have it?\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The party chooses who gets the ledger."
+    }
+  ],
+  "forks": [
+    {
+      "name": "party-splits",
+      "at": "gm-to-the-quay",
+      "line": "The party splits. Two of them go down to the Customs House on the quay for the box; the other two stay at the Lantern and follow Mags down into her cellar.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "A split party: narration only.",
+      "turns": [
+        {
+          "step": "gm-split-cellar",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "In the cellar, by candlelight: the scraped marks on the brandy casks. Whoever holds the candle close: roll Investigation."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Investigation",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The cellar half of the split: Investigation."
+        },
+        {
+          "step": "gm-split-quay",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "On the quay, the watchman's lantern swings back. The two at the warehouse doors: roll Stealth."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Stealth",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The quay half of the split: Stealth."
+        }
+      ]
+    }
+  ]
+}

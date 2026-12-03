@@ -1,0 +1,260 @@
+{
+  "scenario": "The Missing Merchant",
+  "seat": "Hester Quayle",
+  "start": {
+    "make": "described",
+    "name": "Hester Quayle",
+    "concept": "A sharp-eyed former harbour clerk who left the customs office to find lost people for a fee. She carries a short sword and a notebook, and trusts ledgers more than faces."
+  },
+  "turns": [
+    {
+      "step": "arrival-parlour",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits across from Delphine Halloway and turns the man's glove over in her hands."
+        },
+        {
+          "kind": "Say",
+          "text": "Mrs Halloway, when did you last see him, and where was he going?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Questions to the client named in the opening: no roll, no fight."
+    },
+    {
+      "step": "to-the-spice-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks down to the Halloway Spice House to speak with his partner."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Halloway Spice House"
+      },
+      "why": "The spice house is a place of the scenario, so she moves there."
+    },
+    {
+      "step": "question-silas",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mr Marr. When did you last see your partner?"
+        },
+        {
+          "kind": "Do",
+          "text": "watches his hands while he answers."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Reading a man's answers for a lie is Insight."
+    },
+    {
+      "step": "read-the-ledgers",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "asks to see the firm's ledgers and goes through every lease and payment of the last few months."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ledger work is Investigation, and squarely her concept."
+    },
+    {
+      "step": "ooc-concept",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Did Hester's background give her any proficiency with ledgers or customs records?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A rules question to the GM about her made character: nothing happens in the story."
+    },
+    {
+      "step": "search-the-steps",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the Lantern Steps to where the glove was found and searches the stones and the railing."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Lantern Steps"
+      },
+      "why": "Searching the steps is Investigation, and she moves to the Lantern Steps."
+    },
+    {
+      "step": "down-to-the-docks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes down to the wharves at the foot of the steps and asks the dock kid perched on a bollard what they saw three nights ago, with a silver coin held out."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Saltmere Docks"
+      },
+      "why": "Paying a witness: no roll; she moves to Saltmere Docks."
+    },
+    {
+      "step": "to-warehouse-nine",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks along the wharf to Warehouse Nine and looks over its boarded windows and the new padlock."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Warehouse Nine"
+      },
+      "why": "She moves to Warehouse Nine; looking is not uncertain."
+    },
+    {
+      "step": "force-the-padlock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wedges her short sword's crossguard behind the hasp and wrenches the padlock off."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Wrenching a hasp loose is Athletics."
+    },
+    {
+      "step": "find-orrin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes inside with a lantern held high."
+        },
+        {
+          "kind": "Say",
+          "text": "Orrin Halloway? Your wife sent me."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Perception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Searching a dark warehouse for a captive is Perception."
+    },
+    {
+      "step": "back-to-silas",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks back to the Halloway Spice House and straight into Silas Marr's office."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Halloway Spice House"
+      },
+      "why": "She moves back to the spice house."
+    },
+    {
+      "step": "accuse-silas",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Orrin is alive, Mr Marr. So who are you?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Pressing an accusation without striking is Intimidation."
+    },
+    {
+      "step": "attack-silas",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "draws her short sword and goes for him as he backs toward the window."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "She attacks the hostile impostor, so a fight starts."
+    }
+  ],
+  "forks": [
+    {
+      "name": "dock-thugs",
+      "at": "to-warehouse-nine",
+      "line": "Hester Quayle turns on the two dockhands who have been following her along the wharf and draws her short sword.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "GM secrets: the doppelganger hires two Thugs to ambush the party on the docks; played to its end through the VTT.",
+      "combat": {
+        "line": "slashes at the nearest thug with her short sword",
+        "rounds": 10
+      }
+    }
+  ]
+}

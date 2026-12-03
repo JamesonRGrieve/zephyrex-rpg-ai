@@ -1,0 +1,331 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Sister Maelis Varn",
+  "turns": [
+    {
+      "step": "stop-the-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "steps into the middle of the brawl with her sickle symbol held high."
+        },
+        {
+          "kind": "Say",
+          "text": "Enough! Sit down, all of you, before somebody draws steel."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Talking a brawl down is Persuasion; she attacks nobody."
+    },
+    {
+      "step": "bind-the-scalp",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels beside the dockhand with the split scalp and binds it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Medicine",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Stopping a bleed is Medicine."
+    },
+    {
+      "step": "heal-brannoc",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts Cure Wounds on the half-orc's broken knuckles."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A healing spell: no check. Brannoc is grateful, and Saffi warms to the party."
+    },
+    {
+      "step": "help-the-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sweeps up broken tankards and rights the tables beside the landlady."
+        },
+        {
+          "kind": "Say",
+          "text": "Nobody's paid for this yet. I'll see that they do."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Helping the house opens Mags's Cellar: Mags trusts anyone who helps her honestly."
+    },
+    {
+      "step": "ask-about-the-cellar",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mags, why does that woman in grey give out your cellar door as her address?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags opens up to someone who helped: Persuasion."
+    },
+    {
+      "step": "into-the-cellar",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "follows Mags down the trapdoor in the store into the cellar."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The cellar is the Lantern's lower floor, so the seat stays at the Leaning Lantern."
+    },
+    {
+      "step": "read-the-casks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds a candle close to the scraped staves of the brandy casks behind the sacking."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Reading scraped seizure marks is Investigation (DC 12): the magistrate's seized goods, sold on."
+    },
+    {
+      "step": "ask-mags-to-testify",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Seized goods, sold to smugglers. Mags, would you say this before the town council?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags wants out from under both Ysolde and Aldous; she agrees if Maelis convinces her: Persuasion."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes back up and sits with the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "We'll fetch your box."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Accepting the Lockbox, with her own plan for it."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The Customs House is three streets away on the quay, so the seat moves there."
+    },
+    {
+      "step": "creep-past-the-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits in a doorway for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Getting past the walking watchman unseen is Stealth. Noise brings Pell and two guards in 10 minutes (GM secrets)."
+    },
+    {
+      "step": "pick-the-strongroom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds the lantern while the halfling works the strongroom lock, then takes the heron box."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The AI party member picks the lock; her own line is holding a light."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks back through the alley to the Leaning Lantern's cellar with the box."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "check-the-clasp",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes over the lockbox's clasp for needles before anyone touches it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Spotting the poison needle is Investigation (DC 13)."
+    },
+    {
+      "step": "break-the-lock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "smashes the little lock with the head of her mace and lifts out the ledger."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Breaking the lock is a Strength check: Athletics."
+    },
+    {
+      "step": "council-ending",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sends Mags's potboy to rouse the councillors and waits at the bar at dawn with the ledger and Mags beside her."
+        },
+        {
+          "kind": "Say",
+          "text": "Ysolde won't like this. Let her come."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The council ending: the ledger and Mags's sworn word topple Aldous. Ysolde becomes an enemy and remembers."
+    }
+  ],
+  "forks": [
+    {
+      "name": "refuse-and-report",
+      "at": "take-the-job",
+      "line": "Sister Maelis Varn pushes the jug back across the table.\nSister Maelis Varn (to Ysolde Varrin): \"No. And I think the constable should hear what you're asking strangers to do.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Refusing Ysolde: talk only. She smiles, leaves coin for the drinks, and is gone before Pell stirs.",
+      "turns": [
+        {
+          "step": "report-to-pell",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "finds the paunchy constable at the end of the bar."
+            },
+            {
+              "kind": "Say",
+              "text": "Constable Pell, that woman in grey paid for the brawl and just asked us to rob the Customs House."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Persuasion",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Pell is lazy and wants proof; moving him is Persuasion. Ysolde remembers who talked."
+        }
+      ]
+    }
+  ]
+}

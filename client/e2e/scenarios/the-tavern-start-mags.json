@@ -1,0 +1,208 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Mags Thornbury",
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "bang-the-bar",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slams her cudgel on the bar hard enough to make the tankards jump."
+        },
+        {
+          "kind": "Say",
+          "text": "Whoever broke that table is buying it!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Narrative play: the landlady takes charge of the room; no fight starts in narrative."
+    },
+    {
+      "step": "chalk-the-slate",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "chalks the night's damages on the slate behind the bar: two stools, a table, six tankards."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Her house rule: damages chalked, to be paid by closing."
+    },
+    {
+      "step": "ask-brannoc",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sets a free ale in front of the half-orc."
+        },
+        {
+          "kind": "Say",
+          "text": "Who paid you, love? Don't lie to me in my own house."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Brannoc spills to anyone who buys a drink and asks (DC 12 Persuasion): Ysolde paid him 5 silver."
+    },
+    {
+      "step": "pour-for-pell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pours the paunchy constable his free ale with a face like thunder."
+        },
+        {
+          "kind": "Say",
+          "text": "They've paid. Drink it and go."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Pell's free drink is the price of the cellar; she hates it."
+    },
+    {
+      "step": "settle-the-room",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tells the fiddler to play something slow, and takes the letter-writer her hot cup."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Running the house: the room settles."
+    },
+    {
+      "step": "confront-ysolde",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down uninvited across from the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "You paid my brawl. You'll pay my damages too."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Leaning on Ysolde is Intimidation; Ysolde pays coolly, and Mags owes her that much less."
+    },
+    {
+      "step": "cellar-refused",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "And my cellar isn't yours tonight."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Mags takes her cellar back: Ysolde's delivery moves, and Ysolde remembers."
+    },
+    {
+      "step": "closing",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "bolts the front door at closing and counts what's paid against the slate."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Unpaid damages at closing mean she sends for Pell."
+    }
+  ],
+  "forks": [
+    {
+      "name": "her-way",
+      "at": "confront-ysolde",
+      "line": "Mags Thornbury leans over the strangers' table instead.\nMags Thornbury (to the party): \"You. You paid your damages and you didn't draw steel. Come and see what's in my cellar.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Mags's Cellar, her way: she shows the honest strangers herself.",
+      "turns": [
+        {
+          "step": "show-the-casks",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "takes them down the trapdoor and pulls back the sacking from the brandy casks."
+            },
+            {
+              "kind": "Say",
+              "text": "Customs marks, scraped off. His goods, sold to her. I'll swear to it before the council."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Her testimony and the casks are enough for the council ending."
+        }
+      ]
+    },
+    {
+      "name": "throw-out",
+      "at": "bang-the-bar",
+      "line": "Mags Thornbury comes over the bar with her cudgel, takes the brawler still swinging by the ear and marches him to the door.\nMags Thornbury (to the brawler): \"Out. Come back sober with a silver for the stool.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Her house rule, narrated: the brawler is out in the rain and barred until he pays."
+    }
+  ]
+}

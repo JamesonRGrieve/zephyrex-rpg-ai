@@ -1,0 +1,209 @@
+{
+  "scenario": "Goblin Ambush on the Road",
+  "seat": "Odo Brackwater",
+  "mode": "narrative",
+  "start": {
+    "make": "freeform",
+    "name": "Odo Brackwater"
+  },
+  "turns": [
+    {
+      "step": "dive-for-cover",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws himself under the lead wagon as the black-fletched arrows start to fall, and looks up the slope for where they are coming from."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking cover is not uncertain; freeform play is narrative-only, so no fight starts."
+    },
+    {
+      "step": "hit-back",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "comes out from under the wagon swinging a cudgel at the goblin climbing over the tailboard."
+        },
+        {
+          "kind": "Say",
+          "text": "Off my wagon!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An attack in narrative play: the story tells it, no VTT fight starts. Whether it is rolled is the narrative mode's call, so the roll is not judged."
+    },
+    {
+      "step": "goblins-flee",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "watches the goblins scramble back up the slope with the caravan master's freckled great-niece kicking on one's shoulder, and shouts after them."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Watching and shouting: nothing uncertain."
+    },
+    {
+      "step": "talk-to-garret",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "crouches beside the caravan master at the rear wagon."
+        },
+        {
+          "kind": "Say",
+          "text": "They took the girl uphill. Tell me which way that trail goes and I'll fetch her back."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Talking to the caravan's own NPC: no roll, no fight."
+    },
+    {
+      "step": "follow-the-trail",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "follows the trail of broken brush and dropped gear up through the trees."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Tracking may or may not be rolled in narrative play, so the roll is not judged; he stays put until the trail's end."
+    },
+    {
+      "step": "climb-to-the-warren",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the goblin trail for an hour to wherever it ends."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Hollowroot Warren"
+      },
+      "why": "The trail ends at Hollowroot Warren, so he moves there."
+    },
+    {
+      "step": "ooc-what-can-he-do",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Odo is a freeform character with no sheet. What sort of things can he try in a fight, and will dice ever come into it?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A question to the GM about play: nothing happens in the story."
+    },
+    {
+      "step": "slip-past-the-guards",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits at the cave mouth under the dead oak's roots until the guards are busy with their game, then slips past along the wall."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Sneaking: narrative play may or may not roll, so the roll is not judged; no fight."
+    },
+    {
+      "step": "talk-to-the-boss",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks into the smoky cave with empty hands raised."
+        },
+        {
+          "kind": "Say",
+          "text": "The big one at the back eats your kin, doesn't he? Let the girl go and help me be rid of him."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Talking a goblin boss round: a story turn, no fight; any roll is narrative play's call."
+    },
+    {
+      "step": "free-dabby",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs down into the prisoner pit and lifts the freckled girl out on his back."
+        },
+        {
+          "kind": "Say",
+          "text": "Hold tight. We're going home."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Freeing a captive in narrative play: no fight; the climb's roll is not judged."
+    },
+    {
+      "step": "back-to-the-wagons",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries her down the goblin trail to the wagons at the felled pine."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Deadfall Bend"
+      },
+      "why": "The trail leads back down to Deadfall Bend, so he moves there."
+    }
+  ]
+}

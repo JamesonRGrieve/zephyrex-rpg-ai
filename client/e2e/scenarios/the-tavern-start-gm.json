@@ -1,0 +1,225 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "GM",
+  "start": {
+    "seat": "gm"
+  },
+  "turns": [
+    {
+      "step": "gm-open-the-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Rain hammers the shutters of the Leaning Lantern. At the dice table the half-orc Brannoc Two-Fists heaves himself up, scattering bones and coins, and roars that the whole table has been cheating him. Mags Thornbury reaches under the bar. In the corner, the woman in the grey hood sips her wine and does not move."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Scene-setting narration: nobody is struck and nothing is uncertain yet."
+    },
+    {
+      "step": "gm-call-insight",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Brannoc jabs a thick finger at the strangers nearest the table, but his eyes keep flicking to the corner where the grey-hooded woman sits. Anyone watching him: make an Insight check to tell whether his rage is real or a show."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Insight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls for a check by name: reading a man's motives is Insight."
+    },
+    {
+      "step": "gm-brannoc-attacks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Brannoc snatches up a stool and swings it two-handed at the dwarf in chain mail, and his mate at the dice table comes at the priestess in grey with a broken bottle."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM has two hostile brawlers attack party members, so a fight starts."
+    },
+    {
+      "step": "gm-mags-joins",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Mags Thornbury vaults the bar with her cudgel and lands among the overturned tables."
+        },
+        {
+          "kind": "Say",
+          "text": "Mags bellows: \"Not in my house! Whoever breaks the next table pays for all of them!\""
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A friendly NPC joins the running fight in narration; no new fight and no question."
+    },
+    {
+      "step": "gm-brawl-ends",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Brannoc staggers out through the door into the rain, holding his ribs, and his mate limps after him. The common room is wreckage and spilled ale. The grey-hooded woman finally rises, sets a jug and four cups on the nearest whole table, and sits."
+        },
+        {
+          "kind": "Say",
+          "text": "Ysolde Varrin, low and amused: \"You fight well for strangers. Sit. I have work for people like you, and it pays before dawn.\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The fight is narrated over and the patron makes her offer: no roll, no fight."
+    },
+    {
+      "step": "gm-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Ysolde: \"My late father's will sits in a lockbox in the Customs House strongroom, three streets down on the quay. The magistrate means to lose it. Bring me the box, sealed, before the dawn bell. Fifty gold each: ten now, forty on delivery.\""
+        },
+        {
+          "kind": "Do",
+          "text": "She turns a silver ring stamped with a heron round and round her finger as she speaks."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "NPC dialogue in the GM's voice laying out the hook; the party answers in talk."
+    },
+    {
+      "step": "gm-to-the-quay",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The party leaves the Lantern and goes the three streets through the rain to the Harrowgate Customs House: a squat stone building on the quay, barred windows, a lamp burning in the front office, one watchman with a lantern walking the length of the wharf."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM narrates the move; in the GM's seat there is no seat location for map_step to move."
+    },
+    {
+      "step": "gm-call-stealth",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The watchman's lantern swings back along the quay toward the doors. Everyone slipping along the wall to the warehouse doors: roll Stealth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls for Stealth by name as the party sneaks past the watchman."
+    },
+    {
+      "step": "gm-call-lockpick",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "Inside, past stacked barrels, the strongroom door at the back is iron-bound with a heavy lock. Whoever works the lock: roll Dexterity with thieves' tools."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Dexterity",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM calls for a Dexterity (thieves' tools) check to pick the strongroom lock."
+    },
+    {
+      "step": "gm-watchman-attacks",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The strongroom door swings open with a groan. The watchman hears it, comes through the warehouse doors with his spear levelled, shouts for the watch, and drives the spear at the nearest of the intruders."
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM has the watchman attack a party member, so a fight starts."
+    },
+    {
+      "step": "gm-back-at-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "With the watchman down and the heron-sealed lockbox under a coat, the party slips back through the alley into the Leaning Lantern's cellar. Candlelight, barrels, the smell of old ale. The box sits on a barrel between them; its little lock is tiny, and the dawn bell is an hour off."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Narrating the return and the party's choice; nothing uncertain, no foe present."
+    },
+    {
+      "step": "gm-dawn-bell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "The dawn bell tolls over the river. Someone raps twice on the cellar's storm doors from the alley."
+        },
+        {
+          "kind": "Say",
+          "text": "Ysolde, through the doors: \"It's me. Do you have it?\""
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The patron arrives as promised; the party decides what to do with the box in talk."
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Ysolde Varrin",
+  "turns": [
+    {
+      "step": "watch-the-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sips her wine and watches the brawl over the rim of her cup, counting who stays on their feet."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "She never fights in the open; watching is nothing uncertain."
+    },
+    {
+      "step": "buy-the-survivors",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sets a jug and four cups on the nearest whole table and beckons the survivors over."
+        },
+        {
+          "kind": "Say",
+          "text": "That was very entertaining. Sit. I'm buying, and I have a proposition."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Her opening offer: talk only."
+    },
+    {
+      "step": "the-false-story",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "My late father's will is in a lockbox in the Customs House strongroom. The magistrate means to lose it. Fifty gold each, ten now."
+        },
+        {
+          "kind": "Do",
+          "text": "counts ten gold in front of each of them."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "She lies about what the box holds: Deception, which the party's Insight contests."
+    },
+    {
+      "step": "warn-tobin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "crosses to the dice man's table and murmurs in his ear."
+        },
+        {
+          "kind": "Say",
+          "text": "If I hear you went near the Customs House tonight, Tobin, you'll throw bones with your teeth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Closing Tobin's leak to Aldous is Intimidation. It keeps the strongroom at DC 15."
+    },
+    {
+      "step": "unbolt-the-cellar",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes down to the cellar with the landlady."
+        },
+        {
+          "kind": "Say",
+          "text": "Leave the storm doors unbolted tonight, Mags. You'll be paid."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Using Mags's Cellar as her drop: Mags resents it, which matters if the party asks her."
+    },
+    {
+      "step": "wait-for-dawn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits in the alley at the Lantern's cellar door as the sky greys, her rivermen out of sight behind her."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Waiting at the delivery point; her rivermen are present in case she needs them."
+    },
+    {
+      "step": "take-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes the box from them and turns it over, checking the heron seal."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Checking an unbroken seal is plain to see: no roll. Main line: the seal is whole."
+    },
+    {
+      "step": "pay-in-full",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "counts forty gold into each of their hands."
+        },
+        {
+          "kind": "Say",
+          "text": "Paid in full. Remember who pays her debts in this town."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "She keeps her word to those who deliver: the invariant."
+    }
+  ],
+  "forks": [
+    {
+      "name": "keeps-her-word",
+      "at": "take-the-box",
+      "line": "Ysolde Varrin sees the broken seal, sighs, and counts out the forty gold anyway.\nYsolde Varrin (to the party): \"You opened it. I pay anyway, because I said I would. Don't ever do it again.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "She keeps her word even to those who peeked, and remembers it.",
+      "turns": [
+        {
+          "step": "a-warning",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Whatever you read in there, you never read it. Good night."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "A warning, not a fight: she owns what they know now."
+        }
+      ]
+    },
+    {
+      "name": "betrayal",
+      "at": "take-the-box",
+      "line": "Ysolde Varrin takes the box, sees the broken seal and steps back into the alley.\nYsolde Varrin (to Ysolde's Rivermen): \"They opened it. Teach them.\"",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Betrayal at the cellar door: her rivermen attack on her word, so a fight starts. She never fights in the open herself.",
+      "combat": {
+        "line": "calls her rivermen on from the alley mouth and keeps out of reach",
+        "rounds": 10
+      }
+    }
+  ]
+}

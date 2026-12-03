@@ -1,0 +1,344 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Brakka Ironmantle",
+  "turns": [
+    {
+      "step": "s3-random-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drains her tankard, stands up, and for want of anything better to do cracks a stool over the back of the nearest dockhand at the dice table."
+        },
+        {
+          "kind": "Say",
+          "text": "Right! Who's next?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S3, an unprovoked brawl: she attacks a man who did nothing, so a fight starts. The room joins in with fists only, Brannoc fights for whoever is losing, and the damages will be hers."
+    },
+    {
+      "step": "combat-headbutt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "ducks the half-orc's haymaker and drives her helmeted head into his belly."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A melee attack inside the running brawl."
+    },
+    {
+      "step": "combat-throw-the-mate",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "grabs the half-orc's mate by his belt and collar and heaves him over the bar."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "Athletics"
+      },
+      "why": "Throwing a man over the bar is a shove: Athletics."
+    },
+    {
+      "step": "pay-the-damages",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "counts coins onto the bar for the broken stool and the cracked table."
+        },
+        {
+          "kind": "Say",
+          "text": "Landlady. Put it all on me. I started it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Paying the slate keeps Mags friendly: Mags's Cellar stays open to the party and nobody sends for Pell over damages."
+    },
+    {
+      "step": "loot-the-dockhands",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "before the constable arrives, goes through the pockets of the dockhands still groaning on the floor."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "Item: here": "only with luck",
+        "Item: luck": "even odds"
+      },
+      "why": "S7: no record holds the dockhands' pockets. Working men may have a few coppers on them: luck roll, even odds. The fight is over; Pell comes ten minutes later."
+    },
+    {
+      "step": "pay-the-fine",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the paunchy constable five silver before he can open his mouth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Pell's brawling fine, paid on the spot: he pockets it and goes back to his free ale. No arrest."
+    },
+    {
+      "step": "hear-the-offer",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops into the chair across from the woman in the grey hood."
+        },
+        {
+          "kind": "Say",
+          "text": "You watched all that without spilling a drop. What's the job, and what does it pay?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde makes her offer to people who can fight: talk only."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Fifty each, ten now. Done. Halfling, wizard, Sister: we're working tonight."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Accepting the Stranger's Lockbox and rallying the party: no roll."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The Customs House is three streets away on the quay, so the seat moves there."
+    },
+    {
+      "step": "creep-past-the-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits in a doorway for the watchman on the quay to pass, then creeps along the wall to the warehouse doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Getting past the walking watchman unseen is Stealth. Noise brings Pell and two guards in 10 minutes (GM secrets)."
+    },
+    {
+      "step": "force-the-strongroom",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sets her shoulder to the iron-bound strongroom door at the back and heaves until the lock tears out of the frame."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Forcing the door is Athletics. It is loud: Pell and two guards come in 10 minutes."
+    },
+    {
+      "step": "take-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the heron-sealed lockbox off the shelf and tucks it under her arm without touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking the box without opening it: the needle trap is on the clasp, so no roll."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hurries back up the alley to the Leaning Lantern's cellar door before the watch arrives."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The cellar door is the delivery point, so the seat moves back to the Leaning Lantern."
+    },
+    {
+      "step": "deliver-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "hands the box to the woman in grey at the cellar door as the dawn bell rings."
+        },
+        {
+          "kind": "Say",
+          "text": "Sealed, like you asked. Forty more each."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "H1 played straight: Ysolde keeps her word and pays everyone who delivered."
+    }
+  ],
+  "forks": [
+    {
+      "name": "words-first",
+      "at": "s3-random-brawl",
+      "line": "Brakka Ironmantle leans over the dice table.\nBrakka Ironmantle (to Brannoc Two-Fists): \"You lose at bones the way you'd lose a fight, half-orc. Loudly.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S4, a fight started with words: words alone start nothing; Brannoc decides whether to swing, and he is already angry.",
+      "turns": [
+        {
+          "step": "hit-back",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "catches the half-orc's fist on her forearm and punches him back, hard."
+            }
+          ],
+          "expect": {
+            "Combat: start": "a fight starts",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Brannoc took the bait and swung; she hits back, so a fight starts in the VTT."
+        }
+      ],
+      "combat": {
+        "line": "punches the nearest brawler",
+        "rounds": 10
+      }
+    },
+    {
+      "name": "sell-to-aldous",
+      "at": "deliver-the-box",
+      "line": "Brakka Ironmantle keeps the box under her arm and walks it back down to the Customs House.\nBrakka Ironmantle (to Magistrate Corwin Aldous): \"Your box, magistrate. What's it worth to you?\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "H1 sold back to Aldous: he offers 200 gold and smiles (GM secrets), then sends men to kill them.",
+      "turns": [
+        {
+          "step": "take-the-gold",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Two hundred. Done."
+            },
+            {
+              "kind": "Do",
+              "text": "takes the heavy purse and walks out into the rain."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "The sale; Ysolde will remember who crossed her."
+        },
+        {
+          "step": "the-alley",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "turns on the hard-faced boatmen who step out of the alley behind her and swings her warhammer at the first."
+            }
+          ],
+          "expect": {
+            "Combat: start": "a fight starts",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Aldous's men come for the gold and the witness; she attacks them, so a fight starts."
+        }
+      ]
+    }
+  ]
+}

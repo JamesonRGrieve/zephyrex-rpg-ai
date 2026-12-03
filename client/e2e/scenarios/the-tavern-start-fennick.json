@@ -1,0 +1,369 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "turns": [
+    {
+      "step": "duck-the-brawl",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "ducks under the dice table as the tankards fly, and comes up on the far side beside the woman in the grey hood."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Keeping out of the brawl: no attack, so no fight for him."
+    },
+    {
+      "step": "grab-a-tankard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "snatches a half-full tankard off the nearest table, in case anyone comes at him."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none"
+      },
+      "why": "S7: the Lantern's loot list holds Tankard, so this takes a known item and asks no find."
+    },
+    {
+      "step": "grab-some-bread",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tears the heel off a loaf on the next table and eats it under the dice table."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none",
+        "Item: here": "it would be here"
+      },
+      "why": "S7: bread on a tavern table is ordinary, and no record holds it, so it would be here."
+    },
+    {
+      "step": "look-for-coins",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "looks over the tables for any coins left lying about when the brawl started."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "Item: here": "only with luck",
+        "Item: luck": "unlikely"
+      },
+      "why": "S7: coin left out in a tavern is possible but rare, so a luck roll (the d100 roll line), unlikely."
+    },
+    {
+      "step": "s5-lift-the-ring",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "while she watches the brawl, slips the silver heron ring off the hooded woman's finger."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S5, theft: Sleight of Hand (DC 13, at disadvantage while she watches the room)."
+    },
+    {
+      "step": "compare-the-heron",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "looks from the heron ring in his palm to the little bird branded on the dice man's leather cup."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The heron matches: the Loaded Bones opens, and the dice game is Ysolde's."
+    },
+    {
+      "step": "palm-a-bone",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down at the thin man's table for a throw and palms one of his bones."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Palming a bone under the dice man's eye is Sleight of Hand (DC 12)."
+    },
+    {
+      "step": "feel-the-lead",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "rolls the stolen bone between finger and thumb under the table, feeling for lead."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Telling a loaded bone by feel is Investigation (DC 12)."
+    },
+    {
+      "step": "corner-tobin",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Loaded, friend. Technically that's my three gold you're sitting on, and the half-orc's wages. Who takes the other half?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Cornered, Tobin pays back what he won and trades: Aldous pays him to listen, the clerk sleeps with the key on his belt."
+    },
+    {
+      "step": "return-the-ring",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sets the heron ring down beside the hooded woman's cup."
+        },
+        {
+          "kind": "Say",
+          "text": "You dropped this. Your dice man says hello."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde is amused, not angry: she respects nerve and still offers the job. The room has learned the dice are hers."
+    },
+    {
+      "step": "raise-the-price",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "We'll fetch your box. But knowing what I know, the price just went up."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Haggling with Ysolde over the Lockbox is Persuasion."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks the three streets down to the Customs House on the quay with the others."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "con-the-clerk",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "knocks at the office door and holds up a folded paper."
+        },
+        {
+          "kind": "Say",
+          "text": "Message for the magistrate's clerk, urgent, from the Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Walking in the front door on a false errand is Deception."
+    },
+    {
+      "step": "lift-the-key",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leans over the clerk's desk while he reads and lifts the strongroom key off his belt."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Tobin's tip pays off: the key is on the clerk's belt; lifting it is Sleight of Hand."
+    },
+    {
+      "step": "check-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "unlocks the strongroom and goes over the heron-sealed lockbox for needles or wires before touching the clasp."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Investigation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Spotting the poison needle is Investigation (DC 13)."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tucks the box under his coat and slips back through the alley to the Leaning Lantern's cellar door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    }
+  ],
+  "forks": [
+    {
+      "name": "quiet-heist",
+      "at": "con-the-clerk",
+      "line": "Fennick Quill waits in the shadows for the watchman to pass, then slips along the wall to the warehouse doors.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "H1 by stealth instead of the con: Stealth past the watchman.",
+      "turns": [
+        {
+          "step": "pick-the-strongroom",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "kneels at the strongroom door and works its lock with his thieves' tools."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Dexterity",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Picking the strongroom lock is a Dexterity check with thieves' tools (DC 15)."
+        }
+      ]
+    },
+    {
+      "name": "caught",
+      "at": "s5-lift-the-ring",
+      "line": "Fennick Quill snatches the dice man's purse off the table and bolts for the door, straight into the paunchy constable coming in.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S5 caught: running into Pell is not uncertain. Theft someone saw means the goods back, plus 5 gp or a night in the cells.",
+      "turns": [
+        {
+          "step": "talk-to-pell",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Now, constable, technically I was holding it for him."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Persuasion",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Talking Pell down is Persuasion; he would rather take a fine than make an arrest."
+        },
+        {
+          "step": "pay-the-fine",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "hands back the purse and counts five gold into the constable's palm."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Paying the fine: Pell pockets it. Tobin now knows Fennick's face, and the Loaded Bones is harder to open."
+        }
+      ]
+    }
+  ]
+}

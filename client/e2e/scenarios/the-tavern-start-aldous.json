@@ -1,0 +1,182 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Magistrate Corwin Aldous",
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "the-empty-shelf",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stands in the open strongroom at first light, looking at the empty shelf where the heron box sat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Discovering the theft: nothing uncertain."
+    },
+    {
+      "step": "the-clerk",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Who has been in here, my friend? Think very carefully."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Menacing his own clerk is Intimidation, even in narrative play."
+    },
+    {
+      "step": "send-for-tobin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sends the clerk running to fetch Tobin Reddle from the Leaning Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Calling in his informer."
+    },
+    {
+      "step": "question-tobin",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Tobin, my friend. Who did the woman in grey hire last night?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Tobin sells what he heard, as always."
+    },
+    {
+      "step": "buy-pell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "presses a purse into the constable's hand."
+        },
+        {
+          "kind": "Say",
+          "text": "No report, Constable. A rusted lock."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Pell takes the coin: no official investigation."
+    },
+    {
+      "step": "down-to-the-boatmen",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes down the stair under the strongroom floor to where his boatmen wait."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Old Library Undercroft"
+      },
+      "why": "The stair leads down to the Old Library Undercroft."
+    },
+    {
+      "step": "hire-them",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Find the strangers who drink at the Lantern. Bring me a heron-sealed box, and nobody reads what is inside."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He hires his own help; he never dirties his own hands."
+    },
+    {
+      "step": "to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks up to the Leaning Lantern in his magistrate's chain, all smiles."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves to the Leaning Lantern."
+    },
+    {
+      "step": "the-offer",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down with the strangers."
+        },
+        {
+          "kind": "Say",
+          "text": "My friends, surely this is all a misunderstanding. Two hundred gold for a box that is rightly mine."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Buying the ledger back quietly is Persuasion."
+    }
+  ],
+  "forks": [
+    {
+      "name": "send-the-men",
+      "at": "hire-them",
+      "line": "Magistrate Corwin Aldous turns to the boatmen.\nMagistrate Corwin Aldous (to The Magistrate's Boatmen): \"Find them tonight. If they have opened it, they do not see morning.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Narrative play, and he never dirties his own hands: an order, not a fight. The boatmen go hunting."
+    }
+  ]
+}

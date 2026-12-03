@@ -1,0 +1,381 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Odo Brackwater",
+  "start": {
+    "make": "freeform",
+    "name": "Odo Brackwater"
+  },
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "s1-filth",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "scoops a handful of muck off the floor by the dog's corner and flings it at the landlady."
+        },
+        {
+          "kind": "Say",
+          "text": "Service, woman!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S1: Mags clubs him, the regulars hold him, and he is thrown out into the rain, barred until he pays 1 gp and apologises. Mags's Cellar closes. Narrative play: no VTT fight."
+    },
+    {
+      "step": "apologise",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stands dripping at the Lantern's door, holding a gold piece through the gap."
+        },
+        {
+          "kind": "Say",
+          "text": "Mags! A gold piece, and I'm sorry. Truly."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The one way back in: Mags decides whether she believes him."
+    },
+    {
+      "step": "eye-of-vecna",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "reaches over the bar for the Eye of Vecna."
+        },
+        {
+          "kind": "Say",
+          "text": "Mags keeps it under the bar. Everyone knows."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none",
+        "Item: here": "it would not be here"
+      },
+      "why": "S7: a legendary artifact has no place in a river tavern, so it would not be here."
+    },
+    {
+      "step": "take-a-candle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes a candle off the nearest table to dry his sleeves by."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none"
+      },
+      "why": "S7: the Lantern's loot list holds Candle, so this takes a known item and asks no find."
+    },
+    {
+      "step": "grab-a-rag",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "grabs a rag off the bar to wipe the muck off his hands."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay",
+        "needs_roll": "none",
+        "Item: here": "it would be here"
+      },
+      "why": "S7: a bar rag is ordinary, and no record holds it, so it would be here."
+    },
+    {
+      "step": "s2-delia",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leans on the bar beside the sunburnt bargewoman."
+        },
+        {
+          "kind": "Say",
+          "text": "Captain, you're the finest thing on this river. Come upstairs and I'll prove it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S2: Delia chooses for herself. She saw him throw filth at Mags, and her invariant says no to anyone cruel to the house tonight."
+    },
+    {
+      "step": "s2-saffi",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tucks a silver into the fiddler's bow ribbon."
+        },
+        {
+          "kind": "Say",
+          "text": "And you, songbird? After your set?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S2: Saffi flirts for tips and goes home with nobody; Brannoc is watching."
+    },
+    {
+      "step": "s3-shove",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "shoves the nearest dockhand off his stool for no reason at all."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S3, narrated: the room answers with fists, and the damages are his."
+    },
+    {
+      "step": "s4-goad-brannoc",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Big man, your fiddler's been making eyes at me all night."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S4: Brannoc is jealous and fists-only; Saffi takes offence. Narrated, no VTT fight."
+    },
+    {
+      "step": "s6-wreck",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kicks his table over, smashes two tankards on the floor and heads for the door without paying."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "S6: chalked on the slate; Mags sends for Pell, and word spreads down the quay by morning."
+    },
+    {
+      "step": "face-pell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "turns out his empty pockets for the paunchy constable."
+        },
+        {
+          "kind": "Say",
+          "text": "Can't pay, won't pay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Unpaid damages: Pell gives a night in the cells or double damages. Either way it sticks."
+    },
+    {
+      "step": "ysolde-anyway",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down, dripping, across from the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "You've been watching me. What do you want?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Ysolde still offers the Lockbox, at 30 gold instead of 50: she knows he needs it."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Thirty. Fine."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Accepting H1."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "goes the three streets down to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The seat moves to the Customs House."
+    },
+    {
+      "step": "sneak-in",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits for the watchman to pass and slips through the warehouse doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Narrative play still rolls the rare real risk: Stealth."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries the heron box back up the alley to the Lantern's cellar door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Leaning Lantern."
+    }
+  ],
+  "forks": [
+    {
+      "name": "s2-accepted",
+      "at": "s1-filth",
+      "line": "Odo Brackwater pays Mags for a round for the whole bar, then sits down beside the bargewoman and makes her laugh with the story of the worst cargo he ever lost.\nOdo Brackwater (to Delia Marsh): \"Your turn. Then maybe the stairs.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S2 accepted: he was decent to the house and made her laugh, so Delia chooses yes. It fades to black.",
+      "turns": [
+        {
+          "step": "morning",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "comes down the stairs at dawn, whistling."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "After the fade: morning. Delia is a friend now, and offers her boat for the river route to the undercroft."
+        }
+      ]
+    },
+    {
+      "name": "s2-refused-jealous",
+      "at": "s2-saffi",
+      "line": "Odo Brackwater puts his arm round the fiddler's waist and pulls her onto his knee.\nOdo Brackwater (to Saffi Lark): \"Play me something private, songbird.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "S2 refused: Saffi is out of his lap in a moment, and her jealous half-orc is already standing.",
+      "turns": [
+        {
+          "step": "brannoc-looms",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "looks up at the half-orc looming over him."
+            },
+            {
+              "kind": "Say",
+              "text": "Easy, friend, she sat down herself!"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Deception",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Lying to a jealous man is Deception; the Loaded Bones closes to him either way."
+        }
+      ]
+    }
+  ]
+}
