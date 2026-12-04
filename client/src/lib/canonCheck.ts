@@ -93,7 +93,8 @@ async function askWhy(
     ({ row, fields }) => (row.api ?? 'chat') === 'chat' && !(fields.roles as string[]).includes('search'),
   );
   const picked =
-    usable.find(({ fields }) => (fields.roles as string[]).includes('summary')) ??
+    // The narrator tier writes the why (contract endpoint_tier).
+    usable.find(({ fields }) => (fields.roles as string[]).includes('story')) ??
     usable.find(({ row }) => row.isDefault) ??
     usable[0];
   if (picked === undefined) return null;

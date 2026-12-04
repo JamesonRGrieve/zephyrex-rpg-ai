@@ -485,15 +485,21 @@ describe('the table GM and the pause', () => {
 });
 
 describe('models by role (A27)', () => {
-  it('sends a summary to the model that serves summaries, and replies to the default', async () => {
+  it('sends a summary to the narrator tier, never a summary-only model, and replies to the default', async () => {
+    // Contract endpoint_tier (the operator, 2026-12-04: Qwen's work moved off the summary model).
     const { chat, line } = await seed();
     await prisma.modelEndpoint.create({
       data: { ...stamp(), name: 'Summaries', baseUrl, model: 'small', roles: JSON.stringify(['summary']) },
     });
     await summarize(call({ generate: { chat_id: chat.id, leaf_id: line.id } }));
-    expect(received.at(-1)?.body.model).toBe('small');
+    expect(received.at(-1)?.body.model).toBe('tiny');
     await (await generate(call({ generate: { chat_id: chat.id, leaf_id: line.id } }))).text();
     expect(received.at(-1)?.body.model).toBe('tiny');
+    await prisma.modelEndpoint.create({
+      data: { ...stamp(), name: 'Story', baseUrl, model: 'storyteller', roles: JSON.stringify(['story']) },
+    });
+    await summarize(call({ generate: { chat_id: chat.id, leaf_id: line.id } }));
+    expect(received.at(-1)?.body.model).toBe('storyteller');
   });
 });
 

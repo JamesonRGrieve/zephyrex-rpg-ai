@@ -441,6 +441,23 @@ async def scene_people(model_registry: Any, requester_id: str, campaign_id: str 
     return people or None
 
 
+async def record_sightings(
+    model_registry: Any, requester_id: str, campaign_id: str | None, person_ids: Sequence[str], location_id: str | None
+) -> bool:
+    """Everyone on the party's scene seen there now (the wiki's record_sightings): where the party last saw each one is
+    what the area map shows them at, and someone never seen is not shown (the operator, 2026-12-04: "True locations of
+    npcs should never be shown on the area maps etc unless they are known"). False without the ability or a place."""
+    recording = loaded_ability(model_registry, "rpg_core", "record_sightings")
+    if recording is None or not campaign_id or not location_id or not person_ids:
+        return False
+    sightings = [{"person_id": str(one), "location_id": str(location_id)} for one in dict.fromkeys(person_ids)]
+    try:
+        await _call(recording, model_registry, requester_id, campaign_id, sightings=sightings)
+    except HTTPException:
+        return False
+    return True
+
+
 async def set_scene_background(model_registry: Any, requester_id: str, scene_id: str, link: str) -> bool:
     """A scene's map picture set (the VTT's set_scene_background, as the campaign's GM); False without it."""
     setting = loaded_ability(model_registry, "rpg_scene", "set_scene_background")

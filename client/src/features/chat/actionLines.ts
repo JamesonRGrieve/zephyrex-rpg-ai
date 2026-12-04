@@ -94,6 +94,8 @@ const SCREEN_OPEN = /\[screen(?::[^\]\n]*)?\]/i;
 const SCREEN_OPEN_ALL = /\[screen(?::[^\]\n]*)?\]/gi;
 const SCREEN_CLOSE = /\[\/screen\]/i;
 const IRREGULAR: Readonly<Record<string, string>> = ACTION_LINES.irregular;
+/** Irregular past participles as the present (contract action_lines.participles). */
+const PARTICIPLES: Readonly<Record<string, string>> = ACTION_LINES.participles;
 const TITLES: readonly string[] = ACTION_LINES.titles;
 const PRONOUNS: readonly string[] = ACTION_LINES.subject_pronouns;
 const WORLD_OPENERS: readonly string[] = ACTION_LINES.world_openers;
@@ -328,8 +330,21 @@ function who(
   sentence: string,
   people: readonly ActionPerson[],
   recent: readonly string[],
+  lead = true,
 ): [string | null, string, boolean] {
   const stripped = sentence.trimStart();
+  // A short lead-in before the subject ("Behind her, Corin Ashvale peeks out", the operator, 2026-12-04: "Zero
+  // narration"): the person after it acts. ActionLines.py's twin.
+  // Its own opening subject first ("he mutters, his voice rough": his, not a lead-in's); a lead-in only when no one
+  // opens it.
+  const found = lead ? who(stripped, people, recent, false) : null;
+  if (found !== null && found[0] !== null) return found;
+  const opened = lead ? /^([^,.;:!?"“]{1,40}),\s+([\s\S]+)/u.exec(stripped) : null;
+  if (opened !== null && (opened[1] ?? '').trim().split(/\s+/u).length <= LEAD_WORDS) {
+    const after = who(opened[2] ?? '', people, recent, false);
+    if (after[0] !== null) return after;
+  }
+  if (found !== null) return [null, sentence, false];
   for (const person of [...people].sort((a, b) => b.name.length - a.name.length)) {
     const names = [person.name, ...(person.aliases ?? []), ...shortNames(person.name)]
       .map((one) => one.trim())
@@ -357,6 +372,9 @@ function who(
   }
   return [null, sentence, false];
 }
+
+/** The most words a lead-in before a sentence's subject has ("Behind her,", "At the bar,"). */
+const LEAD_WORDS = 6;
 
 /** Whether a sentence opens on the world, not a person (contract action_lines.world_openers). */
 function opensOnWorld(sentence: string): boolean {
@@ -455,9 +473,42 @@ function quoteSpeaker(
     : null;
 }
 
+/** An action's words in the simple present: its first verb and every perfect, progressive or negated past (inPresent). */
 function action(rest: string): string {
   const first = /^(\w+)([\s\S]*)/.exec(rest);
-  return first === null ? rest : `${present(first[1] ?? '')}${first[2] ?? ''}`;
+  return inPresent(first === null ? rest : `${present(first[1] ?? '')}${first[2] ?? ''}`);
+}
+
+/** A participle or past as the present, third person ("drifted" drifts, "gone" goes). */
+function third(verb: string): string {
+  const word = verb.toLowerCase();
+  return Object.hasOwn(PARTICIPLES, word) ? (PARTICIPLES[word] ?? word) : present(verb);
+}
+
+/** A third-person present as its base form ("moves" move, "watches" watch, "goes" go, "carries" carry). */
+function base(thirdPerson: string): string {
+  const word = thirdPerson.toLowerCase();
+  if (word === 'is') return 'be';
+  if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (['sses', 'shes', 'ches', 'xes', 'zes', 'oes'].some((end) => word.endsWith(end))) return word.slice(0, -2);
+  return word.endsWith('s') ? word.slice(0, -1) : word;
+}
+
+/**
+ * An action's perfect, progressive and negated pasts in the simple present (the operator, 2026-12-04: "it should be
+ * present always"): "hasn't moved" doesn't move, "has drifted" drifts, "had been watching" is watching, "was watching"
+ * is watching, "didn't move" doesn't move, "wasn't" isn't. ActionLines.py's in_present.
+ */
+export function inPresent(text: string): string {
+  return text
+    .replace(/\b(?:hasn't|hadn't|haven't)\s+been\b/giu, "isn't")
+    .replace(/\b(?:hasn't|hadn't|haven't|didn't)\s+(\w+)/giu, (_all, verb: string) => `doesn't ${base(third(verb))}`)
+    .replace(/\b(?:had|has|have)\s+been\s+(\w+ing)\b/giu, 'is $1')
+    .replace(/\b(?:had|has|have)\s+(\w+)/giu, (all, verb: string) =>
+      Object.hasOwn(PARTICIPLES, verb.toLowerCase()) || verb.toLowerCase().endsWith('ed') ? third(verb) : all,
+    )
+    .replace(/\bwasn't\b/giu, "isn't")
+    .replace(/\bwas\s+(\w+ing)\b/giu, 'is $1');
 }
 
 /** The last present person a text names, or null. */

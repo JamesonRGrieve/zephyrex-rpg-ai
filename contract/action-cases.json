@@ -1320,6 +1320,59 @@
         [null, ["narrate"], ["The dice cup rolls across the sticky boards."]],
         [null, ["do"], ["scrambles backward, hands up."]]
       ]
+    },
+    {
+      "name": "A short lead-in before the subject (the operator, 2026-12-04: \"Behind her, Corin Ashvale peeks out\" left as narration; \"Zero narration\"): the person after it acts",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Behind her, Bram Holloway peeks out from behind the pillar. Rain drums on the roof."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        ["bram", ["do"], ["peeks out from behind the pillar."]],
+        [null, ["narrate"], ["Rain drums on the roof."]]
+      ],
+      "wrong": ["Behind her, Bram Holloway peeks out from behind the pillar."],
+      "solo": [[null, ["narrate"], ["Rain drums on the roof."]]]
+    },
+    {
+      "name": "An action in the perfect is in the present (the operator, 2026-12-04: \"Brakka Ironmantle hasn't moved from her spot, but her hand has drifted\": \"it should be present always\")",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Bram Holloway hasn't moved from his spot, but his hand has drifted to his sword."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "bram",
+          ["do"],
+          ["doesn't move from his spot, but his hand drifts to his sword."]
+        ]
+      ],
+      "wrong": [
+        "Bram Holloway hasn't moved from his spot, but his hand has drifted to his sword."
+      ],
+      "solo": []
     }
   ],
   "typed_cases": [

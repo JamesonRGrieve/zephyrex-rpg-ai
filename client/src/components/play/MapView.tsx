@@ -13,6 +13,7 @@ import {
   useSceneView,
   type ViewToken,
 } from '@zephyrex/vtt-play';
+import { type NamedPerson, caption, shownName } from '~/features/chat/naming';
 import { mapChoices } from '~/features/play/seatActions';
 import { LoadProblem } from 'zephyrex/ui/load-problem';
 import { useId, useState } from 'react';
@@ -28,8 +29,11 @@ export function MapView({
   onOpenRecord,
   seatPersonId = null,
   onAct,
+  naming = [],
 }: {
   campaignId: string | null;
+  /** Who the party knows by name (features/chat/naming): a token of someone unknown is shown by their description. */
+  naming?: readonly NamedPerson[];
   personHref?: (id: string) => string | null;
   /** A person named in the area view: their record, in the drawer, as the seat may see it. */
   onOpenRecord?: (personId: string) => void;
@@ -113,7 +117,14 @@ export function MapView({
     <div className='mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 px-3 pt-3 pb-4'>
       {views}
       {scenes}
-      <PlayScene sceneId={scene.data ?? ''} campaignId={campaignId} gm={gm} seatPersonId={seatPersonId} onAct={onAct} />
+      <PlayScene
+        sceneId={scene.data ?? ''}
+        campaignId={campaignId}
+        gm={gm}
+        seatPersonId={seatPersonId}
+        onAct={onAct}
+        naming={naming}
+      />
     </div>
   );
 }
@@ -129,19 +140,32 @@ function PlayScene({
   gm,
   seatPersonId,
   onAct,
+  naming,
 }: {
   sceneId: string;
   campaignId: string;
   gm: boolean;
   seatPersonId: string | null;
   onAct?: (line: string, targetId: string | null) => void;
+  naming: readonly NamedPerson[];
 }): ReactElement {
   const client = useClient();
   const scene = useSceneView(sceneId);
   const [announcement, setAnnouncement] = useState('');
-  const { data } = scene;
-  if (data.state === 'loading') return <SkeletonRows rows={4} />;
-  if (data.state === 'failed') return <LoadProblem what='the map' error={data.error} onRetry={scene.retry} />;
+  const { data: loaded } = scene;
+  if (loaded.state === 'loading') return <SkeletonRows rows={4} />;
+  if (loaded.state === 'failed') return <LoadProblem what='the map' error={loaded.error} onRetry={scene.retry} />;
+  // The tokens as the party knows them (the operator, 2026-12-04: "Map also leaks character names"): a person no PC
+  // has learned the name of is labelled by their description. The GM sees every name.
+  const data = gm
+    ? loaded
+    : {
+        ...loaded,
+        view: {
+          ...loaded.view,
+          tokens: loaded.view.tokens.map((one) => (one.name ? { ...one, name: caption(shownName(one.name, naming)) } : one)),
+        },
+      };
   const move = (one: ViewToken, x: number, y: number): void => {
     void scene.move(one, x, y);
     setAnnouncement(`${one.name ?? 'Token'} moved`);

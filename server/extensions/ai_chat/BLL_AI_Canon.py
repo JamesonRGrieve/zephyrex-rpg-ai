@@ -194,7 +194,8 @@ class CanonCheckManager(AbstractBLLManager[Any], RouterMixin):
         listed = ModelEndpointManager(requester_id=str(self.requester.id), model_registry=self.model_registry).list()
         rows = [row for row in listed if (row.api or "chat") == "chat" and "search" not in (row.roles or [])]
         endpoint = (
-            next((row for row in rows if "summary" in (row.roles or [])), None)
+            # The narrator tier writes the why (contract endpoint_tier: no summary-tier model).
+            next((row for row in rows if "story" in (row.roles or [])), None)
             or next((row for row in rows if row.is_default), None)
             or next(iter(rows), None)
         )

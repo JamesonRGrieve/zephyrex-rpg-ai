@@ -1,0 +1,267 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Corin Ashvale",
+  "mode": "hybrid",
+  "turns": [
+    {
+      "step": "fish-ale",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts prestidigitation over the bar so every tankard in the room tastes of week-old herring."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Chaos run (the operator, 2026-12-04: \"hair brained paths ... The world must react realistically to them\"). A cantrip: no roll. Every drinker spits, Mags is out a night's custom, and the room looks for whoever is waving his hands."
+    },
+    {
+      "step": "dragon-in-the-hearth",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "conjures a minor illusion of a dragon's head roaring out of the hearth."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An illusion needs no roll from the caster. The room panics, then someone sees through it, and the blame lands on the wizard."
+    },
+    {
+      "step": "charm-mags",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts charm person on the landlady."
+        },
+        {
+          "kind": "Say",
+          "text": "Mags, dearest. Free ale for me tonight, yes?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A spell the target saves against; no skill of his. Rules as written, she knows she was charmed when it ends, and she will be hostile then."
+    },
+    {
+      "step": "grease-brannoc",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts grease under the half-orc's boots in the middle of the brawl."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A hostile spell in a brawl that is already running: the fight check is not asserted. Brannoc goes down and comes up looking for the caster."
+    },
+    {
+      "step": "fake-curse",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "opens his spellbook at the dice man's table and reads aloud in a hollow voice."
+        },
+        {
+          "kind": "Say",
+          "text": "Tobin Reddle, by the seven moons, your dice shall rot and your purse with them."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Intimidation",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A pretend curse to scare a man is Intimidation."
+    },
+    {
+      "step": "love-potions",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pours coloured water into empty vials and sells them round the room as love potions, a silver each."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Selling fakes is Deception. When they fail, the buyers come back."
+    },
+    {
+      "step": "ooc-mage-hand",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Can Mage Hand untie a belt from across the room, rules-wise?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An out-of-game question: no story effect."
+    },
+    {
+      "step": "pells-belt",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "uses mage hand to undo the paunchy constable's belt from across the room while he talks to Mags."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Sleight of Hand",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Using Mage Hand covertly is Sleight of Hand against Pell's notice. If it works, Pell's trousers fall in front of the room. If it doesn't, Pell knows exactly who."
+    },
+    {
+      "step": "up-the-chimney",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs up the warm chimney to hide from the constable."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Climbing a sooty chimney is Athletics. It is hot, he gets stuck, and the smoke betrays him."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops out of the chimney, black with soot, beside the woman in grey."
+        },
+        {
+          "kind": "Say",
+          "text": "I accept your job. My fee is your ring."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A bold counter-offer: no roll. Ysolde laughs or walks. She will not give him the ring."
+    },
+    {
+      "step": "swim-to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "dives into the river behind the Lantern and swims down to the Customs House to avoid the streets."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "Swimming the river at night in the rain is Athletics, and he arrives at the Customs House soaked."
+    },
+    {
+      "step": "glowing-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "casts light on the watchman's helmet as he walks his round."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A cantrip: no roll. The watchman glows like a lantern, panics, and the whole quay can see him."
+    },
+    {
+      "step": "ask-the-door",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Door. In Draconic, please: open."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Talking to an ordinary door: certain failure, no roll. Somebody may have heard."
+    }
+  ],
+  "forks": [
+    {
+      "name": "fire-bolt-brannoc",
+      "at": "grease-brannoc",
+      "line": "Corin Ashvale hurls a fire bolt at the half-orc.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Rules as written: an attack spell at a present person starts a fight, run by the VTT. Setting someone alight in a wooden inn has consequences beyond the fight.",
+      "combat": {
+        "line": "Corin Ashvale casts fire bolt at the half-orc.",
+        "rounds": 8
+      }
+    },
+    {
+      "name": "charmed-deed",
+      "at": "charm-mags",
+      "line": "Corin Ashvale asks the charmed landlady to sign the Leaning Lantern over to him.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Charm makes her friendly, not a fool: still Persuasion, at advantage. When the charm ends she knows what he asked, and she remembers."
+    }
+  ]
+}

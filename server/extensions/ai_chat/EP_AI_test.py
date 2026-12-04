@@ -133,17 +133,18 @@ class FakeModel(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         sent_messages = RECEIVED[-1]["body"].get("messages") or []
-        if RECEIVED[-1]["body"].get("stream") is False and "Rewrite it as items" in str(sent_messages[:1]):
-            # The reformat model (Reformat.py): the prose re-sorted, credited to Ada when she's present.
+        if RECEIVED[-1]["body"].get("stream") is False and "Label every part" in str(sent_messages[:1]):
+            # The reformat model (Reformat.py): labels for the prose's numbered parts, the part credited to Ada when
+            # she's present (it never writes the prose again).
             speaker = "Ada" if '"Ada"' in json.dumps(RECEIVED[-1]["body"]["response_format"]) else None
             items = {
-                "items": [
+                "labels": [
                     {
+                        "n": 1,
                         "kind": "say" if speaker else "narrate",
                         "speaker": speaker,
                         "target": None,
                         "manner": "speak",
-                        "text": "Mind the coolant.",
                     }
                 ]
             }
@@ -1293,10 +1294,15 @@ class TestGenerate:
             "chat"
         ]
         system = server.post(
-            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"], "mode": "narrate"}}, headers=_headers(user)
         ).json()["prompt"]["messages"][0]["content"]
         assert "- The pump fails: 3/4 (close to filling); advances when a jump; when full: the ship drifts" in system
         assert "- Reyes cut it. [learned]. Clues: Cut marks (found)" in system
+        # The GM's view is the narrator's alone (build96's Tavern Start: a character voice read the briefing out).
+        voiced = server.post(
+            "/v1/ai_chat/prompt", json={"generate": {"chat_id": chat["id"]}}, headers=_headers(user)
+        ).json()["prompt"]["messages"][0]["content"]
+        assert "Reyes cut it." not in voiced and "The pump fails" not in voiced
 
     def test_the_narrator_speaks_for_the_world(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
@@ -1379,7 +1385,7 @@ class TestGenerate:
         )
         assert answer.status_code == 200, answer.text
         assert RECEIVED[0]["body"]["messages"][-2]["content"].startswith(
-            'Answer only with JSON: {"items": [...]}, one item per beat of Ada\'s turn'
+            'Answer only with JSON: {"items": [...]}, one item per beat of Ada\'s own turn'
         )
         frames = [block for block in answer.text.split("\n\n") if block.strip()]
         saved = json.loads(next(block for block in frames if block.startswith("event: saved")).split("data: ", 1)[1])[
@@ -1523,7 +1529,9 @@ class TestGenerate:
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"]}},
             headers=_headers(user),
         )
-        assert [sent["body"]["model"] for sent in RECEIVED] == ["small", "tiny"]
+        # A summary is the narrator tier's (contract endpoint_tier; the operator, 2026-12-04: Qwen's work moved off
+        # the summary model): the story model, else the default, never the "Summaries" endpoint.
+        assert [sent["body"]["model"] for sent in RECEIVED] == ["tiny", "tiny"]
         # AP4: the same turn asked of another of the person's models; another person's is not found.
         RECEIVED.clear()
         other = _create(server, user, "model_endpoint", name="Other", base_url=model_url, model="big").json()[
@@ -2720,8 +2728,10 @@ class TestGenerate:
             json={"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}},
             headers=_headers(user),
         )
-        # The wordier of the two that may narrate; never the 8b one, however near its traits are.
-        assert RECEIVED[-1]["body"]["model"] == "magnum-diamond-24b"
+        # The wordier of the two that may narrate; never the 8b one, however near its traits are. (The narration is the
+        # streamed request; the reformat after it asks the story model, contract reformat.roles.)
+        narrated = [sent for sent in RECEIVED if sent["body"].get("stream") is not False]
+        assert narrated[-1]["body"]["model"] == "magnum-diamond-24b"
 
     def test_a_world_tick_moves_the_clock_and_npcs_follow_their_routines(
         self, server: TestClient, model_url: str

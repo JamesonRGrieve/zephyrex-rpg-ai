@@ -1471,7 +1471,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       return [{ speaker_id: null as string | null, text: streamText }];
     const seatName = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
     const castList = voicedCast;
-    const parts = narrateSegments(streamText, castList, seatName).filter((part) => part.text.trim() !== '');
+    // Each present person's action is their action line as it streams, not only once the reformat has sorted it (the
+    // operator, 2026-12-04: "That last box should be real time ... Zero narration"): the same pass the saved lines get.
+    const parts = actedParts(
+      narrateSegments(streamText, castList, seatName).filter((part) => part.text.trim() !== ''),
+      describedPeople(castList, naming),
+      groupModes.multi_actor === false,
+    );
     return parts.length === 0 ? [{ speaker_id: null, text: streamText }] : parts;
   })();
   useEffect(() => {
@@ -3228,6 +3234,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             gm={chat.seat === 'gm'}
             seatPersonId={chat.seat === 'gm' ? null : play.playingId}
             onAct={act}
+            naming={naming}
             onOpenRecord={(personId) => {
               if (!chat.campaign_id) return;
               drawer?.open(
@@ -3549,14 +3556,19 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                   ? null
                   : { id: play.playingId, name: castById.get(play.playingId)?.name ?? 'You' }
                 : { id: 'persona', name: persona?.name ?? 'You' },
+              // Shown as the party knows them (the operator, 2026-12-04: "The target selector in action/speak shows
+              // true names not present aliases"): a person whose name no PC has learned is their description; the
+              // line still carries their id.
               speakers: chat.character_ids.flatMap((id) => {
                 const member = castById.get(id);
-                return member === undefined ? [] : [{ id, name: member.name }];
+                return member === undefined ? [] : [{ id, name: caption(shownName(member.name, naming)) }];
               }),
               present: [
                 ...chat.character_ids.flatMap((id) => {
                   const member = castById.get(id);
-                  return member === undefined || id === play.playingId ? [] : [{ id, name: member.name }];
+                  return member === undefined || id === play.playingId
+                    ? []
+                    : [{ id, name: caption(shownName(member.name, naming)) }];
                 }),
                 // Who else the story has in view: anyone of the campaign's people named in the last
                 // few lines (a hostile, an NPC), so a Do or Say can be aimed at them.
@@ -3571,7 +3583,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                       );
                   })
                   .slice(0, 12)
-                  .map((one) => ({ id: one.id, name: one.name })),
+                  .map((one) => ({ id: one.id, name: caption(shownName(one.name, naming)) })),
               ],
             }
           }

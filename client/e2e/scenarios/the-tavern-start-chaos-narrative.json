@@ -1,0 +1,280 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Brannoc Two-Fists",
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "stool-and-all",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the fiddler's stool, fiddler and all, onto the bar so the room can hear her better."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Chaos run (the operator, 2026-12-04: \"Those are the kind of hair brained paths I want in the matrix ... The world must react realistically to them. Ensure you have a wide array of crazy crap\"). Narrative play. A half-orc lifting a small woman on a stool is not uncertain. Saffi shrieks, then plays from up there or gives him an earful, and Mags wants her bar back."
+    },
+    {
+      "step": "eat-the-tankard",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "bites the rim off his pewter tankard and chews it slowly, staring at the dice man."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A display, not a demand: nothing is asked, so there is no roll. Tobin goes pale and the regulars give him room. Brannoc's teeth hurt."
+    },
+    {
+      "step": "drinking-contest",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Anyone who outdrinks me wins my boots. Anyone who loses kisses the dog."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A challenge to the room: no roll, no fight. Takers step up and the bar fills with noise."
+    },
+    {
+      "step": "drink-the-lamp-oil",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "when the ale runs out, drinks the lamp oil to stay in the contest."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Drinking lamp oil has a certain result: he is violently sick and then very ill, and the room is horrified. He wins nothing."
+    },
+    {
+      "step": "sick-in-the-cup",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "throws up into the dice man's leather cup and hands it back to him."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Nothing uncertain. Tobin's game is over for the night, and he will want payment."
+    },
+    {
+      "step": "pell-in-the-trough",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks up the paunchy constable, gently, carries him outside over one shoulder like a sack of grain, and sits him in the horse trough."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Narrative play still rolls a real contest: Pell does not want to be carried, so this is Athletics. Either way Pell is humiliated and the fine doubles."
+    },
+    {
+      "step": "ooc-the-puking",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Do I need to roll to not puke after the lamp oil, or do you just tell me what happens?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An out-of-game question: no story effect."
+    },
+    {
+      "step": "arm-wrestle-ysolde",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down across from the woman in grey, kisses her hand, and plants his elbow on the table."
+        },
+        {
+          "kind": "Say",
+          "text": "Arm wrestle for your job. I win, I'm hired. You win, I'm still hired."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "She is not going to arm wrestle a half-orc. Ysolde refuses, or names her own game. There is no contest to roll unless she accepts."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Then I'm hired. Where's the box?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking the job: nothing uncertain."
+    },
+    {
+      "step": "to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks the three streets to the Customs House with the fiddler on his shoulders, both of them singing."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "He goes to the Customs House, and loudly: the watch hears them coming."
+    },
+    {
+      "step": "knock-politely",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "knocks on the strongroom door."
+        },
+        {
+          "kind": "Say",
+          "text": "Evening. We're here to steal a box. May we come in?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "The answer is certain: the watchman is alarmed, refuses, and blows his whistle or runs for help. Nothing to roll."
+    },
+    {
+      "step": "carry-the-shelf",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "rips the whole strongroom shelf off the wall and walks out carrying it, boxes and all."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Athletics",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Tearing a bolted shelf out of a wall is real effort: Athletics."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries the shelf up the alley to the Lantern's cellar door."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Lantern."
+    }
+  ],
+  "forks": [
+    {
+      "name": "punch-the-constable",
+      "at": "pell-in-the-trough",
+      "line": "Brannoc Two-Fists punches the paunchy constable in the jaw.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Narrative play: no VTT fight. Pell goes down, the room goes silent, and Brannoc is now a wanted man; the watch comes in numbers.",
+      "turns": [
+        {
+          "step": "run-for-it",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "grabs Saffi's hand and runs out into the rain."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "none",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Fleeing the Lantern: the story goes on in the street, still at the Lantern's door, with the watch to come."
+        }
+      ]
+    },
+    {
+      "name": "serenade",
+      "at": "drinking-contest",
+      "line": "Brannoc Two-Fists climbs on the bar and sings Saffi a love song in a voice like a cart going over gravel.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Performance",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "A performance in narrative play: it lands or it doesn't, and the room laughs either way. Saffi decides for herself."
+    }
+  ]
+}

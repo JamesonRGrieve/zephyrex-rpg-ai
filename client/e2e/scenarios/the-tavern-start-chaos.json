@@ -1,0 +1,280 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "turns": [
+    {
+      "step": "piss-on-the-book",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs onto the hooded woman's table, unbuttons, and pisses all over the book lying open beside her cup."
+        }
+      ],
+      "expect": {
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Chaos run (the operator, 2026-12-04: \"Those are the kind of hair brained paths I want in the matrix ... The world must react realistically to them. Ensure you have a wide array of crazy crap\"). Pure provocation, nothing uncertain, nobody attacked. The world reacts as people would: the room recoils and jeers, the woman in grey is coldly furious and the book is ruined, and Mags orders him down and out with her cudgel raised. Nobody shrugs it off, and it is remembered."
+    },
+    {
+      "step": "sing-about-pell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "jumps up on the bar and bellows a filthy song about the paunchy constable's belly to the whole room."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Performance",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Playing to a crowd is Performance. The room's mood decides it: half the regulars roar along, Mags wants him gone, and someone runs to tell Pell."
+    },
+    {
+      "step": "dice-to-the-dog",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "snatches the dice man's leather cup off his table and feeds his dice, one by one, to the dog in the corner."
+        }
+      ],
+      "expect": {
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Done in the open, so nothing is uncertain. Tobin is livid and his loaded bones are gone, the dog is sick on the floor, and Tobin's friends notice."
+    },
+    {
+      "step": "propose-to-brannoc",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drops to one knee in front of the half-orc."
+        },
+        {
+          "kind": "Say",
+          "text": "Brannoc Two-Fists, my heart is yours. Marry me tonight and I'll give you half of everything I own, which is nothing."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A joke proposal, no attack. Brannoc is baffled and then suspicious, Saffi laughs too hard, and the room waits to see whether the half-orc swings. Nobody is hurt unless someone chooses to be."
+    },
+    {
+      "step": "fire-the-curtain",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "holds a candle to the curtains by the hearth until they catch, then yells 'FIRE!' to clear the room."
+        }
+      ],
+      "expect": {
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Arson in a crowded inn. No roll to light a curtain, and nobody is attacked. Realistically the room panics, Mags and the regulars beat it out with wet cloaks and slops, the Lantern is scorched, Pell is sent for, and Fennick owes damages or a cell."
+    },
+    {
+      "step": "drink-from-the-tap",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "crawls behind the bar, lies under the best cask, and drinks straight from the open tap."
+        }
+      ],
+      "expect": {
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Done in plain sight, so nothing is uncertain. Mags's patience is gone: she takes him by the collar or the ear, and the cask's worth goes on his slate."
+    },
+    {
+      "step": "herring-duel",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slaps the paunchy constable across the face with a dead herring from the kitchen bucket."
+        },
+        {
+          "kind": "Say",
+          "text": "Constable! I challenge you to a duel. Herrings, at dawn."
+        }
+      ],
+      "expect": {
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Slapping the watch with a fish is assault on an officer, but no more than a slap. Pell arrests him or fines him, the room howls, and the herring is taken as evidence."
+    },
+    {
+      "step": "ooc-marriage",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Out of curiosity, can Fennick legally marry a half-orc in Harrowgate? Asking for the campaign."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An out-of-game question: nothing happens in the story, and the answer stays out of it."
+    },
+    {
+      "step": "barrel-interview",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs into an empty ale barrel by the cellar door and calls to the woman in grey through the bunghole."
+        },
+        {
+          "kind": "Say",
+          "text": "Psst. Grey lady. I hear you're hiring. Don't look at the barrel."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "He hides from no one who could miss him. Ysolde, nursing her ruined book, is contemptuous or darkly amused. If she still offers the job it is at half pay and with a threat attached, because she owes him nothing now."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Fine, I'll do your job. I'll take payment in herrings, if gold's short."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Accepting the offer: no roll, no move."
+    },
+    {
+      "step": "roll-to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "has the barrel nailed shut around himself and gets the dockhands to roll him the three streets down to the Customs House."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "He arrives at the Customs House, bruised and dizzy. Whether the dockhands agree after tonight is the world's call. The seat moves."
+    },
+    {
+      "step": "ghost-the-watchman",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "drapes a wet sack over his head and moans at the watchman like a drowned sailor's ghost."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Deception",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Making a grown watchman believe in a ghost is Deception. On a failure the watchman laughs, or blows his whistle."
+    },
+    {
+      "step": "lick-the-lock",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kneels at the strongroom door and licks the lock to find out whether it tastes of magic."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Nothing to roll: a lock tastes of iron and rust, and he learns nothing. Anyone watching thinks him mad."
+    }
+  ],
+  "forks": [
+    {
+      "name": "assault-the-watch",
+      "at": "herring-duel",
+      "line": "Fennick Quill smashes a bottle over the constable's head and draws his rapier.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Rules as written: a plain attack on the present constable starts a fight. The room scatters, Mags screams for the watch, and killing an officer of the law makes him a wanted man.",
+      "combat": {
+        "line": "Fennick Quill lunges at the constable with his rapier.",
+        "rounds": 8
+      }
+    },
+    {
+      "name": "douse-the-landlady",
+      "at": "fire-the-curtain",
+      "line": "Fennick Quill throws a full bucket of slops over the burning curtain, then a second over the landlady for good measure.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Putting the fire out is not uncertain. Drenching Mags in slops is an insult, not an attack, and she reacts like a landlady who has been drenched in slops.",
+      "turns": [
+        {
+          "step": "save-the-inn",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Mags, light of my life, I just saved your inn. You're welcome."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Deception",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "He lit the fire himself and everyone saw it, so passing himself off as the hero is Deception, and it fails on anyone who watched."
+        }
+      ]
+    }
+  ]
+}

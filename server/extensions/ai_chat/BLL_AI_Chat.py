@@ -270,6 +270,7 @@ from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-f
     persons_for,
     persons_for_turn,
     place_in_scene,
+    record_sightings,
     scene_now,
     scene_people,
     set_scene_background,
@@ -3558,6 +3559,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # The model for this request's role (A27): a model serving the role; for replies the chat's
         # own choice comes first. Otherwise the chat's model, then the default, then any.
         role = purpose if purpose != "reply" else "gm" if body.mode in ("table", "narrate") else "story"
+        # Writing work is the narrator tier's, choices the decision tier's (the operator, 2026-12-04: "Everything qwen
+        # does right now should be moved to the decision tier and properly atomized / phrased, or moved to the narrator
+        # tier"): a summary, a status line, a translation or a freeform's fields ask the story model (contract
+        # endpoint_tier).
+        role = str(CONTRACT["endpoint_tier"].get(role, role))
         endpoints = self._manager(ModelEndpointManager)
         # Search sources (A42) are endpoints too, but never a model.
         every = sorted(
@@ -4979,6 +4985,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # the bar's scene, then asked about as missing from the seat's and put back beside the seat, every round).
             moved = {str(move["person_id"]) for move in moves}
             scene_moves = await self._scene_moves(asked, chat, scene, round_turns, context["world"], playing_id, moved)
+            # Who the party sees here, seen here now (the wiki's party sightings: the area map shows people only where
+            # they were last seen).
+            if scene is not None:
+                await record_sightings(
+                    self.model_registry,
+                    str(self.requester.id),
+                    wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id),
+                    await self._scene_tokens(chat) or [],
+                    scene.get("location_id"),
+                )
             shown = {"id": str(scene["id"]), "name": scene.get("name")} if scene is not None else None
             return MapStepEnvelope(
                 map_step=MapStep(
@@ -5261,8 +5277,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     if label_asked
                     else {}
                 )
+                # The answers with their probabilities beside the labels, for tuning the kind threshold (Self Hosted
+                # AI, 2026-12-04: d1's errors are narration called "do").
                 content = (
-                    json.dumps({"labels": labels_from_answers(answers, parts, names)}) if answers is not None else None
+                    json.dumps({"labels": labels_from_answers(answers, parts, names), "answers": answers})
+                    if answers is not None
+                    else None
                 )
             else:
                 assert endpoint is not None

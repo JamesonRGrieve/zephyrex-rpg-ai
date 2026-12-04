@@ -24,6 +24,7 @@ import {
   type EndpointApi,
   type EndpointRole,
   type InstructTemplateId,
+  ENDPOINT_TIER,
   HORDE,
   isSearchApi,
   LIMITS,
@@ -193,7 +194,9 @@ export function roleOf(
   mode: z.infer<typeof request>['mode'],
   purpose: 'reply' | 'summary' | 'translate' = 'reply',
 ): EndpointRole {
-  if (purpose !== 'reply') return purpose;
+  // Writing work is the narrator tier's (contract endpoint_tier; the operator, 2026-12-04: "Everything qwen does right
+  // now should be moved to the decision tier ... or moved to the narrator tier"). Prompt.py's _inputs twin.
+  if (purpose !== 'reply') return (ENDPOINT_TIER[purpose] ?? purpose) as EndpointRole;
   return mode === 'table' || mode === 'narrate' ? 'gm' : 'story';
 }
 

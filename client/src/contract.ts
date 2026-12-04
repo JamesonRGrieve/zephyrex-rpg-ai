@@ -8,6 +8,8 @@
 import contract from '../../contract/rpg_ai.json';
 
 export const LIMITS = contract.limits;
+/** Which tier serves a purpose's role (contract endpoint_tier): writing the narrator's, choices the decision model's. */
+export const ENDPOINT_TIER: Readonly<Record<string, string>> = contract.endpoint_tier;
 export const CARD_SPECS = contract.card_specs;
 export const SAMPLER_RANGES = contract.sampler_ranges;
 export const PRESET_DEFAULTS = contract.preset_defaults;

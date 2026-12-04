@@ -1,0 +1,281 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Pip the Unwise",
+  "start": {
+    "make": "freeform",
+    "name": "Pip the Unwise"
+  },
+  "mode": "narrative",
+  "turns": [
+    {
+      "step": "goat-pint",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks in out of the rain leading a goat on a rope and orders it a pint."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Chaos run (the operator, 2026-12-04: \"hair brained paths ... The world must react realistically to them\"). Narrative play, nothing uncertain. Mags's reaction, the dog's, and the goat's are the world's."
+    },
+    {
+      "step": "chicken-coin",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "tries to pay for the goat's pint with a live chicken from under his coat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Nothing uncertain: Mags takes it or throws him out. The chicken gets loose."
+    },
+    {
+      "step": "conga",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "starts a conga line straight through the middle of the brawl, singing."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Performance",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Playing to the room is Performance. Brawlers join in, or flatten him."
+    },
+    {
+      "step": "headbutt-brakka",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Dwarf! Headbutting contest. First to fall down pays for the goat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A challenge; Brakka's answer is her own. No roll unless she accepts."
+    },
+    {
+      "step": "hide-from-pell",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "dives under the grey-hooded woman's table and hides behind her cloak when the constable walks in."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Hiding from Pell is Stealth. The woman in grey certainly knows he's there."
+    },
+    {
+      "step": "false-confession",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "crawls out and grabs the constable's sleeve."
+        },
+        {
+          "kind": "Say",
+          "text": "I did it! All of it! The chicken, the fire, the thing at the mill!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Confessing to crimes nobody has reported: no roll. Pell is baffled, then curious, then wants to know about the mill."
+    },
+    {
+      "step": "ooc-the-goat",
+      "items": [
+        {
+          "kind": "Out of game",
+          "text": "Does the goat count as a party member for splitting the reward?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "An out-of-game question: no story effect."
+    },
+    {
+      "step": "marry-mags",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mags, I'll settle my tab the honourable way. Marry me."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Persuasion",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "A proposal to settle a debt is Persuasion, and Mags is not amused."
+    },
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Grey lady, I'll do your job, if the goat comes too."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking the offer: no roll. Ysolde's terms are hers."
+    },
+    {
+      "step": "goat-to-the-customs-house",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "rides the goat the three streets down to the Customs House."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "Arriving at the Customs House: nothing uncertain, and a goat."
+    },
+    {
+      "step": "goat-distraction",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slaps the goat on the rump and sends it charging into the Customs House yard to draw the watchman off."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Animal Handling",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Getting a goat to charge where you want is Animal Handling."
+    },
+    {
+      "step": "lift-the-box",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slips into the strongroom and lifts the heron box while the watchman chases the goat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "Stealth",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking it while the watchman is busy is Stealth."
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "carries the heron box back up the alley to the Lantern's cellar door, whistling for the goat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The seat moves back to the Lantern."
+    }
+  ],
+  "forks": [
+    {
+      "name": "goat-in-the-brawl",
+      "at": "conga",
+      "line": "Pip the Unwise lets the goat off its rope in the middle of the brawl.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Narrative play: no VTT fight. The goat butts whoever is nearest, and the brawl turns on the goat's owner."
+    },
+    {
+      "name": "caught-under-the-table",
+      "at": "hide-from-pell",
+      "line": "Pip the Unwise sneezes loudly from under the table.",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Nothing uncertain: Pell finds him. Ysolde is not pleased he hid behind her.",
+      "turns": [
+        {
+          "step": "talk-to-pell",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Constable! I was guarding the lady's ankles."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "needs_roll": "Persuasion",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay"
+          },
+          "why": "Talking his way out is Persuasion, or a night in the cells."
+        }
+      ]
+    }
+  ]
+}

@@ -111,3 +111,20 @@ def test_presence_is_who_has_a_token_on_the_current_scene(monkeypatch: pytest.Mo
     assert asyncio.run(WikiReads.scene_people(None, "u1", "c1")) is None
     monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, _name: None)
     assert asyncio.run(WikiReads.scene_people(None, "u1", "c1")) is None
+
+
+def test_the_party_sees_everyone_on_its_scene(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The operator, 2026-12-04: NPCs on the area map only where the party last saw them (the wiki's record_sightings).
+    import asyncio
+
+    recorded: list[Any] = []
+
+    def record_sightings(_registry: Any, _requester: str, campaign: str, sightings: list[Any]) -> dict[str, Any]:
+        recorded.append((campaign, sightings))
+        return {"recorded": len(sightings)}
+
+    monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, name: record_sightings)
+    assert asyncio.run(WikiReads.record_sightings(None, "u1", "c1", ["mags", "pell", "mags"], "lantern"))
+    assert recorded == [("c1", [{"person_id": "mags", "location_id": "lantern"}, {"person_id": "pell", "location_id": "lantern"}])]
+    # No place, no one: nothing recorded.
+    assert not asyncio.run(WikiReads.record_sightings(None, "u1", "c1", ["mags"], None))

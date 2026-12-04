@@ -254,11 +254,31 @@ def second_person(sentence: str) -> bool:
     return first is not None and first.group(1).lower() in ACTIONS["second_person"]
 
 
-def _who(sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[str]) -> tuple[str | None, str, bool]:
+#: The most words a lead-in before a sentence's subject has ("Behind her,", "At the bar,").
+LEAD_WORDS = 6
+
+
+def _who(
+    sentence: str, people: Sequence[Mapping[str, Any]], recent: Sequence[str], lead: bool = True
+) -> tuple[str | None, str, bool]:
     """Whose action a sentence is, its words after the subject, and whether the subject is a possessive: a
     present person's name (whole, first name or alias) opening it, or a pronoun meaning one of ``recent``
-    (antecedent). A possessive's words keep it ("'s spine stiffens"). (None, sentence, False) when neither."""
+    (antecedent), after a short lead-in when there is one ("Behind her, Corin Ashvale peeks out": the operator,
+    2026-12-04, "Zero narration"). A possessive's words keep it ("'s spine stiffens"). (None, sentence, False) when
+    neither."""
     stripped = sentence.lstrip()
+    # Its own opening subject first ("he mutters, his voice rough": his, not a lead-in's); a lead-in only when no one
+    # opens it.
+    own = _who(stripped, people, recent, lead=False) if lead else None
+    if own is not None and own[0] is not None:
+        return own
+    opened = re.match(r"([^,.;:!?\"\u201c]{1,40}),\s+(.+)", stripped, re.DOTALL) if lead else None
+    if opened is not None and len(opened.group(1).split()) <= LEAD_WORDS:
+        after = _who(opened.group(2), people, recent, lead=False)
+        if after[0] is not None:
+            return after
+    if own is not None:
+        return None, sentence, False
     for person in sorted(people, key=lambda one: -len(str(one["name"]))):
         names = [str(person["name"]), *(str(alias) for alias in person.get("aliases") or [])]
         names += short_names(str(person["name"]))
@@ -362,9 +382,55 @@ def _quote_speaker(
 
 
 def _action(rest: str) -> str:
-    """An action's words with its first verb in the present: "rose from her seat." rises from her seat."""
+    """An action's words in the simple present: its first verb ("rose from her seat." rises from her seat.) and every
+    perfect, progressive or negated past in it (in_present)."""
     first = re.match(r"(\w+)(.*)", rest, re.DOTALL)
-    return f"{present(first.group(1))}{first.group(2)}" if first is not None else rest
+    return in_present(f"{present(first.group(1))}{first.group(2)}" if first is not None else rest)
+
+
+def _third(verb: str) -> str:
+    """A participle or past as the present, third person ("drifted" drifts, "gone" goes)."""
+    found = ACTIONS["participles"].get(verb.lower())
+    return str(found) if found is not None else present(verb)
+
+
+def _base(third: str) -> str:
+    """A third-person present as its base form ("moves" move, "watches" watch, "goes" go, "carries" carry)."""
+    word = third.lower()
+    if word == "is":
+        return "be"
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith(("sses", "shes", "ches", "xes", "zes", "oes")):
+        return word[:-2]
+    return word[:-1] if word.endswith("s") else word
+
+
+def in_present(text: str) -> str:
+    """An action's perfect, progressive and negated pasts in the simple present (the operator, 2026-12-04: "it should
+    be present always"): "hasn't moved" doesn't move, "has drifted" drifts, "had been watching" is watching, "was
+    watching" is watching, "didn't move" doesn't move, "wasn't" isn't."""
+    told = re.sub(r"\b(?:hasn't|hadn't|haven't)\s+been\b", "isn't", text, flags=re.IGNORECASE)
+    told = re.sub(
+        r"\b(?:hasn't|hadn't|haven't|didn't)\s+(\w+)",
+        lambda found: f"doesn't {_base(_third(found.group(1)))}",
+        told,
+        flags=re.IGNORECASE,
+    )
+    told = re.sub(r"\b(?:had|has|have)\s+been\s+(\w+ing)\b", r"is \1", told, flags=re.IGNORECASE)
+    told = re.sub(
+        r"\b(?:had|has|have)\s+(\w+)",
+        lambda found: (
+            _third(found.group(1))
+            if found.group(1).lower() in ACTIONS["participles"] or found.group(1).lower().endswith("ed")
+            else found.group(0)
+        ),
+        told,
+        flags=re.IGNORECASE,
+    )
+    told = re.sub(r"\bwasn't\b", "isn't", told, flags=re.IGNORECASE)
+    told = re.sub(r"\bwas\s+(\w+ing)\b", r"is \1", told, flags=re.IGNORECASE)
+    return told
 
 
 def _named(text: str, people: Sequence[Mapping[str, Any]]) -> str | None:
