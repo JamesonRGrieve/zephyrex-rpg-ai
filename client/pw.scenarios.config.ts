@@ -18,7 +18,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     // No screencast in the trace (the operator, 2026-12-01, a faster suite): a failed run of hours spent ~40 minutes
     // saving its frames before the worker was force-killed (suite90). The DOM snapshots and the screenshot stay.
-    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true },
+    // No DOM snapshots either (build97's Tavern Start, 2026-12-04: three lanes' pages crashed, "Target crashed", an hour
+    // into their sessions, the run's scope at 19.9 GB): the network log and the actions are what a failure is read by.
+    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: false },
     launchOptions: { executablePath: '/usr/bin/chromium' },
   },
 });

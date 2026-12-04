@@ -44,6 +44,13 @@ export function clock(ms: number): string {
   return `${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}.${String(at.getMilliseconds()).padStart(3, '0')}`;
 }
 
+/**
+ * How many of the latest entries are kept (build97's Tavern Start run, 2026-12-04: the list grew by every request of a
+ * whole session, was copied on every change, and the play page's tab crashed after about an hour, "Target crashed").
+ * The timeline is for seeing a round's timing; a session's whole history is the server's request log.
+ */
+const KEPT_ENTRIES = 500;
+
 let entries: readonly TimelineEntry[] = [];
 let nextId = 1;
 const listeners = new Set<() => void>();
@@ -52,8 +59,20 @@ function publish(): void {
   for (const listener of listeners) listener();
 }
 
+/** An entry added, the oldest let go once there are more than KEPT_ENTRIES. */
+function add(entry: TimelineEntry): void {
+  entries =
+    entries.length >= KEPT_ENTRIES ? [...entries.slice(entries.length - KEPT_ENTRIES + 1), entry] : [...entries, entry];
+  publish();
+}
+
 function change(id: number, patch: Partial<TimedRequest> | Partial<TimedStep>): void {
-  entries = entries.map((one) => (one.id === id ? ({ ...one, ...patch } as TimelineEntry) : one));
+  const at = entries.findIndex((one) => one.id === id);
+  // Let go already, or never added: nothing to change.
+  if (at === -1) return;
+  const next = entries.slice();
+  next[at] = { ...entries[at], ...patch } as TimelineEntry;
+  entries = next;
   publish();
 }
 
@@ -74,8 +93,7 @@ export const requestTimeline = {
 /** Marks a step's start; the returned function marks its end. */
 export function timeStep(label: string): () => void {
   const id = nextId++;
-  entries = [...entries, { kind: 'step', id, label, startedAt: nowMs(), endedAt: null }];
-  publish();
+  add({ kind: 'step', id, label, startedAt: nowMs(), endedAt: null });
   return () => change(id, { endedAt: nowMs() });
 }
 
@@ -123,21 +141,17 @@ export function timedFetch(original: typeof fetch, origin: string): typeof fetch
   return async (input, init) => {
     const id = nextId++;
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    entries = [
-      ...entries,
-      {
-        kind: 'request',
-        id,
-        method,
-        path: pathOf(input, origin),
-        dispatchedAt: nowMs(),
-        headersAt: null,
-        endedAt: null,
-        status: null,
-        error: null,
-      },
-    ];
-    publish();
+    add({
+      kind: 'request',
+      id,
+      method,
+      path: pathOf(input, origin),
+      dispatchedAt: nowMs(),
+      headersAt: null,
+      endedAt: null,
+      status: null,
+      error: null,
+    });
     try {
       const response = await original(input, init);
       change(id, { headersAt: nowMs(), status: response.status });

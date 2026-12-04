@@ -1235,7 +1235,16 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // server up).
       const known = knownCalls.current.get(chat.id) ?? new Map<string, unknown>();
       knownCalls.current.set(chat.id, known);
-      return newestRows((path, query) => client.get(path, query), '/v1/decision_call', 'decision_calls', chat.id, known);
+      // A small page once the chat's calls are known: a poll every 2 s read 200 calls with their whole state each time
+      // (build97's Tavern Start: 704 reads, 253 MB, in one page's hour), when only the newest few can have changed.
+      return newestRows(
+        (path, query) => client.get(path, query),
+        '/v1/decision_call',
+        'decision_calls',
+        chat.id,
+        known,
+        known.size === 0 ? 200 : 20,
+      );
     },
     { shouldRetryOnError: false, refreshInterval: writing || roundStep !== null ? 2000 : 0 },
   );
