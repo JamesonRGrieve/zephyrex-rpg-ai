@@ -391,7 +391,16 @@ def action_lines(
     # Which lines are a screen block's, and whether one is open.
     screen: set[int] = set()
     on_screen = False
+    done: list[dict[str, Any]] = []
     for run in reheaded(quotes_whole(runs), people):
+        if run.get("speaker_id") is None and run.get("speaker_name"):
+            # Someone the formatter named who isn't in the cast yet (saved under their name, made a person on save):
+            # their run as it is. Read as narration it lost its subject (build96's Tavern Start, chat cfdc7d97: "The
+            # thin man scrambles backward" saved as the narrator's "scrambles backward").
+            done += _grouped(lines, names, screen)
+            lines, screen = [], set()
+            done.append({**run, "lines": [dict(line) for line in run.get("lines") or []]})
+            continue
         # In a character's own run, "he" or "she" first means that character.
         if run.get("speaker_id") is not None:
             recent.append(str(run["speaker_id"]))
@@ -503,7 +512,7 @@ def action_lines(
             else:
                 lines.append({**line, "speaker_id": speaker})
             recent.append(str(speaker))
-    return _grouped(lines, names, screen), wrong
+    return [*done, *_grouped(lines, names, screen)], wrong
 
 
 def _own_line(

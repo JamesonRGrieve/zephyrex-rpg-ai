@@ -226,6 +226,19 @@ def with_beats(items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _without_own_name(text: str, who: str) -> str:
+    """An action with its speaker's own name (whole, first or last) off its front, as the stored form puts the name
+    there itself (build96's Tavern Start: "Brakka Ironmantle Ironmantle, the broad dwarf..." from a "do" of
+    "Ironmantle, the broad dwarf...")."""
+    parts = who.split()
+    for form in sorted({who, *(part for part in parts if len(part) > 2)}, key=len, reverse=True):
+        found = re.match(rf"\s*{re.escape(form)}(?=['\u2019,\s])", text)
+        if found:
+            rest = text[found.end() :]
+            return rest if re.match(r"['\u2019]s\s|,\s", rest) else rest.lstrip()
+    return text
+
+
 def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]]) -> str:
     """Items as lines again: what parse_player_lines reads back."""
     items = with_beats(items)
@@ -237,6 +250,8 @@ def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Map
     for item in items:
         who = name(item["speaker_id"])
         whom = (name(item["target_id"]) if item["target_id"] is not None else "") or (item.get("target_name") or "")
+        if item["kind"] == "do" and who:
+            item = {**item, "text": _without_own_name(str(item["text"]), who)}
         if item["kind"] == "narrate" or not who:
             lines.append(f"{PLAYER_LINES['narrator']}: {item['text']}")
         elif item["kind"] == "do" and re.match(r"['\u2019]s\s|,\s", str(item["text"])):
@@ -337,14 +352,30 @@ def without_fences(text: str) -> str:
     return "\n".join(kept).strip("\n")
 
 
-def without_role_headings(text: str) -> str:
-    """A reply with a markdown heading that only names the narrator or GM taken out (the Tavern Start matrix on dev,
-    2026-12-03: a narration saved opening "# Narrator")."""
-    heading = r"\s*#{1,6}\s*(?:the\s+)?(?:narrator|gm|game\s+master|dm|dungeon\s+master)\s*:?\s*"
-    kept = [line for line in text.split("\n") if not re.fullmatch(heading, line, re.IGNORECASE)]
+def without_headings(text: str) -> str:
+    """A reply with its markdown heading lines taken out: a role ("# Narrator", the Tavern Start matrix on dev,
+    2026-12-03) or a scene title ("# The Leaning Lantern", "# The Brawl at the Leaning Lantern", build96's Tavern
+    Start, saved run into the prose). Where play is, the VTT's banner says."""
+    kept = [line for line in text.split("\n") if not re.fullmatch(r"\s*#{1,6}(?:\s.*)?", line)]
+    return "\n".join(kept).strip("\n")
+
+
+def without_narrator_label(text: str) -> str:
+    """A reply with the narrator's own label off each line it opens ("Narrator: Mags vaults the bar", build96's
+    Tavern Start): the narrator's lines are the narrator's by who saves them."""
+    return re.sub(r"(?m)^[ \t]*(?:the\s+)?(?:narrator|gm|game\s+master)[ \t]*:[ \t]*", "", text, flags=re.IGNORECASE)
+
+
+def without_company_line(text: str) -> str:
+    """A reply with the opening's "With you: ..." line taken out: the opening tells who is there once (contract
+    opening.with); a narrator that copies it re-lists people who have left (build96's Tavern Start: five times in one
+    chat, the half-orc back on the list after walking out)."""
+    head = str(CONTRACT["opening"]["with"]).split("{{", 1)[0].strip()
+    kept = [line for line in text.split("\n") if not (head and line.strip().startswith(head))]
     return "\n".join(kept).strip("\n")
 
 
 def story_reply(text: str) -> str:
-    """A reply as the story keeps it: no location banner, no code fence, no role heading."""
-    return without_role_headings(without_fences(without_banners(text)))
+    """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
+    the opening's company line."""
+    return without_company_line(without_narrator_label(without_headings(without_fences(without_banners(text)))))

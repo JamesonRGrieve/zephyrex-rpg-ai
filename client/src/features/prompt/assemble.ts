@@ -632,7 +632,11 @@ function historyMessage(
       : turn.role === 'user'
         ? userName
         : (namesById.get(turn.speaker_character_id ?? '') ?? NARRATOR);
-  const named = group || includeNames || turn.role !== 'user';
+  // A structured line names its speaker already ("Mags Thornbury (to everyone): ..."): a second label taught the
+  // narrator to write "Mags Thornbury: Mags Thornbury (to everyone): ..." into its prose (Prompt.py's twin).
+  const told = content.trimStart();
+  const labelled = [' ', "'", '\u2019', ':'].some((mark) => told.startsWith(`${name}${mark}`));
+  const named = (group || includeNames || turn.role !== 'user') && !labelled;
   return { role: 'user', content: named ? `${name}: ${content}` : content };
 }
 
@@ -860,7 +864,8 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     safety: safetyText(input.safety),
     table_notes: tableNotesText(input.table_notes),
     campaign: frameText(input.frame),
-    running_scenario: scenarioText(input.scenario),
+    // The GM's view (secrets, the beats to come) is the narrator's alone (Prompt.py's twin).
+    running_scenario: narrating ? scenarioText(input.scenario) : '',
     lore_before_char: loreSections.before_char ?? '',
     // The narrator reads every character, in brief: each one's description with its own name filled in.
     description: joining
@@ -967,7 +972,17 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     }),
   ].map((insert) => ({ ...insert, message: sighted(insert.message) }));
   const mode = input.mode ?? 'reply';
-  const instructions = sectionText('post_history', speaker.post_history_instructions);
+  const posted = sectionText('post_history', speaker.post_history_instructions);
+  // A roll the narrator answers is told as it fell (build96's Tavern Start: a hit for 7 damage was answered "the
+  // half-orc's fists are still clenched"): the roll is named again right after the story (Prompt.py's twin).
+  const newest = [...input.history]
+    .reverse()
+    .find((turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true);
+  const told =
+    narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
+      ? PROMPT.roll_told.replaceAll('{{roll}}', newest.content.trim())
+      : '';
+  const instructions = [posted, told].filter((part) => part !== '').join('\n\n');
   // "Start reply with" (audit gap 3): the reply's opening, as the last message (not when continuing).
   const prefill = mode === 'continue' ? '' : fill(prefillOf(input.layout));
   const after: ModelMessage[] = [

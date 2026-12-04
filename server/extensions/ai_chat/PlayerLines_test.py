@@ -81,5 +81,12 @@ def test_a_reply_keeps_no_code_fence() -> None:
     # The Tavern Start matrix on dev (2026-12-03): a narration saved opening "# Narrator".
     assert story_reply("# Narrator\nYou are behind the dice table now.") == "You are behind the dice table now."
     assert story_reply("## GM:\nRain.") == "Rain."
-    assert story_reply("# The Leaning Lantern\nRain.") == "# The Leaning Lantern\nRain."
+    # A scene title too (build96's Tavern Start: "# The Leaning Lantern The tavern erupts." saved into the prose).
+    assert story_reply("# The Leaning Lantern\nRain.") == "Rain."
+    # The narrator's own label (build96's Tavern Start: "Narrator: Mags vaults the bar with her cudgel.").
+    assert story_reply('Narrator: Mags vaults the bar.\nNarrator: Mags: "Not in my house!"') == (
+        'Mags vaults the bar.\nMags: "Not in my house!"'
+    )
     assert story_reply("[location: Quay]\nShe says `hush`.") == "She says `hush`."
+    # The opening's company line, copied by the narrator (build96's Tavern Start).
+    assert story_reply("The rain has stopped.\n\nWith you: Fennick Quill, Corin Ashvale.") == "The rain has stopped."

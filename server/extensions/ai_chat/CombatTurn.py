@@ -100,11 +100,35 @@ _PLAIN = {
     "nearer",
     "other",
     "another",
+    # Where, not whom (build96's Tavern Start: "punches the half-orc's mate" landed on Saffi Lark, "who plays beside
+    # the dice table", by "beside").
+    "beside",
+    "behind",
+    "before",
+    "after",
+    "around",
+    "across",
+    "near",
+    "toward",
+    "towards",
+    "under",
+    "over",
+    "about",
+    "against",
+    "among",
+    "between",
+    "through",
+    "inside",
+    "outside",
+    "upon",
+    "past",
 }
 
 
 def _words(text: str) -> set[str]:
-    return {word for word in re.findall(r"[a-z']+", text.lower()) if len(word) >= 4 and word not in _PLAIN}
+    """A text's telling words: a hyphened word whole ("half-orc" is not "half-elf"), its possessive's ending dropped."""
+    found = (re.sub(r"['\u2019]s$", "", word) for word in re.findall(r"[a-z][a-z'\u2019-]*[a-z]", text.lower()))
+    return {word for word in found if len(word) >= 4 and word not in _PLAIN}
 
 
 def _matches(said: str, known: str) -> bool:

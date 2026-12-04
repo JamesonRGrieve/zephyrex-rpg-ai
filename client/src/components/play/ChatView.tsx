@@ -1647,6 +1647,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           setLeafId(rolled.id);
           parent = (await narrateAfter(rolled.id)) ?? rolled;
           encounter = (await currentEncounter(campaignId)) ?? encounter;
+        } else if (own !== null && own.reason === 'no attack') {
+          // A calm line mid-fight (tending a wound, paying the landlady, a word: build96's Tavern Start had each taken
+          // as an attack or "matches nothing"): the story tells it, the turn has passed, and a telling that ends the
+          // fight ends it.
+          parent = (await narrateAfter(parent.id)) ?? parent;
+          const after = await during('Checking the fight', combatCheck(chat.id, parent.id));
+          if (after?.reason === 'over') return parent;
+          encounter = (await currentEncounter(campaignId)) ?? encounter;
         } else if (own !== null && own.reason === 'the line describes no action') {
           notify('What does your character do?', 'Your line names none of the actions open to you in this fight.');
           // The story still answers the line (live run, 2026-11-24: a fight with no legal target ended the round
@@ -1692,6 +1700,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             });
             setLeafId(rolled.id);
             parent = (await narrateAfter(rolled.id)) ?? rolled;
+            // A fight its own telling ends (build96's Tavern Start: "The half-orc and his mates have disappeared into
+            // the night", then Brannoc's next turn struck Fennick) is over: combat_check reads that narration, and the
+            // VTT ends the encounter, before anyone takes another turn in it.
+            if (parent.id !== rolled.id) {
+              const after = await during('Checking the fight', combatCheck(chat.id, parent.id));
+              if (after?.reason === 'over') break;
+            }
           }
           // combat_turn passes the turn itself (Parity); an older server didn't, so it's passed here then.
           const after2 = await currentEncounter(campaignId);
@@ -2361,6 +2376,39 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             'The decision model gave no answer. Start one from the Combat order if it did.',
           );
       }
+      // The GM calling for a check ("Anyone watching him: make an Insight check", build96's Tavern Start, the GM seat):
+      // each of the AI party is asked whether the call is theirs, and rolls it; the GM tells what comes of it.
+      if (
+        !fightStarted &&
+        chat.seat === 'gm' &&
+        start.role === 'narrator' &&
+        /\b(?:check|roll|save|saving throw)\b/iu.test(start.swipes[start.swipe_index] ?? '')
+      ) {
+        for (const member of play.aiIds) {
+          if (superseded()) return;
+          const roll = await during('Deciding who rolls', decideRoll(chat.id, start.id, member));
+          if (roll === null) continue;
+          const who = castById.get(member)?.name ?? 'The character';
+          let text: string;
+          try {
+            text = await makeRoll(roll, who, (answer) => setLastRoll(answer));
+          } catch (error) {
+            notify('The roll was not made', error instanceof Error ? error.message : undefined);
+            continue;
+          }
+          if (superseded()) return;
+          const rolled = await append({
+            chat_id: chat.id,
+            parent_id: parent.id,
+            role: 'system',
+            channel: 'roll',
+            swipes: [text],
+          });
+          setLeafId(rolled.id);
+          parent = rolled;
+          current = [...current, rolled];
+        }
+      }
       // A fight runs its own rolls in the VTT's order; outside one, the line's roll is asked as before.
       if (!fightStarted && !(await rollAfter(start, true, question === null ? rollAsked : undefined))) return;
       // In a fight the VTT's initiative order runs the round (aiCombatTurns): the person's turn passes on,
@@ -2386,8 +2434,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // Someone the story brought onto the scene (Old Hesk, placed by the map step) whom the decision model
         // picks joins the chat's cast and speaks, never a pick quietly dropped (live test, 2026-11-24). Never
         // the person's own seat.
+        // Never as the GM's table: the person runs the NPCs there and the AI only the party (build96's Tavern Start,
+        // the GM seat: Brannoc joined as an AI voice and read the scenario's GM briefing out as his lines).
         if (
           play.isCampaign &&
+          chat.seat !== 'gm' &&
           next.kind === 'character' &&
           next.character_id !== null &&
           !aiIds.has(next.character_id) &&

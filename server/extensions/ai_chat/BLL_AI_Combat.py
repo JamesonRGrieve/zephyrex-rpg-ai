@@ -91,7 +91,8 @@ class CombatTurnRequestEnvelope(PlainModel):
 class CombatTurn(PlainModel):
     acted: bool
     #: Why nothing was done: "not its turn", "no action", "holds", "no decision model", "the line describes no
-    #: action" (the person's turn, which stays theirs).
+    #: action" (the person's turn, which stays theirs), "no attack" (the person's line is a calm one: healing,
+    #: talking, paying; the story tells it and the turn passes).
     reason: str = ""
     action_id: str | None = None
     target_ids: list[str] = Field(default_factory=list)
@@ -658,9 +659,26 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         )
         if by_line:
             state = f"{state}\n\n{name}'s player: {line_text}"
+            # What kind of line it is, asked with the rest (the d1lab's over_kinds, AUC 1.00): a calm line is no
+            # attack, whatever option it might be bent into (build96's Tavern Start: "casts Cure Wounds on the
+            # half-orc's broken knuckles" was taken as "attacks Brannoc, 7 damage").
+            from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
+
+            questions = {
+                **questions,
+                "kind": {
+                    "type": "choice",
+                    "instructions": str(COMBAT["over_kinds_question"]),
+                    "criteria": {**dict(COMBAT["over_fighting"]), **dict(COMBAT["over_calm"])},
+                },
+            }
         answers = await chats._decide("Combat: person's turn" if by_line else "Combat: turn", asked, state, questions)
         if answers is None:
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no decision model"))
+        if by_line and ((answers.get("kind") or {}).get("choice") in COMBAT["over_calm"]):
+            # Their turn is what the story tells of that line; the order moves on.
+            await passed()
+            return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no attack"))
         about: dict[str, str] = {}
         if by_line:
             # What the world says of each target, for the line's words to find the one it names.

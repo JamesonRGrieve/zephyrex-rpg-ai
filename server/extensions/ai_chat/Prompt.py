@@ -431,6 +431,11 @@ def _history_message(
     else:
         name = names_by_id.get(turn["speaker_character_id"] or "", NARRATOR)
     named = group or include_names or turn["role"] != "user"
+    # A structured line names its speaker already ("Mags Thornbury (to everyone): ..."): a second label taught the
+    # narrator to write "Mags Thornbury: Mags Thornbury (to everyone): ..." into its prose (build96's Tavern Start).
+    told = str(turn["content"]).lstrip()
+    if named and any(told.startswith(f"{name}{mark}") for mark in (" ", "'", "\u2019", ":")):
+        named = False
     return {"role": "user", "content": f"{name}: {turn['content']}" if named else turn["content"]}
 
 
@@ -689,7 +694,9 @@ def assemble_prompt(
         "safety": safety_text(safety),
         "table_notes": table_notes_text(table_notes),
         "campaign": frame_text(frame),
-        "running_scenario": scenario_text(scenario),
+        # The GM's view (secrets, the beats to come) is the narrator's alone: a character voice read it out (build96's
+        # Tavern Start, the GM seat: Brannoc speaking the scenario's character briefings).
+        "running_scenario": scenario_text(scenario) if narrating else "",
         "lore_before_char": sections.get("before_char", ""),
         "description": "\n\n".join(card for card in (member_card(character) for character in characters) if card)
         if joining
@@ -781,6 +788,13 @@ def assemble_prompt(
             if content:
                 inserts.append((entry["depth"], {"role": entry["role"], "content": content}))
     instructions = kept("post_history", speaker["post_history_instructions"])
+    # A roll the narrator answers is told as it fell (build96's Tavern Start: "Brannoc attacks Sister Maelis Varn: hit,
+    # 7 damage" was answered "The half-orc dockhand's fists are still clenched"; a missed headbutt was told as a hit):
+    # the roll is named again right after the story, not left to a system line mid-history.
+    newest = next((turn for turn in reversed(history) if turn["channel"] in story and _read(turn)), None)
+    if narrating and newest is not None and newest["channel"] == "roll" and str(newest["content"]).strip():
+        told = str(PROMPT["roll_told"]).replace("{{roll}}", str(newest["content"]).strip())
+        instructions = f"{instructions}\n\n{told}" if instructions else told
     # "Start reply with" (audit gap 3): the reply's opening, as the last message (not when continuing).
     prefill = "" if mode == "continue" else fill(prefill_of(layout))
     after = [{"role": "system", "content": instructions}] if instructions else []

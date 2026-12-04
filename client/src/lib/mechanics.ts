@@ -29,6 +29,10 @@ const PATTERNS: readonly RegExp[] = [
   /\(rolled \d+\)/giu,
   /(?<![\w+-])\d+ damage\b/giu,
   /\b\d+ (?:HP|hit points?) left\b/giu,
+  // A roll called for (build96's Tavern Start: "Anyone watching him: make an Insight check"): the table decides who
+  // rolls what, never the story. Initiative stays the GM's call.
+  /\b[Rr]oll (?:for |an? )?(?!Initiative\b)[A-Z][a-z]+(?: [A-Z][a-z]+)?\b/gu,
+  /\b[Mm]ak(?:e|es|ing) (?:an? |your )?[A-Z][a-z]+(?: \([A-Z][a-z ]+\))? (?:check|save|saving throw)\b/gu,
 ];
 /** "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count). */
 const RESULT = /\b[A-Z][\w'’-]* gets? (?:a )?\d+\b/gu;

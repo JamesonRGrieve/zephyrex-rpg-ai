@@ -89,18 +89,33 @@ export function shownText(text: string, cast: readonly NamedPerson[]): string {
   }
   if (swaps.size === 0) return text;
   const alternatives = [...swaps.keys()].sort((a, b) => b.length - a.length).map(escaped);
-  const pattern = new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gu');
+  const pattern = new RegExp(`(, )?\\b(${alternatives.join('|')})\\b(,)?`, 'gu');
   const said = spoken(text);
   const whole = new Set(names.filter((name) => name !== ''));
-  return text.replace(pattern, (match: string, at: number) => {
-    if (said.some(([start, end]) => start < at && at < end)) return match;
-    // A first or last name followed by a capitalised word is part of another name ("Split" of the barkeep called
-    // Split Antler Barkeep, in "The Split Antler"): left as it is.
-    if (!whole.has(match) && /^[ \t]+[A-Z\u00c0-\u00de]/u.test(text.slice(at + match.length))) return match;
-    const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
-    const described = swaps.get(match) ?? match;
-    return before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;
-  });
+  return text.replace(
+    pattern,
+    (all: string, lead: string | undefined, found: string, trail: string | undefined, start: number) => {
+      const at = start + (lead ?? '').length;
+      if (said.some(([open, close]) => open < at && at < close)) return all;
+      // A first or last name followed by a capitalised word is part of another name ("Split" of the barkeep called
+      // Split Antler Barkeep, in "The Split Antler"): left as it is.
+      if (!whole.has(found) && /^[ \t]+[A-Z\u00c0-\u00de]/u.test(text.slice(at + found.length))) return all;
+      const described = swaps.get(found) ?? found;
+      // A name set beside a description of them ("The half-orc dockhand, Brannoc, wipes...") goes, not doubled
+      // (build96's Tavern Start). Naming.py's twin.
+      if (lead !== undefined && trail !== undefined && describes(text.slice(Math.max(0, start - 40), start), described))
+        return '';
+      const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
+      const told = before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;
+      return `${lead ?? ''}${told}${trail ?? ''}`;
+    },
+  );
+}
+
+/** Whether `words` already tell a description's telling word ("dockhand", "half-orc": five letters or more). */
+function describes(words: string, described: string): boolean {
+  const told = new Set(words.toLowerCase().match(/[\w'-]+/gu) ?? []);
+  return (described.toLowerCase().match(/[\w'-]+/gu) ?? []).some((word) => word.length >= 5 && told.has(word));
 }
 
 /**

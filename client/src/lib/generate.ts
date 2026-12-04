@@ -1301,6 +1301,9 @@ export async function nextTurn(nextRequest: NextRequest): Promise<Response> {
       [...present, ...vox],
       afterPerson,
       vox.length > 0,
+      lastTurn !== undefined && lastTurn.role === 'character' && !byPerson(lastTurn, playingId)
+        ? lastTurn.speaker_character_id
+        : null,
     );
     const named = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? '').filter((name) => name !== '');
     const state = turnState(

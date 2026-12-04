@@ -99,16 +99,19 @@ def turn_question(
     reachable: Sequence[str] | None = None,
     after_person: bool = False,
     on_vox: bool = False,
+    just_spoke: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
     """The decision model's question, and what each of its options picks. With ``reachable``, only those
-    cast members are options; after the person's own line there is no pause, so someone answers."""
+    cast members are options; after the person's own line there is no pause, so someone answers. ``just_spoke``,
+    whoever wrote the latest line, isn't offered again until someone else has had a turn (the operator's dev chat,
+    2026-12-04, "It's also talking in circles": Sister Maelis Varn took four turns running)."""
 
     def fill(text: str) -> str:
         return text.replace("{{player}}", player)
 
     picks: dict[str, dict[str, str]] = {}
     for member in cast:
-        if member["id"] in muted or member["id"] == seated_id:
+        if member["id"] in muted or member["id"] == seated_id or (just_spoke and str(member["id"]) == just_spoke):
             continue
         if reachable is not None and member["id"] not in reachable:
             continue

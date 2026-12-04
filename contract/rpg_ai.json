@@ -338,9 +338,10 @@
     "mechanics_retry": "Your last reply rolled or resolved dice itself ({{note}}). Never write a roll, dice notation or a roll's result: say which test the moment calls for, if any, and stop there; the table or the VTT rolls it.",
     "narrate_seat": "{{seat_name}} is the player's character: address them as \"you\", in the second person, never by name or as \"he\", \"she\" or \"they\" (the operator, 2026-11-23). Things may happen to you: what hits, grabs or throws you, and what you perceive. Never write what you do by choice, say, think, feel, decide or know (no \"you know her as\", no \"you never quite\"). Begin with what happens or what you perceive, never with what you do; your choices are the player's.",
     "narrate_example": "For example:\nNarrator: Rain drums on the roof. Somewhere ahead, boots ring on stone.\n{{example}} (to everyone, whispers): \"Hold.\"\n{{example}} raises a fist and listens.\nThe Watchman steps out of the dark, lamp raised.\nThe Watchman (to {{example}}): \"Who goes there?\"\nNarrator: The footsteps stop.",
+    "roll_told": "The table just rolled: \u00ab{{roll}}\u00bb. Open your narration with exactly that outcome as it fell: a hit lands and wounds by its damage, a miss misses, a failed check fails and a held turn is a pause. Never change, soften, skip or re-roll it, and tell no other blow than that one.",
     "narrate_length": "Narrate at most three short paragraphs, and end the moment {{seat_name}} would act, speak, think or decide; then stop, without asking what they do. Never ask the player what they notice, find, recognise or know: when {{seat_name}} looks into something, tell what they find (a roll's result, when there is one, decides how much).",
-    "voice_grounding": "Act only on what {{char}} knows and feels: their home, their stance toward each person present, and what just happened. Never ask what {{char}} would know; never be friendly to someone {{char}} would resent without a reason.",
-    "narrate_continue": "Open with what comes of the latest line; never retell what already happened.",
+    "voice_grounding": "Act only on what {{char}} knows and feels: their home, their stance toward each person present, and what just happened. Never ask what {{char}} would know; never be friendly to someone {{char}} would resent without a reason. Answer the latest line with something new: never repeat a reaction, a question or a point {{char}} has already made, and let {{char}} want something and move toward it.",
+    "narrate_continue": "Open with what comes of the latest line, and move the scene on: each turn something changes, someone decides, or the scene reaches its next step. Never retell what already happened, and never reuse a beat the story has told (the weather, a stool or tankard flying, someone's composure breaking, a frozen stare); what has ended, a fight or a quarrel, stays ended.",
     "story_samplers": { "min_p": 0.05 },
     "narrate_solo": "Voice no one: each character speaks on their own turn. Tell only the world, what happens and what can be seen, never a line of anyone's speech.",
     "narrate_targets": "An action's object is its stated target (at X), else the nearest hostile; never a member of the party unless named. Never invent props, devices or objects the story doesn't have.",
@@ -1179,7 +1180,8 @@
       "greeting or introducing": "hello, giving names, asking someone's name",
       "asking or answering": "asking a question, answering one, telling what happened",
       "ordering or thanking": "ordering a drink or a room, paying, thanking",
-    "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
+      "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
+      "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
     },
     "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate.",
     "narrative_roll_kinds": [
@@ -1198,8 +1200,11 @@
       "greeting or introducing",
       "asking or answering",
       "ordering or thanking",
-      "casting a spell or using a magic item"
+      "casting a spell or using a magic item",
+      "attacking someone"
     ],
+    "$called": "The GM seat calling for a check (build96's Tavern Start, the GM seat: \"Anyone watching him: make an Insight check\" rolled nothing for the party): each AI party member is asked, over the GM's line alone; the GM's call is the rule, so no gate.",
+    "called": "The GM's line calls for a roll. Does it call on {{actor}}, and for which of the game's tests? Pick the test the GM names, or No roll if the call isn't for {{actor}}.",
     "skill": "Which of the game's tests does {{actor}}'s line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
     "none": "No roll",
     "$descriptions": "What each option covers, given to the decision model beside its name (the scenario suite, 2026-11-25: a Rogue's every action, calming a half-orc or walking to the customs house, was rolled as Sleight of Hand among 25 bare names). A system's own description of an option comes first; options become described only when some of them have one.",
@@ -1980,7 +1985,9 @@
     "$needs_roll: advantage": "An edge or a hindrance only on a confident call (the operator's GM discretion, 2026-11-30): a plain roll stays the default.",
     "needs_roll: advantage": 0.6,
     "$inspiration": "Inspiration for a seat's excellent in-canon roleplay only on a confident call (the operator, 2026-11-30): it is rare by design.",
-    "inspiration": 0.8
+    "inspiration": 0.8,
+    "$map_step: arrive": "Someone put on the scene only on a confident call (build96's Tavern Start, 2026-12-04: Magistrate Aldous placed in the Lantern on a mention of him, and he fought in the brawl): a name in talk is not an arrival.",
+    "map_step: arrive": 0.8
   },
   "inspiration": {
     "$comment": "Inspiration for excellent in-canon roleplay (the operator, 2026-11-30: \"We need a mechanic for inspiration for excellent in-canon rp\"). The rule and the state are the VTT's (SRD 5.2 Heroic Inspiration, VTT 0fe0ccc); the decision model only judges the seat's line among these kinds, after the round, and the VTT grants it. lines: how many story lines before it are read with it.",
@@ -2076,7 +2083,7 @@
     "schema_name": "turn",
     "echo_overlap": 0.6,
     "retry": "Your last answer only repeated the player's own line or wrote what {{seat_name}} does. Answer again with what happens next: how the world and everyone else respond. Never repeat the player's words; never write for {{seat_name}}.",
-    "voice_instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat of {{char}}'s turn, in order: kind \"say\" ({{char}}'s words alone, no quotes, with target, whom it's said to or null, and manner: {{manners}}) or \"do\" (what {{char}} does, starting with a verb, without the name). speaker is always \"{{char}}\": nothing for anyone else, and never for {{seat_name}}.",
+    "voice_instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat of {{char}}'s own turn, in order: kind \"say\" ({{char}}'s words alone, no quotes, with target, whom it's said to or null, and manner: {{manners}}) or \"do\" (one thing {{char}} does, starting with a verb, without the name). speaker is always \"{{char}}\". Only {{char}}'s own words and deeds: never the room, anyone else, what anyone else does or says, or what the player sees or notices. The narrator tells all of that, so leave it out rather than put it in {{char}}'s mouth or hands. Never write for {{seat_name}}.",
     "instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat, in order. kind \"narrate\": the narrator's prose (speaker null); \"say\": the speaker's words alone, no quotes, with target (whom it's said to, or null) and manner ({{manners}}); \"do\": what the speaker does, starting with a verb, without their name. Anyone who speaks or acts gets their own item under their own name, even someone unnamed (\"Barkeep\"); narrate items never hold anyone's words or deliberate actions. Never an item for {{seat_name}}.",
     "descriptions": {
       "speaker": "Who speaks or acts: a name from the story, or a short label for someone unnamed; null for narrate.",

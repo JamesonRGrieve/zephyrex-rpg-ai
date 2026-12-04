@@ -32,8 +32,7 @@ export const NO_SETTING_FOLDER = 'No setting';
 /** A person's folder: setting, setting / scenario, or setting / scenario / campaign. */
 export function folderOf(person: PersonRow, campaigns: readonly CampaignRow[], settings: readonly SettingRow[]): string {
   const byId = new Map(campaigns.map((one) => [one.id, one]));
-  const settingName = (id: string | null | undefined) =>
-    settings.find((one) => one.id === id)?.name ?? NO_SETTING_FOLDER;
+  const settingName = (id: string | null | undefined) => settings.find((one) => one.id === id)?.name ?? NO_SETTING_FOLDER;
   const campaign = person.campaign_id ? byId.get(person.campaign_id) : undefined;
   if (campaign === undefined) return settingName(person.setting_id);
   const scenario = campaign.scenario_id ? byId.get(campaign.scenario_id) : undefined;

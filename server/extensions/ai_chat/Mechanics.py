@@ -31,6 +31,10 @@ _PATTERNS = (
     re.compile(r"\(rolled \d+\)", re.IGNORECASE),
     re.compile(r"(?<![\w+-])\d+ damage\b", re.IGNORECASE),
     re.compile(r"\b\d+ (?:HP|hit points?) left\b", re.IGNORECASE),
+    # A roll called for (build96's Tavern Start: "Anyone watching him: make an Insight check", "Whoever holds a candle
+    # close: roll Investigation"): the table decides who rolls what, never the story. Initiative stays the GM's call.
+    re.compile(r"\b[Rr]oll (?:for |an? )?(?!Initiative\b)[A-Z][a-z]+(?: [A-Z][a-z]+)?\b"),
+    re.compile(r"\b[Mm]ak(?:e|es|ing) (?:an? |your )?[A-Z][a-z]+(?: \([A-Z][a-z ]+\))? (?:check|save|saving throw)\b"),
 )
 #: "Brenna gets 11": a result, but only in a reply that mentions rolling (else a price, a count).
 _RESULT = re.compile(r"\b[A-Z][\w'\u2019-]* gets? (?:a )?\d+\b")

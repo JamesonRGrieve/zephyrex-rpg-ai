@@ -107,39 +107,16 @@
       "runs_out": [
         [
           "del",
-          [
-            "say",
-            "do"
-          ],
+          ["say", "do"],
           [
             "Because that is not how my husband does business.",
             "rises from her seat."
           ]
         ],
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Rain drums on the roof."
-          ]
-        ]
+        [null, ["narrate"], ["Rain drums on the roof."]]
       ],
-      "wrong": [
-        "She rose from her seat."
-      ],
-      "solo": [
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Rain drums on the roof."
-          ]
-        ]
-      ]
+      "wrong": ["She rose from her seat."],
+      "solo": [[null, ["narrate"], ["Rain drums on the roof."]]]
     },
     {
       "name": "\"Bram Holloway sets down her teacup\" in narration is Bram's action by name (whose it really is, the formatter's speaker check says)",
@@ -159,39 +136,11 @@
         }
       ],
       "runs_out": [
-        [
-          "bram",
-          [
-            "do"
-          ],
-          [
-            "sets down her teacup with precise care."
-          ]
-        ],
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Her knuckles are white."
-          ]
-        ]
+        ["bram", ["do"], ["sets down her teacup with precise care."]],
+        [null, ["narrate"], ["Her knuckles are white."]]
       ],
-      "wrong": [
-        "Bram Holloway sets down her teacup with precise care."
-      ],
-      "solo": [
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Her knuckles are white."
-          ]
-        ]
-      ]
+      "wrong": ["Bram Holloway sets down her teacup with precise care."],
+      "solo": [[null, ["narrate"], ["Her knuckles are white."]]]
     },
     {
       "name": "an action line in the past tense, its own subject in front, is put right",
@@ -210,20 +159,8 @@
           ]
         }
       ],
-      "runs_out": [
-        [
-          "del",
-          [
-            "do"
-          ],
-          [
-            "nods slowly."
-          ]
-        ]
-      ],
-      "wrong": [
-        "Delphine Halloway She nodded slowly."
-      ],
+      "runs_out": [["del", ["do"], ["nods slowly."]]],
+      "wrong": ["Delphine Halloway She nodded slowly."],
       "solo": []
     },
     {
@@ -244,27 +181,11 @@
         }
       ],
       "runs_out": [
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Rain drums on the roof. The lamps gutter."
-          ]
-        ]
+        [null, ["narrate"], ["Rain drums on the roof. The lamps gutter."]]
       ],
       "wrong": [],
       "solo": [
-        [
-          null,
-          [
-            "narrate"
-          ],
-          [
-            "Rain drums on the roof. The lamps gutter."
-          ]
-        ]
+        [null, ["narrate"], ["Rain drums on the roof. The lamps gutter."]]
       ]
     },
     {
@@ -285,23 +206,11 @@
         }
       ],
       "runs_out": [
-        [
-          "hesk",
-          [
-            "do"
-          ],
-          [
-            "Shifts on his crate."
-          ]
-        ],
+        ["hesk", ["do"], ["Shifts on his crate."]],
         [
           null,
-          [
-            "narrate"
-          ],
-          [
-            "The ferry bumps against the post with a hollow thunk."
-          ]
+          ["narrate"],
+          ["The ferry bumps against the post with a hollow thunk."]
         ]
       ],
       "wrong": [
@@ -310,12 +219,8 @@
       "solo": [
         [
           null,
-          [
-            "narrate"
-          ],
-          [
-            "The ferry bumps against the post with a hollow thunk."
-          ]
+          ["narrate"],
+          ["The ferry bumps against the post with a hollow thunk."]
         ]
       ]
     },
@@ -337,25 +242,11 @@
         }
       ],
       "runs_out": [
-        [
-          "hesk",
-          [
-            "do",
-            "do"
-          ],
-          [
-            "spits.",
-            "mutters a prayer."
-          ]
-        ],
+        ["hesk", ["do", "do"], ["spits.", "mutters a prayer."]],
         [
           null,
-          [
-            "narrate"
-          ],
-          [
-            "The ferry bumps against the post with a hollow thunk."
-          ]
+          ["narrate"],
+          ["The ferry bumps against the post with a hollow thunk."]
         ]
       ],
       "wrong": [
@@ -366,12 +257,8 @@
       "solo": [
         [
           null,
-          [
-            "narrate"
-          ],
-          [
-            "The ferry bumps against the post with a hollow thunk."
-          ]
+          ["narrate"],
+          ["The ferry bumps against the post with a hollow thunk."]
         ]
       ]
     },
@@ -395,12 +282,7 @@
       "runs_out": [
         [
           "hesk",
-          [
-            "do",
-            "say",
-            "do",
-            "say"
-          ],
+          ["do", "say", "do", "say"],
           [
             "eyes Tam warily.",
             "Says you're from outside",
@@ -409,9 +291,7 @@
           ]
         ]
       ],
-      "wrong": [
-        "Old Hesk eyes Tam warily."
-      ],
+      "wrong": ["Old Hesk eyes Tam warily."],
       "solo": []
     },
     {
@@ -434,14 +314,8 @@
       "runs_out": [
         [
           "hesk",
-          [
-            "do",
-            "do"
-          ],
-          [
-            "'s weathered face tightens.",
-            "leans closer, lowering his voice."
-          ]
+          ["do", "do"],
+          ["'s weathered face tightens.", "leans closer, lowering his voice."]
         ]
       ],
       "wrong": [
@@ -467,22 +341,8 @@
           ]
         }
       ],
-      "runs_out": [
-        [
-          "hesk",
-          [
-            "say",
-            "do"
-          ],
-          [
-            "Mark my words.",
-            "spits."
-          ]
-        ]
-      ],
-      "wrong": [
-        "Hesk spits."
-      ],
+      "runs_out": [["hesk", ["say", "do"], ["Mark my words.", "spits."]]],
+      "wrong": ["Hesk spits."],
       "solo": []
     },
     {
@@ -505,10 +365,7 @@
       "runs_out": [
         [
           "del",
-          [
-            "do",
-            "do"
-          ],
+          ["do", "do"],
           [
             "'s spine stiffens further, if such a thing were possible.",
             "'s fingers tighten around the cold teacup."
@@ -554,10 +411,7 @@
       "runs_out": [
         [
           "del",
-          [
-            "say",
-            "do"
-          ],
+          ["say", "do"],
           [
             "Moreover, he had no money with him when he left the counting-house.",
             "'s gaze sweeps across the room, lingering on each of you in turn."
@@ -613,33 +467,9 @@
         }
       ],
       "runs_out": [
-        [
-          "del",
-          [
-            "do"
-          ],
-          [
-            "'s spine stiffens."
-          ]
-        ],
-        [
-          "bram",
-          [
-            "say"
-          ],
-          [
-            "We should go."
-          ]
-        ],
-        [
-          "del",
-          [
-            "do"
-          ],
-          [
-            "sets down the cup with deliberate care."
-          ]
-        ]
+        ["del", ["do"], ["'s spine stiffens."]],
+        ["bram", ["say"], ["We should go."]],
+        ["del", ["do"], ["sets down the cup with deliberate care."]]
       ],
       "wrong": [
         "Delphine Halloway's spine stiffens.",
@@ -667,10 +497,7 @@
       "runs_out": [
         [
           "tam",
-          [
-            "do",
-            "do"
-          ],
+          ["do", "do"],
           [
             "'s fingers trace the edge of the cracked glass, testing it gently.",
             "'s hands go to the windowsill."
@@ -773,12 +600,8 @@
         ],
         [
           "del",
-          [
-            "do"
-          ],
-          [
-            "'s fingers tremble slightly as she sets down the paper."
-          ]
+          ["do"],
+          ["'s fingers tremble slightly as she sets down the paper."]
         ]
       ],
       "wrong": [
@@ -849,12 +672,8 @@
         ],
         [
           "del",
-          [
-            "do"
-          ],
-          [
-            "'s fingers tremble slightly as she sets down the paper."
-          ]
+          ["do"],
+          ["'s fingers tremble slightly as she sets down the paper."]
         ]
       ],
       "wrong": [
@@ -904,9 +723,7 @@
       "runs_out": [
         [
           null,
-          [
-            "narrate"
-          ],
+          ["narrate"],
           [
             "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
           ]
@@ -916,9 +733,7 @@
       "solo": [
         [
           null,
-          [
-            "narrate"
-          ],
+          ["narrate"],
           [
             "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
           ]
@@ -952,9 +767,7 @@
       "runs_out": [
         [
           null,
-          [
-            "narrate"
-          ],
+          ["narrate"],
           [
             "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
           ]
@@ -967,9 +780,7 @@
       "solo": [
         [
           null,
-          [
-            "narrate"
-          ],
+          ["narrate"],
           [
             "You lean closer. Captain Vessa Doyle's name is written in the same hand as the body of the report, the same slight slant, the same pressure points where pen met paper."
           ]
@@ -993,20 +804,8 @@
           ]
         }
       ],
-      "runs_out": [
-        [
-          "vessa",
-          [
-            "do"
-          ],
-          [
-            "'s gaze hardens."
-          ]
-        ]
-      ],
-      "wrong": [
-        "Captain Vessa Doyle's gaze hardens."
-      ],
+      "runs_out": [["vessa", ["do"], ["'s gaze hardens."]]],
+      "wrong": ["Captain Vessa Doyle's gaze hardens."],
       "solo": []
     },
     {
@@ -1042,11 +841,7 @@
       "runs_out": [
         [
           "tamsin",
-          [
-            "do",
-            "say",
-            "do"
-          ],
+          ["do", "say", "do"],
           [
             "adjusts her spectacles and peers at the report over your shoulder.",
             "The ink",
@@ -1054,9 +849,7 @@
           ]
         ]
       ],
-      "wrong": [
-        "\"The ink,\" she murmurs, more to herself than to the room."
-      ],
+      "wrong": ["\"The ink,\" she murmurs, more to herself than to the room."],
       "solo": []
     },
     {
@@ -1079,11 +872,7 @@
       "runs_out": [
         [
           "tamsin",
-          [
-            "say",
-            "do",
-            "say"
-          ],
+          ["say", "do", "say"],
           [
             "Different batches can fade at different rates.",
             "straightens up, blinking rapidly.",
@@ -1118,10 +907,7 @@
       "runs_out": [
         [
           "bram",
-          [
-            "do",
-            "say"
-          ],
+          ["do", "say"],
           [
             "shifts his weight…",
             "I've got questions aplenty, but they're all for Silas Marr…"
@@ -1166,10 +952,7 @@
       "runs_out": [
         [
           "kettle",
-          [
-            "do",
-            "say"
-          ],
+          ["do", "say"],
           [
             ", who's been silent until now, taps her pipe against her boot heel.",
             "Before we go charging off, I'd like to know what our Mrs. Halloway here does know. You said your husband had business threats before. When? Who? And did he tell the watch then too?"
@@ -1248,13 +1031,7 @@
       "runs_out": [
         [
           "del",
-          [
-            "do",
-            "do",
-            "say",
-            "do",
-            "say"
-          ],
+          ["do", "do", "say", "do", "say"],
           [
             "'s composure wavers slightly.",
             "'s fingers find the edge of the table, gripping it.",
@@ -1287,17 +1064,7 @@
           ]
         }
       ],
-      "runs_out": [
-        [
-          "del",
-          [
-            "say"
-          ],
-          [
-            "Marr."
-          ]
-        ]
-      ],
+      "runs_out": [["del", ["say"], ["Marr."]]],
       "wrong": [],
       "solo": []
     },
@@ -1321,10 +1088,7 @@
       "runs_out": [
         [
           "tamsin",
-          [
-            "do",
-            "say"
-          ],
+          ["do", "say"],
           [
             "pulls her spectacles down her nose, squinting at Delphine.",
             "Did you tell the watch about this connection when your husband disappeared?"
@@ -1382,19 +1146,14 @@
       "runs_out": [
         [
           "bram",
-          [
-            "do",
-            "say"
-          ],
+          ["do", "say"],
           [
             "straightens up, hand moving unconsciously toward where a weapon would be if he wore one.",
             "Silas Marr? His partner?"
           ]
         ]
       ],
-      "wrong": [
-        "Bram Holloway \"Silas Marr? His partner?\""
-      ],
+      "wrong": ["Bram Holloway \"Silas Marr? His partner?\""],
       "solo": []
     },
     {
@@ -1424,10 +1183,7 @@
       "runs_out": [
         [
           "tamsin",
-          [
-            "say",
-            "say"
-          ],
+          ["say", "say"],
           [
             "The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.",
             "But not about his brother."
@@ -1485,13 +1241,7 @@
       "runs_out": [
         [
           "del",
-          [
-            "do",
-            "say",
-            "do",
-            "do",
-            "say"
-          ],
+          ["do", "say", "do", "do", "say"],
           [
             "clutches her hands together in her lap.",
             "I... I did not mention Thomas Marr.",
@@ -1524,25 +1274,59 @@
       "runs_out": [
         [
           "del",
-          [
-            "say"
-          ],
-          [
-            "Delphine Halloway is my name, and I will not be spoken over."
-          ]
+          ["say"],
+          ["Delphine Halloway is my name, and I will not be spoken over."]
         ]
       ],
       "wrong": [],
       "solo": []
+    },
+    {
+      "name": "A run the formatter credited to someone not in the cast yet (build96's Tavern Start: \"the thin man\") stays theirs, its subject kept; read as narration it lost it (\"scrambles backward\")",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "The dice cup rolls across the sticky boards."
+            }
+          ]
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": "The thin man",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "scrambles backward, hands up."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [null, ["narrate"], ["The dice cup rolls across the sticky boards."]],
+        [null, ["do"], ["scrambles backward, hands up."]]
+      ],
+      "wrong": [],
+      "solo": [
+        [null, ["narrate"], ["The dice cup rolls across the sticky boards."]],
+        [null, ["do"], ["scrambles backward, hands up."]]
+      ]
     }
   ],
   "typed_cases": [
     {
       "$comment": "The operator, 2026-11-25: \"Actions should also not end at the first period (see my last turn).\" Chat d219ba90, msg 6dc06eee, the seat's own typed line (generated false): one action, every sentence of it. The world-opening split stays for generated lines.",
       "name": "a typed action of the seat's stays whole",
-      "names": [
-        "Quentin Ashford"
-      ],
+      "names": ["Quentin Ashford"],
       "text": "Quentin Ashford (at The note.) Investigates the paper to determine anything unusual about it. Written hurriedly, forged, been pissed on, anything out of the ordinary.",
       "typed": [
         {
@@ -1569,10 +1353,7 @@
   "sentence_cases": [
     [
       "Mrs. Halloway nods. Dr. Venn frowns at St. Avel's bell.",
-      [
-        "Mrs. Halloway nods.",
-        "Dr. Venn frowns at St. Avel's bell."
-      ]
+      ["Mrs. Halloway nods.", "Dr. Venn frowns at St. Avel's bell."]
     ],
     [
       "Kettle taps her pipe. \"What our Mrs. Halloway knows. Who?\" She waits.",

@@ -73,6 +73,12 @@ def _spoken(text: str) -> list[tuple[int, int]]:
     return [(match.start(), match.end()) for match in _SPOKEN.finditer(text)]
 
 
+def _describes(words: str, described: str) -> bool:
+    """Whether ``words`` already tell a description's telling word ("dockhand", "half-orc": five letters or more)."""
+    told = {word for word in re.findall(r"[\w'-]+", words.lower())}
+    return any(word in told for word in re.findall(r"[\w'-]+", described.lower()) if len(word) >= 5)
+
+
 def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
     """A text with every name the party doesn't know (whole, first or last) given as that person's description,
     capitalised where it opens a sentence, a line or a speech; a form a known person shares is left alone. A name
@@ -88,21 +94,29 @@ def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
                 swaps.setdefault(form, described)
     if not swaps:
         return text
-    pattern = re.compile(r"\b(?:" + "|".join(re.escape(one) for one in sorted(swaps, key=len, reverse=True)) + r")\b")
+    alternatives = "|".join(re.escape(one) for one in sorted(swaps, key=len, reverse=True))
+    pattern = re.compile(r"(, )?\b(" + alternatives + r")\b(,)?")
     spoken = _spoken(text)
 
     whole = {name for name in names if name}
 
     def swap(match: re.Match[str]) -> str:
-        if any(start < match.start() < end for start, end in spoken):
+        found = match.group(2)
+        lead, trail = match.group(1) or "", match.group(3) or ""
+        at = match.start(2)
+        if any(start < at < end for start, end in spoken):
             return match.group(0)
         # A first or last name followed by a capitalised word is part of another name ("Split" of the barkeep called
         # Split Antler Barkeep, in "The Split Antler"): left as it is.
-        if match.group(0) not in whole and _CAPITALISED_NEXT.match(text, match.end()):
+        if found not in whole and _CAPITALISED_NEXT.match(text, match.end(2)):
             return match.group(0)
-        before = re.sub(r"[\s\"“(*_]+$", "", text[: match.start()])
-        described = swaps[match.group(0)]
-        return caption(described) if before == "" or before[-1] in ".!?:\n" else described
+        described = swaps[found]
+        # A name set beside a description of them ("The half-orc dockhand, Brannoc, wipes...") goes, not doubled
+        # (build96's Tavern Start: "The half-orc dockhand, a half-orc dockhand the size of a wardrobe, is still...").
+        if lead and trail and _describes(text[max(0, match.start() - 40) : match.start()], described):
+            return ""
+        before = re.sub(r"[\s\"“(*_]+$", "", text[:at])
+        return lead + (caption(described) if before == "" or before[-1] in ".!?:\n" else described) + trail
 
     return pattern.sub(swap, text)
 

@@ -201,11 +201,30 @@ export function withBeats(items: readonly PlayerLine[]): PlayerLine[] {
   });
 }
 
+/**
+ * An action with its speaker's own name (whole, first or last) off its front, as the stored form puts the name there
+ * itself (build96's Tavern Start: "Brakka Ironmantle Ironmantle, the broad dwarf..."). PlayerLines.py's twin.
+ */
+function withoutOwnName(text: string, who: string): string {
+  const forms = [...new Set([who, ...who.split(/\s+/u).filter((part) => part.length > 2)])].sort(
+    (a, b) => b.length - a.length,
+  );
+  for (const form of forms) {
+    const found = new RegExp(`^\\s*${form.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?=['’,\\s])`, 'u').exec(text);
+    if (found !== null) {
+      const rest = text.slice(found[0].length);
+      return /^(?:['’]s|,)\s/u.test(rest) ? rest : rest.trimStart();
+    }
+  }
+  return text;
+}
+
 export function formatPlayerLines(items: readonly PlayerLine[], people: readonly Person[]): string {
   const name = (id: string | null): string => people.find((person) => person.id === id)?.name.trim() ?? '';
   return withBeats(items)
-    .map((item) => {
-      const who = name(item.speaker_id);
+    .map((given) => {
+      const who = name(given.speaker_id);
+      const item = given.kind === 'do' && who !== '' ? { ...given, text: withoutOwnName(given.text, who) } : given;
       if (item.kind === 'narrate' || who === '') return `${PLAYER_LINES.narrator}: ${item.text}`;
       const whom = (item.target_id === null ? '' : name(item.target_id)) || (item.target_name ?? '');
       // A possessive, or an aside on the name ("Inspector Mira Kettle, who's been silent..."), joins it.

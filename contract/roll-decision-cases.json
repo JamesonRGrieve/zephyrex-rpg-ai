@@ -91,7 +91,8 @@
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
             "ordering or thanking": "ordering a drink or a room, paying, thanking",
-          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
+            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
+            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
           }
         },
         "roll": {
@@ -193,7 +194,8 @@
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
             "ordering or thanking": "ordering a drink or a room, paying, thanking",
-          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
+            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
+            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
           }
         },
         "roll": {
@@ -353,7 +355,8 @@
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
             "ordering or thanking": "ordering a drink or a room, paying, thanking",
-          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
+            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
+            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
           }
         },
         "roll": {

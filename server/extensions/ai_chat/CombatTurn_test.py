@@ -495,3 +495,18 @@ def test_the_line_names_its_target_by_what_the_world_says_of_them() -> None:
     assert line_target("Fennick Quill attacks the watchman with his shortsword", tavern, {}, "Fennick Quill") == "pell"
     # Nothing singles anyone out: the decision model's choice stands.
     assert line_target("attacks with his shortsword", tavern, {}, "") is None
+
+
+def test_a_place_word_or_a_half_word_names_no_one() -> None:
+    # build96's Tavern Start: "punches the half-orc's mate" landed on Saffi Lark, "a half-elf fiddler who plays beside
+    # the dice table", by "beside" and "half".
+    lantern = [
+        {"person_id": "saffi", "name": "a half-elf fiddler with ribbons in her bow", "hostile": False},
+        {"person_id": "brannoc", "name": "a half-orc dockhand the size of a wardrobe", "hostile": True},
+    ]
+    about = {
+        "saffi": "Saffi Lark A half-elf fiddler who plays beside the dice table for coppers.",
+        "brannoc": "Brannoc Two-Fists A huge dockhand who starts the brawl over a crooked dice game.",
+    }
+    line = "Brakka Ironmantle wades into the brawl beside the others and punches the half-orc's mate in the jaw."
+    assert line_target(line, lantern, about, "Brakka Ironmantle") == "brannoc"

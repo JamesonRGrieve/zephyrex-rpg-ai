@@ -74,6 +74,26 @@
       "name": "a bread roll is no roll",
       "text": "She tears a warm roll in half and passes it over.",
       "spans": []
+    },
+    {
+      "name": "a check called for in the story is the table's (build96's Tavern Start)",
+      "text": "Brannoc's eyes keep flicking to the woman in grey. Anyone watching him: make an Insight check.",
+      "spans": ["make an Insight check"]
+    },
+    {
+      "name": "a skill named to roll is the table's",
+      "text": "Down in the cellar, behind the sacking: brandy casks. Whoever holds a candle close: roll Investigation.",
+      "spans": ["roll Investigation"]
+    },
+    {
+      "name": "the GM calling initiative stays the story's",
+      "text": "Steel rings from three scabbards at once. Roll Initiative!",
+      "spans": []
+    },
+    {
+      "name": "a barrel rolling is no roll",
+      "text": "A cask breaks loose and starts to roll toward the door.",
+      "spans": []
     }
   ]
 }

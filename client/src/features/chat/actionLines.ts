@@ -486,14 +486,25 @@ export function actionLines(
   people: readonly ActionPerson[],
 ): { runs: ActionRun[]; wrong: string[] } {
   const names = new Map(people.map((one) => [one.id, one.name]));
-  const lines: Placed[] = [];
+  let lines: Placed[] = [];
   const wrong: string[] = [];
   // Who a pronoun may mean, the most recent last.
   const recent: string[] = [];
   // Which lines are a screen block's, and whether one is open.
-  const screen = new Set<number>();
+  let screen = new Set<number>();
   let onScreen = false;
+  const done: ActionRun[] = [];
   for (const run of reheaded(quotesWhole(runs), people)) {
+    if (run.speaker_id === null && run.speaker_name !== null && run.speaker_name !== '') {
+      // Someone the formatter named who isn't in the cast yet: their run as it is. Read as narration it lost its
+      // subject (build96's Tavern Start: "The thin man scrambles backward" saved as the narrator's "scrambles
+      // backward"). ActionLines.py's twin.
+      done.push(...grouped(lines, names, screen));
+      lines = [];
+      screen = new Set<number>();
+      done.push({ ...run, lines: run.lines.map((line) => ({ ...line })) });
+      continue;
+    }
     // In a character's own run, "he" or "she" first means that character.
     if (run.speaker_id !== null) recent.push(run.speaker_id);
     const speaker = run.speaker_id;
@@ -622,7 +633,7 @@ export function actionLines(
       recent.push(speaker);
     }
   }
-  return { runs: grouped(lines, names, screen), wrong };
+  return { runs: [...done, ...grouped(lines, names, screen)], wrong };
 }
 
 /** An action line of the speaker's, its own subject taken off and its first verb in the present. */

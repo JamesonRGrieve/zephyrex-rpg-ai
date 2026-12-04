@@ -114,11 +114,14 @@ export function turnQuestion(
   reachable: readonly string[] | null = null,
   afterPerson = false,
   onVox = false,
+  // Whoever wrote the latest line isn't offered again until someone else has had a turn (the operator's dev chat,
+  // 2026-12-04, "It's also talking in circles"). TurnDecision.py's twin.
+  justSpoke: string | null = null,
 ): { question: DecideQuestion; picks: Record<string, TurnPick> } {
   const fill = (text: string) => text.replaceAll('{{player}}', player);
   const picks: Record<string, TurnPick> = {};
   for (const member of cast) {
-    if (muted.includes(member.id) || member.id === seatedId) continue;
+    if (muted.includes(member.id) || member.id === seatedId || member.id === justSpoke) continue;
     if (reachable !== null && !reachable.includes(member.id)) continue;
     let name = member.name.trim() || 'Someone';
     for (let count = 2; name in picks; count += 1) name = `${member.name.trim() || 'Someone'} (${count})`;

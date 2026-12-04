@@ -186,6 +186,7 @@ from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-fo
 from zephyrex.extensions.ai_chat.Regex import compile_find  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Remembering import forget_chat, memories_for  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
+    DECIDE_ROLL,
     advantage_pick,
     advantage_question,
     is_attempt,
@@ -4494,6 +4495,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             [*reach["present"], *reach["vox"]],
             after_person,
             bool(reach["vox"]),
+            just_spoke=str(story_turns[-1]["speaker_character_id"])
+            if story_turns
+            and story_turns[-1]["role"] == "character"
+            and story_turns[-1]["speaker_character_id"]
+            and not by_person(story_turns[-1], playing_id)
+            else None,
         )
         place = next((location["name"] for location in locations if location["id"] == at), None)
 
@@ -4592,12 +4599,51 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # action may also be no roll (the play-test: a laugh about a fireplace got a roll); speech has its own
         # instructions, ordinary talk no roll and persuading, lying or threatening a check (the scenario suite,
         # 2026-11-25: a gate guard persuaded and a troll lied to were never asked).
+        # The GM's own line calling for a check ("Anyone watching him: make an Insight check", build96's Tavern Start,
+        # the GM seat): each of the party is asked whether it calls on them, and for which test; the GM's call is the
+        # rule.
+        story_now = [turn for turn in context["history"] if turn["channel"] in story]
+        called = (
+            asked.character_id != playing_id
+            and turn_seat(chat.seat, playing_id is not None) == "gm"
+            and bool(story_now)
+            and gm_line(story_now[-1], True)
+        )
+        if called:
+            acted = story_now[-1]
         if acted is None:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
         options = await test_options(self.model_registry, str(self.requester.id), asked.character_id)
         questions, picks = roll_questions(
             options, mode, actor, is_attempt(acted["content"]), is_speech(acted["content"])
         )
+        if called and questions:
+            questions = {key: one for key, one in questions.items() if key != "gate"}
+            questions["roll"] = {
+                **questions["roll"],
+                "instructions": str(DECIDE_ROLL["called"]).replace("{{actor}}", actor),
+                "criteria": {
+                    DECIDE_ROLL["none"]: str(DECIDE_ROLL["descriptions"][DECIDE_ROLL["none"]]),
+                    **(
+                        questions["roll"]["criteria"]
+                        if isinstance(questions["roll"]["criteria"], dict)
+                        else {str(one): "" for one in questions["roll"]["criteria"]}
+                    ),
+                },
+            }
+            answers: dict[str, Any] | None = await self._decide(
+                "needs_roll",
+                asked,
+                turn_state([{"name": CONTRACT["table"]["gm_name"], "text": acted["content"]}]),
+                questions,
+            )
+            choice = ((answers or {}).get("roll") or {}).get("choice")
+            if choice is None:
+                return undecided
+            if choice == DECIDE_ROLL["none"]:
+                return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
+            mode = "mechanical"
+            picks = {key: one for key, one in picks.items() if key != DECIDE_ROLL["none"]}
         # No system, no roll (the operator: mechanics are never a model's).
         if not questions:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
@@ -4618,8 +4664,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # The gate is asked alone first, and which test only on a yes: each question is a whole pass over the state on
         # the decision model, so a no costs one question, not three (Self Hosted AI, 2026-11-26: ~4 s, not ~12).
         rest = {key: one for key, one in questions.items() if key != "gate"}
-        answers: dict[str, Any] | None
-        if "gate" in questions:
+        if called:
+            pass  # asked above, the GM's call alone
+        elif "gate" in questions:
             # The gate reads the turn alone: what the actor does and says now (the d1lab, 2026-11-26: the story around
             # it drew plain turns toward a roll; AUC 0.92 on the turn).
             turn_only = turn_state([{"name": actor, "text": acted["content"]}])
@@ -5184,6 +5231,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # (build60's live run, 2026-11-24, chat d219ba90: Delphine Halloway's words saved as Bram Holloway's),
             # and aimed at whom the prose says, else at the seat, whose line the reply answers.
             items = grounded(items, prose, described, seat_name)
+            # Nothing retold, as in a structured turn (_save_structured's fresh_items): build96's Tavern Start saved the
+            # narrator re-telling Fennick's own lines and the opening's beats word for word.
+            items = fresh_items(items, [str(turn["content"]) for turn in story_turns])
+            if not items:
+                return {"reformatted": False, "reason": "it only retold the story", "runs": [], "cut": False}
             result = structured_runs(items, people, seat_name)
             # Every present person's action is their action line, present tense, by construction (the operator,
             # 2026-11-24: "HOW THE FUCK ARE WE STILL NOT TAGGING ACTIONS?"): what the formatter left as narration is
@@ -5253,6 +5305,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             person_id = change["person_id"]
             applied = False
             if change["change"] == "arrived":
+                # Putting someone on the scene is a large action (contract decide_certainty "map_step: arrive"):
+                # build96's Tavern Start put Magistrate Aldous in the Lantern on "you're up before Magistrate Aldous
+                # come morning", and he fought in the brawl.
+                if not certain((answers or {}).get(f"scene_{person_id}"), "map_step: arrive"):
+                    continue
                 applied = await place_in_scene(self.model_registry, requester, wiki, person_id, seat) is not None
             elif remove is not None:
                 try:
