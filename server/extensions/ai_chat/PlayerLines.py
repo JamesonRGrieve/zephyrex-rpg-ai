@@ -375,7 +375,23 @@ def without_company_line(text: str) -> str:
     return "\n".join(kept).strip("\n")
 
 
+def without_empty_speech(text: str) -> str:
+    """A reply with its bare speech headers taken out: a line that is only "Name (to whom):" says nothing (run98's
+    Tavern Start, brakka-narrative: "Corin Ashvale (to Brakka): / Corin Ashvale (to everyone): / Corin Ashvale (to
+    everyone): \"This is madness.\"" saved, two empty speech bubbles before the line)."""
+    kept = [
+        line
+        for line in text.split("\n")
+        if not re.fullmatch(
+            r"\s*[^\s(:][^(:\n]{0,80}\((?:to|at|vox|voxcast)\b[^)\n]*\)\s*:\s*(?:\"\s*\"|\u201c\s*\u201d)?\s*", line
+        )
+    ]
+    return "\n".join(kept).strip("\n")
+
+
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
-    the opening's company line."""
-    return without_company_line(without_narrator_label(without_headings(without_fences(without_banners(text)))))
+    the opening's company line, no bare speech header."""
+    return without_empty_speech(
+        without_company_line(without_narrator_label(without_headings(without_fences(without_banners(text)))))
+    )

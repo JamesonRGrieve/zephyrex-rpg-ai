@@ -90,3 +90,14 @@ def test_a_reply_keeps_no_code_fence() -> None:
     assert story_reply("[location: Quay]\nShe says `hush`.") == "She says `hush`."
     # The opening's company line, copied by the narrator (build96's Tavern Start).
     assert story_reply("The rain has stopped.\n\nWith you: Fennick Quill, Corin Ashvale.") == "The rain has stopped."
+
+
+def test_a_bare_speech_header_is_dropped() -> None:
+    # run98's Tavern Start, brakka-narrative: empty "Name (to whom):" lines saved as speech bubbles before the line.
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    told = 'Corin Ashvale (to Brakka):\nCorin Ashvale (to everyone):\nCorin Ashvale (to everyone): "This is madness."'
+    assert story_reply(told) == 'Corin Ashvale (to everyone): "This is madness."'
+    # Speech with words, an action and a time stay.
+    kept = 'Mags (to everyone): "Out!"\nMags slams the bar.\nAt dawn: the bell rings.'
+    assert story_reply(kept) == kept
