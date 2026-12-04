@@ -3362,7 +3362,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         time, its line count and its newest line's update; the copy handed out is the caller's own."""
         if save_timers:
             return self._built(body, save_timers, purpose, memories)
-        from zephyrex.extensions.ai_chat.WikiReads import BUILDS, keep, kept
+        from zephyrex.extensions.ai_chat.WikiReads import BUILDS, building, keep, kept
 
         try:
             chat = self._manager(ChatManager).get(id=body.chat_id)
@@ -3380,6 +3380,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             str(getattr(newest[0], "updated_at", "")) if newest else "",
         )
         fresh, built = kept(BUILDS, key)
+        if not fresh:
+            # Another worker may be building this same one (a round's routes arrive together): its answer, else ours.
+            fresh, built = building(BUILDS, key)
         if not fresh:
             built = keep(BUILDS, key, self._built(body, save_timers, purpose, memories))
         try:
