@@ -1666,8 +1666,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           // A calm line mid-fight (tending a wound, paying the landlady, a word: build96's Tavern Start had each taken
           // as an attack or "matches nothing"): the story tells it, the turn has passed, and a telling that ends the
           // fight ends it.
-          parent = (await narrateAfter(parent.id)) ?? parent;
-          const after = await during('Checking the fight', combatCheck(chat.id, parent.id));
+          const calm = parent.id;
+          parent = (await narrateAfter(calm)) ?? parent;
+          // The whole telling after the calm line is read, never its last saved line alone.
+          const after = await during('Checking the fight', combatCheck(chat.id, parent.id, calm));
           if (after?.reason === 'over') return parent;
           encounter = (await currentEncounter(campaignId)) ?? encounter;
         } else if (own !== null && own.reason === 'the line describes no action') {
@@ -1719,7 +1721,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             // the night", then Brannoc's next turn struck Fennick) is over: combat_check reads that narration, and the
             // VTT ends the encounter, before anyone takes another turn in it.
             if (parent.id !== rolled.id) {
-              const after = await during('Checking the fight', combatCheck(chat.id, parent.id));
+              const after = await during('Checking the fight', combatCheck(chat.id, parent.id, rolled.id));
               if (after?.reason === 'over') break;
             }
           }
@@ -2770,11 +2772,36 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * page follows that fork, the old telling a branch arrow away, and adds no swipe of the same words to the old line
    * (build85's suite, 2026-11-28: a story check's rewrite showed twice, as a swipe and again as lines at the end).
    */
+  /**
+   * The telling the server saved beside a line when its "saved" frame never reached the page (build97's Tavern Start,
+   * fennick-hybrid, 2026-12-04: a story check's rewrite saved beside "The clerk's eyes open." while the page stayed on
+   * the old line, so the next line forked under it): the newest line under the old one's parent, made after it, and
+   * the last line of its run.
+   */
+  const savedBeside = async (replaced: string): Promise<{ id: string; text: string } | undefined> => {
+    const rows = (await list.mutate()) ?? [];
+    const old = rows.find((one) => one.id === replaced);
+    if (old === undefined) return undefined;
+    const newer = (one: ChatMessage) => one.created_at.localeCompare(old.created_at) > 0;
+    let found = rows
+      .filter((one) => one.id !== old.id && one.parent_id === old.parent_id && newer(one))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .at(-1);
+    // Down its run: the lines the same telling saved one under another.
+    for (let next = found; next !== undefined;) {
+      found = next;
+      const at: ChatMessage = next;
+      next = rows.filter((one) => one.parent_id === at.id && one.role !== 'user').at(0);
+    }
+    return found === undefined ? undefined : { id: found.id, text: found.swipes[found.swipe_index ?? 0] ?? '' };
+  };
   const tookBeside = async (
     result: { saved?: readonly { id: string; text: string }[] } | null,
     replaced: string,
+    /** Told beside (a server turn saved it): found in the chat when its "saved" frame never came. */
+    beside = false,
   ): Promise<boolean> => {
-    const last = result?.saved?.at(-1);
+    const last = result?.saved?.at(-1) ?? (beside ? await savedBeside(replaced) : undefined);
     if (last === undefined) return false;
     toldBeside.current.set(replaced, last.id);
     await list.mutate();
@@ -2833,7 +2860,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         ...(forbid === undefined ? {} : { forbid }),
       });
       setWritingAfter(null);
-      if (await tookBeside(told, message.id)) return;
+      if (await tookBeside(told, message.id, !after)) return;
       if (told === null || told.text.trim() === '') return;
       await update(message, {
         swipes: [...message.swipes, stored(told.text, 'ai_output')],
@@ -2855,7 +2882,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       ...(forbid === undefined ? {} : { forbid }),
     });
     setWritingAfter(null);
-    if (await tookBeside(result, message.id)) return;
+    if (await tookBeside(result, message.id, !after)) return;
     if (result === null || result.text.trim() === '') return;
     await update(message, {
       swipes: [

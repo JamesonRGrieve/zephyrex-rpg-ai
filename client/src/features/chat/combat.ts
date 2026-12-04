@@ -164,11 +164,11 @@ export function fightRefusal(check: { started: boolean; reason: string } | null)
 export async function combatCheck(
   chatId: string,
   leafId: string,
+  /** The line the telling follows (an AI turn's roll): the fight's end is read over all of it (BLL_AI_Combat.telling). */
+  sinceId?: string,
 ): Promise<{ started: boolean; encounterId: string | null; reason: string } | null> {
-  const answer = Reflect.get(
-    Object(await post('ai_chat/combat_check', { combat_check: { chat_id: chatId, leaf_id: leafId } })),
-    'combat_check',
-  );
+  const asked = { chat_id: chatId, leaf_id: leafId, ...(sinceId === undefined ? {} : { since_id: sinceId }) };
+  const answer = Reflect.get(Object(await post('ai_chat/combat_check', { combat_check: asked })), 'combat_check');
   if (answer === undefined || answer === null) return null;
   const id = Reflect.get(Object(answer), 'encounter_id');
   const reason = Reflect.get(Object(answer), 'reason');

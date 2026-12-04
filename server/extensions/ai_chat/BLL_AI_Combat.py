@@ -107,6 +107,9 @@ class CombatTurnEnvelope(PlainModel):
 class CombatCheckRequest(PlainModel):
     chat_id: str = Field(..., min_length=1)
     leaf_id: str | None = None
+    #: The line a telling follows (an AI turn's roll): whether the fight is over is read over every line after it up to
+    #: the leaf, not the leaf alone (telling).
+    since_id: str | None = None
 
 
 class CombatCheckRequestEnvelope(PlainModel):
@@ -449,16 +452,14 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             return False
         # Which kind of line the latest is, over that line alone; over when it is a calm kind (contract
         # combat_turn.$over_kinds; the d1lab, 2026-11-26: "does this line end the fight?" was never yes once the fight
-        # had ended, so the tavern brawl ran on through the Customs House).
-        from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
-
+        # had ended, so the tavern brawl ran on through the Customs House). Read over the whole telling (telling).
         question = {
             "type": "choice",
             "instructions": str(COMBAT["over_kinds_question"]),
             "criteria": {**dict(COMBAT["over_fighting"]), **dict(COMBAT["over_calm"])},
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
-        answers = await chats._decide("Combat: over", asked, shown_text(line).strip(), {"over": question})
+        answers = await chats._decide("Combat: over", asked, telling(line, rows, asked.since_id), {"over": question})
         answer = (answers or {}).get("over") or {}
         if answer.get("choice") not in COMBAT["over_calm"] or not certain(answer, "Combat: over"):
             return False
@@ -720,3 +721,25 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 result=dict(result) if isinstance(result, dict) else None,
             )
         )
+
+
+#: The most saved lines one telling is read back over.
+TELLING_LINES = 12
+
+
+def telling(line: Any, rows: Sequence[Any], since: str | None) -> str:
+    """The telling a line ends: with ``since`` (the roll it follows), every line after that one up to it, in order;
+    the line alone without. One narration is saved as many lines (each speaker's own, the action pass), so its last
+    line alone is often a calm tail ("The fire sputters in the damp room"), read as the fight's end (build97's Tavern
+    Start, 2026-12-04: twelve encounters ended in round 1 with no one down, and every fork's fight was gone)."""
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
+
+    if not since:
+        return str(shown_text(line)).strip()
+    by_id = {str(one.id): one for one in rows}
+    parts: list[str] = []
+    current: Any = line
+    while current is not None and str(current.id) != since and len(parts) < TELLING_LINES:
+        parts.append(str(shown_text(current)).strip())
+        current = by_id.get(str(getattr(current, "parent_id", "") or ""))
+    return "\n".join(part for part in reversed(parts) if part)

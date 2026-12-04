@@ -35,3 +35,23 @@ def test_it_holds_no_more_than_its_count() -> None:
     rows = [_line(str(index), str(index - 1) if index else None, f"Line {index}.") for index in range(10)]
     assert start_state(rows, rows[-1], 3).split("\n") == ["Before:", "Line 7.", "Line 8.", "", "Latest line: Line 9."]
     assert start_state(rows[:1], rows[0]) == "Latest line: Line 0."
+
+
+def test_a_fights_end_is_judged_over_the_whole_telling() -> None:
+    # build97's Tavern Start, 2026-12-04: one narration saved as many lines, its calm tail alone read as the fight's
+    # end; twelve encounters ended in round 1 with no one down.
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import telling  # type: ignore[import-not-found]
+
+    def row(id_: str, parent: str | None, text: str, role: str = "character") -> SimpleNamespace:
+        return SimpleNamespace(id=id_, parent_id=parent, role=role, channel="ic", swipes=[text], swipe_index=0)
+
+    rows = [
+        row("p", None, "Fennick Quill hurls a tankard at the half-orc.", role="user"),
+        row("r", "p", "Fennick Quill attacks Brannoc: 7 damage.", role="system"),
+        row("a", "r", "Brannoc Two-Fists roars and swings a fist at Fennick."),
+        row("b", "a", "The fire sputters in the damp room.", role="narrator"),
+    ]
+    told = telling(rows[-1], rows, "r")
+    assert told == "Brannoc Two-Fists roars and swings a fist at Fennick.\nThe fire sputters in the damp room."
+    # Without the roll it follows (a person's own line), the line alone.
+    assert telling(rows[-1], rows, None) == "The fire sputters in the damp room."
