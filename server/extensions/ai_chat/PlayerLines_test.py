@@ -92,6 +92,37 @@ def test_a_reply_keeps_no_code_fence() -> None:
     assert story_reply("The rain has stopped.\n\nWith you: Fennick Quill, Corin Ashvale.") == "The rain has stopped."
 
 
+def test_a_line_keeps_no_roleplay_asterisks() -> None:
+    # chaos-corin on dev, 2026-12-04, 17:39Z: lines saved wrapped in asterisks, and with a lone one at the end.
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    wrapped = "*Ysolde Varrin hasn't moved. Her knife is out now…*"
+    assert story_reply(wrapped) == "Ysolde Varrin hasn't moved. Her knife is out now…"
+    trailing = "Saffi Lark flinches on the cellar stairs, her bow ribbons trembling.*"
+    assert story_reply(trailing) == "Saffi Lark flinches on the cellar stairs, her bow ribbons trembling."
+    assert story_reply("*The door creaks.\nRain falls.*") == "The door creaks.\nRain falls."
+    # Emphasis inside a line, and bold, stay.
+    kept = "*grins* Fine.\nShe is *very* sure.\n**Run!**"
+    assert story_reply(kept) == kept
+    assert story_reply("*grins* Fine.*") == "*grins* Fine."
+
+
+def test_a_role_label_over_its_own_line_is_dropped() -> None:
+    # Chat 44a36f84 on dev (build97, 05:46Z): "The barrel-armed landlady. The barrel-armed landlady stands at the top of
+    # the cellar stairs" saved, a role label over her own sentence joined into the narration.
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    told = "The barrel-armed landlady stands at the top of the cellar stairs, cudgel in hand."
+    for label in ("The barrel-armed landlady:", "The barrel-armed landlady.", "**The barrel-armed landlady.**"):
+        assert story_reply(f"Barrels roll on the stone floor.\n{label}\n{told}") == (
+            f"Barrels roll on the stone floor.\n{told}"
+        )
+    assert story_reply("**Mags**\n\nMags's cudgel comes down.") == "Mags's cudgel comes down."
+    # A sentence of its own, and a label over someone else's line, stay.
+    kept = "Rain falls.\nRain falls harder.\nHe sighed.\nHe sighed again.\nMags:\nCorin ducks."
+    assert story_reply(kept) == kept
+
+
 def test_a_bare_speech_header_is_dropped() -> None:
     # run98's Tavern Start, brakka-narrative: empty "Name (to whom):" lines saved as speech bubbles before the line.
     from zephyrex.extensions.ai_chat.PlayerLines import story_reply

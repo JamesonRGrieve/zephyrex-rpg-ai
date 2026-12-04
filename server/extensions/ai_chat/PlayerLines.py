@@ -389,9 +389,78 @@ def without_empty_speech(text: str) -> str:
     return "\n".join(kept).strip("\n")
 
 
+#: A lone asterisk: one that isn't half of a bold "**".
+_LONE_STAR = re.compile(r"(?<!\*)\*(?!\*)")
+
+
+def _unstarred(line: str) -> str:
+    """A line without the roleplay asterisks wrapping it: a pair around the whole line, or a lone one left at either
+    end (its partner on another line); emphasis inside the line stays."""
+    body = line.strip()
+    stars = [found.start() for found in _LONE_STAR.finditer(body)]
+    if len(stars) == 2 and stars[0] == 0 and stars[1] == len(body) - 1 and len(body) > 2:
+        return body[1:-1].strip()
+    if len(stars) % 2 == 1 and stars[-1] == len(body) - 1:
+        return body[:-1].rstrip()
+    if len(stars) % 2 == 1 and stars[0] == 0:
+        return body[1:].lstrip()
+    return line
+
+
+def without_roleplay_asterisks(text: str) -> str:
+    """A reply without roleplay asterisks around its lines (chaos-corin on dev, 2026-12-04: "*Ysolde Varrin hasn't
+    moved. Ysolde Varrin's knife is out now...*" and "Saffi Lark flinches on the cellar stairs, her bow ribbons
+    trembling.*" saved as written): the story's lines are tagged by kind, never by markup. "*grins* Fine." keeps its
+    emphasis."""
+    return "\n".join(_unstarred(line) for line in text.split("\n"))
+
+
+def _label_of(line: str) -> str:
+    """A line's words without markup and the colon or full stop after them ("**The barrel-armed landlady.**")."""
+    return re.sub(r"[\s:.]+$", "", line.strip().strip("*_").strip()).strip("*_").strip()
+
+
+def without_echoed_labels(text: str) -> str:
+    """A reply without a label line that the next line opens on again (chat 44a36f84 on dev, build97, 05:46Z: "...on
+    the stone floor. The barrel-armed landlady. The barrel-armed landlady stands at the top of the cellar stairs"
+    saved): a role header, bare ("Name:", "Name.") or bold ("**Name**"), over the person's own sentence, which names
+    them."""
+    lines = text.split("\n")
+    kept: list[str] = []
+    for at, line in enumerate(lines):
+        label = _label_of(line)
+        after = next((one for one in lines[at + 1 :] if one.strip()), "")
+        opened = after.strip().lstrip("*_").strip()
+        words = label.split()
+        # A sentence of its own isn't a label ("Rain falls." / "Rain falls harder."; "He sighed." / "He sighed again."):
+        # no subject pronoun first, no verb-like word after it (-s, or -ed unhyphenated).
+        sentence = bool(words) and (
+            words[0].casefold() in {"i", "you", "he", "she", "it", "we", "they"}
+            or any(re.fullmatch(r"[a-z]+(?:s|ed)", word) and not word.endswith("'s") for word in words[1:])
+        )
+        if (
+            label
+            and not sentence
+            and len(words) <= 8
+            and not re.search(r"[\"\u201c\u201d!?,;()]", label)
+            and opened.casefold().startswith(label.casefold())
+            and re.match(r"['\u2019]s\b|[\s,]", opened[len(label) :]) is not None
+        ):
+            continue
+        kept.append(line)
+    return "\n".join(kept).strip("\n")
+
+
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
-    the opening's company line, no bare speech header."""
+    the opening's company line, no bare speech header, no roleplay asterisks around a line, no role label over a line
+    that names them again."""
     return without_empty_speech(
-        without_company_line(without_narrator_label(without_headings(without_fences(without_banners(text)))))
+        without_company_line(
+            without_narrator_label(
+                without_echoed_labels(
+                    without_headings(without_fences(without_banners(without_roleplay_asterisks(text))))
+                )
+            )
+        )
     )
