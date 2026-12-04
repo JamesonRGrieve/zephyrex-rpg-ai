@@ -187,7 +187,7 @@ import { createPortal } from 'react-dom';
 import { APP_BAR_ACTIONS } from '~/components/common/AppPage';
 import { SeatSwitch } from './SeatPicker';
 import { type DecisionCall, readDecisionCall } from './DecisionCalls';
-import { partsOfRuns } from '~/features/chat/reformatRuns';
+import { narrationParts, saveParts } from '~/lib/saveTurn';
 import {
   aiTurn,
   type Combatant,
@@ -2172,71 +2172,43 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // operator, 2026-11-21): each part is saved as its own line, credited to whoever speaks it. The
     // person's own character is never voiced; their name ends the narration there.
     const seatName = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
-    const castList = voicedCast;
-    // The reformat model's runs when it sorted the prose (the operator, 2026-11-23: a second small model
-    // formats the narration into lines, its speakers only people present); the reader's split otherwise.
-    const parts =
-      result.runs !== undefined
-        ? partsOfRuns(result.runs, castList)
-        : // The lite edition has no reformat step: each person's action in the narration becomes their action line
-          // (Parity's actedParts, the twin of ActionLines.py); with multi-actor turns off a moved action is cut.
-          actedParts(
-            narrateSegments(result.text, castList, seatName).filter((part) => part.text.trim() !== ''),
-            // How the party sees whom they don't know by name, so "The hooded woman sets down…" is hers (naming.ts).
-            describedPeople(castList, naming),
-            groupModes.multi_actor === false,
-          );
-    let parent = parentId;
-    let saved: ChatMessage | null = null;
-    // A line is saved only as someone in the chat's cast (the server refuses anyone else, and the
-    // round died on it: the hand-piloted run's 422). The campaign's people who speak here for the
-    // first time join it, in one update. (A new unnamed speaker is added by ensure_person itself.)
-    const newcomers = [
-      ...new Set(
-        parts.flatMap((part) =>
-          part.speaker_id !== null && !chat.character_ids.includes(part.speaker_id) ? [part.speaker_id] : [],
-        ),
-      ),
-    ];
-    if (newcomers.length > 0) {
-      // Read the chat afresh: within a round the one this page holds is already stale (the run's 412,
-      // "The record was changed since it was read").
-      const fresh = chatSchema.parse(Reflect.get(Object(await client.get(`/v1/chat/${chat.id}`)), 'chat'));
-      const missing = newcomers.filter((id) => !fresh.character_ids.includes(id));
-      if (missing.length > 0) await updateChat(fresh, { character_ids: [...fresh.character_ids, ...missing] });
-    }
-    for (const [index, found] of (parts.length > 0 ? parts : [{ speaker_id: null, text: result.text }]).entries()) {
-      // Someone the campaign doesn't know yet (an unnamed barkeep) becomes a person of it the first
-      // time they speak, and their lines are theirs (the operator, 2026-11-21).
-      const named = Reflect.get(found, 'speaker_name');
-      const part =
-        found.speaker_id === null && typeof named === 'string' && named !== ''
-          ? await ensurePerson(chat.id, named, found.text).then((id) =>
-              id === null ? { ...found, text: `${named}: ${found.text}` } : { ...found, speaker_id: id },
-            )
-          : found;
-      if (part !== found && part.speaker_id !== null)
-        // The new person joins the cast: read the cast again for their name.
-        void globalMutate((key) => JSON.stringify(key ?? '').match(/person|cast|world_entity|chat/) !== null);
-      const line: ChatMessage = await append({
-        chat_id: chat.id,
-        generated: true,
-        parent_id: parent,
-        ...(part.speaker_id === null
-          ? { role: 'narrator' as const }
-          : { role: 'character' as const, speaker_character_id: part.speaker_id }),
-        channel: 'ic',
-        // The model's thinking rides with the first line, folded when shown, never read back as story.
-        swipes: [index === 0 ? thought(result, stored(part.text, 'ai_output')) : stored(part.text, 'ai_output')],
-        // The first line of a rewritten narration carries what it replaced.
-        revision: index === 0 ? ((Reflect.get(result, 'revision') as Revision | null | undefined) ?? null) : null,
-      });
-      labelSaved(line.id);
-      if (index === 0) noteCost(line.id, result);
-      autoTranslate(line.id, line.swipes[0] ?? '');
-      parent = line.id;
-      saved = line;
-    }
+    // The reformat model's runs when it sorted the prose, else each person's action in it their action line, the party
+    // seeing whom they don't know by name as described (lib/saveTurn.ts, as the lite server will save a turn).
+    const parts = narrationParts(result, voicedCast, seatName, naming, groupModes.multi_actor === false);
+    // A line is saved only as someone in the chat's cast (the server refuses anyone else: the hand-piloted run's 422).
+    // Read the chat afresh: within a round the one this page holds is already stale (the run's 412).
+    const freshChat = async () => chatSchema.parse(Reflect.get(Object(await client.get(`/v1/chat/${chat.id}`)), 'chat'));
+    let saved: ChatMessage | null = await saveParts<ChatMessage>(parts, result.text, parentId, chat.character_ids, {
+      castNow: async () => (await freshChat()).character_ids,
+      addToCast: async (missing) => {
+        const fresh = await freshChat();
+        const adding = missing.filter((id) => !fresh.character_ids.includes(id));
+        if (adding.length > 0) await updateChat(fresh, { character_ids: [...fresh.character_ids, ...adding] });
+      },
+      ensurePerson: (named, text) => ensurePerson(chat.id, named, text),
+      // The new person joins the cast: read the cast again for their name.
+      onNewPerson: () =>
+        void globalMutate((key) => JSON.stringify(key ?? '').match(/person|cast|world_entity|chat/) !== null),
+      append: async (part, parent, index) => {
+        const line: ChatMessage = await append({
+          chat_id: chat.id,
+          generated: true,
+          parent_id: parent,
+          ...(part.speaker_id === null
+            ? { role: 'narrator' as const }
+            : { role: 'character' as const, speaker_character_id: part.speaker_id }),
+          channel: 'ic',
+          // The model's thinking rides with the first line, folded when shown, never read back as story.
+          swipes: [index === 0 ? thought(result, stored(part.text, 'ai_output')) : stored(part.text, 'ai_output')],
+          // The first line of a rewritten narration carries what it replaced.
+          revision: index === 0 ? ((Reflect.get(result, 'revision') as Revision | null | undefined) ?? null) : null,
+        });
+        labelSaved(line.id);
+        if (index === 0) noteCost(line.id, result);
+        autoTranslate(line.id, line.swipes[0] ?? '');
+        return line;
+      },
+    });
     if (saved !== null) {
       setLeafId(saved.id);
       const narrationCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
