@@ -79,3 +79,12 @@ describe('combatLine for a save spell', () => {
     );
   });
 });
+
+describe('combatLine for a healing spell', () => {
+  it('tells what it restored, never a hit or a miss', () => {
+    // The VTT's levelled spells (12e8acb): a heal's result carries healed.
+    expect(combatLine('Sister Maelis Varn', ['Brakka Ironmantle'], { healed: 7, target_hp: 19, slot_level: 1 })).toBe(
+      'Sister Maelis Varn heals Brakka Ironmantle: 7 HP restored; 19 HP now.',
+    );
+  });
+});

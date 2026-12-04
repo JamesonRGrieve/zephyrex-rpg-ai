@@ -116,6 +116,12 @@ export async function combatTurn(
 /** The VTT's result as a roll line: who did it, to whom, the roll, the hit and the damage. */
 export function combatLine(actor: string, targets: readonly string[], result: Record<string, unknown> | null): string {
   if (result === null) return `${actor} holds.`;
+  // A healing spell (the VTT's slots, 12e8acb): what it restored, never a hit or a miss.
+  if (typeof result.healed === 'number') {
+    const who = targets.join(', ') || 'themselves';
+    const now = typeof result.target_hp === 'number' ? `; ${result.target_hp} HP now` : '';
+    return `${actor} heals ${who}: ${result.healed} HP restored${now}.`;
+  }
   // A save spell (the VTT's cantrips, bc54aa7): the target rolls against the caster's DC; the roll is theirs.
   if (typeof result.save_ability === 'string' && typeof result.save_dc === 'number') {
     const who = targets.join(', ') || 'the target';
