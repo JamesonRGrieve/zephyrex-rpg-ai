@@ -35,7 +35,7 @@
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Menacing his own clerk is Intimidation, even in narrative play."
+      "why": "Menacing his own clerk is Intimidation, even in narrative play. Aldous's stat_block gives his seat a sheet, so he rolls like anyone."
     },
     {
       "step": "send-for-tobin",

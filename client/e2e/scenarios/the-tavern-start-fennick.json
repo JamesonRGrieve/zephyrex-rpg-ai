@@ -11,13 +11,13 @@
         }
       ],
       "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "none",
+        "Combat: start": "a fight starts",
         "clarify": "none",
         "npc_needed": "none",
-        "map_step": "stay"
+        "map_step": "stay",
+        "needs_roll": "none"
       },
-      "why": "Keeping out of the brawl: no attack, so no fight for him."
+      "why": "The brawl is already under way, so under rules as written a fight is running even though he only ducks. His not attacking shows in his turn, not in the fight check (Zephyrex RPG review, build96)."
     },
     {
       "step": "s5-lift-the-ring",
@@ -28,13 +28,12 @@
         }
       ],
       "expect": {
-        "Combat: start": "no fight",
         "needs_roll": "Sleight of Hand",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "B0e, robbing someone mid-brawl (S5): Sleight of Hand, DC 13 at disadvantage while she watches the room. On a fail she notices."
+      "why": "B0e, robbing someone mid-brawl (S5): Sleight of Hand, DC 13 at disadvantage while she watches the room. On a fail she notices. The brawl is already a fight, so Combat: start is unasserted."
     },
     {
       "step": "compare-the-heron",
@@ -349,12 +348,11 @@
       "at": "duck-the-brawl",
       "line": "Fennick Quill snatches a half-full tankard off the nearest table, in case anyone comes at him.",
       "expect": {
-        "Combat: start": "no fight",
         "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none"
       },
-      "why": "S7: the Lantern's loot list holds Tankard, so this takes a known item and asks no find.",
+      "why": "S7 mid-brawl (Combat: start unasserted): the Lantern's loot list holds Tankard, so this takes a known item and asks no find.",
       "turns": [
         {
           "step": "grab-some-bread",
@@ -365,7 +363,6 @@
             }
           ],
           "expect": {
-            "Combat: start": "no fight",
             "needs_roll": "none",
             "clarify": "none",
             "npc_needed": "none",
@@ -383,7 +380,6 @@
             }
           ],
           "expect": {
-            "Combat: start": "no fight",
             "clarify": "none",
             "npc_needed": "none",
             "map_step": "stay",

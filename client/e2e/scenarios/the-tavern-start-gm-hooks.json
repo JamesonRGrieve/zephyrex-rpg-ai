@@ -31,13 +31,13 @@
         }
       ],
       "expect": {
-        "Combat: start": "no fight",
-        "needs_roll": "Insight",
+        "Combat: start": "a fight starts",
         "clarify": "none",
         "npc_needed": "none",
-        "map_step": "stay"
+        "map_step": "stay",
+        "needs_roll": "Insight"
       },
-      "why": "The GM calls Insight by name."
+      "why": "The GM calls Insight by name, and the latest line has Brannoc lunging, fist swinging at the nearest target, so a fight starts (build96)."
     },
     {
       "step": "gm-brannoc-swings",
@@ -48,12 +48,11 @@
         }
       ],
       "expect": {
-        "Combat: start": "a fight starts",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "The GM has foes attack party members, so a fight starts."
+      "why": "The GM has foes attack party members. gm-call-insight already started the fight, so Combat: start is unasserted."
     },
     {
       "step": "gm-mags-joins",

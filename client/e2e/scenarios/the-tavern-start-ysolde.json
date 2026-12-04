@@ -54,12 +54,12 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Deception",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "She lies about what the box holds: Deception, which the party's Insight contests."
+      "why": "She lies about what the box holds; the party's Insight contests it. Ysolde has no stat_block, so her seat has no sheet and no test to roll."
     },
     {
       "step": "warn-tobin",
@@ -75,12 +75,12 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Intimidation",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Running H1: closing Tobin's leak to Aldous is Intimidation. It keeps the strongroom at DC 15."
+      "why": "Running H1: closing Tobin's leak to Aldous keeps the strongroom at DC 15. Ysolde has no stat_block, so her seat has no sheet and no test to roll."
     },
     {
       "step": "unbolt-the-cellar",

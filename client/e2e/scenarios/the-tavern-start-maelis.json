@@ -33,12 +33,12 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Medicine",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "Healing the hurt: stopping a bleed is Medicine."
+      "why": "Healing the hurt: binding a minor cut is no check in 5e; Medicine is for stabilising the dying (build96)."
     },
     {
       "step": "heal-brannoc",
