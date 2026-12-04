@@ -47,15 +47,19 @@ def canon_questions(facts: Sequence[Mapping[str, str]]) -> dict[str, dict[str, A
     """The questions: established canon, in-universe canon, and which fact it conflicts with."""
     titles = list(dict.fromkeys(fact["title"] for fact in facts[: _CASES["max_facts"]]))
     questions = _CASES["questions"]
-    return {
+    asked: dict[str, dict[str, Any]] = {
         "established": {
             "type": "choice",
             "instructions": questions["established"],
             "criteria": _CASES["established_levels"],
         },
         "universe": {"type": "choice", "instructions": questions["universe"], "criteria": _CASES["universe_levels"]},
-        "fact": {"type": "choice", "instructions": questions["fact"], "criteria": [*titles, NONE]},
     }
+    # Which fact, only when there is one to name: a choice of "none" alone was refused (strands-e2b-v2 needs two
+    # options; Self Hosted AI's A/B, 2026-12-04: six canon rows, HTTP 422). No fact asked reads as none (canon_verdict).
+    if titles:
+        asked["fact"] = {"type": "choice", "instructions": questions["fact"], "criteria": [*titles, NONE]}
+    return asked
 
 
 def _words(text: str) -> set[str]:

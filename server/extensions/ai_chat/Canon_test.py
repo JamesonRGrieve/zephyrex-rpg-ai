@@ -53,6 +53,8 @@ def test_the_questions_offer_each_fact_once_and_none() -> None:
     assert questions["universe"]["criteria"] == CASES["universe_levels"]
     state = canon_state("Magnus", "Who is this Omnissiah?", facts)
     assert state.endswith("The line to check:\nMagnus: Who is this Omnissiah?")
+    # No fact to name: the question isn't asked (a one-option choice was refused by strands-e2b-v2, HTTP 422).
+    assert "fact" not in canon_questions([])
 
 
 def test_a_persons_invariants_are_one_canon_fact_each() -> None:

@@ -259,3 +259,15 @@ def test_background_work_waits_while_a_turns_decision_is_in_flight(monkeypatch: 
     turn, label = asyncio.run(both())
     assert order == ["turn", "turn done", "label", "label done"]
     assert label[3] >= turn[3]  # the label waited (queued_ms), the turn's decision didn't
+
+
+def test_a_score_is_read_by_its_most_likely_level() -> None:
+    # strands-e2b-v2 answers a score's expected level (0.76), d1-2b its index; the probabilities settle it.
+    from zephyrex.extensions.ai_chat.Decide import read_answers
+
+    questions = {"how": {"type": "score", "instructions": "How hard?", "criteria": ["easy", "medium", "hard"]}}
+    levels = {"easy": 0.2, "medium": 0.5, "hard": 0.3}
+    content = json.dumps({"answers": {"how": {"type": "score", "score": 0.76, "probabilities": levels}}})
+    assert read_answers(questions, content) == {"how": {"level": "medium", "index": 1}}
+    old = json.dumps({"answers": {"how": {"type": "score", "score": 2}}})
+    assert read_answers(questions, old) == {"how": {"level": "hard", "index": 2}}
