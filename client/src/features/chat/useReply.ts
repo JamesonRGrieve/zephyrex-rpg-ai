@@ -69,6 +69,8 @@ export interface ReplyResult {
   voiceProblem?: string;
   /** The story turn invented a roll or a test's outcome (the server kept nothing): what to tell it next time. */
   mechanicsProblem?: string;
+  /** Run as a server turn, which saves its own lines: the page never saves this text again. */
+  onServer?: boolean;
 }
 
 export type ReplyState =
@@ -210,6 +212,8 @@ export function useReply(): { state: ReplyState; write(request: ReplyRequest): P
     }
   }
 
+  const onServer = (result: ReplyResult | null): ReplyResult | null =>
+    result === null ? null : { ...result, onServer: true };
   const finish = (got: ReturnType<typeof tally>['got'], stopped: boolean): ReplyResult | null => {
     if (got.failure !== null && got.text === '' && got.saved === undefined) {
       setState({ status: 'failed', detail: got.failure });
@@ -271,7 +275,7 @@ export function useReply(): { state: ReplyState; write(request: ReplyRequest): P
         }).catch(() => null);
         if (response !== null && response.status === 404) {
           // The turn is gone (finished long ago, or the server restarted): what the chat saved stands.
-          return finish(got, false);
+          return onServer(finish(got, false));
         }
         if (response !== null && response.ok) await follow(response, sub, first, take).catch(() => undefined);
         abort.signal.removeEventListener('abort', onStop);
@@ -283,17 +287,17 @@ export function useReply(): { state: ReplyState; write(request: ReplyRequest): P
           serverTurn.current = null;
           return serverTurnOf(request, false);
         }
-        if (got.done) return finish(got, false);
+        if (got.done) return onServer(finish(got, false));
         // The turn failed on the server: its stream ends with the error and no done; it's over.
-        if (got.failure !== null) return finish(got, false);
-        if (abort.signal.aborted) return finish(got, true);
+        if (got.failure !== null) return onServer(finish(got, false));
+        if (abort.signal.aborted) return onServer(finish(got, true));
         // Dropped before the end: the server's turn goes on; follow it again once the tab is back, waiting
         // longer each time the server can't be reached (1 s, 2 s, … 30 s), so a server that's down isn't hammered.
         await backInView();
         const wait = Math.min(30_000, 1000 * 2 ** drops);
         drops += 1;
         await new Promise((resolve) => setTimeout(resolve, wait));
-        if (abort.signal.aborted) return finish(got, true);
+        if (abort.signal.aborted) return onServer(finish(got, true));
       }
     } finally {
       serverTurn.current = null;

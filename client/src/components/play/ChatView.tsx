@@ -1930,6 +1930,31 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * A structured turn the server already split and saved (docs/DESIGN.md, Structured lines): the
    * list is read again and the last of its messages is the new leaf. Null when nothing was saved.
    */
+  /** The lines a server turn saved under `parentId` that the page hadn't seen, oldest first, down their own chain. */
+  const serverSavedUnder = async (
+    parentId: string | null,
+    known: ReadonlySet<string>,
+  ): Promise<{ id: string; speaker_character_id: string | null; text: string }[]> => {
+    const rows = (await list.mutate()) ?? [];
+    const fresh = (one: ChatMessage) => !known.has(one.id) && one.role !== 'user' && one.generated === true;
+    const chain: ChatMessage[] = [];
+    let under: string | null = parentId;
+    for (;;) {
+      const at: string | null = under;
+      const next = rows
+        .filter((one) => one.parent_id === at && fresh(one))
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .at(-1);
+      if (next === undefined || chain.some((one) => one.id === next.id)) break;
+      chain.push(next);
+      under = next.id;
+    }
+    return chain.map((one) => ({
+      id: one.id,
+      speaker_character_id: one.speaker_character_id,
+      text: one.swipes[one.swipe_index ?? 0] ?? '',
+    }));
+  };
   const takeSaved = async (result: {
     saved?: readonly { id: string; speaker_character_id: string | null; text: string }[];
   }) => {
@@ -2123,6 +2148,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   /** The GM's narration after `parentId`, kept as a narrator turn; null when nothing was written. */
   const narrateAfter = async (parentId: string | null, wide = false): Promise<ChatMessage | null> => {
     setWritingAfter({ parentId, speakerId: NARRATOR_TURN });
+    const known = new Set((list.data ?? []).map((one) => one.id));
     const result = await storyWrite({
       chat_id: chat.id,
       leaf_id: parentId,
@@ -2134,6 +2160,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     });
     setWritingAfter(null);
     if (result?.saved !== undefined) return takeSaved(result);
+    // A server turn saves its own lines: when their "saved" frame never reached the page (run99's described: the
+    // narration after Brannoc's roll saved, the page still on the roll, Garrow's next line forked beside it), the lines it
+    // saved under this parent are found and followed, never saved a second time.
+    if (result?.onServer === true && result.voiceProblem === undefined && result.mechanicsProblem === undefined) {
+      const found = await serverSavedUnder(parentId, known);
+      return found.length > 0 ? takeSaved({ saved: found }) : null;
+    }
     if (result === null || result.text.trim() === '') return null;
     // The narrator may give other characters a moment in their own voice, as interludes (the
     // operator, 2026-11-21): each part is saved as its own line, credited to whoever speaks it. The
