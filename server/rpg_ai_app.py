@@ -123,8 +123,4 @@ if __name__ == "__main__":
         # a socket the Next server is about to reuse (dev's syslog, 2026-11-28: every bare 500 of build85's suite was
         # the client's proxy reading ECONNRESET from 127.0.0.1:2000; uvicorn's default holds an idle socket 5 s).
         timeout_keep_alive=65,
-        # A worker busy past uvicorn's 5 s health check is killed, and whatever it ran dies with it (the Tavern Start
-        # matrix on dev, 2026-12-03 23:50Z: nine campaign copies at once on 8 cores starved two workers' loops; both
-        # were respawned, one start stayed "running" at 10 of 13 for good, and two pages got 500s). A minute's grace.
-        timeout_worker_healthcheck=60,
     )
