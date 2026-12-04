@@ -5282,13 +5282,32 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if deciding:
                 parts = prose_parts(prose)
                 state, label_asked = label_questions(parts, names)
-                answers = (
-                    await self._decide(
-                        "reformat", SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id), state, label_asked
+                # A few parts per call, the calls side by side (Self Hosted AI, 2026-12-04: one call per reply made the
+                # decision tier's p95 4.7 s and kept it on one GPU; split, they spread over both): each call reads the
+                # whole prose and labels only its parts (contract reformat.decide.parts_per_call).
+                answers: dict[str, Any] | None = {}
+                if label_asked:
+                    per = max(1, int(REFORMAT["decide"].get("parts_per_call", 3)))
+                    numbers = sorted({int(key.rsplit("_", 1)[1]) for key in label_asked})
+                    groups = [numbers[at : at + per] for at in range(0, len(numbers), per)]
+                    asked_for = SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id)
+                    got = await asyncio.gather(
+                        *(
+                            self._decide(
+                                "reformat",
+                                asked_for,
+                                state,
+                                {key: one for key, one in label_asked.items() if int(key.rsplit("_", 1)[1]) in group},
+                            )
+                            for group in groups
+                        )
                     )
-                    if label_asked
-                    else {}
-                )
+                    answers = {}
+                    for one in got:
+                        if one is None:
+                            answers = None
+                            break
+                        answers.update(one)
                 # The answers with their probabilities beside the labels, for tuning the kind threshold (Self Hosted
                 # AI, 2026-12-04: d1's errors are narration called "do").
                 content = (

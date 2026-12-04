@@ -1680,6 +1680,8 @@
       "target": "Part {{n}}: '{{text}}'. Whom is it aimed at?",
       "target_others": { "no one": "no one in particular" },
       "no_one": "no one",
+      "$parts_per_call": "How many parts one labelling call asks about; the calls run side by side (Self Hosted AI, 2026-12-04: one call per reply put the decision tier's p95 at 4.7 s, all on one GPU).",
+      "parts_per_call": 3,
       "tag_max_words": 6,
       "speech_verbs": [
         "says",
@@ -1872,6 +1874,8 @@
       "working on an object": "picking a lock, opening a box, searching, reading",
       "sneaking or watching": "creeping, waiting in the shadows, keeping watch"
     },
+    "$over_streak": "How many calm over-checks in a row end a fight (Self Hosted AI's calibration of run98's 99 calls, 2026-12-04: the 0.2 cut is the best one, balanced 79.8%; most wrong ends were a single bystander's calm line mid-brawl).",
+    "over_streak": 2,
     "over_yes": "the fight is over",
     "over_no": "the fight goes on"
   },

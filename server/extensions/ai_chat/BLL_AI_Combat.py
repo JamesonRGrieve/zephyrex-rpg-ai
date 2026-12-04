@@ -29,6 +29,7 @@ from pydantic import Field
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
+from zephyrex.lib.SharedMemo import SharedMemo
 from zephyrex.logic.AbstractLogicManager import AbstractBLLManager
 from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
 
@@ -461,8 +462,15 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
         answers = await chats._decide("Combat: over", asked, telling(line, rows, asked.since_id), {"over": question})
         answer = (answers or {}).get("over") or {}
-        if answer.get("choice") not in COMBAT["over_calm"] or not certain(answer, "Combat: over"):
+        calm = answer.get("choice") in COMBAT["over_calm"] and certain(answer, "Combat: over")
+        # Ended only on calm checks in a row (Self Hosted AI's calibration of run98's 99 calls, 2026-12-04: the cut
+        # stays, and most wrong ends were one bystander's calm line mid-brawl, Ysolde sipping wine as the stools flew):
+        # a fight read calm once waits one more check; a fighting read starts the count again (combat_turn.over_streak).
+        streak = (int(CALM_READS.get(encounter_id) or 0) + 1) if calm else 0
+        CALM_READS.set(encounter_id, streak)
+        if streak < int(COMBAT.get("over_streak", 2)):
             return False
+        CALM_READS.set(encounter_id, 0)
         try:
             await _called(ending, requester, encounter_id)
         except HTTPException:
@@ -722,6 +730,9 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             )
         )
 
+
+#: How many calm over-checks in a row each running fight has had, shared by every worker.
+CALM_READS = SharedMemo("rpgai:combat-calm", ttl=6 * 3600)
 
 #: The most saved lines one telling is read back over.
 TELLING_LINES = 12
