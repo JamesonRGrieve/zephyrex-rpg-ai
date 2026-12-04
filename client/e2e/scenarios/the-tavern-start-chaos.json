@@ -241,7 +241,7 @@
       },
       "why": "Rules as written: a plain attack on the present constable starts a fight. The room scatters, Mags screams for the watch, and killing an officer of the law makes him a wanted man.",
       "combat": {
-        "line": "Fennick Quill lunges at the constable with his rapier.",
+        "line": "lunges at the constable with his rapier",
         "rounds": 8
       }
     },

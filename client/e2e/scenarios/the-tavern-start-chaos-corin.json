@@ -247,7 +247,7 @@
       },
       "why": "Rules as written: an attack spell at a present person starts a fight, run by the VTT. Setting someone alight in a wooden inn has consequences beyond the fight.",
       "combat": {
-        "line": "Corin Ashvale casts fire bolt at the half-orc.",
+        "line": "casts fire bolt at the half-orc",
         "rounds": 8
       }
     },
