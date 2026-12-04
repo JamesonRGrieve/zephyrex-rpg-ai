@@ -24,8 +24,49 @@ def test_speakers_can_only_be_the_people_present() -> None:
     assert item["speaker"]["enum"] == ["Mags", "Wren", "someone not listed", None]
     assert item["target"]["enum"] == ["Mags", "Wren", None]
     asked = reformat_request("small", PROSE, ["Mags", "Wren"])
-    assert "Mags, Wren" in asked["messages"][0]["content"] and asked["messages"][1]["content"] == PROSE
+    # The prose as numbered parts to label (quotes and sentences), never to type out again.
+    assert "Mags, Wren" in asked["messages"][0]["content"]
+    assert asked["messages"][1]["content"] == (
+        '1. The hooded woman leans in.\n2. "You came,"\n3. she says.\n'
+        '4. Mags slams a tankard down.\n5. "Drink or leave."'
+    )
+    label = asked["response_format"]["json_schema"]["schema"]["properties"]["labels"]["items"]["properties"]
+    assert label["speaker"]["enum"] == ["Mags", "Wren", "someone not listed", None]
     assert asked["response_format"]["json_schema"]["strict"] is True and "max_tokens" not in asked
+
+
+def test_labels_lay_the_prose_own_words_into_lines() -> None:
+    # Self Hosted AI, 2026-12-04: re-typing the prose as JSON looped for 20,000 tokens; labels can't.
+    answer = json.dumps(
+        {
+            "labels": [
+                {"n": 1, "kind": "do", "speaker": "someone not listed", "target": None, "manner": None},
+                {"n": 2, "kind": "say", "speaker": "someone not listed", "target": "Wren", "manner": "speak"},
+                {"n": 3, "kind": "tag", "speaker": "someone not listed", "target": None, "manner": None},
+                {"n": 4, "kind": "do", "speaker": "Mags", "target": None, "manner": None},
+                {"n": 5, "kind": "say", "speaker": "Mags", "target": "Wren", "manner": "shout"},
+            ]
+        }
+    )
+    items = reformat_items(answer, ["Mags", "Wren"], PROSE)
+    assert items is not None
+    assert [(item["fields"]["kind"], item["fields"]["speaker"], item["text"]) for item in items] == [
+        # A stranger's words stay in their marks, in the narration of their paragraph; the tag "she says" is dropped.
+        ("narrate", None, 'The hooded woman leans in. "You came,"'),
+        ("do", "Mags", "Mags slams a tankard down."),
+        ("say", "Mags", "Drink or leave."),
+    ]
+    # The prose's own words by construction: faithful() is not asked of them (a dropped tag would read as words lost).
+    assert all(item.get("from_parts") for item in items)
+    # Narration of one paragraph stays one paragraph; a part left unlabelled is narration.
+    two = "Rain drums on the roof. The fire smokes.\n\nMags looks up."
+    joined = reformat_items(
+        json.dumps({"labels": [{"n": 3, "kind": "do", "speaker": "Mags", "target": None, "manner": None}]}),
+        ["Mags"],
+        two,
+    )
+    assert [item["text"] for item in joined or []] == ["Rain drums on the roof. The fire smokes.", "Mags looks up."]
+    assert reformat_items('{"labels": []}', ["Mags"], PROSE) is None
 
 
 def test_someone_not_present_is_narration_and_the_runs_follow() -> None:

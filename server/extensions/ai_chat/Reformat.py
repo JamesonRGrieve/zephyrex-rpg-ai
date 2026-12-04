@@ -42,39 +42,156 @@ def reformat_schema(names: Sequence[str]) -> dict[str, Any]:
     return schema
 
 
+#: A part of the prose that is speech: a quotation, its marks included (a quote left open runs to the paragraph's end).
+_QUOTED_PART = re.compile(r"[\"\u201c][^\"\u201d\n]*[\"\u201d]?")
+#: Where a sentence ends outside a quotation.
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?\u2026])\s+(?=\S)")
+
+
+def prose_parts(prose: str) -> list[dict[str, Any]]:
+    """The prose cut into the parts the formatter labels, in order: each quotation is a part, and the text around them
+    is cut into sentences. Each part keeps its paragraph's number, so narration of one paragraph joins again. A part
+    with no letters in it (a stray comma between two quotes) is no part."""
+    parts: list[dict[str, Any]] = []
+    for paragraph_at, paragraph in enumerate(one for one in re.split(r"\n\s*\n|\n", prose) if one.strip()):
+        cursor = 0
+        pieces: list[tuple[str, bool]] = []
+        for quote in _QUOTED_PART.finditer(paragraph):
+            pieces.append((paragraph[cursor : quote.start()], False))
+            pieces.append((quote.group(0), True))
+            cursor = quote.end()
+        pieces.append((paragraph[cursor:], False))
+        for text, quoted in pieces:
+            for piece in [text] if quoted else _SENTENCE_BREAK.split(text):
+                piece = piece.strip()
+                if re.search(r"[A-Za-z\u00c0-\u024f]", piece):
+                    parts.append({"text": piece, "quoted": quoted, "paragraph": paragraph_at})
+    return parts
+
+
+def reformat_schema_labels(names: Sequence[str]) -> dict[str, Any]:
+    """The schema for labels: one per numbered part, its kind, and a speaker and target from the people present."""
+    who: dict[str, Any] = {"type": ["string", "null"], "enum": [*dict.fromkeys(names), None]}
+    label = {
+        "type": "object",
+        "properties": {
+            "n": {"type": "integer", "description": str(REFORMAT["descriptions"]["n"])},
+            "kind": {"type": "string", "enum": list(REFORMAT["label_kinds"])},
+            "speaker": {
+                "type": ["string", "null"],
+                "enum": [*dict.fromkeys(names), str(REFORMAT["unlisted"]), None],
+                "description": STRUCTURED["descriptions"]["speaker"],
+            },
+            "target": {**who, "description": STRUCTURED["descriptions"]["target"]},
+            "manner": {"type": ["string", "null"], "enum": [*CONTRACT["player_lines"]["manners"], None]},
+        },
+        "required": ["n", "kind", "speaker", "target", "manner"],
+        "additionalProperties": False,
+    }
+    return {
+        "type": "object",
+        "properties": {"labels": {"type": "array", "items": label}},
+        "required": ["labels"],
+        "additionalProperties": False,
+    }
+
+
 def reformat_request(
     model: str, prose: str, names: Sequence[str], note: str = "", who: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
     """The reformat model's request: the instruction naming who may speak, each with who they are (``who``:
     name to a line about them, so a "her" isn't credited to a man: the operator's test-play, 2026-11-24, chat
-    950d879c), the prose, the schema; on a retry, the requirements its last answer broke (``note``)."""
+    950d879c), the prose's numbered parts, the schema; on a retry, the requirements its last answer broke (``note``).
+
+    The model labels the parts and never writes the prose again (Self Hosted AI, 2026-12-04: a reformat asked to re-type
+    the narration as JSON looped at temperature 0 for 16,000 to 20,500 tokens, holding the 24gb tier's one slot five
+    minutes at a time; and a rewrite was refused outright (faithful)). Its answer is a short list by construction."""
     described = [f"{name} ({(who or {})[name]})" if (who or {}).get(name) else name for name in dict.fromkeys(names)]
-    listed = ", ".join(described) or "(no one: every item is narration)"
+    listed = ", ".join(described) or "(no one: every part is narration)"
     instruction = (
-        str(REFORMAT["instruction"]).replace("{{names}}", listed).replace("{{unlisted}}", str(REFORMAT["unlisted"]))
+        str(REFORMAT["label_instruction"])
+        .replace("{{names}}", listed)
+        .replace("{{unlisted}}", str(REFORMAT["unlisted"]))
     )
+    numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(prose_parts(prose), start=1))
     return {
         "model": model,
         "messages": [
             {"role": "system", "content": f"{instruction} {note}".strip()},
-            {"role": "user", "content": prose.strip()},
+            {"role": "user", "content": numbered},
         ],
         "stream": False,
         "temperature": 0,
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": STRUCTURED["schema_name"], "schema": reformat_schema(names), "strict": True},
+            "json_schema": {
+                "name": str(REFORMAT["label_schema_name"]),
+                "schema": reformat_schema_labels(names),
+                "strict": True,
+            },
         },
     }
 
 
-def reformat_items(content: str, names: Sequence[str]) -> list[dict[str, Any]] | None:
-    """The model's items in structured_runs' form ({fields, text, closed}), anyone not present made
-    narration; None when the answer isn't items."""
+def _labelled_items(labels: Sequence[Any], prose: str, names: Sequence[str]) -> list[dict[str, Any]] | None:
+    """The labels laid over the prose's own parts: each part's words as written (speech without its marks), narration
+    of one paragraph joined, a speech tag ("she says") dropped; a part the model left unlabelled is narration."""
+    parts = prose_parts(prose)
+    if not parts:
+        return None
+    present = {name.casefold() for name in names}
+    by_n: dict[int, Mapping[str, Any]] = {}
+    for label in labels:
+        if isinstance(label, Mapping) and isinstance(label.get("n"), int) and label["n"] not in by_n:
+            by_n[int(label["n"])] = label
+    if not by_n:
+        return None
+    out: list[dict[str, Any]] = []
+    for at, part in enumerate(parts, start=1):
+        label = by_n.get(at) or {}
+        kind = label.get("kind") if label.get("kind") in REFORMAT["label_kinds"] else "narrate"
+        if kind == "tag":
+            continue
+        speaker = label.get("speaker") if isinstance(label.get("speaker"), str) else None
+        if speaker is not None and speaker.casefold() not in present:
+            speaker = None
+        target = label.get("target") if isinstance(label.get("target"), str) else None
+        if target is not None and target.casefold() not in present:
+            target = None
+        if part["quoted"] and kind != "narrate" and speaker is not None:
+            kind = "say"
+        if speaker is None:
+            kind = "narrate"
+        text = str(part["text"])
+        if kind == "say":
+            text = text.strip('"\u201c\u201d').strip()
+        previous = out[-1] if out else None
+        if (
+            kind == "narrate"
+            and previous is not None
+            and previous["fields"]["kind"] == "narrate"
+            and previous.get("paragraph") == part["paragraph"]
+        ):
+            previous["text"] = f"{previous['text']} {text}"
+            continue
+        fields = {"kind": kind, "speaker": speaker, "target": target, "manner": label.get("manner")}
+        out.append({"fields": fields, "text": text, "closed": True, "paragraph": part["paragraph"], "from_parts": True})
+    # from_parts: the prose's own words by construction, so faithful() has nothing to hold them to (a dropped speech tag
+    # would read as words lost).
+    return [{key: value for key, value in item.items() if key != "paragraph"} for item in out] or None
+
+
+def reformat_items(content: str, names: Sequence[str], prose: str = "") -> list[dict[str, Any]] | None:
+    """The model's answer in structured_runs' form ({fields, text, closed}), anyone not present made narration; None
+    when it isn't one. Labels over the prose's parts (reformat_request), or, from an older answer, items with their
+    own text."""
     try:
         parsed = json.loads(content)
     except (TypeError, ValueError):
         return None
+    labels = parsed.get("labels") if isinstance(parsed, Mapping) else None
+    if isinstance(labels, list):
+        return _labelled_items(labels, prose, names)
     items = parsed.get("items") if isinstance(parsed, Mapping) else None
     if not isinstance(items, list):
         return None

@@ -5218,14 +5218,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 content = answer.json()["choices"][0]["message"]["content"] if answer.status_code < 400 else None
             except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
                 content = None
-            items = reformat_items(story_text(content), names) if isinstance(content, str) else None
+            items = reformat_items(story_text(content), names, prose) if isinstance(content, str) else None
             logger.info(
                 f"reformat {endpoint.model} (try {attempt}): {len(items or [])} items in "
                 f"{time.monotonic() - started:.1f}s among {len(names)} present"
             )
             if items is None:
                 return {"reformatted": False, "reason": "no usable answer", "runs": [], "cut": False}
-            if not faithful(prose, items):
+            if not all(item.get("from_parts") for item in items) and not faithful(prose, items):
                 return {"reformatted": False, "reason": "it rewrote the prose", "runs": [], "cut": False}
             # Held to the prose's own words: quoted speech is speech, and a line is whose the prose makes it
             # (build60's live run, 2026-11-24, chat d219ba90: Delphine Halloway's words saved as Bram Holloway's),
