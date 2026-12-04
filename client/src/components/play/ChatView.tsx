@@ -1644,8 +1644,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           setLeafId(said.id);
           return said;
         };
+        // At the GM's table the GM runs every NPC: the GM's line on an NPC's turn is that NPC's action, resolved by the
+        // VTT like a player's own (run98's gm-hooks: "Mags vaults the bar with her cudgel" on Mags's turn was passed with
+        // nothing resolved, and the round never came back to the party).
+        const gmRuns = chat.seat === 'gm' && after.role !== 'character' && !party.has(now.personId);
         const own =
-          after.role === 'character' && after.speaker_character_id === now.personId
+          (after.role === 'character' && after.speaker_character_id === now.personId) || gmRuns
             ? await during(`${now.name}'s turn`, combatTurn(chat.id, encounter.id, now.personId, after.id))
             : null;
         if (own !== null && own.acted) {
@@ -1660,8 +1664,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             swipes: [combatLine(now.name, names, own.result)],
           });
           setLeafId(rolled.id);
-          parent = (await narrateAfter(rolled.id)) ?? rolled;
+          // The GM tells their own NPC's blow: the roll line only, never the AI narrating over them.
+          parent = gmRuns ? rolled : ((await narrateAfter(rolled.id)) ?? rolled);
           encounter = (await currentEncounter(campaignId)) ?? encounter;
+        } else if (gmRuns) {
+          // An NPC's turn the GM's line resolved nothing for (a word, a calm act): the order moves on to the party, once
+          // (combat_turn passes a turn no one could act on itself, so it is passed here only if it still stands).
+          const still = await currentEncounter(campaignId);
+          encounter =
+            still !== null && still.currentId === now.id ? ((await nextTurn(encounter.id)) ?? still) : (still ?? encounter);
         } else if (own !== null && own.reason === 'no attack') {
           // A calm line mid-fight (tending a wound, paying the landlady, a word: build96's Tavern Start had each taken
           // as an attack or "matches nothing"): the story tells it, the turn has passed, and a telling that ends the
@@ -3736,7 +3747,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             </SheetHeader>
             <div className='p-4'>
               <BranchTree
-                rows={treeRows(all, new Set(branch.map((message) => message.id))).map((row) => ({
+                // Only while the sheet is open: it walked the whole chat on every render, every streamed word.
+                rows={(treeOpen ? treeRows(all, new Set(branch.map((message) => message.id))) : []).map((row) => ({
                   id: row.message.id,
                   speaker: treeOpen
                     ? (messageViews([row.message], all, castById, persona)[0]?.speaker ?? NARRATOR)

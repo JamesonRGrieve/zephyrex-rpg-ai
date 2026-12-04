@@ -33,10 +33,17 @@ export function childrenOf<M extends TreeMessage>(messages: readonly M[], parent
  * was last written. `messages` must be oldest first.
  */
 export function latestLeaf<M extends TreeMessage>(messages: readonly M[], fromId: string | null = null): M | undefined {
-  const children = childrenOf(messages, fromId);
-  const last = children.at(-1);
-  if (last === undefined) return fromId === null ? undefined : messages.find((message) => message.id === fromId);
-  return latestLeaf(messages, last.id) ?? last;
+  // Each parent's newest child from one pass, then down by a loop: it rescanned every message at every step, by
+  // recursion, on renders (run98's Tavern Start: tabs out of memory deep into long chats).
+  const newest = new Map<string | null, M>();
+  for (const message of messages) newest.set(message.parent_id, message);
+  let current: M | undefined = fromId === null ? undefined : messages.find((message) => message.id === fromId);
+  const seen = new Set<string>();
+  for (let next = newest.get(fromId); next !== undefined && !seen.has(next.id); next = newest.get(next.id)) {
+    seen.add(next.id);
+    current = next;
+  }
+  return current;
 }
 
 /**
@@ -68,19 +75,41 @@ export interface TreeRow<M extends TreeMessage> {
  * a fork, so a straight run of turns reads as one column. `messages` must be oldest first.
  */
 export function treeRows<M extends TreeMessage>(messages: readonly M[], pathIds: ReadonlySet<string>): TreeRow<M>[] {
+  // Each message once, by id, and walked with a stack, never by recursion (run98's Tavern Start, 2026-12-04: tabs died
+  // of a V8 heap out of memory in this walk, "flatMap ← n" over and over, at 2 GB: a line listed twice doubled every
+  // subtree under it, and each step copied its path; it ran on every render, the sheet closed or not).
   const children = new Map<string | null, M[]>();
-  for (const message of messages) children.set(message.parent_id, [...(children.get(message.parent_id) ?? []), message]);
-  const walk = (parentId: string | null, depth: number, seen: ReadonlySet<string>): TreeRow<M>[] => {
-    const under = (children.get(parentId) ?? []).filter((message) => !seen.has(message.id));
+  const listed = new Set<string>();
+  for (const message of messages) {
+    if (listed.has(message.id)) continue;
+    listed.add(message.id);
+    const under = children.get(message.parent_id);
+    if (under === undefined) children.set(message.parent_id, [message]);
+    else under.push(message);
+  }
+  const rows: TreeRow<M>[] = [];
+  const visited = new Set<string>();
+  const stack: { message: M; depth: number }[] = [];
+  const push = (parentId: string | null, depth: number) => {
+    const under = (children.get(parentId) ?? []).filter((message) => !visited.has(message.id));
     const childDepth = under.length > 1 ? depth + 1 : depth;
-    return under.flatMap((message) => {
-      const next = new Set(seen).add(message.id);
-      const rows = walk(message.id, childDepth, next);
-      return [
-        { message, depth: childDepth, onPath: pathIds.has(message.id), leaf: (children.get(message.id) ?? []).length === 0 },
-        ...rows,
-      ];
-    });
+    for (let at = under.length - 1; at >= 0; at -= 1) {
+      const message = under[at];
+      if (message !== undefined) stack.push({ message, depth: childDepth });
+    }
   };
-  return walk(null, 0, new Set());
+  push(null, 0);
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const { message, depth } = next;
+    if (visited.has(message.id)) continue;
+    visited.add(message.id);
+    rows.push({
+      message,
+      depth,
+      onPath: pathIds.has(message.id),
+      leaf: (children.get(message.id) ?? []).length === 0,
+    });
+    push(message.id, depth);
+  }
+  return rows;
 }

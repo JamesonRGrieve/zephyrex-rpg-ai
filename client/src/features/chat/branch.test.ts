@@ -71,3 +71,15 @@ describe('activeLeaf', () => {
     expect(activeLeaf([])).toBeUndefined();
   });
 });
+
+describe('treeRows at scale', () => {
+  it('lists a line given twice once, and walks a long chat without recursion', () => {
+    // run98's Tavern Start: a line listed twice doubled every subtree under it, and the tab died at 2 GB.
+    const chain = Array.from({ length: 5000 }, (_, at) => ({ id: `m${at}`, parent_id: at === 0 ? null : `m${at - 1}` }));
+    const doubled = [...chain.slice(0, 10), ...chain.slice(0, 10), ...chain.slice(10)];
+    const rows = treeRows(doubled, new Set(['m4999']));
+    expect(rows).toHaveLength(5000);
+    expect(new Set(rows.map((row) => row.message.id)).size).toBe(5000);
+    expect(rows.at(-1)).toMatchObject({ depth: 0, onPath: true, leaf: true });
+  });
+});
