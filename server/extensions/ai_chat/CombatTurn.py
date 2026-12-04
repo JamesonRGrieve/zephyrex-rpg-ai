@@ -193,6 +193,14 @@ def combat_pick(
     named = line_target(line, reachable, about or {}, actor) if line else None
     if named is not None:
         target = named
+    elif line:
+        # A person's line that names no one in the fight is never aimed by a guess (run99's chaos-corin: "casts fire
+        # bolt at the half-orc", no half-orc in the fight, struck Ysolde at 0.19 among seven): the decision's target
+        # must be sure enough (contract decide_certainty "Combat: line target"), else nothing is resolved.
+        sure = float(CONTRACT["decide_certainty"].get("Combat: line target", 0.0))
+        probability = ((answers or {}).get("target") or {}).get("probability")
+        if isinstance(probability, (int, float)) and float(probability) < sure:
+            return None
     if target is None or target not in {str(one) for one in action.get("targets") or []}:
         return None
     aimed_at: Mapping[str, Any] = next(

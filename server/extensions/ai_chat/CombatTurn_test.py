@@ -85,6 +85,18 @@ def test_a_pick_outside_the_options_holds() -> None:
     assert combat_pick(stranger, OPTIONS, by_action, by_target) is None
 
 
+def test_a_line_naming_no_one_in_the_fight_is_never_aimed_by_a_guess() -> None:
+    # run99's chaos-corin: "casts fire bolt at the half-orc", no half-orc among the combatants, struck Ysolde at 0.19.
+    _questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "", True)
+    guess = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren", "probability": 0.19}}
+    assert combat_pick(guess, OPTIONS, by_action, by_target, "swings at the half-orc.") is None
+    sure = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren", "probability": 0.8}}
+    assert combat_pick(sure, OPTIONS, by_action, by_target, "swings at the half-orc.") == {
+        "action_id": "attack:longsword",
+        "target_ids": ["p-wren"],
+    }
+
+
 @pytest.fixture(scope="module")
 def server() -> Iterator[TestClient]:
     yield TestClient(create())
