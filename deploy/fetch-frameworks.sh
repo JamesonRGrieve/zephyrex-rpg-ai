@@ -12,9 +12,19 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/deploy/frameworks.env"
 
 mkdir -p "$root"
+# The client's installed packages outlive the re-copy (gate speed, 2026-12-04: build96's client install from nothing took
+# 6 min of a 57 min gate): pnpm then relinks only what changed. Only when the copied repository brings none of its own.
+kept="$root/.client-node_modules"
+rm -rf "$kept"
+if [ -d "$root/zephyrex-rpg-ai/client/node_modules" ] && [ ! -e "$repo/client/node_modules" ]; then
+  mv "$root/zephyrex-rpg-ai/client/node_modules" "$kept"
+fi
 rm -rf "$root/zephyrex-rpg-ai"
 # A copy, not a link: pnpm and uv resolve the ../../ paths from where the files really are.
 cp -a "$repo" "$root/zephyrex-rpg-ai"
+if [ -d "$kept" ]; then
+  mv "$kept" "$root/zephyrex-rpg-ai/client/node_modules"
+fi
 
 fetch() {
   local name=$1 url=$2 ref=$3

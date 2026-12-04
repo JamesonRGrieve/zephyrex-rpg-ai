@@ -66,3 +66,20 @@ podman run --rm --network host -v "$PWD":/src:Z -v "$PWD/out":/out:Z -w /src \
 ```
 
 Run it from a clean clone: `fetch-frameworks.sh` copies the whole repository.
+
+## Gate speed on the build runner
+
+A gate on the runner takes minutes, not an hour (operator, 2026-12-04: "Why do these builds take an hour?"). build96's
+gate took 57 min: compiling the frameworks 14, the client's install from nothing 6, the full server suite serially 12,
+the full client suite 3. What a gate does instead:
+
+- **Frameworks from a runner set.** `ZX_SET=/var/cache/runner/zx-fw/<sha> deploy/build-client.sh …` takes the framework
+  packages prebuilt from that set with `use-in`, verified, when its `MANIFEST` matches every pin in `frameworks.env`.
+  Pin `CLIENT_FRAMEWORK_REF` to the announced set's client-framework commit. A set that doesn't match stops the build;
+  it never falls back to compiling silently.
+- **Installed packages kept.** `fetch-frameworks.sh` keeps `<root>/zephyrex-rpg-ai/client/node_modules` across its
+  re-copy, so `pnpm install --frozen-lockfile --prefer-offline` relinks only what changed. Don't delete it in the gate.
+- **Targeted tests until a release candidate.** The tests for what changed (`pytest -n 8` with `pytest-xdist` over the
+  touched modules' test files, `vitest related --run` over the touched files), plus lint and types on those files.
+  The full suites run at a release candidate, in Forgejo CI (Zephyrex SOP, Zephyrex Framework App Standards).
+- **The lanes Chief of Staff has free.** `taskset` over every lane the gate holds (three lanes: 12 cores), not one.
