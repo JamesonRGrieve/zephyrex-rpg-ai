@@ -41,10 +41,10 @@ export function folderOf(person: PersonRow, campaigns: readonly CampaignRow[], s
   return `${settingName(scenario.setting_id ?? campaign.setting_id)} / ${scenario.name} / ${campaign.name}`;
 }
 
-/** Each person's folder, keyed by id (empty while loading). */
-export function usePersonFolders(): ReadonlyMap<string, string> {
+/** Each person's folder, keyed by id (empty while loading, or while not `enabled`: a closed picker loads nothing). */
+export function usePersonFolders(enabled = true): ReadonlyMap<string, string> {
   const client = useClient();
-  const { data } = useSWR(['rpg-ai', 'person-folders'], async () => {
+  const { data } = useSWR(enabled ? ['rpg-ai', 'person-folders'] : null, async () => {
     const [persons, campaigns, settings] = await Promise.all([
       client.list('/v1/person', 'persons', personRow, {}),
       client.list('/v1/campaign', 'campaigns', campaignRow, {}),

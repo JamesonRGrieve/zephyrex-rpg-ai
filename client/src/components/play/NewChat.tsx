@@ -44,8 +44,9 @@ export function NewChat({
   onOpenChange: (open: boolean) => void;
   campaignId?: string | null;
 }): ReactElement {
-  const list = useCast();
-  const folders = usePersonFolders();
+  // Loaded only while open: it stays mounted on the campaign pages, and every person made there reloaded these.
+  const list = useCast(undefined, { enabled: open });
+  const folders = usePersonFolders(open);
   // The picker folders the cast by setting, scenario and campaign (features/data/folders).
   const grouped = new Map<string, NonNullable<typeof list.data>>();
   for (const character of list.data ?? []) {
@@ -54,8 +55,8 @@ export function NewChat({
   }
   const folderNames = [...grouped.keys()].sort((a, b) => a.localeCompare(b));
   const { create } = chats.useActions();
-  const personList = people.useList();
-  const worldList = worlds.useList();
+  const personList = people.useList(undefined, open);
+  const worldList = worlds.useList(undefined, open);
   const { create: createWorld } = worlds.useActions();
   const { create: createMessage } = messages.useActions();
   const router = useRouter();

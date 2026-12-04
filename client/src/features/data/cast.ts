@@ -135,12 +135,18 @@ export function useCast(
    * Whether the old character cards join the wiki's persons. Never for a campaign's start (the
    * operator, 2026-11-21: 40k cards were offered on a D&D scenario): only that campaign's people.
    */
-  { cards = true }: { cards?: boolean } = {},
+  /**
+   * Whether to load at all: a picker that stays mounted while closed loads nothing until it opens (the Tavern Start
+   * matrix on dev, 2026-12-03: a closed NewChat held every person of the account, 2,400 rows, and each person created
+   * on the page reloaded them all, page by page, holding a campaign's start for 15 minutes).
+   */
+  { cards = true, enabled = true }: { cards?: boolean; enabled?: boolean } = {},
 ): Pick<SWRResponse<Character[], Error>, 'data' | 'error' | 'isLoading'> {
   const personList = people.useList(
     campaignId === undefined || campaignId === null ? undefined : { campaign_id: campaignId },
+    enabled,
   );
-  const cardList = characters.useList();
+  const cardList = characters.useList(undefined, enabled && cards);
   const cardData = cards ? cardList.data : [];
   const persons = useMemo(() => (personList.data ?? []).filter((person) => !person.is_template), [personList.data]);
   const pictures = usePictures(persons.map((person) => person.id));
