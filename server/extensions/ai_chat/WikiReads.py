@@ -11,10 +11,8 @@ A reply is assembled synchronously, so an ability that answers asynchronously gi
 
 from __future__ import annotations
 
-import hashlib
 import inspect
 import os
-import pickle  # noqa: S403 - the server's own Valkey on 127.0.0.1, written only by this code
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from time import monotonic
@@ -256,75 +254,12 @@ BUILDS: dict[tuple[Any, ...], tuple[float, Any]] = {}
 _MATCHING: dict[tuple[int, str, str, str], tuple[float, Any]] = {}
 
 
-#: The caches every worker shares through Valkey (VALKEY_URI): a round's routes land on different workers, so a
-#: worker's own copy missed and each rebuilt the same context (the Tavern Start matrix on dev, 2026-12-03: one
-#: _inputs 3.4 s of CPU, about six a turn, eight workers at 80-95%). Keyed under the world generation, so
-#: forget_turns starts them over everywhere; the reading ability's id (a per-process number) is left out.
-_SHARED_BIN: list[Any] = [None]
-
-
-def _shared_bin() -> Any:
-    uri = os.environ.get("VALKEY_URI", "").strip()
-    if not uri:
-        return None
-    if _SHARED_BIN[0] is None:
-        import redis  # type: ignore[import-not-found,unused-ignore]
-
-        _SHARED_BIN[0] = redis.Redis.from_url(uri, socket_timeout=2)
-    return _SHARED_BIN[0]
-
-
-def _shared_key(cache: dict[Any, tuple[float, Any]], key: Any) -> str | None:
-    name = {id(BUILDS): "builds", id(_KNOWN): "known", id(_MATCHING): "matching"}.get(id(cache))
-    if name is None:
-        return None
-    parts = key[1:] if name in ("known", "matching") else key
-    digest = hashlib.sha1(repr(parts).encode(), usedforsecurity=False).hexdigest()
-    return f"rpgai:wr:{name}:{_GENERATION[0] or '0'}:{digest}"
-
-
-def building(cache: dict[Any, tuple[float, Any]], key: Any, wait: float = 10.0) -> tuple[bool, Any]:
-    """Before building a shared cache's entry: (True, it) when another worker built it meanwhile, else (False,
-    None) and this worker builds. The first to miss takes a short lock; the rest wait for its answer rather than
-    build the same one at once (a round's routes arrive together). Without Valkey, nothing to wait for."""
-    import time
-
-    named = _shared_key(cache, key)
-    client = _shared_bin() if named is not None else None
-    if client is None:
-        return False, None
-    try:
-        if client.set(f"{named}:building", "1", nx=True, ex=int(wait) + 5):
-            return False, None
-    except Exception:
-        return False, None
-    deadline = monotonic() + wait
-    while monotonic() < deadline:
-        time.sleep(0.15)
-        fresh, value = kept(cache, key)
-        if fresh:
-            return True, value
-    return False, None
-
-
 def kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
-    """A cached answer still fresh: (True, it), else (False, None). A shared cache's miss here asks Valkey, where
-    another worker may have kept it."""
+    """A cached answer still fresh: (True, it), else (False, None)."""
     _current()
     held = cache.get(key)
     if held is not None and monotonic() - held[0] < READ_SECONDS:
         return True, held[1]
-    named = _shared_key(cache, key)
-    client = _shared_bin() if named is not None else None
-    if client is not None:
-        try:
-            raw = client.get(named)
-            if raw is not None:
-                value = pickle.loads(raw)  # noqa: S301 - written by keep() below, on the server's own Valkey
-                cache[key] = (monotonic(), value)
-                return True, value
-        except Exception:  # Valkey away, or an entry from another build that no longer loads: built here
-            pass
     return False, None
 
 
@@ -337,13 +272,6 @@ def keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
     if len(cache) > 256:
         cache.clear()
     cache[key] = (now, value)
-    named = _shared_key(cache, key)
-    client = _shared_bin() if named is not None else None
-    if client is not None:
-        try:
-            client.set(named, pickle.dumps(value), ex=int(READ_SECONDS))
-        except Exception:  # Valkey away, or something in it doesn't pickle: this worker's copy still serves
-            pass
     return value
 
 

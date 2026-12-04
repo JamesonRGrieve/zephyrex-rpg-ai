@@ -20,7 +20,6 @@ def _fresh_wiki_reads() -> Iterator[None]:
         WikiReads._clear_local()
         WikiReads._WORLD.clear()
         WikiReads._WORLD_READ.clear()
-        WikiReads._SHARED_BIN[0] = None
 
     clear()
     yield
