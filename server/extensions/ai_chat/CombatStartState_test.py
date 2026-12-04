@@ -21,8 +21,8 @@ def test_the_lines_before_it_along_its_branch_latest_last() -> None:
         _line("c", "q", "Garrow Blackthorn cuts in sharply."),
         _line("x", "a", "A line on another branch."),
     ]
-    # The fight question reads the latest line alone by default now (contract combat_turn.start_lines 1, Self Hosted AI's
-    # calibration, 2026-12-04); a count still reads that many lines along the branch.
+    # The fight question reads the latest line alone by default now (contract combat_turn.start_lines 1, Self Hosted
+    # AI's calibration, 2026-12-04); a count still reads that many lines along the branch.
     assert start_state(rows, rows[3]) == "Latest line: Garrow Blackthorn cuts in sharply."
     state = start_state(rows, rows[3], 6)
     assert state.split("\n") == [
