@@ -28,10 +28,16 @@ fi
 
 fetch() {
   local name=$1 url=$2 ref=$3
-  rm -rf "${root:?}/$name"
-  git init -q "$root/$name"
+  # In place, never deleted and cloned again (Zephyrex SOP, Gates: "Update a persisted job dir in place"; gate97,
+  # 2026-12-04: deleting dynamic-form's old node_modules alone took minutes on the runner): a checkout moves to the pin,
+  # and git clean drops every build output but node_modules, so no previous pin's dist survives.
+  if [ ! -d "$root/$name/.git" ]; then
+    rm -rf "${root:?}/$name"
+    git init -q "$root/$name"
+  fi
   git -C "$root/$name" fetch -q --depth 1 "$url" "$ref"
-  git -C "$root/$name" checkout -q FETCH_HEAD
+  git -C "$root/$name" checkout -q --force FETCH_HEAD
+  git -C "$root/$name" clean -q -fdx -e node_modules
   # frameworks.env pins full commit SHAs, and git's content addressing makes a checkout of that
   # commit exactly that tree. Refuse anything else: a branch name, an abbreviated or mistyped
   # SHA, or a server that answered with something other than what was asked for (16 Worldviews'
