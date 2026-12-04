@@ -187,6 +187,11 @@ function answerOf(call: Call, key: string, expected: string): { got: string; mar
       return { got: 'No roll', margin: null };
   }
   const answer = call.answers[key];
+  // A sure, unordinary gate with no test asked after it is no roll: the app asks "which test" only of an actor with
+  // tests to roll (the Tavern Start matrix, 2026-12-03: an NPC's gate "reading someone's motives", no test question,
+  // reported as "(no answer)").
+  if (key === 'roll' && call.answers.gate && (answer === null || answer === undefined))
+    return { got: 'No roll', margin: null };
   if (answer === null || answer === undefined) return { got: '(no answer)', margin: null };
   if (typeof answer.choice === 'string') {
     const scores = answer.scores ?? {};
@@ -215,7 +220,14 @@ async function replays(page: Page, call: Call, key: string, expected: string): P
 }
 
 /** The turn's calls held to its expectations. */
-async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null, asked: boolean): Promise<Verdict[]> {
+async function judge(
+  page: Page,
+  turn: Turn,
+  made: Call[],
+  seatId: string | null,
+  asked: boolean,
+  seatName: string | null = null,
+): Promise<Verdict[]> {
   const verdicts: Verdict[] = [];
   // A failed try (a timeout) is retried as its own record: only the calls that answered are judged; a turn whose every
   // try failed reads as not asked (the scenario suite, 2026-11-25: a 12 s timeout, then "no fight", was scored a miss).
@@ -238,7 +250,14 @@ async function judge(page: Page, turn: Turn, made: Call[], seatId: string | null
       continue;
     }
     if (purpose === 'needs_roll') {
-      const call = of('needs_roll').at(-1) ?? null;
+      // The seat's own line's roll, by the actor its gate names (the Tavern Start matrix, 2026-12-03: Pell's turn was
+      // judged on Fennick's and Mags's lines' calls). In the GM's seat, the GM's line has others act: the turn's last.
+      const rolls = of('needs_roll');
+      const mine =
+        seatName === null
+          ? rolls
+          : rolls.filter((one) => one.questions.some((q) => (q.instructions ?? '').includes(`what ${seatName} `)));
+      const call = mine.at(-1) ?? null;
       if (call === null) {
         verdicts.push({
           purpose,
@@ -605,7 +624,8 @@ for (const [slug, script] of scripts) {
         .toBeGreaterThan(1);
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
-      const verdicts = await judge(page, turn, made, seatId, asked);
+      const seatName = seatId === null ? null : (people.persons.find((one) => one.id === seatId)?.name ?? null);
+      const verdicts = await judge(page, turn, made, seatId, asked, seatName);
       const map = await mapState(page, chat.chat.campaign_id).catch(() => undefined);
       if (map !== undefined) expect(map.stacked, `${turn.step}: no two tokens on one square`).toEqual([]);
       const shown = await page.getByRole('article').evaluateAll((articles) =>
@@ -709,7 +729,8 @@ for (const [slug, script] of scripts) {
         items: [{ kind: 'Do', text: fork.line }],
         expect: fork.expect ?? {},
       };
-      const verdicts = await judge(page, forkTurn, made, seatId, false);
+      const forkSeat = seatId === null ? null : (people.persons.find((one) => one.id === seatId)?.name ?? null);
+      const verdicts = await judge(page, forkTurn, made, seatId, false, forkSeat);
       const ids = await articleIds();
       report.turns.push({
         step: forkTurn.step,

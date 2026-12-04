@@ -87,15 +87,16 @@
             "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
             "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm",
+            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+            "ordering or thanking": "ordering a drink or a room, paying, thanking",
+          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
           }
         },
         "roll": {
           "type": "choice",
-          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
           "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
@@ -188,15 +189,16 @@
             "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
             "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm",
+            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+            "ordering or thanking": "ordering a drink or a room, paying, thanking",
+          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
           }
         },
         "roll": {
           "type": "choice",
-          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
           "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
@@ -265,7 +267,7 @@
       "questions": {
         "roll": {
           "type": "choice",
-          "instructions": "Tessaly Kord is attempting something whose outcome is uncertain. Pick the characteristic or skill the game's rules would test.",
+          "instructions": "Tessaly Kord is attempting something whose outcome is uncertain. Pick the skill the game's rules would test; a bare characteristic only when no skill fits.",
           "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {
@@ -347,15 +349,16 @@
             "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
             "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm",
+            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
             "greeting or introducing": "hello, giving names, asking someone's name",
             "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking"
+            "ordering or thanking": "ordering a drink or a room, paying, thanking",
+          "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
           }
         },
         "roll": {
           "type": "choice",
-          "instructions": "Which of the game's tests does Kord's line call for? Pick the characteristic or skill the rules would test.",
+          "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
           "criteria": ["Agility", "Tech-Use", "Dodge"]
         },
         "difficulty": {

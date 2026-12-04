@@ -1103,7 +1103,7 @@
       "narrative": "{{actor}} just acted. Does it need a roll? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care.",
       "mechanical": "{{actor}} just acted. Does it need a check? Answer a roll for anything whose outcome is uncertain and matters: sneaking or hiding from someone, searching for or noticing something hidden, watching others unseen, reading tracks, a hard climb or jump, forcing or picking a lock, recalling obscure lore. No roll for walking, talking, bowing, looking at what is in plain view, or an ordinary task done with care."
     },
-    "attempt": "{{actor}} is attempting something whose outcome is uncertain. Pick the characteristic or skill the game's rules would test.",
+    "attempt": "{{actor}} is attempting something whose outcome is uncertain. Pick the skill the game's rules would test; a bare characteristic only when no skill fits.",
     "speech": {
       "$speech": "Speech reaches the model too (the scenario suite, 2026-11-25: persuading a gate guard and lying to a troll were never asked, since 990f6a2 skipped speech unasked). Ordinary talk stays no roll.",
       "narrative": "{{actor}} just spoke. Do the words need a roll? Answer a roll when the words try to make someone believe, agree to or fear something they would not on their own: lying to them, persuading someone unwilling, threatening, haggling, bluffing past a guard. No roll for greeting, asking, answering, ordering a drink or telling what happened.",
@@ -1175,10 +1175,11 @@
       "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
       "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
       "lying or bluffing": "saying something false or misleading to fool someone",
-      "threatening": "intimidating, warning of harm",
+      "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
       "greeting or introducing": "hello, giving names, asking someone's name",
       "asking or answering": "asking a question, answering one, telling what happened",
-      "ordering or thanking": "ordering a drink or a room, paying, thanking"
+      "ordering or thanking": "ordering a drink or a room, paying, thanking",
+    "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check"
     },
     "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate.",
     "narrative_roll_kinds": [
@@ -1196,9 +1197,10 @@
       "opening or closing something not locked",
       "greeting or introducing",
       "asking or answering",
-      "ordering or thanking"
+      "ordering or thanking",
+      "casting a spell or using a magic item"
     ],
-    "skill": "Which of the game's tests does {{actor}}'s line call for? Pick the characteristic or skill the rules would test.",
+    "skill": "Which of the game's tests does {{actor}}'s line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
     "none": "No roll",
     "$descriptions": "What each option covers, given to the decision model beside its name (the scenario suite, 2026-11-25: a Rogue's every action, calming a half-orc or walking to the customs house, was rolled as Sleight of Hand among 25 bare names). A system's own description of an option comes first; options become described only when some of them have one.",
     "descriptions": {
