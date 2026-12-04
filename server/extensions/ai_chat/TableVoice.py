@@ -58,8 +58,15 @@ def story_voice_problem(text: str) -> dict[str, Any] | None:
     label = _LABEL.match(first)
     if label is not None and label.group(1).lower() in {str(one).lower() for one in VOICE["story_labels"]}:
         return {"kind": "assistant", "name": label.group(1)}
-    opening = first.strip().lower()
-    if any(opening.startswith(str(word)) for word in [*VOICE["assistant_openings"], *VOICE["agent_openings"]]):
+    # The words after a name's label too (run99's chaos run: "Austin: I'll narrate what happens next." as the narrator's
+    # line, twice, and Ysolde's): an agent's aside under anyone's name is never the story.
+    spoken = first[first.index(":") + 1 :] if label is not None else first
+    openings = [*VOICE["assistant_openings"], *VOICE["agent_openings"]]
+    # After a label only the narrating asides count: "Brakka: I'll roll the barrel" or "Mags: Of course" is speech.
+    narrating = [str(word) for word in VOICE["agent_openings"] if "narrat" in str(word)]
+    if any(first.strip().lower().startswith(str(word)) for word in openings) or any(
+        spoken.strip().lower().startswith(word) for word in narrating
+    ):
         return {"kind": "assistant", "name": None}
     return None
 

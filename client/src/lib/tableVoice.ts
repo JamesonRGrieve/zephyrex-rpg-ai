@@ -48,8 +48,16 @@ export function storyVoiceProblem(text: string): TableVoiceProblem | null {
   const label = LABEL.exec(first);
   const labels = new Set(TABLE.voice.story_labels.map((one) => one.toLowerCase()));
   if (label?.[1] !== undefined && labels.has(label[1].toLowerCase())) return { kind: 'assistant', name: label[1] };
-  const opening = first.trim().toLowerCase();
+  // The words after a name's label too (run99's chaos run: "Austin: I'll narrate what happens next."): an agent's aside
+  // under anyone's name is never the story. TableVoice.py's twin.
+  const spoken = label === null ? first : first.slice(first.indexOf(':') + 1);
   const openings = [...TABLE.voice.assistant_openings, ...TABLE.voice.agent_openings];
-  if (openings.some((word) => opening.startsWith(word))) return { kind: 'assistant', name: null };
+  // After a label only the narrating asides count: "Brakka: I'll roll the barrel" or "Mags: Of course" is speech.
+  const narrating = TABLE.voice.agent_openings.filter((word) => word.includes('narrat'));
+  if (
+    openings.some((word) => first.trim().toLowerCase().startsWith(word)) ||
+    narrating.some((word) => spoken.trim().toLowerCase().startsWith(word))
+  )
+    return { kind: 'assistant', name: null };
   return null;
 }

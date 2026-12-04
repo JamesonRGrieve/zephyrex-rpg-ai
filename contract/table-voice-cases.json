@@ -77,6 +77,24 @@
       "name": "narration is fine",
       "answer": "The river beast surges up the bank.",
       "problem": null
+    },
+    {
+      "name": "an agent's aside under the player's name (run99's chaos run: the narrator's line, twice)",
+      "answer": "Austin: I'll narrate what happens next.",
+      "problem": {
+        "kind": "assistant",
+        "name": null
+      }
+    },
+    {
+      "name": "a character's own words after their label stay the story",
+      "answer": "Mags Thornbury: I'll throw the lot of you out myself.",
+      "problem": null
+    },
+    {
+      "name": "a character's roll of a barrel after their label stays speech",
+      "answer": "Brakka Ironmantle: I'll roll the barrel over to the door.",
+      "problem": null
     }
   ]
 }
