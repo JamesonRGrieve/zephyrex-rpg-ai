@@ -131,10 +131,24 @@ def _words(text: str) -> set[str]:
     return {word for word in found if len(word) >= 4 and word not in _PLAIN}
 
 
+def _singular(word: str) -> str:
+    """A word's singular, roughly: "rivermen" riverman, "guards" guard, "thieves" thief, "bodies" body."""
+    if word.endswith("men") and len(word) > 4:
+        return word[:-3] + "man"
+    if word.endswith("ves") and len(word) > 4:
+        return word[:-3] + "f"
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith("s") and not word.endswith("ss") and len(word) > 4:
+        return word[:-1]
+    return word
+
+
 def _matches(said: str, known: str) -> bool:
-    """One line word against one target word: the same, or one the start of the other at five letters or more
+    """One line word against one target word: the same, singular or plural ("the nearest riverman" is one of Ysolde's
+    Rivermen: run99's Pell swung at no one for ten rounds), or one the start of the other at five letters or more
     ("watchman" and "watch")."""
-    if said == known:
+    if said == known or _singular(said) == _singular(known):
         return True
     short, long = sorted((said, known), key=len)
     return len(short) >= 5 and long.startswith(short)

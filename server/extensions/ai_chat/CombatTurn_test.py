@@ -97,6 +97,12 @@ def test_a_line_naming_no_one_in_the_fight_is_never_aimed_by_a_guess() -> None:
     }
 
 
+def test_a_line_names_one_of_a_group_by_its_singular() -> None:
+    # run99's Pell: "swings his cudgel at the nearest riverman" never matched "Ysolde's Rivermen".
+    targets = [{"person_id": "r", "name": "Ysolde's Rivermen"}, {"person_id": "d", "name": "Delia Marsh"}]
+    assert line_target("swings his cudgel at the nearest riverman", targets, {}, "Constable Dunstan Pell") == "r"
+
+
 @pytest.fixture(scope="module")
 def server() -> Iterator[TestClient]:
     yield TestClient(create())
