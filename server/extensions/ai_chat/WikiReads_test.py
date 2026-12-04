@@ -125,6 +125,8 @@ def test_the_party_sees_everyone_on_its_scene(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, name: record_sightings)
     assert asyncio.run(WikiReads.record_sightings(None, "u1", "c1", ["mags", "pell", "mags"], "lantern"))
-    assert recorded == [("c1", [{"person_id": "mags", "location_id": "lantern"}, {"person_id": "pell", "location_id": "lantern"}])]
+    assert recorded == [
+        ("c1", [{"person_id": "mags", "location_id": "lantern"}, {"person_id": "pell", "location_id": "lantern"}])
+    ]
     # No place, no one: nothing recorded.
     assert not asyncio.run(WikiReads.record_sightings(None, "u1", "c1", ["mags"], None))

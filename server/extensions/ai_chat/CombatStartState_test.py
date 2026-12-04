@@ -40,7 +40,7 @@ def test_it_holds_no_more_than_its_count() -> None:
 def test_a_fights_end_is_judged_over_the_whole_telling() -> None:
     # build97's Tavern Start, 2026-12-04: one narration saved as many lines, its calm tail alone read as the fight's
     # end; twelve encounters ended in round 1 with no one down.
-    from zephyrex.extensions.ai_chat.BLL_AI_Combat import telling  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import telling
 
     def row(id_: str, parent: str | None, text: str, role: str = "character") -> SimpleNamespace:
         return SimpleNamespace(id=id_, parent_id=parent, role=role, channel="ic", swipes=[text], swipe_index=0)
