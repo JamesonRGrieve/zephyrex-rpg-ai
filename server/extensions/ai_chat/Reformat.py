@@ -8,6 +8,7 @@ The items are the structured turn's (Structured.py), read into runs by its struc
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -386,10 +387,14 @@ def _words(text: str) -> list[str]:
 
 def faithful(prose: str, items: Sequence[Mapping[str, Any]]) -> bool:
     """Whether the items are the prose re-sorted, not rewritten: nearly every word of it kept
-    (min_kept) and almost none added (max_added)."""
+    (min_kept), almost none added (max_added), and in the prose's own order (min_in_order): a sentence cut
+    into pieces with other lines between them is a rewrite."""
     had = _words(prose)
     got = _words(" ".join(str(item["text"]) for item in items))
     if not had:
+        return False
+    in_order = sum(block.size for block in difflib.SequenceMatcher(None, had, got, autojunk=False).get_matching_blocks())
+    if in_order / len(had) < float(REFORMAT["min_in_order"]):
         return False
     pool = {word: had.count(word) for word in set(had)}
     kept = 0

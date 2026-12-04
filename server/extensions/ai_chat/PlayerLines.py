@@ -337,6 +337,14 @@ def without_fences(text: str) -> str:
     return "\n".join(kept).strip("\n")
 
 
+def without_role_headings(text: str) -> str:
+    """A reply with a markdown heading that only names the narrator or GM taken out (the Tavern Start matrix on dev,
+    2026-12-03: a narration saved opening "# Narrator")."""
+    heading = r"\s*#{1,6}\s*(?:the\s+)?(?:narrator|gm|game\s+master|dm|dungeon\s+master)\s*:?\s*"
+    kept = [line for line in text.split("\n") if not re.fullmatch(heading, line, re.IGNORECASE)]
+    return "\n".join(kept).strip("\n")
+
+
 def story_reply(text: str) -> str:
-    """A reply as the story keeps it: no location banner, no code fence."""
-    return without_fences(without_banners(text))
+    """A reply as the story keeps it: no location banner, no code fence, no role heading."""
+    return without_role_headings(without_fences(without_banners(text)))

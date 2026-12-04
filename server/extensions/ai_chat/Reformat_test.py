@@ -60,6 +60,28 @@ def test_a_rewrite_is_refused_and_a_resort_is_kept() -> None:
     assert not faithful(PROSE, kept[:1])
 
 
+def test_a_sentence_cut_apart_and_reordered_is_a_rewrite() -> None:
+    # The Tavern Start matrix on dev (2026-12-03): every word kept, but a sentence split around two other lines.
+    prose = (
+        "The landlady calls for the watch. Saffi Lark is screaming at the half-orc dockhand, her sweetheart, to stop, "
+        "but he has his eyes on the thin man with the dice cup. Ysolde Varrin has not moved an inch."
+    )
+    cut = [
+        {"text": "The landlady calls for the watch."},
+        {"text": "Ysolde Varrin has not moved an inch."},
+        {"text": "her sweetheart, to stop, but he has his eyes on the thin man with the dice cup."},
+        {"text": "Saffi Lark is screaming at the half-orc dockhand,"},
+    ]
+    assert not faithful(prose, cut)
+    whole = [
+        {"text": "The landlady calls for the watch."},
+        {"text": "Saffi Lark is screaming at the half-orc dockhand, her sweetheart, to stop, but he has his eyes on "
+         "the thin man with the dice cup."},
+        {"text": "Ysolde Varrin has not moved an inch."},
+    ]
+    assert faithful(prose, whole)
+
+
 def test_the_formatters_result_is_checked_requirement_by_requirement() -> None:
     # The operator, 2026-11-24: "pass the result of the formatter to the decision model and ask if it meets the
     # format requirements such as all actions correctly in an action block attributed to their actor and all

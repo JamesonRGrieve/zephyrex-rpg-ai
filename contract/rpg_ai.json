@@ -1660,6 +1660,8 @@
     "min_kept": 0.9,
     "similar_names": 0.8,
     "max_added": 0.1,
+    "$min_in_order": "The items keep the prose's own order (the Tavern Start matrix on dev, 2026-12-03: a reformat cut \"Saffi Lark is screaming at the half-orc dockhand, her sweetheart, to stop\" into pieces with two other people's lines between them, every word kept, and was saved): the share of the prose's words the items give in the same order (their longest common run).",
+    "min_in_order": 0.9,
     "$checks": "The formatter's result put to the decision model (the operator, 2026-11-24: \"pass the result of the formatter to the decision model and ask if it meets the format requirements such as all actions correctly in an action block attributed to their actor and all dialogue in quotes with tone and direction\"). Each requirement a question, met or not; one not met sends the reformat once more, naming it.",
     "checks": {
       "dialogue": "Every piece of dialogue is a speech line, in quotes, with its tone and whom it is said to.",

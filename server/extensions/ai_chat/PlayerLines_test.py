@@ -78,4 +78,8 @@ def test_a_reply_keeps_no_code_fence() -> None:
 
     assert story_reply("```") == ""
     assert story_reply("```json\nRain.\n```") == "Rain."
+    # The Tavern Start matrix on dev (2026-12-03): a narration saved opening "# Narrator".
+    assert story_reply("# Narrator\nYou are behind the dice table now.") == "You are behind the dice table now."
+    assert story_reply("## GM:\nRain.") == "Rain."
+    assert story_reply("# The Leaning Lantern\nRain.") == "# The Leaning Lantern\nRain."
     assert story_reply("[location: Quay]\nShe says `hush`.") == "She says `hush`."
