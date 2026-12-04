@@ -393,7 +393,9 @@ def faithful(prose: str, items: Sequence[Mapping[str, Any]]) -> bool:
     got = _words(" ".join(str(item["text"]) for item in items))
     if not had:
         return False
-    in_order = sum(block.size for block in difflib.SequenceMatcher(None, had, got, autojunk=False).get_matching_blocks())
+    in_order = sum(
+        block.size for block in difflib.SequenceMatcher(None, had, got, autojunk=False).get_matching_blocks()
+    )
     if in_order / len(had) < float(REFORMAT["min_in_order"]):
         return False
     pool = {word: had.count(word) for word in set(had)}

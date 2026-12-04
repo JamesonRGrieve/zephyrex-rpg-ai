@@ -45,7 +45,6 @@ def test_two_builds_in_one_turn_read_the_world_once(monkeypatch: pytest.MonkeyPa
 
     monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, _name: world_entities)
     monkeypatch.setattr(WikiReads, "_WORLD", {})
-    monkeypatch.setattr(WikiReads, "_TURNS", {})
     first = WikiReads.persons_for_turn(None, "u1", "chat1", "line1", "c1", ["bar"])
     again = WikiReads.persons_for_turn(None, "u1", "chat1", "line1", "c1", ["bar"])
     assert first == again and len(calls) == 1
@@ -88,7 +87,6 @@ def test_a_turns_lore_is_searched_once(monkeypatch: pytest.MonkeyPatch) -> None:
         return {"passages": [{"name": "Owlbear", "text": "A beast of the deep woods."}], "methods": ["fts", "vector"]}
 
     monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, _name: lore_search)
-    monkeypatch.setattr(WikiReads, "_LORE", {})
     first = WikiReads.lore_passages(None, "u1", "chat1", "line1", "c1", "an owlbear")
     again = WikiReads.lore_passages(None, "u1", "chat1", "line1", "c1", "an owlbear, and more")
     assert first == again and searched == ["an owlbear"]

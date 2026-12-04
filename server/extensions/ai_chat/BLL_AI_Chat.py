@@ -19,9 +19,9 @@ Actions on ``/v1/ai_chat``:
 """
 
 import asyncio
-import copy
 import inspect
 import json
+import pickle
 import random
 import re
 import time
@@ -3362,7 +3362,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         time, its line count and its newest line's update; the copy handed out is the caller's own."""
         if save_timers:
             return self._built(body, save_timers, purpose, memories)
-        from zephyrex.extensions.ai_chat.WikiReads import BUILDS, keep, kept
+        from zephyrex.extensions.ai_chat.WikiReads import BUILDS, memo_key
 
         try:
             chat = self._manager(ChatManager).get(id=body.chat_id)
@@ -3370,7 +3370,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             return self._built(body, save_timers, purpose, memories)
         lines = self._manager(ChatMessageManager)
         newest = lines.list(chat_id=body.chat_id, sort_by="updated_at", sort_order="desc", limit=1) or []
-        key = (
+        key = memo_key(
             str(self.requester.id),
             body.model_dump_json(),
             purpose,
@@ -3379,16 +3379,21 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             lines.count(chat_id=body.chat_id),
             str(getattr(newest[0], "updated_at", "")) if newest else "",
         )
-        fresh, built = kept(BUILDS, key)
-        if not fresh:
-            built = keep(BUILDS, key, self._built(body, save_timers, purpose, memories))
+        # Shared by every worker (the framework's SharedMemo, pickled: each read is the caller's own copy); one worker
+        # builds a key while the others wait for it. What can't be pickled is handed back as built, unshared.
+        made: list[tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]]] = []
+
+        def build() -> tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]]:
+            made.append(self._built(body, save_timers, purpose, memories))
+            return made[-1]
+
         try:
-            copied: tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]] = copy.deepcopy(built)
-            return copied
-        except (TypeError, copy.Error):
-            # Something in it can't be copied: built afresh, and not kept.
-            BUILDS.pop(key, None)
-            return self._built(body, save_timers, purpose, memories)
+            shared: tuple[Any, dict[str, Any], dict[str, Any], list[str], dict[str, Any]] = BUILDS.get_or_build(
+                key, build
+            )
+        except (pickle.PicklingError, TypeError, AttributeError):
+            return made[-1] if made else self._built(body, save_timers, purpose, memories)
+        return shared
 
     def _built(
         self, body: GenerateRequest, save_timers: bool = True, purpose: str = "reply", memories: str = ""

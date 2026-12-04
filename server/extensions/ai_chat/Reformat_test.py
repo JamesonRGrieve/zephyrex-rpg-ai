@@ -75,8 +75,10 @@ def test_a_sentence_cut_apart_and_reordered_is_a_rewrite() -> None:
     assert not faithful(prose, cut)
     whole = [
         {"text": "The landlady calls for the watch."},
-        {"text": "Saffi Lark is screaming at the half-orc dockhand, her sweetheart, to stop, but he has his eyes on "
-         "the thin man with the dice cup."},
+        {
+            "text": "Saffi Lark is screaming at the half-orc dockhand, her sweetheart, to stop, but he has his eyes on "
+            "the thin man with the dice cup."
+        },
         {"text": "Ysolde Varrin has not moved an inch."},
     ]
     assert faithful(prose, whole)

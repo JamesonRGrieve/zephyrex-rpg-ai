@@ -11,8 +11,8 @@ A reply is assembled synchronously, so an ability that answers asynchronously gi
 
 from __future__ import annotations
 
+import hashlib
 import inspect
-import os
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from time import monotonic
@@ -22,6 +22,7 @@ from fastapi import HTTPException
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
+from zephyrex.lib.SharedMemo import SharedMemo
 
 WORLD_LORE: dict[str, Any] = CONTRACT["world_lore"]
 
@@ -111,10 +112,9 @@ def naming_for(
     party: set[str] | None = None
     if read is not None:
         try:
-            key = (id(read), requester_id, str(campaign_id))
-            fresh, answer = kept(_KNOWN, key)
-            if not fresh:
-                answer = keep(_KNOWN, key, _sync(read(model_registry, requester_id, campaign_id)))
+            answer = KNOWN.get_or_build(
+                memo_key(requester_id, str(campaign_id)), lambda: _sync(read(model_registry, requester_id, campaign_id))
+            )
             # No PCs, no party to learn names: a chat of the person's own characters knows everyone (the gate,
             # 2026-11-26: a sandbox character shown as "a stranger").
             if isinstance(answer, dict) and answer.get("party"):
@@ -143,14 +143,15 @@ def world_matching(
     read = loaded_ability(model_registry, "rpg_core", "world_entities_matching")
     if read is None:
         return None
-    key = (id(read), requester_id, str(campaign_id), text)
-    fresh, page = kept(_MATCHING, key)
-    if not fresh:
-        try:
-            page = _sync(read(model_registry, requester_id, campaign_id, text, limit=int(WORLD_LORE["matching_limit"])))
-        except HTTPException:
-            return []
-        keep(_MATCHING, key, page)
+    try:
+        page = MATCHING.get_or_build(
+            memo_key(requester_id, str(campaign_id), text),
+            lambda: _sync(
+                read(model_registry, requester_id, campaign_id, text, limit=int(WORLD_LORE["matching_limit"]))
+            ),
+        )
+    except HTTPException:
+        return []
     rows = page.get("world_entities") if isinstance(page, dict) else None
     return list(rows) if isinstance(rows, list) else []
 
@@ -181,98 +182,35 @@ def persons_for(
     return [*entities, *world_entities_by_id(model_registry, requester_id, missing)]
 
 
-#: One turn's world (the operator, 2026-11-22: "Context injection should be the same for every prompt in a
-#: turn"): the first build of a turn reads it, later builds of that turn reuse it; any change rpg-ai makes
-#: to the wiki (a person made, filled, moved; the clock; a sheet) starts it over.
-_TURNS: dict[tuple[str, str], tuple[str, tuple[str, ...], list[dict[str, Any]]]] = {}
+#: The world reads every worker shares (the framework's SharedMemo: Valkey when VALKEY_URI is set, else this process),
+#: so a round's decision routes, landing on different workers, read each once. Any change rpg-ai makes to the wiki (a
+#: person made, filled, moved; the clock; a sheet) starts them all over, in every worker (forget_turns).
+#: - TURNS: one turn's world (the operator, 2026-11-22: "Context injection should be the same for every prompt in a
+#:   turn"): the first build of a turn reads it, later builds of that turn reuse it.
+#: - LORE: one turn's lore passages (the wiki's lore_search, once per turn).
+#: - KNOWN, MATCHING: the party's known names and the records a text names, kept a short while (build91's profile: each
+#:   of a round's decision routes rebuilt the same context, and these two reads were 2.7 s of a 7.8 s build).
+#: - BUILDS: a chat's built context (AIChatManager._inputs) for a decision route, by what it was built from and the
+#:   chat's state (build91's profile: 5-12 s each, about ten a turn).
+READ_SECONDS = 60.0
+TURN_SECONDS = 900.0
+TURNS = SharedMemo("rpgai:turns", ttl=TURN_SECONDS)
+LORE = SharedMemo("rpgai:lore", ttl=TURN_SECONDS)
+KNOWN = SharedMemo("rpgai:known", ttl=READ_SECONDS)
+MATCHING = SharedMemo("rpgai:matching", ttl=READ_SECONDS)
+BUILDS = SharedMemo("rpgai:builds", ttl=READ_SECONDS)
+MEMOS = (TURNS, LORE, KNOWN, MATCHING, BUILDS)
 
 
-#: One turn's lore passages (the wiki's lore_search, once per turn): (the turn's start, the passages).
-_LORE: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
-
-
-def _clear_local() -> None:
-    _TURNS.clear()
-    _LORE.clear()
-    _KNOWN.clear()
-    _MATCHING.clear()
-    BUILDS.clear()
-
-
-#: Several workers (VALKEY_URI set): a change to the wiki in one clears every worker's caches. forget_turns bumps a
-#: shared generation; each cache read first drops this worker's entries when the generation moved (_current).
-_GENERATION: list[str | None] = [None]
-_SHARED: list[Any] = [None]
-GENERATION_KEY = "rpgai:world-generation"
-
-
-def _shared() -> Any:
-    uri = os.environ.get("VALKEY_URI", "").strip()
-    if not uri:
-        return None
-    if _SHARED[0] is None:
-        import redis  # type: ignore[import-not-found,unused-ignore]
-
-        _SHARED[0] = redis.Redis.from_url(uri, decode_responses=True, socket_timeout=2)
-    return _SHARED[0]
-
-
-def _current() -> None:
-    """This worker's caches dropped when another worker changed the wiki since they were filled."""
-    client = _shared()
-    if client is None:
-        return
-    try:
-        now = str(client.get(GENERATION_KEY) or "0")
-    except Exception:  # Valkey away: the caches' own minute still bounds them
-        return
-    if now != _GENERATION[0]:
-        _GENERATION[0] = now
-        _clear_local()
+def memo_key(*parts: Any) -> str:
+    """A shared key: the same in every worker for the same parts (never an object's id), and short."""
+    return hashlib.sha256(repr(parts).encode()).hexdigest()
 
 
 def forget_turns() -> None:
     """Every turn's world read again on its next build, in every worker: rpg-ai just changed the wiki."""
-    _clear_local()
-    client = _shared()
-    if client is not None:
-        try:
-            _GENERATION[0] = str(client.incr(GENERATION_KEY))
-        except Exception:
-            pass
-
-
-#: The party's known names and the records a text names, kept a short while (build91's profile: each of a round's
-#: decision routes rebuilt the same context, and these two wiki reads were 2.7 s of a 7.8 s build). Keyed by the
-#: reading ability, the requester and campaign (and the text); dropped when rpg-ai changes the wiki (forget_turns)
-#: or after READ_SECONDS.
-READ_SECONDS = 60.0
-_KNOWN: dict[tuple[int, str, str], tuple[float, Any]] = {}
-#: A chat's built context (AIChatManager._inputs) for a decision route, by what it was built from and the chat's
-#: state: a round's routes each built the same one (build91's profile: 5-12 s each). Dropped with the world reads.
-BUILDS: dict[tuple[Any, ...], tuple[float, Any]] = {}
-_MATCHING: dict[tuple[int, str, str, str], tuple[float, Any]] = {}
-
-
-def kept(cache: dict[Any, tuple[float, Any]], key: Any) -> tuple[bool, Any]:
-    """A cached answer still fresh: (True, it), else (False, None)."""
-    _current()
-    held = cache.get(key)
-    if held is not None and monotonic() - held[0] < READ_SECONDS:
-        return True, held[1]
-    return False, None
-
-
-def keep(cache: dict[Any, tuple[float, Any]], key: Any, value: Any) -> Any:
-    """Kept for READ_SECONDS. Stale entries go on each write: a built context is large, and six workers each
-    holding up to 256 stale ones ran dev out of memory (build94, 2026-12-03: four OOM kills)."""
-    now = monotonic()
-    for old in [one for one, held in cache.items() if now - held[0] >= READ_SECONDS]:
-        del cache[old]
-    if len(cache) > 256:
-        cache.clear()
-    cache[key] = (now, value)
-    return value
+    for memo in MEMOS:
+        memo.invalidate()
 
 
 def lore_passages(
@@ -285,9 +223,8 @@ def lore_passages(
 
     if not campaign_id or not text.strip():
         return []
-    key = (requester_id, chat_id)
-    _current()
-    cached = _LORE.get(key)
+    key = memo_key(requester_id, chat_id)
+    cached = LORE.get(key)
     if turn is not None and cached is not None and cached[0] == turn:
         return list(cached[1])
     search = loaded_ability(model_registry, "rpg_core", "lore_search")
@@ -314,7 +251,7 @@ def lore_passages(
         answer.get("methods") if isinstance(answer, dict) else None,
     )
     if turn is not None:
-        _LORE[key] = (turn, passages)
+        LORE.set(key, (turn, passages))
     return passages
 
 
@@ -322,14 +259,13 @@ def persons_for_turn(
     model_registry: Any, requester_id: str, chat_id: str, turn: str | None, campaign_id: str | None, ids: list[str]
 ) -> list[dict[str, Any]]:
     """persons_for, read once per turn (``turn``: the id of the person's line that started it)."""
-    key = (requester_id, chat_id)
-    _current()
-    cached = _TURNS.get(key)
+    key = memo_key(requester_id, chat_id)
+    cached = TURNS.get(key)
     if turn is not None and cached is not None and cached[0] == turn and cached[1] == tuple(ids):
         return list(cached[2])
     entities = persons_for(model_registry, requester_id, campaign_id, ids)
     if turn is not None:
-        _TURNS[key] = (turn, tuple(ids), entities)
+        TURNS.set(key, (turn, tuple(ids), entities))
     return entities
 
 

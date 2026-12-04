@@ -17,7 +17,7 @@ def _fresh_wiki_reads() -> Iterator[None]:
             from zephyrex.extensions.ai_chat import WikiReads  # type: ignore[import-not-found]
         except ImportError:
             return
-        WikiReads._clear_local()
+        WikiReads.forget_turns()
         WikiReads._WORLD.clear()
         WikiReads._WORLD_READ.clear()
 
