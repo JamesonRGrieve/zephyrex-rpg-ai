@@ -82,4 +82,8 @@ the full client suite 3. What a gate does instead:
 - **Targeted tests until a release candidate.** The tests for what changed (`pytest -n 8` with `pytest-xdist` over the
   touched modules' test files, `vitest related --run` over the touched files), plus lint and types on those files.
   The full suites run at a release candidate, in Forgejo CI (Zephyrex SOP, Zephyrex Framework App Standards).
+- **Formatting never fails a gate** (operator, 2026-12-04: "Prettier should not kill gates, it should reformat at gate
+  time for the next run, but continue as it affects no logic"). The gate runs `prettier --write --list-different` and
+  `ruff format`, brings the files they changed back for the next commit, and carries on; lint, types and tests still
+  fail it.
 - **The lanes Chief of Staff has free.** `taskset` over every lane the gate holds (three lanes: 12 cores), not one.
