@@ -179,6 +179,9 @@ from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-fo
     failed_checks,
     faithful,
     grounded,
+    label_questions,
+    labels_from_answers,
+    prose_parts,
     reformat_items,
     reformat_request,
     rendered_runs,
@@ -4061,6 +4064,44 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         except Exception as error:  # review records are extra: the reply goes on without one
             logger.info(f"no generation snapshot for chat {asked.chat_id}: {error}")
 
+    def _reformat_snapshot(
+        self,
+        chat: Any,
+        leaf_id: str | None,
+        endpoint: Any,
+        prose: str,
+        names: Sequence[str],
+        who: Mapping[str, str],
+        note: str,
+        content: Any,
+        attempt: int,
+        seconds: float,
+    ) -> None:
+        """One reformat call as a generation snapshot (mode "reformat"): its input and answer, for review."""
+        from zephyrex.extensions.ai_chat.BLL_AI_Review import GenerationSnapshotManager
+
+        if not leaf_id:
+            return
+        try:
+            GenerationSnapshotManager(requester_id=str(self.requester.id), model_registry=self.model_registry).create(
+                chat_id=str(chat.id),
+                leaf_id=str(leaf_id),
+                mode="reformat",
+                model=str(getattr(endpoint, "model", "") or ""),
+                endpoint_id=getattr(endpoint, "id", None),
+                request={
+                    "prose": prose,
+                    "names": list(names),
+                    "who": dict(who),
+                    "note": note,
+                    "answer": content if isinstance(content, str) else None,
+                    "attempt": attempt,
+                    "seconds": round(seconds, 2),
+                },
+            )
+        except Exception as error:  # review records are extra: the turn goes on without one
+            logger.info(f"no reformat snapshot for chat {chat.id}: {error}")
+
     def _deciders(self) -> list[Any]:
         """Every model the person set to decide, the default first (decisions are spread across them)."""
         rows = sorted(
@@ -5169,11 +5210,18 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if seat_name and context["playing_id"] is not None:
             people.append({"id": str(context["playing_id"]), "name": seat_name})
         names = [str(one["name"]) for one in people]
-        endpoint = self._reformat_endpoint()
-        if endpoint is None:
+        # The decision model labels the parts when the person has one (the operator, 2026-12-04: "finish the d1 port
+        # with RPG"; contract reformat.decide); else their reformat-role model does, as before.
+        deciding = self._decider() is not None
+        endpoint = None if deciding else self._reformat_endpoint()
+        if not deciding and endpoint is None:
             return {"reformatted": False, "reason": "no reformat model", "runs": [], "cut": False}
-        key = decrypt_secret(endpoint.api_key) if endpoint.api_key else ""
-        traits = traits_of({"model": endpoint.model, "traits": dict(getattr(endpoint, "traits", None) or {})})
+        key = decrypt_secret(endpoint.api_key) if endpoint is not None and endpoint.api_key else ""
+        traits = (
+            traits_of({"model": endpoint.model, "traits": dict(getattr(endpoint, "traits", None) or {})})
+            if endpoint is not None
+            else {}
+        )
         # The banner's place is the server's (on a scene change only): none is kept from the reply.
         prose = story_reply(prose)
         # Who each present person is, in a line, so the formatter credits by pronoun and addressee.
@@ -5199,28 +5247,54 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # The formatter's result checked by the decision model, and sent once more if it breaks a requirement
         # (the operator, 2026-11-24: "pass the result of the formatter to the decision model and ask if it meets
         # the format requirements").
-        for attempt in (1, 2):
-            body = {
-                **reformat_request(endpoint.model, prose, names, note, who),
-                **(thinking_fields("off", traits.get("reasoning_effort")) if traits.get("reasoning_effort") else {}),
-            }
+        # The decision model's answer is the same each time it's asked: one pass. A labelling model can take a note.
+        for attempt in (1,) if deciding else (1, 2):
             started = time.monotonic()
-            try:
-                async with httpx.AsyncClient(timeout=float(REFORMAT["timeout_seconds"])) as client:
-                    answer = await client.post(
-                        f"{endpoint.base_url.rstrip('/')}/chat/completions",
-                        headers={
-                            "Content-Type": "application/json",
-                            **({"Authorization": f"Bearer {key}"} if key else {}),
-                        },
-                        json=with_extra_body(body, getattr(endpoint, "extra_body", None)),
+            content: str | None
+            if deciding:
+                parts = prose_parts(prose)
+                state, label_asked = label_questions(parts, names)
+                answers = (
+                    await self._decide(
+                        "reformat", SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id), state, label_asked
                     )
-                content = answer.json()["choices"][0]["message"]["content"] if answer.status_code < 400 else None
-            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
-                content = None
+                    if label_asked
+                    else {}
+                )
+                content = (
+                    json.dumps({"labels": labels_from_answers(answers, parts, names)}) if answers is not None else None
+                )
+            else:
+                assert endpoint is not None
+                body = {
+                    **reformat_request(endpoint.model, prose, names, note, who),
+                    **(
+                        thinking_fields("off", traits.get("reasoning_effort")) if traits.get("reasoning_effort") else {}
+                    ),
+                }
+                try:
+                    async with httpx.AsyncClient(timeout=float(REFORMAT["timeout_seconds"])) as client:
+                        answer = await client.post(
+                            f"{endpoint.base_url.rstrip('/')}/chat/completions",
+                            headers={
+                                "Content-Type": "application/json",
+                                **({"Authorization": f"Bearer {key}"} if key else {}),
+                            },
+                            json=with_extra_body(body, getattr(endpoint, "extra_body", None)),
+                        )
+                    content = answer.json()["choices"][0]["message"]["content"] if answer.status_code < 400 else None
+                except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+                    content = None
             items = reformat_items(story_text(content), names, prose) if isinstance(content, str) else None
+            # Each reformat kept for review and for scoring formatter models against (Self Hosted AI, 2026-12-04: who
+            # said what can't be judged from the saved lines, whose attribution is the formatter's): the raw prose,
+            # who was present, each one's line, the answer and how long it took. A review record; never stops a turn.
+            self._reformat_snapshot(
+                chat, leaf_id, endpoint, prose, names, who, note, content, attempt, time.monotonic() - started
+            )
             logger.info(
-                f"reformat {endpoint.model} (try {attempt}): {len(items or [])} items in "
+                f"reformat {'the decision model' if deciding else getattr(endpoint, 'model', '')} (try {attempt}): "
+                f"{len(items or [])} items in "
                 f"{time.monotonic() - started:.1f}s among {len(names)} present"
             )
             if items is None:

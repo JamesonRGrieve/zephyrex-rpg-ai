@@ -507,3 +507,41 @@ def test_speech_the_prose_never_quoted_is_an_action() -> None:
         _item("say", "Brother Aldric", "I hear water dripping."),
     ]
     assert [one["fields"]["kind"] for one in grounded(items, prose, GOBLIN_PARTY)] == ["do", "say"]
+
+
+def test_the_decision_model_labels_the_parts() -> None:
+    # The operator, 2026-12-04: "finish the d1 port with RPG" (Self Hosted AI's A/B: d1-2b 92.3% on kind).
+    from zephyrex.extensions.ai_chat.Reformat import label_questions, labels_from_answers, prose_parts, speech_tag
+
+    parts = prose_parts(PROSE)
+    state, questions = label_questions(parts, ["Mags", "Wren"])
+    assert state.startswith("People present: Mags, Wren.") and "3. she says." in state
+    # A quotation is speech by rule (no kind asked); a speech tag is told in code (nothing asked).
+    assert "kind_2" not in questions and "speaker_2" in questions
+    assert speech_tag(parts, 2) and not any(key.endswith("_3") for key in questions)
+    assert set(questions["speaker_1"]["criteria"]) == {"Mags", "Wren", "someone not listed", "no one"}
+    answers = {
+        "kind_1": {"choice": "do", "probability": 0.9},
+        "speaker_1": {"choice": "someone not listed", "probability": 0.8},
+        "target_1": {"choice": "Wren", "probability": 0.6},
+        "speaker_2": {"choice": "someone not listed", "probability": 0.7},
+        "kind_4": {"choice": "do", "probability": 0.95},
+        "speaker_4": {"choice": "Mags", "probability": 0.97},
+        "target_4": {"choice": "no one", "probability": 0.9},
+        "speaker_5": {"choice": "Mags", "probability": 0.9},
+        "target_5": {"choice": "Wren", "probability": 0.96},
+    }
+    labels = labels_from_answers(answers, parts, ["Mags", "Wren"])
+    assert [(one["kind"], one["speaker"], one["target"]) for one in labels] == [
+        ("do", "someone not listed", None),  # a target below 0.95 is no target
+        ("say", "someone not listed", None),
+        ("tag", None, None),
+        ("do", "Mags", None),
+        ("say", "Mags", "Wren"),
+    ]
+    items = reformat_items(json.dumps({"labels": labels}), ["Mags", "Wren"], PROSE)
+    assert [(item["fields"]["kind"], item["fields"]["speaker"]) for item in items or []] == [
+        ("narrate", None),
+        ("do", "Mags"),
+        ("say", "Mags"),
+    ]

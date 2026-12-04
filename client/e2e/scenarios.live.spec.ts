@@ -253,11 +253,29 @@ async function judge(
       // The seat's own line's roll, by the actor its gate names (the Tavern Start matrix, 2026-12-03: Pell's turn was
       // judged on Fennick's and Mags's lines' calls). In the GM's seat, the GM's line has others act: the turn's last.
       const rolls = of('needs_roll');
-      const mine =
-        seatName === null
-          ? rolls
-          : rolls.filter((one) => one.questions.some((q) => (q.instructions ?? '').includes(`what ${seatName} `)));
-      const call = mine.at(-1) ?? null;
+      // The seat's gate call ("what <seat> does or says"), then its own test call ("<seat>'s line call for"): the test
+      // is asked in a second call once the gate says roll, so the gate call alone read as "No roll" while the roll was
+      // made (build97's Maelis run: "threatening", then Charisma, rolled at 03:53:08).
+      const ofSeat = (one: (typeof rolls)[number]) =>
+        seatName === null ||
+        one.questions.some((q) => {
+          const asked = q.instructions ?? '';
+          return asked.includes(`what ${seatName} `) || asked.includes(`${seatName}'s line`);
+        });
+      const mine = rolls.filter(ofSeat);
+      let gateAt = -1;
+      mine.forEach((one, at) => {
+        if (one.questions.some((q) => q.key === 'gate')) gateAt = at;
+      });
+      const testAfter =
+        gateAt >= 0 ? mine.slice(gateAt + 1).find((one) => one.questions.some((q) => q.key === 'roll')) : undefined;
+      const lastCall = mine.at(-1) ?? null;
+      const call =
+        gateAt >= 0 && testAfter !== undefined
+          ? { ...mine[gateAt], answers: { ...mine[gateAt].answers, ...testAfter.answers } }
+          : gateAt >= 0
+            ? mine[gateAt]
+            : lastCall;
       if (call === null) {
         verdicts.push({
           purpose,

@@ -133,6 +133,83 @@ def reformat_request(
     }
 
 
+def label_questions(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) -> tuple[str, dict[str, dict[str, Any]]]:
+    """The decision model's state and questions for labelling the parts (the operator, 2026-12-04: "finish the d1 port
+    with RPG"; Self Hosted AI's A/B: d1-2b 92.3% on kind against Qwen 9B's 62.9% and Cydonia's 70.1%): per part, its
+    kind (never for a quotation, which is speech by rule) and who says or does it, and whom it's aimed at. A speech tag
+    ("she says") is told apart in code, not asked (speech_tag)."""
+    decide = REFORMAT["decide"]
+    listed = list(dict.fromkeys(names))
+    numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(parts, start=1))
+    state = str(decide["state"]).replace("{{names}}", ", ".join(listed) or "no one").replace("{{parts}}", numbered)
+    questions: dict[str, dict[str, Any]] = {}
+    for at, part in enumerate(parts, start=1):
+        if speech_tag(parts, at - 1):
+            continue
+        said = str(part["text"]).replace("'", "\u2019")
+        if not part["quoted"]:
+            questions[f"kind_{at}"] = {
+                "type": "choice",
+                "instructions": str(decide["kind"]).replace("{{n}}", str(at)).replace("{{text}}", said),
+                "criteria": dict(decide["kinds"]),
+            }
+        questions[f"speaker_{at}"] = {
+            "type": "choice",
+            "instructions": str(decide["speaker"]).replace("{{n}}", str(at)).replace("{{text}}", said),
+            "criteria": {**{name: "" for name in listed}, **dict(decide["speaker_others"])},
+        }
+        questions[f"target_{at}"] = {
+            "type": "choice",
+            "instructions": str(decide["target"]).replace("{{n}}", str(at)).replace("{{text}}", said),
+            "criteria": {**{name: "" for name in listed}, **dict(decide["target_others"])},
+        }
+    return state, questions
+
+
+def speech_tag(parts: Sequence[Mapping[str, Any]], index: int) -> bool:
+    """Whether a part only says who spoke ("she says.", "Mags mutters, low."): short, unquoted, beside a quotation, with
+    a speech verb (contract reformat.decide.speech_verbs)."""
+    part = parts[index]
+    if part["quoted"] or len(str(part["text"]).split()) > int(REFORMAT["decide"]["tag_max_words"]):
+        return False
+    beside = any(0 <= at < len(parts) and parts[at]["quoted"] for at in (index - 1, index + 1))
+    verbs = "|".join(re.escape(verb) for verb in REFORMAT["decide"]["speech_verbs"])
+    return beside and re.search(rf"\b(?:{verbs})\b", str(part["text"]), re.IGNORECASE) is not None
+
+
+def labels_from_answers(
+    answers: Mapping[str, Any] | None, parts: Sequence[Mapping[str, Any]], names: Sequence[str]
+) -> list[dict[str, Any]]:
+    """The decision model's answers as labels (_labelled_items' form): "no one" is no one, "someone not listed" the
+    unlisted, a quotation speech, a tag a tag; a target only on a sure call (decide_certainty "reformat: target": an
+    argmax target was right 27 to 30% of the time in Self Hosted AI's A/B)."""
+    decide = REFORMAT["decide"]
+    sure = float(CONTRACT["decide_certainty"]["reformat: target"])
+    present = set(names)
+
+    def choice(key: str) -> tuple[Any, float]:
+        answer = (answers or {}).get(key) or {}
+        probability = answer.get("probability")
+        return answer.get("choice"), float(probability) if isinstance(probability, (int, float)) else 0.0
+
+    labels: list[dict[str, Any]] = []
+    for at, part in enumerate(parts, start=1):
+        if speech_tag(parts, at - 1):
+            labels.append({"n": at, "kind": "tag", "speaker": None, "target": None, "manner": None})
+            continue
+        kind = "say" if part["quoted"] else (choice(f"kind_{at}")[0] or "narrate")
+        speaker, _ = choice(f"speaker_{at}")
+        if speaker == decide["no_one"]:
+            speaker = None
+        elif speaker not in present and speaker is not None:
+            speaker = str(REFORMAT["unlisted"])
+        target, sureness = choice(f"target_{at}")
+        if target not in present or sureness < sure:
+            target = None
+        labels.append({"n": at, "kind": kind, "speaker": speaker, "target": target, "manner": None})
+    return labels
+
+
 def _labelled_items(labels: Sequence[Any], prose: str, names: Sequence[str]) -> list[dict[str, Any]] | None:
     """The labels laid over the prose's own parts: each part's words as written (speech without its marks), narration
     of one paragraph joined, a speech tag ("she says") dropped; a part the model left unlabelled is narration."""
