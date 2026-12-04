@@ -896,10 +896,30 @@ def structured_retry(body: Mapping[str, Any], seat_name: str) -> dict[str, Any]:
     return {**body, "messages": messages}
 
 
+def decide_model(row: Any, purpose: str) -> str:
+    """The model a decision of ``purpose`` asks: the decide endpoint's own map (its traits' purpose_models, by purpose)
+    or its model. The operator, 2026-12-04, via Self Hosted AI: families switch to strands-e2b one at a time behind a
+    setting, and back by flipping the same entry; antec's shim routes on the request's model name."""
+    traits = getattr(row, "traits", None)
+    mapped = traits.get("purpose_models") if isinstance(traits, Mapping) else None
+    chosen = mapped.get(purpose) if isinstance(mapped, Mapping) else None
+    return str(chosen) if isinstance(chosen, str) and chosen.strip() else str(row.model)
+
+
+def certainty_level(purpose: str, model: str | None = None) -> float | None:
+    """The level a decision of ``purpose`` must reach (contract decide_certainty): one number, or per model
+    ({"d1-2b": 0.55, "strands-e2b": 0.29, "default": 0.55}), the default when the model has none."""
+    level = CONTRACT["decide_certainty"].get(purpose)
+    if isinstance(level, Mapping):
+        level = level.get(str(model)) if model is not None and str(model) in level else level.get("default")
+    return float(level) if isinstance(level, (int, float)) else None
+
+
 def certain(answer: Mapping[str, Any] | None, purpose: str) -> bool:
     """Whether a decision is sure enough to act on (contract decide_certainty): its probability at or above the level
-    for its purpose; a purpose with no level, or an answer with no probability, is taken as it is."""
-    level = CONTRACT["decide_certainty"].get(purpose)
+    for its purpose, for the model that answered it; a purpose with no level, or an answer with no probability, is
+    taken as it is."""
+    level = certainty_level(purpose, (answer or {}).get("model"))
     probability = (answer or {}).get("probability")
     return level is None or not isinstance(probability, (int, float)) or float(probability) >= float(level)
 
@@ -4138,6 +4158,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
 
         async def one(row: Any, group: list[str]) -> dict[str, dict[str, Any] | None] | None:
             asked_here = {key: questions[key] for key in group}
+            model = decide_model(row, purpose)
             calls = DecisionCallManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
             kept: dict[int, str] = {}
 
@@ -4166,7 +4187,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             # The end of what it read: the latest lines are what it decided on.
                             state=state[-STATE_CHARACTERS:],
                             answers={key: None for key in group},
-                            model=str(row.model),
+                            model=model,
                             status="running",
                             attempt=int(event["attempt"]),
                         )
@@ -4201,7 +4222,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
 
             answers, _error = await ask_decider_detailed(
                 row.base_url,
-                row.model,
+                model,
                 decrypt_secret(row.api_key) if row.api_key else "",
                 state,
                 asked_here,
@@ -4209,7 +4230,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 purpose in DECIDE_BACKGROUND,
                 heard,
             )
-            return dict(answers) if answers is not None else None
+            if answers is None:
+                return None
+            # Each answer says which model gave it, so its certainty is read at that model's level (certain).
+            return {
+                key: ({**dict(answer), "model": model} if isinstance(answer, Mapping) else answer)
+                for key, answer in dict(answers).items()
+            }
 
         results = await asyncio.gather(*(one(row, group) for row, group in zip(rows, groups, strict=False)))
         if all(result is None for result in results):

@@ -35,7 +35,12 @@ def combat_questions(
             .replace("{{name}}", name)
             .replace("{{who}}", who.strip() or name)
             .replace("{{hold}}", hold),
-            "criteria": {**{str(one["name"]): str(one.get("summary") or "") for one in actions}, hold: ""},
+            # Hold described (Self Hosted AI's e2b bench, 2026-12-04: with it, 38/38 person's-turn actions against
+            # 29/38 bare; every miss bare was a line naming an action never offered, a spell or a punch).
+            "criteria": {
+                **{str(one["name"]): str(one.get("summary") or "") for one in actions},
+                hold: str(COMBAT["hold_line" if by_line else "hold_turn"]),
+            },
         }
     }
     reachable = {str(target) for one in actions for target in one.get("targets") or []}

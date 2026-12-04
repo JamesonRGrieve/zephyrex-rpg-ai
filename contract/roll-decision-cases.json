@@ -75,35 +75,47 @@
             "sneaking or hiding": "trying not to be seen or heard by someone: creeping up, hiding, slipping past a guard unnoticed",
             "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
             "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
-            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "watching or listening unseen": "keeping watch or listening while hidden from those watched; not watching openly",
             "following tracks": "reading tracks, trails, drag marks, signs of passage",
             "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
-            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "reading someone's motives": "deliberately studying someone else to tell if they lie or what they want; not the speaker's own face or manner",
             "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road, picking a way across a room, stepping around tables or fallen stools, crossing to someone",
-            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "carrying, helping or handling things": "everyday handling: carrying a thing, handing over, paying, sitting; not lifting or hurling a person, tearing something free, or slipping something unseen",
             "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
             "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
             "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
-            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking someone out of a fight": "persuading someone still set on fighting to stop; not giving up or calling for peace oneself",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
-            "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
-            "greeting or introducing": "hello, giving names, asking someone's name",
-            "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking",
-            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
-            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
+            "lying or bluffing": "saying what the speaker knows is false, to fool someone who might see through it",
+            "threatening": "warning someone of harm to make them back down or obey when they could refuse; not a firm word, a vow, or a demand for what is owed",
+            "greeting or introducing": "hello, a name, a nod; not a flirt or an offer someone may turn down",
+            "asking or answering": "an ordinary question or answer between people at ease; not a demand, a bribe, an accusation, or a request someone may refuse",
+            "ordering or thanking": "ordering a drink or a meal, thanks, an order the hearer has to follow; not a request a stranger may refuse",
+            "casting a spell or using a magic item": "casting a spell whose effect the spell itself settles; not a trick, a sale or a sleight done with magic",
+            "attacking someone": "a blow, shot or harmful spell meant to hurt someone; not grabbing, shoving or wrestling for something",
+            "slipping something unseen": "palming, pickpocketing, swapping or planting something without being noticed",
+            "a feat of strength": "lifting or carrying a struggling person, wrenching or tearing something heavy free",
+            "persuading someone who may refuse": "flirting, bargaining, bribing or pleading with someone who could say no",
+            "performing for a crowd": "singing, dancing, playing or showing off to win over the people watching"
           }
         },
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
-          "criteria": ["Agility", "Tech-Use", "Dodge"]
+          "criteria": [
+            "Agility",
+            "Tech-Use",
+            "Dodge"
+          ]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": ["easy", "challenging", "hard"]
+          "criteria": [
+            "easy",
+            "challenging",
+            "hard"
+          ]
         }
       },
       "picks": {
@@ -178,35 +190,47 @@
             "sneaking or hiding": "trying not to be seen or heard by someone: creeping up, hiding, slipping past a guard unnoticed",
             "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
             "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
-            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "watching or listening unseen": "keeping watch or listening while hidden from those watched; not watching openly",
             "following tracks": "reading tracks, trails, drag marks, signs of passage",
             "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
-            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "reading someone's motives": "deliberately studying someone else to tell if they lie or what they want; not the speaker's own face or manner",
             "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road, picking a way across a room, stepping around tables or fallen stools, crossing to someone",
-            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "carrying, helping or handling things": "everyday handling: carrying a thing, handing over, paying, sitting; not lifting or hurling a person, tearing something free, or slipping something unseen",
             "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
             "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
             "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
-            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking someone out of a fight": "persuading someone still set on fighting to stop; not giving up or calling for peace oneself",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
-            "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
-            "greeting or introducing": "hello, giving names, asking someone's name",
-            "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking",
-            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
-            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
+            "lying or bluffing": "saying what the speaker knows is false, to fool someone who might see through it",
+            "threatening": "warning someone of harm to make them back down or obey when they could refuse; not a firm word, a vow, or a demand for what is owed",
+            "greeting or introducing": "hello, a name, a nod; not a flirt or an offer someone may turn down",
+            "asking or answering": "an ordinary question or answer between people at ease; not a demand, a bribe, an accusation, or a request someone may refuse",
+            "ordering or thanking": "ordering a drink or a meal, thanks, an order the hearer has to follow; not a request a stranger may refuse",
+            "casting a spell or using a magic item": "casting a spell whose effect the spell itself settles; not a trick, a sale or a sleight done with magic",
+            "attacking someone": "a blow, shot or harmful spell meant to hurt someone; not grabbing, shoving or wrestling for something",
+            "slipping something unseen": "palming, pickpocketing, swapping or planting something without being noticed",
+            "a feat of strength": "lifting or carrying a struggling person, wrenching or tearing something heavy free",
+            "persuading someone who may refuse": "flirting, bargaining, bribing or pleading with someone who could say no",
+            "performing for a crowd": "singing, dancing, playing or showing off to win over the people watching"
           }
         },
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
-          "criteria": ["Agility", "Tech-Use", "Dodge"]
+          "criteria": [
+            "Agility",
+            "Tech-Use",
+            "Dodge"
+          ]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": ["easy", "challenging", "hard"]
+          "criteria": [
+            "easy",
+            "challenging",
+            "hard"
+          ]
         }
       },
       "picks": {
@@ -270,12 +294,20 @@
         "roll": {
           "type": "choice",
           "instructions": "Tessaly Kord is attempting something whose outcome is uncertain. Pick the skill the game's rules would test; a bare characteristic only when no skill fits.",
-          "criteria": ["Agility", "Tech-Use", "Dodge"]
+          "criteria": [
+            "Agility",
+            "Tech-Use",
+            "Dodge"
+          ]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": ["easy", "challenging", "hard"]
+          "criteria": [
+            "easy",
+            "challenging",
+            "hard"
+          ]
         }
       },
       "picks": {
@@ -339,35 +371,47 @@
             "sneaking or hiding": "trying not to be seen or heard by someone: creeping up, hiding, slipping past a guard unnoticed",
             "picking or forcing a lock": "working a lock with tools, prying or breaking open something locked",
             "searching for something hidden": "searching, checking or examining closely for clues, traps or hidden things",
-            "watching or listening unseen": "keeping watch, studying a place or people unseen, listening for danger",
+            "watching or listening unseen": "keeping watch or listening while hidden from those watched; not watching openly",
             "following tracks": "reading tracks, trails, drag marks, signs of passage",
             "a hard climb, jump, swim, trip or shove": "climbing a wall or cliff, leaping a gap, swimming, tripping or shoving someone",
-            "reading someone's motives": "watching someone's face or hands to tell if they lie or what they want",
+            "reading someone's motives": "deliberately studying someone else to tell if they lie or what they want; not the speaker's own face or manner",
             "walking, travelling or going somewhere": "walking, running, heading back, entering, leaving, following someone along a road, picking a way across a room, stepping around tables or fallen stools, crossing to someone",
-            "carrying, helping or handling things": "carrying someone or something, handing over, paying, sitting, wringing out a coat",
+            "carrying, helping or handling things": "everyday handling: carrying a thing, handing over, paying, sitting; not lifting or hurling a person, tearing something free, or slipping something unseen",
             "deciding, waiting or reacting": "choosing, agreeing to a plan, waiting, ducking, looking around a room in plain view",
             "opening or closing something not locked": "unbolting, opening or shutting a door, a box, a shutter that isn't locked",
             "asking for something free or a favour": "asking for free drinks, a discount, a favour someone wouldn't give",
-            "talking someone out of a fight": "calming someone angry, offering a drink to end a quarrel",
+            "talking someone out of a fight": "persuading someone still set on fighting to stop; not giving up or calling for peace oneself",
             "talking past a guard or gatekeeper": "persuading a guard, watchman or gatekeeper to let them through",
-            "lying or bluffing": "saying something false or misleading to fool someone",
-            "threatening": "intimidating, warning of harm, a menacing question meant to scare the truth out of someone",
-            "greeting or introducing": "hello, giving names, asking someone's name",
-            "asking or answering": "asking a question, answering one, telling what happened",
-            "ordering or thanking": "ordering a drink or a room, paying, thanking",
-            "casting a spell or using a magic item": "casting a spell or prayer, using a magic item or scroll: the spell resolves itself, never a skill check",
-            "attacking someone": "a punch, a kick, a blow with a weapon, a thrown stool or bottle, a shot: the fight resolves it, never a skill check"
+            "lying or bluffing": "saying what the speaker knows is false, to fool someone who might see through it",
+            "threatening": "warning someone of harm to make them back down or obey when they could refuse; not a firm word, a vow, or a demand for what is owed",
+            "greeting or introducing": "hello, a name, a nod; not a flirt or an offer someone may turn down",
+            "asking or answering": "an ordinary question or answer between people at ease; not a demand, a bribe, an accusation, or a request someone may refuse",
+            "ordering or thanking": "ordering a drink or a meal, thanks, an order the hearer has to follow; not a request a stranger may refuse",
+            "casting a spell or using a magic item": "casting a spell whose effect the spell itself settles; not a trick, a sale or a sleight done with magic",
+            "attacking someone": "a blow, shot or harmful spell meant to hurt someone; not grabbing, shoving or wrestling for something",
+            "slipping something unseen": "palming, pickpocketing, swapping or planting something without being noticed",
+            "a feat of strength": "lifting or carrying a struggling person, wrenching or tearing something heavy free",
+            "persuading someone who may refuse": "flirting, bargaining, bribing or pleading with someone who could say no",
+            "performing for a crowd": "singing, dancing, playing or showing off to win over the people watching"
           }
         },
         "roll": {
           "type": "choice",
           "instructions": "Which of the game's tests does Kord's line call for? Pick the skill the rules would test; a bare characteristic only when no skill fits.",
-          "criteria": ["Agility", "Tech-Use", "Dodge"]
+          "criteria": [
+            "Agility",
+            "Tech-Use",
+            "Dodge"
+          ]
         },
         "difficulty": {
           "type": "choice",
           "instructions": "How hard is it, given the situation?",
-          "criteria": ["easy", "challenging", "hard"]
+          "criteria": [
+            "easy",
+            "challenging",
+            "hard"
+          ]
         }
       },
       "picks": {

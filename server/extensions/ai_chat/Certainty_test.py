@@ -30,3 +30,21 @@ def test_a_fight_ends_only_on_a_confident_answer() -> None:
     # The d1lab, 2026-11-26: a calm kind was never chosen on a fighting line, and was chosen at 0.21-0.88 after one.
     assert not certain({"choice": "talking or bargaining calmly", "probability": 0.15}, "Combat: over")
     assert certain({"choice": "talking or bargaining calmly", "probability": 0.21}, "Combat: over")
+
+
+def test_a_family_asks_the_model_its_setting_names_and_is_read_at_that_models_level() -> None:
+    # The operator, 2026-12-04: families switch to strands-e2b one at a time behind a setting (the decide endpoint's
+    # traits.purpose_models), and back by flipping the entry; each model has its own cut.
+    from types import SimpleNamespace
+
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import certain, certainty_level, decide_model
+
+    row = SimpleNamespace(model="d1-2b", traits={"purpose_models": {"Combat: start": "strands-e2b"}})
+    assert decide_model(row, "Combat: start") == "strands-e2b"
+    assert decide_model(row, "needs_roll") == "d1-2b"
+    assert decide_model(SimpleNamespace(model="d1-2b", traits=None), "Combat: start") == "d1-2b"
+    assert certainty_level("Combat: start", "strands-e2b") == 0.29
+    assert certainty_level("Combat: start", "d1-2b") == 0.55
+    assert certainty_level("Combat: start", "another") == 0.55
+    assert certain({"choice": "a fight starts", "probability": 0.3, "model": "strands-e2b"}, "Combat: start")
+    assert not certain({"choice": "a fight starts", "probability": 0.3, "model": "d1-2b"}, "Combat: start")
