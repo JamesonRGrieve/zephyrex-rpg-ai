@@ -69,15 +69,31 @@ export const NO_WORLD: WorldReader = {
   cardPerson: async () => null,
 };
 
+/** How long a campaign's world is kept unread before it's forgotten: the server's WORLD_IDLE_SECONDS. */
+export const WORLD_IDLE_MS = 900_000;
+
+/** Each campaign's world as last read, by the reader's access and campaign: when, and its entities by id. */
+const WORLDS = new Map<string, { since: string; readAt: number; byId: Map<string, CastEntity> }>();
+
+function forgetIdleWorlds(now: number): void {
+  for (const [key, world] of WORLDS) if (now - world.readAt >= WORLD_IDLE_MS) WORLDS.delete(key);
+}
+
+/** Every campaign's world forgotten (tests). */
+export function forgetWorlds(): void {
+  WORLDS.clear();
+}
+
 /** A reader that asks this app's own wiki resource, with the request's cookies (the caller's access). */
 export function wikiReader(request: Request): WorldReader {
   const origin = new URL(request.url).origin;
   const cookie = request.headers.get('cookie');
-  const ask = async (query: URLSearchParams): Promise<{ rows: CastEntity[]; next: string | null } | null> => {
+  const ask = async (query: URLSearchParams): Promise<{ rows: CastEntity[]; next: string | null } | 'refused' | null> => {
     const answer = await fetch(`${origin}/api/v1/world_entity?${query.toString()}`, {
       headers: cookie === null ? {} : { cookie },
       signal: request.signal,
     }).catch(() => null);
+    if (answer !== null && (answer.status === 403 || answer.status === 404)) return 'refused';
     if (answer === null || !answer.ok) return null;
     const body: unknown = await answer.json().catch(() => null);
     const rows: unknown = Reflect.get(Object(body), 'world_entities');
@@ -86,6 +102,15 @@ export function wikiReader(request: Request): WorldReader {
     return { rows: rows as CastEntity[], next: typeof next === 'string' && next !== '' ? next : null };
   };
   const campaign = async (campaignId: string) => {
+    // The campaign's records changed since the last read are read and merged in (the server's world_entities_page):
+    // a turn reads the whole campaign only once, then its changes.
+    const key = `${cookie ?? ''}\u0000${campaignId}`;
+    const now = Date.now();
+    forgetIdleWorlds(now);
+    const cached = WORLDS.get(key);
+    if (cached !== undefined) cached.readAt = now;
+    // Taken before reading, so a change made while the pages are read is read again next time.
+    const askedAt = new Date(now).toISOString();
     const found: CastEntity[] = [];
     let after: string | null = null;
     for (let page = 0; page < WORLD_LORE.max_pages; page += 1) {
@@ -94,18 +119,30 @@ export function wikiReader(request: Request): WorldReader {
         campaign_id: campaignId,
         include_setting: 'false',
         limit: String(WORLD_LORE.page_limit),
+        ...(cached === undefined ? {} : { since: cached.since }),
         ...(after === null ? {} : { after }),
       });
-      const page = await ask(query);
-      if (page === null) return found;
-      found.push(...page.rows);
-      if (page.next === null) return found;
-      after = page.next;
+      const read = await ask(query);
+      if (read === 'refused') {
+        // A campaign the person can't see, or one that's gone, holds nothing for them.
+        WORLDS.delete(key);
+        return [];
+      }
+      if (read === null) return cached === undefined ? found : [...cached.byId.values()];
+      found.push(...read.rows);
+      after = read.next;
+      if (after === null) break;
     }
-    return found;
+    const merged = new Map(cached?.byId ?? []);
+    for (const entity of found) merged.set(String(entity.id), entity);
+    WORLDS.set(key, { since: askedAt, readAt: now, byId: merged });
+    return [...merged.values()];
   };
-  const byIds = async (ids: readonly string[]) =>
-    ids.length === 0 ? [] : ((await ask(new URLSearchParams({ ids: ids.join(',') })))?.rows ?? []);
+  const byIds = async (ids: readonly string[]) => {
+    if (ids.length === 0) return [];
+    const read = await ask(new URLSearchParams({ ids: ids.join(',') }));
+    return read === null || read === 'refused' ? [] : read.rows;
+  };
   const documents = async (campaignId: string): Promise<WikiDocument[]> => {
     const answer = await fetch(
       `${origin}/api/v1/campaign_document?${new URLSearchParams({ campaign_id: campaignId }).toString()}`,

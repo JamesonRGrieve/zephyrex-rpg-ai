@@ -12,6 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LOCAL_OWNER_ID } from '@zephyrex/lite';
 import { prisma } from '~/lib/prisma';
 import { PICTURE } from '~/contract';
+import { forgetWorlds } from '~/lib/wikiWorld';
 import {
   completionsUrl,
   expression,
@@ -145,6 +146,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  // Each test's world read whole (lib/wikiWorld.ts keeps a campaign's world between turns).
+  forgetWorlds();
   received.length = 0;
   worldAsked.length = 0;
   world = null;

@@ -76,6 +76,7 @@ import {
   styleTuning,
   traitsOf,
 } from '~/features/models/narratorStyle';
+import { KEEPALIVE, withHeartbeat } from '~/lib/heartbeat';
 import { presentCast, turnPick, turnQuestion, turnSeat, turnState } from '~/features/chat/turnDecision';
 import { canonInReach, wikiCampaignOf, worldLoreEntries } from '~/features/lore/worldLore';
 import { type CastEntity, seatPerson, worldCast, worldKnownTo } from '~/features/prompt/worldCast';
@@ -2247,7 +2248,8 @@ export async function generate(nextRequest: NextRequest): Promise<Response> {
       if (rolled.length > 0) yield event('mechanics_problem', { spans: rolled, note: rolled.join('; ') });
       yield event('done', { dropped: assembled.dropped });
     }
-    const source = frames();
+    // A keepalive for each quiet ten seconds (lib/heartbeat.ts, the server's heartbeat_lines): a thinking model's pause.
+    const source = withHeartbeat(frames(), KEEPALIVE);
     const stream = new ReadableStream<Uint8Array>({
       async pull(controller) {
         try {
