@@ -116,6 +116,17 @@ export async function combatTurn(
 /** The VTT's result as a roll line: who did it, to whom, the roll, the hit and the damage. */
 export function combatLine(actor: string, targets: readonly string[], result: Record<string, unknown> | null): string {
   if (result === null) return `${actor} holds.`;
+  // A save spell (the VTT's cantrips, bc54aa7): the target rolls against the caster's DC; the roll is theirs.
+  if (typeof result.save_ability === 'string' && typeof result.save_dc === 'number') {
+    const who = targets.join(', ') || 'the target';
+    const total = typeof result.total === 'number' ? result.total : result.roll;
+    const rolled = typeof total === 'number' ? `, rolled ${total}` : '';
+    const ability = `${result.save_ability.charAt(0).toUpperCase()}${result.save_ability.slice(1)}`;
+    const dealt = typeof result.damage === 'number' && result.damage > 0 ? `, ${result.damage} damage` : '';
+    const hpLeft = typeof result.target_hp === 'number' && dealt !== '' ? `; ${result.target_hp} HP left` : '';
+    const fell = result.target_defeated === true ? '; down' : '';
+    return `${actor} casts at ${who}: ${ability} save against DC ${result.save_dc}${rolled}: ${result.saved === true ? 'saved' : 'failed'}${dealt}${hpLeft}${fell}.`;
+  }
   const roll = result.roll;
   const rolled = typeof roll === 'number' ? ` (rolled ${roll})` : '';
   const whom = targets.length > 0 ? ` ${targets.join(', ')}` : '';

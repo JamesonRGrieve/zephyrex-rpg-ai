@@ -1667,18 +1667,21 @@
       "$comment": "The reformat on the decision model (the operator, 2026-12-04: \"finish the d1 port with RPG\"), in the shape Self Hosted AI's A/B scored best (d1-2b, one call per reply, 92.3% on kind against hand labels): per part, its kind (never for a quotation: speech by rule), who says or does it and whom it's aimed at. Short options, names undescribed (the who lines added nothing on kind and slowed the call). A speech tag is told in code (Reformat.speech_tag).",
       "state": "People present: {{names}}.\n\nThe narrator's reply, in numbered parts:\n{{parts}}",
       "kind": "Part {{n}}: '{{text}}'. What kind of part is it?",
+      "$kinds": "One line per category and way-out option, never per speaker name (Self Hosted AI's bake-off, operator ruling 2026-12-04 \"Descriptions + test e2b on antec\": d1-2b kind balanced accuracy 62.6 to 81.7 on 154 hand-labelled parts; describing names made speaker picks worse, 2026-11-26).",
       "kinds": {
         "say": "a spoken line, the words someone says",
-        "do": "something one person does: an action, gesture or movement",
-        "narrate": "the world: the place, sounds, what no one person does"
+        "do": "an action, gesture, movement or expression of one person",
+        "narrate": "the place, weather, sounds, or what no one person does"
       },
       "speaker": "Part {{n}}: '{{text}}'. Who says or does it?",
       "speaker_others": {
-        "someone not listed": "someone not in this list",
+        "someone not listed": "someone present but not in the list, or a crowd",
         "no one": "no one; it is narration"
       },
       "target": "Part {{n}}: '{{text}}'. Whom is it aimed at?",
-      "target_others": { "no one": "no one in particular" },
+      "target_others": {
+        "no one": "no one in particular, or not aimed at anyone"
+      },
       "no_one": "no one",
       "$parts_per_call": "How many parts one labelling call asks about; the calls run side by side (Self Hosted AI, 2026-12-04: one call per reply put the decision tier's p95 at 4.7 s, all on one GPU).",
       "parts_per_call": 3,

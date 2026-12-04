@@ -61,3 +61,21 @@ describe('fightRefusal', () => {
     expect(fightRefusal(null)).toBeNull();
   });
 });
+
+describe('combatLine for a save spell', () => {
+  it("tells the target's save against the DC, never a hit or miss", () => {
+    // The VTT's cantrips (bc54aa7): a save spell's roll is the target's save.
+    const line = combatLine('Corin Ashvale', ['Brannoc Two-Fists'], {
+      save_ability: 'dexterity',
+      save_dc: 13,
+      saved: false,
+      roll: 7,
+      total: 9,
+      damage: 6,
+      target_hp: 26,
+    });
+    expect(line).toBe(
+      'Corin Ashvale casts at Brannoc Two-Fists: Dexterity save against DC 13, rolled 9: failed, 6 damage; 26 HP left.',
+    );
+  });
+});
