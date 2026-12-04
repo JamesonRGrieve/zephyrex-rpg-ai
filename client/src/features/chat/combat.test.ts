@@ -44,7 +44,18 @@ describe('fightRefusal', () => {
     expect(fightRefusal({ started: false, reason: "the VTT couldn't start the fight: Roll or set initiative first" })).toBe(
       "the VTT couldn't start the fight: Roll or set initiative first",
     );
-    for (const reason of ['no fight', 'already', 'over', 'no decision', ''])
+    // The operator's narrative chat, 2026-12-04: "narrative play" was shown as a fight that couldn't start.
+    for (const reason of [
+      'no fight',
+      'already',
+      'over',
+      'no decision',
+      '',
+      'narrative play',
+      'no foe on the scene',
+      'not sure enough of a fight',
+      'no one on the scene',
+    ])
       expect(fightRefusal({ started: false, reason })).toBeNull();
     expect(fightRefusal({ started: true, reason: '' })).toBeNull();
     expect(fightRefusal(null)).toBeNull();

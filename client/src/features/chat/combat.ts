@@ -153,10 +153,12 @@ export function aiTurn(encounter: Encounter, aiRuns: (personId: string) => boole
  * decision model gave nothing, which is said on its own).
  */
 export function fightRefusal(check: { started: boolean; reason: string } | null): string | null {
+  // Only the VTT refusing a fight the story started is said ("the VTT couldn't start the fight: ...", "the VTT opened
+  // no fight"). Every other answer is no fight at all: narrative play, no foe on the scene, not sure enough (the
+  // operator's narrative chat, 2026-12-04: "It tried to start a fight in narrative mode ... I got the cannot start
+  // popup").
   if (check === null || check.started) return null;
-  return ['', 'no fight', 'already', 'over', 'no decision', 'no combat here', 'no line'].includes(check.reason)
-    ? null
-    : check.reason;
+  return check.reason.startsWith('the VTT') ? check.reason : null;
 }
 
 export async function combatCheck(
