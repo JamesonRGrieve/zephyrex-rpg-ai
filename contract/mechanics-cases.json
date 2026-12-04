@@ -94,6 +94,11 @@
       "name": "a barrel rolling is no roll",
       "text": "A cask breaks loose and starts to roll toward the door.",
       "spans": []
+    },
+    {
+      "name": "a difficulty told in the story is mechanics (build97's Tavern Start: a trap's DC and skill in the narration)",
+      "text": "In the center sits an iron lockbox. The box is trapped with a poison needle (DC 13 Investigation to spot).",
+      "spans": ["DC 13 Investigation"]
     }
   ]
 }

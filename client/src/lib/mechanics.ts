@@ -23,6 +23,8 @@ const PATTERNS: readonly RegExp[] = [
   // roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
   /\b(?:[A-Za-z]+ )?roll:\s*\d+\b/giu,
   /\bvs\.?\s*(?:AC|DC)\s*\d+\b/giu,
+  // A difficulty told in the story (build97's Tavern Start: "(DC 13 Investigation to spot)"): the table's, never the story's.
+  /(?<!vs\.? )\bDC\s*\d+(?:\s+[A-Z][a-z]+(?: \([A-Z][a-z ]+\))?)?/giu,
   // The VTT's own result lines, copied into the narration (build94's suite, Down the Silverrun: "Ansel Brook attacks
   // Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
   // and the hit points left.

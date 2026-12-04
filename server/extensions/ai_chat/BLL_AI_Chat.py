@@ -4498,6 +4498,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # they join it.
         on_scene = scene_joiners(context["cast"], world, tokens, playing_id)
         cast = [*context["cast"], *on_scene]
+        if seat == "gm":
+            # At the GM's table the person runs every NPC and the AI only the party (the chat's own cast): an NPC picked
+            # is never voiced, and the round stopped there (build97's Tavern Start, the GM seat: Mags Thornbury picked
+            # after the GM's opening, nobody answered, an hour hung).
+            party = {str(one) for one in chat.character_ids or []}
+            cast = [one for one in cast if str(one["id"]) in party]
         names |= {one["id"]: one["name"] for one in on_scene}
         locations = [
             {**entity, "aliases": list(entity.get("aliases") or [])}
@@ -4705,7 +4711,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     "text": turn["content"],
                 }
                 for turn in context["history"]
-                if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
+                # Earlier rolls' lines are left out: the test was copied from them (build97's Tavern Start: searching
+                # a lockbox for needles picked Stealth, 0.46 to Investigation's 0.03, after "Fennick Quill: Stealth
+                # (very-easy). Rolled 22" two lines up).
+                if turn["channel"] in story
+                and turn["channel"] != "roll"
+                and not turn["x_carded"]
+                and not turn["hidden"]
             ]
         )
         # The gate is asked alone first, and which test only on a yes: each question is a whole pass over the state on

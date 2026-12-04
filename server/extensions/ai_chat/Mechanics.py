@@ -25,6 +25,9 @@ _PATTERNS = (
     # roll: 10 (8 + 2) vs AC 15 → MISS" in the narration, for a javelin the VTT never rolled).
     re.compile(r"\b(?:[A-Za-z]+ )?roll:\s*\d+\b", re.IGNORECASE),
     re.compile(r"\bvs\.?\s*(?:AC|DC)\s*\d+\b", re.IGNORECASE),
+    # A difficulty told in the story (build97's Tavern Start: "The box is trapped with a poison needle (DC 13
+    # Investigation to spot)"): the check, its skill and its number are the table's, never the narration's.
+    re.compile(r"(?<!vs )(?<!vs\. )\bDC\s*\d+(?:\s+[A-Z][a-z]+(?: \([A-Z][a-z ]+\))?)?", re.IGNORECASE),
     # The VTT's own result lines, copied into the narration (build94's suite, Down the Silverrun: "Ansel Brook attacks
     # Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
     # and the hit points left.
