@@ -134,6 +134,25 @@ async function signIn(page: Page): Promise<void> {
 }
 
 /** Nothing is being written and the story has held still for a while. */
+/**
+ * The page's weight (run98, the-tavern-start-chaos-freeform: "Target crashed" at turn 14 with the runner's memory scope at
+ * half its limit, so the tab hit its own heap): JS heap, DOM nodes, listeners and documents, per turn, for the report.
+ */
+async function weight(page: Page): Promise<{ memory?: Record<string, number> }> {
+  try {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Performance.enable');
+    const { metrics } = await session.send('Performance.getMetrics');
+    await session.detach();
+    const wanted = ['JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'JSEventListeners', 'Documents', 'LayoutObjects'];
+    return {
+      memory: Object.fromEntries(metrics.filter((one) => wanted.includes(one.name)).map((one) => [one.name, one.value])),
+    };
+  } catch {
+    return {};
+  }
+}
+
 async function settled(page: Page): Promise<void> {
   const deadline = Date.now() + TURN;
   let last = -1;
@@ -529,6 +548,8 @@ for (const [slug, script] of scripts) {
         at: string;
         seat?: Awaited<ReturnType<typeof switchSeat>>;
         map?: Awaited<ReturnType<typeof mapState>>;
+        /** The page's own weight after the turn (CDP Performance metrics), to find what grows until the tab dies. */
+        memory?: Record<string, number>;
       }[];
       summary?: Record<string, number>;
     } = { scenario: script.scenario, seat: script.seat, chat: '', started: new Date().toISOString(), turns: [] };
@@ -665,6 +686,7 @@ for (const [slug, script] of scripts) {
         at: new Date().toISOString(),
         ...(switched === undefined ? {} : { seat: switched }),
         ...(map === undefined ? {} : { map }),
+        ...(await weight(page)),
       });
       save();
       // The story answered: something besides the seat's own line (2026-11-26: every story turn failed on a dead model
@@ -776,6 +798,13 @@ for (const [slug, script] of scripts) {
             }).catch(() => ({ encounter: null }))
           ).encounter ?? {};
         const rounds = fork.combat.rounds ?? 12;
+        // The VTT starts the fight in steps (setup, initiative, start): its status is read until it runs, never once
+        // straight after the turn settles (run98, the-tavern-start-brannoc's jealous fork: started 09:33:21, read
+        // 2 s later in setup, running at 09:33:45).
+        await expect
+          .poll(async () => (await current()).status, { timeout: 180_000, intervals: [3000] })
+          .toBe('running')
+          .catch(() => undefined);
         let fought = await current();
         expect(fought.status, `${fork.name}: a fight is running when the combat starts`).toBe('running');
         // An ended fight is no longer current: it is read back by its id for who went down.
