@@ -11,12 +11,14 @@
  *   keepalive in each quiet spell; 404 when the chat has none.
  * - `POST /v1/ai_chat/turn_stop` (`{ turn_stop: { chat_id } }`): the run interrupted; `{ turn_stop: { chat_id, stopped } }`.
  *
- * One turn per person and chat; a finished one is kept 15 minutes for a late reconnect. Lite saves nothing itself
- * yet: its 204 says `X-Server-Saves: false`, so the page saves the reply as it does a streamed one.
+ * One turn per person and chat; a finished one is kept 15 minutes for a late reconnect. Lite saves the reply itself
+ * (lib/liteTurnSave.ts, step B), before its `done`, with a `saved` frame naming its lines; a flagged reply is saved
+ * nowhere, and a stopped one keeps what it wrote, as the server's turn does.
  */
 import { ApiError, apiErrorResponse, detachedStreams, type DetachedStreams, localOwner, notFound } from '@zephyrex/lite';
 import type { NextRequest } from 'next/server';
-import { event, MODEL_TIMED_OUT, type ReadyReply, readyReply, SSE_HEADERS, timedOut } from '~/lib/generate';
+import { event, type LiteTurn, MODEL_TIMED_OUT, type ReadyReply, readyReply, SSE_HEADERS, timedOut } from '~/lib/generate';
+import { saveLiteTurn } from '~/lib/liteTurnSave';
 
 /** The last frame of a turn that was stopped: the server's own (Turns.py's on_stop). */
 const STOPPED = event('done', { stopped: true, dropped: 0 });
@@ -32,21 +34,12 @@ function chatIdOf(value: unknown): string {
   return value;
 }
 
-/** Lite keeps nothing itself yet: every answer to a begin says so, a 409 too (a reloaded page follows the turn). */
-const SAVES = { 'X-Server-Saves': 'false' };
-
 export function turnRoutes(
   streams: DetachedStreams = detachedStreams,
   prepare: (nextRequest: NextRequest) => Promise<ReadyReply> = readyReply,
+  save: (turn: LiteTurn, told: string) => AsyncGenerator<Uint8Array> = saveLiteTurn,
 ) {
   async function begin(nextRequest: NextRequest): Promise<Response> {
-    const answer = await beginning(nextRequest);
-    const headers = new Headers(answer.headers);
-    for (const [name, value] of Object.entries(SAVES)) headers.set(name, value);
-    return new Response(answer.body, { status: answer.status, headers });
-  }
-
-  async function beginning(nextRequest: NextRequest): Promise<Response> {
     try {
       const owner = localOwner(nextRequest);
       // The body is read twice: its chat here, the whole request by readyReply.
@@ -64,10 +57,19 @@ export function turnRoutes(
         key,
         async function* run(signal) {
           const upstream = await ready.ask(signal);
+          let kept = false;
+          const keep = (told: string) => {
+            kept = true;
+            return save(ready.turn, told);
+          };
           try {
-            yield* ready.frames(upstream, signal);
+            yield* ready.frames(upstream, signal, keep);
           } finally {
             await ready.current()?.return(undefined);
+            // Stopped, it keeps what it wrote (the server's turn does: "the stop button broke continuity", Konnor's
+            // play, 2026-11-25), saying nothing more; the page finds the line under its leaf.
+            if (signal.aborted && !kept && ready.told().trim() !== '')
+              for await (const _frame of save(ready.turn, ready.told())) void _frame;
           }
         },
         {
@@ -76,7 +78,6 @@ export function turnRoutes(
         },
       );
       if (id === null) throw new ApiError(409, { message: 'A turn is already running on this chat', code: 'turn_running' });
-      // The page saves the reply (useReply), stopped or not.
       return new Response(null, { status: 204 });
     } catch (error) {
       return apiErrorResponse(error);

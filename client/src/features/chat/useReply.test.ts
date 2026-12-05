@@ -147,37 +147,4 @@ describe('useReply', () => {
     expect(calls).toContain(TURN_STOP_PATH);
     expect(reply).toMatchObject({ text: 'Once', stopped: true });
   });
-
-  it("leaves a turn the server doesn't save (lite's) to the page, finished or stopped", async () => {
-    const saves = { 'X-Server-Saves': 'false' };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) =>
-        url === TURN_PATH
-          ? new Response(null, { status: 204, headers: saves })
-          : sse('event: delta\ndata: {"text":"Aye."}', 'event: done\ndata: {"dropped":0}'),
-      ),
-    );
-    const { result } = renderHook(() => useReply());
-    let reply: Awaited<ReturnType<typeof result.current.write>> = null;
-    await act(async () => {
-      reply = await result.current.write({ chat_id: 'c1', leaf_id: null, speaker_id: null });
-    });
-    expect(reply).toMatchObject({ text: 'Aye.', stopped: false });
-    expect(reply).not.toHaveProperty('onServer');
-
-    // A server turn that saves its own lines is the server's.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) =>
-        url === TURN_PATH
-          ? new Response(null, { status: 204 })
-          : sse('event: delta\ndata: {"text":"Aye."}', 'event: done\ndata: {"dropped":0}'),
-      ),
-    );
-    await act(async () => {
-      reply = await result.current.write({ chat_id: 'c1', leaf_id: null, speaker_id: null });
-    });
-    expect(reply).toMatchObject({ onServer: true });
-  });
 });

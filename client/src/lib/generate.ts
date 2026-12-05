@@ -40,7 +40,7 @@ import {
 import { branchTo } from '~/features/chat/branch';
 import { aiCast, sessionStartIndex, sessionsSummary } from '~/features/chat/play';
 import { groupStops } from '~/features/chat/group';
-import { caption, descriptions, namingFor } from '~/features/chat/naming';
+import { caption, descriptions, type NamedPerson, namingFor } from '~/features/chat/naming';
 import { genMessages } from '~/features/prompt/gen';
 import { clarifyNeed, clarifyQuestions, shouldAsk } from '~/features/chat/clarify';
 import { mapQuestions, movers, seatPlace } from '~/features/world/mapStep';
@@ -1098,6 +1098,42 @@ const ensurePersonRequest = z.object({
  * wiki's own ensure, the same person if the name is there) and joins the chat's cast. Answer
  * `{ "ensure_person": { "id", "name", "created" } }`; 409 when the wiki can't (no campaign, not the GM).
  */
+/**
+ * Someone the narrator voiced made a person of the chat's wiki campaign and put in its cast: what the ensure_person route
+ * answers, and what a lite turn's save does for a speaker the campaign doesn't know yet (lib/liteTurnSave.ts). Null
+ * when the chat has no wiki campaign or the wiki won't make them.
+ */
+export async function ensureChatPerson(
+  ownerId: string,
+  chatId: string,
+  name: string,
+  line: string,
+  wiki: WorldReader,
+): Promise<{ id: string; name: string } | null> {
+  const chat = await chats.find(chatId, ownerId);
+  if (chat === null) throw notFound(chats.modelName);
+  const fields = chats.fields(chat) as { campaign_id: string | null; character_ids: string[] };
+  const frameRow =
+    fields.campaign_id === null
+      ? null
+      : await prisma.campaignFrame.findFirst({
+          where: { OR: [{ id: fields.campaign_id }, { wikiCampaignId: fields.campaign_id }], createdById: ownerId },
+        });
+  const wikiCampaign = wikiCampaignOf(
+    fields.campaign_id,
+    new Map(frameRow === null ? [] : [[frameRow.id, frameRow.wikiCampaignId]]),
+  );
+  const person = wikiCampaign === null ? null : await wiki.ensurePerson(wikiCampaign, name, line.trim());
+  if (person === null) return null;
+  if (!fields.character_ids.includes(person.id)) {
+    await prisma.chat.updateMany({
+      where: { id: chat.id, createdById: ownerId },
+      data: { characterIds: JSON.stringify([...fields.character_ids, person.id]) },
+    });
+  }
+  return person;
+}
+
 export async function ensurePerson(nextRequest: NextRequest): Promise<Response> {
   try {
     const owner = localOwner(nextRequest);
@@ -1106,29 +1142,9 @@ export async function ensurePerson(nextRequest: NextRequest): Promise<Response> 
     if (!parsed.success)
       throw validationError('An ensure_person object with a chat_id and name is required', 'ensure_person');
     const asked = parsed.data;
-    const chat = await chats.find(asked.chat_id, owner.id);
-    if (chat === null) throw notFound(chats.modelName);
-    const fields = chats.fields(chat) as { campaign_id: string | null; character_ids: string[] };
-    const frameRow =
-      fields.campaign_id === null
-        ? null
-        : await prisma.campaignFrame.findFirst({
-            where: { OR: [{ id: fields.campaign_id }, { wikiCampaignId: fields.campaign_id }], createdById: owner.id },
-          });
-    const wikiCampaign = wikiCampaignOf(
-      fields.campaign_id,
-      new Map(frameRow === null ? [] : [[frameRow.id, frameRow.wikiCampaignId]]),
-    );
-    const person =
-      wikiCampaign === null ? null : await wikiReader(nextRequest).ensurePerson(wikiCampaign, asked.name, asked.line.trim());
+    const person = await ensureChatPerson(owner.id, asked.chat_id, asked.name, asked.line, wikiReader(nextRequest));
     if (person === null)
       throw new ApiError(409, { message: "The wiki can't make this person here", code: 'no_wiki_person' });
-    if (!fields.character_ids.includes(person.id)) {
-      await prisma.chat.updateMany({
-        where: { id: chat.id, createdById: owner.id },
-        data: { characterIds: JSON.stringify([...fields.character_ids, person.id]) },
-      });
-    }
     return Response.json({ ensure_person: person });
   } catch (error) {
     return apiErrorResponse(error);
@@ -2202,11 +2218,38 @@ export async function picture(nextRequest: NextRequest): Promise<Response> {
  * and `frames` streams its answer, each with the signal that may stop it. `generate` streams them to its own request;
  * a lite turn (lib/turns.ts) runs them on their own, so a page that drops changes nothing.
  */
+/** What saving a lite turn needs to know of it (lib/liteTurnSave.ts), read when it was made ready. */
+export interface LiteTurn {
+  ownerId: string;
+  chatId: string;
+  leafId: string | null;
+  mode: z.infer<typeof request>['mode'];
+  /** The voice the turn was asked of; null for the narrator. */
+  speakerId: string | null;
+  /** The chat's cast as the prompt read it, the seat's own character left out of who may be voiced. */
+  cast: readonly { id: string; name: string; line: string }[];
+  seatName: string;
+  naming: readonly NamedPerson[];
+  /** The chat's multi_actor (on unless set off): a narration may voice the others. */
+  multiActor: boolean;
+  /** How a newcomer is made a person of the chat's wiki campaign (the begin request's reader, kept for the run). */
+  wiki: WorldReader;
+}
+
+/**
+ * What comes before a reply's `done` when the checks it ends with passed and it told something: a lite turn's save and
+ * its `saved` frame (lib/turns.ts).
+ */
+export type Finish = (told: string) => AsyncGenerator<Uint8Array>;
+
 export interface ReadyReply {
   ask: (signal: AbortSignal) => Promise<ReadableStream<Uint8Array>>;
-  frames: (upstream: ReadableStream<Uint8Array>, signal: AbortSignal) => AsyncGenerator<Uint8Array>;
+  frames: (upstream: ReadableStream<Uint8Array>, signal: AbortSignal, finish?: Finish) => AsyncGenerator<Uint8Array>;
   /** The model's answer being read now, to close when a reader hangs up. */
   current: () => AsyncGenerator<string, void, undefined> | null;
+  /** What the reply has told so far (its thinking aside): a stopped lite turn keeps it, as the server's does. */
+  told: () => string;
+  turn: LiteTurn;
 }
 
 export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> {
@@ -2271,7 +2314,11 @@ export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> 
     yield* show(splitter.end());
     return false;
   }
-  async function* frames(upstream: ReadableStream<Uint8Array>, signal: AbortSignal): AsyncGenerator<Uint8Array> {
+  async function* frames(
+    upstream: ReadableStream<Uint8Array>,
+    signal: AbortSignal,
+    finish?: Finish,
+  ): AsyncGenerator<Uint8Array> {
     // The reply begins with its prefill, so what's kept is the whole reply.
     if (prefill !== '') yield event('delta', { text: prefill });
     const overthought = yield* pass(completionDeltas(upstream), true);
@@ -2289,9 +2336,31 @@ export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> 
     // Mechanics are never a model's (lib/mechanics.ts): a reply that rolled dice itself is asked again.
     const rolled = body.mode !== 'table' && told.trim() !== '' ? inventedRolls(told) : [];
     if (rolled.length > 0) yield event('mechanics_problem', { spans: rolled, note: rolled.join('; ') });
+    // A flagged reply is asked again by the client and kept nowhere; one that passed is the finisher's to keep.
+    const passed = problem === null && voiced === null && rolled.length === 0 && told.trim() !== '';
+    if (finish !== undefined && passed && !signal.aborted) yield* finish(told);
     yield event('done', { dropped: assembled.dropped });
   }
-  return { ask, frames, current: () => current };
+  const chatRow = await chats.find(body.chat_id, owner.id);
+  const group = ((chatRow === null ? null : Reflect.get(chats.fields(chatRow), 'group_settings')) ?? {}) as {
+    multi_actor?: boolean;
+  };
+  const seatName = prompt.persona?.name.trim() ?? '';
+  const turn: LiteTurn = {
+    ownerId: owner.id,
+    chatId: body.chat_id,
+    leafId: body.leaf_id,
+    mode: body.mode,
+    speakerId: body.speaker_id,
+    cast: prompt.characters
+      .filter((one) => one.name.trim() !== '' && one.name.trim() !== seatName)
+      .map((one) => ({ id: one.id, name: one.name, line: one.description })),
+    seatName,
+    naming: prompt.naming ?? [],
+    multiActor: group.multi_actor !== false,
+    wiki: wikiReader(nextRequest),
+  };
+  return { ask, frames, current: () => current, told: () => told, turn };
 }
 
 export async function generate(nextRequest: NextRequest): Promise<Response> {
