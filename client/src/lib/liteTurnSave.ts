@@ -6,10 +6,12 @@
  * page follows them and saves nothing itself.
  *
  * A narration is its parts (narrationParts: each present person's action their action line, the party seeing whom
- * they don't know by name as described); a voice's reply is one line, its own name's label taken off. Someone the
+ * they don't know by name as described); a voice's reply is one line up to any line in the narrator's name, its own
+ * name's label taken off. Someone the
  * campaign doesn't know yet is made a person of it (ensureChatPerson), else their line keeps their name.
  */
 import { latestLeaf } from '~/features/chat/branch';
+import { beforeNarratorLine } from '~/features/chat/playerLines';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
 import { event, ensureChatPerson, type LiteTurn } from '~/lib/generate';
 import { prisma } from '~/lib/prisma';
@@ -47,6 +49,10 @@ async function castNow(turn: LiteTurn): Promise<string[]> {
 export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerator<Uint8Array> {
   const narrating = turn.mode === 'narrate' || turn.speakerId === null;
   const own = turn.speakerId === null ? undefined : turn.cast.find((one) => one.id === turn.speakerId);
+  // A voice's reply ends where a line in the narrator's name begins, cut first, as the server's _save_plain does; with
+  // nothing before it, nothing is saved and no `saved` is said.
+  const voiced = narrating ? told : beforeNarratorLine(told);
+  if (voiced.trim() === '') return;
   // The table GM's answer is the GM's, one line on the gm channel (the server's _save_plain), never split among the cast.
   const parts =
     turn.mode === 'table'
@@ -59,7 +65,7 @@ export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerato
             turn.naming,
             !turn.multiActor,
           )
-        : [{ speaker_id: turn.speakerId, text: withoutSpeakerPrefix(told, own?.name ?? '').trim() }];
+        : [{ speaker_id: turn.speakerId, text: withoutSpeakerPrefix(voiced, own?.name ?? '').trim() }];
   const saved: SavedLine[] = [];
   await saveParts<SavedLine>(parts, told.trim(), await parentFor(turn), await castNow(turn), {
     castNow: () => castNow(turn),

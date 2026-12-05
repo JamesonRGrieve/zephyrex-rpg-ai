@@ -246,6 +246,17 @@ export function formatPlayerLines(items: readonly PlayerLine[], people: readonly
 }
 
 /**
+ * A voice's reply up to the first line in the narrator's name: a voice writes its own words, never the narrator's (the
+ * server's _save_plain cut, made before story_reply, which takes "Narrator:" off every line; build87's suite, chat
+ * 23783e70, and its build96 regression: '"Hold the light steady."\nNarrator: The shadow recoils.' was saved whole as the
+ * character's line). Empty when the reply opens in the narrator's name.
+ */
+export function beforeNarratorLine(text: string): string {
+  const label = new RegExp(`^\\s*${PLAYER_LINES.narrator}:`, 'imu').exec(text);
+  return label === null ? text : text.slice(0, label.index);
+}
+
+/**
  * A line's text without the narrator's markup, for speech and summaries (the operator: screens and
  * colours): `[screen: …]` and `[/screen]` lines go and their contents stay; a palette colour's tags go
  * and its words stay. Anything else in brackets is left as written.

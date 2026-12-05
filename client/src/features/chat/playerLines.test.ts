@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/player-lines-cases.json';
 import {
   type PlayerLine,
+  beforeNarratorLine,
   dropStaleLocation,
   formatPlayerLines,
   lineSpeaker,
@@ -82,5 +83,17 @@ describe('formatPlayerLines with an action inside the speech', () => {
   });
   it('keeps plain speech in one pair of quotes', () => {
     expect(formatPlayerLines([say('"Stay close."')], garrow)).toBe('Garrow Blackthorn (to everyone): "Stay close."');
+  });
+});
+
+describe("a voice reply before a line in the narrator's name (the server's _save_plain cut)", () => {
+  it('ends at the first narrator line', () => {
+    expect(beforeNarratorLine('"Hold the light steady."\nNarrator: The shadow recoils.')).toBe('"Hold the light steady."\n');
+  });
+  it("is empty when the reply opens in the narrator's name", () => {
+    expect(beforeNarratorLine('Narrator: The shadow recoils.')).toBe('');
+  });
+  it('is the whole reply with no narrator line', () => {
+    expect(beforeNarratorLine('"Narrator? No one narrates here."')).toBe('"Narrator? No one narrates here."');
   });
 });

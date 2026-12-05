@@ -137,4 +137,21 @@ describe('a lite turn saved by lite', () => {
       }),
     ]);
   });
+
+  // The server's SavePlain_test twins (Zephyrex RPG's fix of the build96 regression).
+  it("cuts a voice's reply at the first line in the narrator's name", async () => {
+    const turn = await setUp();
+    await framesOf(saveLiteTurn(turn, '"Hold the light steady."\nNarrator: The shadow recoils.'));
+    const saved = await rows(turn.chatId);
+    expect(saved).toEqual([
+      expect.objectContaining({ role: 'character', speaker: turn.speakerId, text: '"Hold the light steady."' }),
+    ]);
+  });
+
+  it("saves nothing of a voice's reply that opens in the narrator's name, and says no saved", async () => {
+    const turn = await setUp();
+    const text = await framesOf(saveLiteTurn(turn, 'Narrator: The shadow recoils.'));
+    expect(await rows(turn.chatId)).toEqual([]);
+    expect(text).toBe('');
+  });
 });
