@@ -41,6 +41,7 @@ import { activeLeaf, branchTo, latestLeaf, nextParent, treeRows } from '~/featur
 import type { ComposerChannel } from '~/features/chat/outgoing';
 import { GM_TURN, roundTurns } from '~/features/chat/seat';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
+import { stillHolds } from '~/features/chat/streamHold';
 import { nextSpeaker, siblingsOf, talkativenessOf } from '~/features/chat/turns';
 import {
   deviceLanguage,
@@ -1301,11 +1302,20 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * landed), a new reply starts, or the reply failed (nothing was saved to wait for).
    */
   const lastParts = useRef<StreamPart[]>([]);
-  const [held, setHeld] = useState<{ parts: StreamPart[]; list: unknown; speakerId: string } | null>(null);
+  const [held, setHeld] = useState<{
+    parts: StreamPart[];
+    list: unknown;
+    speakerId: string;
+    parentId: string | null;
+    known: ReadonlySet<string>;
+  } | null>(null);
   const wasWriting = useRef<{ parentId: string | null; speakerId: string } | null>(null);
+  // The lines listed when the reply began: a line under its parent that is not among them is the reply, saved.
+  const knownAtWrite = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
     const before = wasWriting.current;
     wasWriting.current = writingAfter;
+    if (before === null && writingAfter !== null) knownAtWrite.current = new Set((list.data ?? []).map(idOf));
     // The hold follows the stream's own end (an outside event this effect syncs to), so it is set here; deriving it
     // in render would read lastParts during render and lose the reply between the stream's end and the saved lines.
     // While a reply is written the stream shows, not the hold; a new hold replaces the old, and a hold is let go
@@ -1313,7 +1323,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (writingAfter !== null) return;
     if (before !== null && reply.state.status !== 'failed' && lastParts.current.some((part) => part.text.trim() !== ''))
       // eslint-disable-next-line react-hooks/set-state-in-effect -- synced to the stream's end, see above
-      setHeld({ parts: lastParts.current, list: list.data, speakerId: before.speakerId });
+      setHeld({
+        parts: lastParts.current,
+        list: list.data,
+        speakerId: before.speakerId,
+        parentId: before.parentId,
+        known: knownAtWrite.current,
+      });
   }, [writingAfter, reply.state.status, list.data]);
   /**
    * A story reply, kept whole and in character (the operator, 2026-11-21): a reply that steps out of
@@ -1491,8 +1507,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (writing && streamParts.some((part) => part.text.trim() !== '')) lastParts.current = streamParts;
   });
   // While the round goes on (or the list hasn't caught up), the reply shows as it last stood.
-  // Held only until the list changes (the saved lines have landed): worked out here, not set from an effect.
-  const stillHeld = held !== null && held.list === list.data ? held : null;
+  // Held only until the list changes or already lists the reply's saved line (streamHold.ts): worked out here, not set
+  // from an effect.
+  const stillHeld = held !== null && stillHolds(held, list.data, all) ? held : null;
   const shownParts = writingAfter !== null ? streamParts : (stillHeld?.parts ?? []);
   const shownSpeaker = writingAfter?.speakerId ?? stillHeld?.speakerId ?? null;
   // From Send on (build89's suite, The Haunted Manor and The Cult Beneath Ravensgate: the list read before the line is
