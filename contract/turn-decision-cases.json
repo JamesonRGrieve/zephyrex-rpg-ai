@@ -865,5 +865,31 @@
       "vox": []
     },
     "state": "Present: nobody\n\nCalloway: *yawn*"
+  },
+  "labelled_once_case": {
+    "$comment": "run97/98, next_turn on chat 68b3c588 (05:53Z): the GM seat's own line read back as \"GM: Narrator: Rain hammers...\". A narrator label comes off a line's text, and a line that names its speaker already isn't labelled again.",
+    "lines": [
+      {
+        "name": "GM",
+        "text": "Narrator: Rain hammers the shutters."
+      },
+      {
+        "name": "Mags Thornbury",
+        "text": "Mags Thornbury (to everyone): \"Out!\""
+      },
+      {
+        "name": "Mags Thornbury",
+        "text": "Mags Thornbury vaults the bar."
+      },
+      {
+        "name": "Corin Ashvale",
+        "text": "Ducks under the table."
+      },
+      {
+        "name": "GM",
+        "text": "The door bangs open."
+      }
+    ],
+    "state": "GM: Rain hammers the shutters.\nMags Thornbury (to everyone): \"Out!\"\nMags Thornbury vaults the bar.\nCorin Ashvale: Ducks under the table.\nGM: The door bangs open."
   }
 }

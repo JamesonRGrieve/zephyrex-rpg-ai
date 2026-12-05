@@ -144,6 +144,20 @@ export function turnPick(
   return picks[answer.choice] ?? null;
 }
 
+/** The narrator's own label opening a line ("Narrator: ", "GM: "): PlayerLines.without_narrator_label's twin. */
+const NARRATOR_LABEL = /^[ \t]*(?:the\s+)?(?:narrator|gm|game\s+master)[ \t]*:[ \t]*/gimu;
+
+/**
+ * A story line as the decision model reads it, "Name: text", labelled once (run97/98, next_turn on chat 68b3c588: the
+ * GM seat's own line read back as "GM: Narrator: Rain hammers..."): the narrator's own label comes off its text, and a
+ * line that names its speaker already ("Mags Thornbury (to everyone): ...", "Mags vaults the bar") isn't labelled again.
+ */
+function stateLine(name: string, text: string): string {
+  const told = text.replace(NARRATOR_LABEL, '').trimStart();
+  if (name !== '' && [' ', "'", '\u2019', ':'].some((mark) => told.startsWith(`${name}${mark}`))) return told;
+  return `${name}: ${told}`;
+}
+
 /**
  * What the decision model reads: the scene and who is in it (when known), then the story's last
  * lines, each "Name: text".
@@ -154,7 +168,7 @@ export function turnState(
 ): string {
   const story = lines
     .slice(-DECIDE_TURN.window)
-    .map((line) => `${line.name}: ${line.text}`)
+    .map((line) => stateLine(line.name, line.text))
     .join('\n');
   if (scene === null) return story;
   const list = (names: readonly string[]) => (names.length === 0 ? PRESENCE.nobody : names.join(', '));

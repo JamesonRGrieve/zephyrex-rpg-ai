@@ -40,5 +40,7 @@ describe('the turn decision cases both twins run', () => {
     expect(turnState(cases.empty_scene_state_case.lines, cases.empty_scene_state_case.scene)).toBe(
       cases.empty_scene_state_case.state,
     );
+    // A line is labelled once: the narrator's own label off, a line naming its speaker unlabelled (chat 68b3c588).
+    expect(turnState(cases.labelled_once_case.lines)).toBe(cases.labelled_once_case.state);
   });
 });

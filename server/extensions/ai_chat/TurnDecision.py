@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.PlayerLines import without_narrator_label  # type: ignore[import-not-found]
 
 DECIDE_TURN: dict[str, Any] = CONTRACT["decide_turn"]
 PRESENCE: dict[str, Any] = DECIDE_TURN["presence"]
@@ -139,10 +140,21 @@ def turn_pick(answer: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str,
     return dict(pick) if pick is not None else None
 
 
+def _state_line(name: str, text: str) -> str:
+    """A story line as the decision model reads it, "Name: text", labelled once (run97/98, next_turn on chat 68b3c588:
+    the GM seat's own line read back as "GM: Narrator: Rain hammers..."): the narrator's own label comes off its
+    text, and a line that names its speaker already ("Mags Thornbury (to everyone): ...", "Mags vaults the bar") isn't
+    labelled again, as the prompt's history does (79c4658)."""
+    told = str(without_narrator_label(str(text))).lstrip()
+    if name and any(told.startswith(f"{name}{mark}") for mark in (" ", "'", "\u2019", ":")):
+        return told
+    return f"{name}: {told}"
+
+
 def turn_state(lines: Sequence[Mapping[str, str]], scene: Mapping[str, Any] | None = None) -> str:
     """What the decision model reads: the scene and who is in it (when known), then the story's last
     lines, each "Name: text"."""
-    story = "\n".join(f"{line['name']}: {line['text']}" for line in list(lines)[-int(DECIDE_TURN["window"]) :])
+    story = "\n".join(_state_line(line["name"], line["text"]) for line in list(lines)[-int(DECIDE_TURN["window"]) :])
     if scene is None:
         return story
 
