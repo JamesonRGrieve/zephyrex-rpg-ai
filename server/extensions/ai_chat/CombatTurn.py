@@ -69,6 +69,9 @@ def _named_in(line: str, name: str) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", line, re.IGNORECASE) for word in words if word)
 
 
+#: A possessive word ("Saffi's", "the ghoul's", curled or straight): it names whose something is.
+_POSSESSIVE = re.compile(r"\b[\w-]+['\u2019]s\b")
+
 #: Words a line uses that never single out a target (verbs of the attack, the weapon's hand, articles).
 _PLAIN = {
     "with",
@@ -227,6 +230,14 @@ def combat_pick(
     )
     if action.get("kind") == "attack" and aimed_at and not aimed_at.get("hostile"):
         if not line or (named != target and not _named_in(line, str(aimed_at.get("name") or ""))):
+            return None
+        # Named only as an owner, a friend is not the one struck (run100's Tavern Start, brannoc's jealous: "sees a
+        # stranger with a hand on Saffi's knee ... and punches him" was played as Brannoc hitting Saffi Lark, his own
+        # sweetheart, for 7): the line without its possessives must still name them.
+        plain = _POSSESSIVE.sub(" ", line)
+        if line_target(plain, reachable, about or {}, actor) != target and not _named_in(
+            plain, str(aimed_at.get("name") or "")
+        ):
             return None
     return {"action_id": action_id, "target_ids": [target]}
 

@@ -132,3 +132,19 @@ def test_a_bare_speech_header_is_dropped() -> None:
     # Speech with words, an action and a time stay.
     kept = 'Mags (to everyone): "Out!"\nMags slams the bar.\nAt dawn: the bell rings.'
     assert story_reply(kept) == kept
+
+
+# Run100's Tavern Start, brannoc: Ysolde's Rivermen said a model's note aloud.
+def test_a_models_out_of_character_note_never_enters_the_story() -> None:
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    reply = (
+        "Ysolde's Rivermen (to everyone): \"_Mechanical note: Brannoc is not a PC in this story; Ysolde is speaking to"
+        ' Brannoc Two-Fists, who is NPC-tagged."\n'
+        "(OOC: the rivermen hold the quay)\n"
+        "Ysolde's Rivermen (to Ysolde Varrin): \"Aye, Mistress. We'll watch the quay.\""
+    )
+    assert story_reply(reply) == "Ysolde's Rivermen (to Ysolde Varrin): \"Aye, Mistress. We'll watch the quay.\""
+    # A story's own notes are kept.
+    kept = 'Brakka Ironmantle (to Fennick Quill): "Note this: we leave at dawn."\nThe note: unsigned, smelling of tar.'
+    assert story_reply(kept) == kept

@@ -451,15 +451,34 @@ def without_echoed_labels(text: str) -> str:
     return "\n".join(kept).strip("\n")
 
 
+#: A model's note to itself or the table, not a line of the story: after an optional speaker header ("Ysolde's
+#: Rivermen (to everyone): "), a quote or markup, "Mechanical note:", "OOC:", "GM note:" and the like.
+_META_NOTE = re.compile(
+    r"^\s*(?:[^:\"\u201c\n]{1,80}:\s*)?[\"\u201c]?[\s_*(\[]*"
+    r"(?:(?:mechanical|meta|gm|game[- ]master|system|rules?|author['\u2019]?s?|narrator['\u2019]?s?"
+    r"|ooc|out[- ]of[- ]character)\s+note|ooc|out[- ]of[- ]character)\s*:",
+    re.IGNORECASE,
+)
+
+
+def without_meta_notes(text: str) -> str:
+    """A reply with a model's out-of-character note taken out (run100's Tavern Start, brannoc: Ysolde's Rivermen
+    said "_Mechanical note: Brannoc is not a PC in this story; Ysolde is speaking to Brannoc Two-Fists, who is
+    NPC-tagged." aloud). OOC never enters the story (docs/DESIGN.md, Out-of-character)."""
+    return "\n".join(line for line in text.split("\n") if not _META_NOTE.match(line)).strip("\n")
+
+
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
     the opening's company line, no bare speech header, no roleplay asterisks around a line, no role label over a line
-    that names them again."""
+    that names them again, no model's out-of-character note."""
     return without_empty_speech(
         without_company_line(
             without_narrator_label(
                 without_echoed_labels(
-                    without_headings(without_fences(without_banners(without_roleplay_asterisks(text))))
+                    without_headings(
+                        without_fences(without_banners(without_meta_notes(without_roleplay_asterisks(text))))
+                    )
                 )
             )
         )

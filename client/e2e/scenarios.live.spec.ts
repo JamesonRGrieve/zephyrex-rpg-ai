@@ -496,6 +496,25 @@ for (const [slug, script] of scripts) {
           )
           .catch(() => undefined);
     });
+    // The chat's line list as each read returned it (run100's described, 2026-12-05: rows a server turn saved stayed
+    // off the page for 50-100 s; nothing recorded whether the reads were slow or returned without them).
+    const lineList = (url: string) => /\/v1\/chat_message\?/.test(url);
+    page.on('response', (response) => {
+      if (!lineList(response.url()) || response.request().method() !== 'GET') return;
+      const timing = response.request().timing();
+      void response
+        .json()
+        .then((body: { chat_messages?: { id?: string }[]; pagination?: { next_cursor?: string | null } }) => {
+          const rows = body.chat_messages ?? [];
+          note(
+            `LINES ${response.status()} ${Math.round(timing.responseEnd)}ms ${short(response.url()).slice(0, 120)} rows=${rows.length} last=${rows
+              .slice(-4)
+              .map((row) => (row.id ?? '').slice(0, 8))
+              .join(',')} next=${(body.pagination?.next_cursor ?? '').slice(0, 8)}`,
+          );
+        })
+        .catch(() => note(`LINES ${response.status()} ${short(response.url()).slice(0, 120)} unread`));
+    });
     page.on('requestfinished', (request) => {
       if (watched(request.url())) note(`FINISHED ${short(request.url())}`);
     });

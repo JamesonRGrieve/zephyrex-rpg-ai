@@ -498,6 +498,23 @@ def test_an_attack_on_a_friend_is_taken_only_when_the_line_names_them() -> None:
     assert (combat_pick(at_wren, OPTIONS, by_action, by_target) or {}).get("target_ids") == ["p-wren"]
 
 
+# Run100's Tavern Start, brannoc's jealous: "sees a stranger with a hand on Saffi's knee ... and punches him" was played
+# as Brannoc hitting Saffi Lark, his own sweetheart, for 7.
+def test_a_friend_named_only_as_an_owner_is_not_struck() -> None:
+    _questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "", by_line=True)
+    at_bram = {"action": {"choice": "Longsword"}, "target": {"choice": "Bram"}}
+    line = "sees a stranger with a hand on Bram's knee, hauls him up by the collar and punches him"
+    assert combat_pick(at_bram, OPTIONS, by_action, by_target, line) is None
+    # Named plainly as well, he is the one struck; an enemy named as an owner still is ("the ghoul's arm").
+    assert (combat_pick(at_bram, OPTIONS, by_action, by_target, "grabs Bram's collar and punches Bram") or {}).get(
+        "target_ids"
+    ) == ["p-bram"]
+    at_wren = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
+    assert (combat_pick(at_wren, OPTIONS, by_action, by_target, "slashes at Wren's arm") or {}).get("target_ids") == [
+        "p-wren"
+    ]
+
+
 def test_the_line_names_its_target_by_what_the_world_says_of_them() -> None:
     # build91's suite: "strikes the ghoul" was played on the bishop; "attacks the watchman" on Ysolde for ten rounds.
     crypt = [
