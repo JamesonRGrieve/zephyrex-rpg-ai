@@ -36,7 +36,21 @@ tar -xzf "$archive" -C "$out" # unpacks to $out/python
 rm -f "$archive"
 
 uv venv --relocatable --python "$out/python/bin/python3.11" "$out/venv"
-(cd "$server" && UV_PROJECT_ENVIRONMENT="$out/venv" uv sync --frozen --no-dev --no-editable --no-install-project --python "$out/venv/bin/python")
+# The framework is a path package at a fixed version (0.0.1), and uv keys its cached build on pyproject.toml alone, so
+# a new framework checkout was served the old build: dev ran build100 on a framework without 6cadde8's keyset window,
+# and a long chat's second page of lines never reached the page (run100's fennick, 2026-12-05). It is built afresh.
+(cd "$server" && UV_PROJECT_ENVIRONMENT="$out/venv" uv sync --frozen --no-dev --no-editable --no-install-project \
+  --reinstall-package zephyrex --python "$out/venv/bin/python")
+# And the bundle carries exactly the checkout it was given: each module the wheel ships (its tests are left out) the
+# same, byte for byte (its tests and conftest.py files are left out); any difference is refused.
+modules() { (cd "$1" && find . -name "*.py" ! -name "*_test.py" ! -name conftest.py ! -path "*/tests/*" ! -path "*/__pycache__/*" -print0 | sort -z | xargs -0 sha256sum); }
+installed=$(find "$out/venv/lib" -maxdepth 3 -type d -path "*/site-packages/zephyrex" | head -1)
+if [ -z "$installed" ] || ! diff -q <(modules "$root/server-framework/src/zephyrex") <(modules "$installed") > /dev/null; then
+  echo "The bundle's framework is not the checkout at $root/server-framework:" >&2
+  diff <(modules "$root/server-framework/src/zephyrex") <(modules "${installed:-/nonexistent}") | head -5 >&2
+  exit 1
+fi
+echo "framework in the bundle: the checkout at $(git -C "$root/server-framework" rev-parse --short HEAD 2> /dev/null || echo "?")"
 # The venv finds its Python relative to itself, and records where that Python will be on the CT.
 ln -sfn ../../python/bin/python3.11 "$out/venv/bin/python"
 sed -i "s#^home = .*#home = $INSTALL_DIR/python/bin#" "$out/venv/pyvenv.cfg"
