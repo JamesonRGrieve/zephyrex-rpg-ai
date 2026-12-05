@@ -707,9 +707,7 @@
       "hit": {
         "at": 16,
         "span": "By the ancestors, man!",
-        "spans": [
-          "By the ancestors, man!"
-        ]
+        "spans": ["By the ancestors, man!"]
       }
     },
     {
@@ -740,7 +738,9 @@
       "hit": {
         "at": 0,
         "span": "The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar.",
-        "spans": ["The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar."]
+        "spans": [
+          "The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar."
+        ]
       }
     },
     {

@@ -273,6 +273,13 @@
         "required": false,
         "reads": [],
         "for": "story checks: an attitude toward the party written back"
+      },
+      "record_sightings": {
+        "args": ["model_registry", "requester_id", "campaign_id", "sightings"],
+        "returns": "{recorded}",
+        "required": false,
+        "reads": [],
+        "for": "where the party last saw each person on the scene (the area map shows people only where they were seen)"
       }
     },
     "rpg_scene": {

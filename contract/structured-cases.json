@@ -10,59 +10,31 @@
           "properties": {
             "kind": {
               "type": "string",
-              "enum": [
-                "narrate",
-                "say",
-                "do"
-              ]
+              "enum": ["narrate", "say", "do"]
             },
             "speaker": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": ["string", "null"],
               "description": "Who speaks or acts: a name from the story, or a short label for someone unnamed; null for narrate."
             },
             "target": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": ["string", "null"],
               "description": "Whom it is said to or done at, or null."
             },
             "manner": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "enum": [
-                "speak",
-                "whisper",
-                "shout",
-                "vox",
-                "voxcast",
-                null
-              ]
+              "type": ["string", "null"],
+              "enum": ["speak", "whisper", "shout", "vox", "voxcast", null]
             },
             "text": {
               "type": "string",
               "description": "The words, the action without the speaker's name, or the narration."
             }
           },
-          "required": [
-            "kind",
-            "speaker",
-            "target",
-            "manner",
-            "text"
-          ],
+          "required": ["kind", "speaker", "target", "manner", "text"],
           "additionalProperties": false
         }
       }
     },
-    "required": [
-      "items"
-    ],
+    "required": ["items"],
     "additionalProperties": false
   },
   "people": [
@@ -264,10 +236,7 @@
   },
   "prose_case": {
     "name": "a model that answers prose: no item events, mode text",
-    "chunks": [
-      "The bar",
-      "keep glares."
-    ],
+    "chunks": ["The bar", "keep glares."],
     "mode": "text"
   },
   "runs_case": {
@@ -329,11 +298,7 @@
       "The barkeep slams down her rag. The tavern goes silent as every head turns.",
       "The Barkeep: \"OUT! OUT! Get out of my tavern!\""
     ],
-    "kept": [
-      1,
-      2,
-      3
-    ]
+    "kept": [1, 2, 3]
   },
   "guard_cases": [
     {
@@ -467,9 +432,7 @@
       {
         "id": "mags",
         "name": "Mags Thornbury",
-        "aliases": [
-          "The barrel-armed landlady"
-        ]
+        "aliases": ["The barrel-armed landlady"]
       },
       {
         "id": "cor",

@@ -78,7 +78,9 @@ def test_decision_calls_are_kept_under_the_message_and_feedback_snapshots_them(
         key: {"type": "choice", "instructions": f"{key}?", "criteria": ["yes", "no"]} for key in ("a", "b", "c")
     }
     answers = asyncio.run(manager._decide("needs_roll", Asked(), "The tavern.", questions))
-    assert answers == {"a": {"choice": "yes"}, "b": {"choice": "yes"}, "c": {"choice": "yes"}}
+    # Each answer names the model that gave it (42dfe82: a purpose's certainty is read at that model's level).
+    assert answers == {key: {"choice": "yes", "model": model} for model, keys in asked for key in keys}
+    assert sorted(answers) == ["a", "b", "c"]
     # Spread across both decision models, in parallel.
     assert sorted(model for model, _keys in asked) == ["Judge A", "Judge B"]
     assert sorted(key for _model, keys in asked for key in keys) == ["a", "b", "c"]

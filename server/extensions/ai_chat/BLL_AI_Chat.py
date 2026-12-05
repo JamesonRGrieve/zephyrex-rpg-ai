@@ -6208,18 +6208,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         session of the seat's own actions). With no `saved`, the page asks again with that opening forbidden."""
         narrating = asked.mode == "narrate" or context.get("speaker_id") is None
         thinking, reply = split_reasoning(text)
-        # No banner (the server's, on a scene change only) and no code fence (the operator, 2026-11-24).
-        reply = story_reply(reply)
-        if narrating:
-            # The narrator's own label is no part of its prose (the build80 suite, chat dc2c5286: "Narrator: The
-            # half-orc's roar..." saved with it).
-            reply = re.sub(rf"^\s*{re.escape(PLAYER_LINES['narrator'])}:\s*", "", reply, flags=re.MULTILINE)
-        else:
+        if not narrating:
             # A voice's reply is its own words, never the narrator's (the build87 suite, chat 23783e70, line a215319b:
             # Garrow Blackthorn's turn came back "Narrator: [Screen: Cogitator] SUCCESS: Turn Undead ..." and was saved
             # as their line). It ends where a line in the narrator's name begins; with nothing before it, no reply.
+            # Cut before story_reply, which takes the narrator's label off every line (79c4658) and with it the mark.
             label = re.search(rf"^\s*{re.escape(PLAYER_LINES['narrator'])}:", reply, flags=re.MULTILINE | re.IGNORECASE)
             reply = reply[: label.start()] if label is not None else reply
+        # No banner (the server's, on a scene change only), no code fence (the operator, 2026-11-24), and no narrator's
+        # label (the build80 suite, chat dc2c5286: "Narrator: The half-orc's roar..." saved with it).
+        reply = story_reply(reply)
         kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
         if not kept:
             return None
