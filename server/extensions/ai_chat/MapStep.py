@@ -172,14 +172,21 @@ SCENE: dict[str, Any] = MAP_STEP["scene"]
 
 
 def group_heads(person: Mapping[str, Any]) -> list[str]:
-    """A monster group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin"
-    (the build83 suite, 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never
-    asked onto the scene and the fight had no one to strike). Only a group (a monster whose name ends in a plural)."""
-    if "monster" not in (person.get("kind"), person.get("person_kind")):
-        return []
+    """A group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin" (the build83
+    suite, 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never asked onto the
+    scene and the fight had no one to strike). A group is a monster whose name ends in a plural, or anyone whose name
+    reads as a band ("Ysolde's Rivermen", "The Magistrate's Boatmen": run100's ysolde, 2026-12-05, "The rivermen move
+    forward as one, cudgels raised" never named the npc group, so it was never asked and fought on the party's side).
+    A plural in -men is one too ("rivermen", "a riverman")."""
     words = str(person.get("name") or "").split()
     head = words[-1].lower() if len(words) > 1 else ""
-    if not head.endswith("s") or len(head) < 4:
+    monster = "monster" in (person.get("kind"), person.get("person_kind"))
+    band = (bool(words) and words[0].lower() == "the") or any(re.search(r"['\u2019]s$", word) for word in words[:-1])
+    if not (monster or band) or len(head) < 4:
+        return []
+    if head.endswith("men"):
+        return [head, head[:-3] + "man"]
+    if not head.endswith("s") or head.endswith("ss"):
         return []
     return [head, head[:-3] + "y" if head.endswith("ies") else head[:-1]]
 

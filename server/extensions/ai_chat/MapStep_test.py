@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-found]
+    _named,
     departures,
     group_heads,
     line_leaves,
@@ -157,6 +158,21 @@ def test_a_monster_group_is_named_by_its_head_noun() -> None:
     text = "Three goblins burst from the ditch; a goblin cuts the lead horse loose."
     assert "scene_g" in scene_questions(text, [goblins], [], None)
     assert "scene_g" in scene_questions("A goblin shrieks from the trees.", [goblins], [], None)
+
+
+def test_a_band_of_people_is_named_by_its_head_noun() -> None:
+    # Run100's ysolde (2026-12-05): "The rivermen move forward as one, cudgels raised" never named the npc group
+    # "Ysolde's Rivermen", so the fight never asked about them and they stood with the party.
+    rivermen = {"id": "r", "name": "Ysolde's Rivermen", "person_kind": "npc"}
+    assert group_heads(rivermen) == ["rivermen", "riverman"]
+    assert _named("The rivermen move forward as one, cudgels raised.", rivermen)
+    assert _named("A riverman swings his cudgel.", rivermen)
+    boatmen = {"id": "m", "name": "The Magistrate\u2019s Boatmen", "person_kind": "npc"}
+    assert group_heads(boatmen) == ["boatmen", "boatman"]
+    assert group_heads({"id": "w", "name": "The Wet-Cloaked Guards", "person_kind": "npc"}) == ["guards", "guard"]
+    assert group_heads({"id": "c", "name": "The Countess", "person_kind": "npc"}) == []
+    assert group_heads({"id": "e", "name": "", "person_kind": "npc"}) == []
+    assert group_heads({"id": "e", "person_kind": "monster"}) == []
 
 
 def test_a_named_person_gets_no_head_noun() -> None:

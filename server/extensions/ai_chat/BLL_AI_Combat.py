@@ -334,7 +334,17 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             if seat and str(seat) not in {str(one) for one in people}:
                 people = [*people, str(seat)]
             found = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, list(people))
-            named = [{"id": str(one["id"]), "name": str(one.get("name") or "")} for one in found if one.get("name")]
+            # With their kind, so a group is named by its head noun ("the rivermen": MapStep.group_heads).
+            named = [
+                {
+                    "id": str(one["id"]),
+                    "name": str(one.get("name") or ""),
+                    "kind": one.get("kind"),
+                    "person_kind": one.get("person_kind"),
+                }
+                for one in found
+                if one.get("name")
+            ]
             # The party: the seat, every PC (the wiki's PC tag, or a person_kind of "pc": a world entity's kind is
             # "person", so kind "pc" never matched, and Tam was asked about and turned on the seat), and, until the
             # wiki's world entity carries the person's own kind (asked of Zephyrex RPG Wiki), the chat's cast less
@@ -559,7 +569,13 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             if _is_pc(rows.get(str(one["person_id"])) or {})
             or (str(one["person_id"]) in members and one.get("disposition") != "hostile")
         ]
-        named = [one for one in combatants if _named(said, {"name": one.get("name") or ""})]
+        named = [
+            one
+            for one in combatants
+            if _named(
+                said, {"name": one.get("name") or "", "kind": one.get("kind"), "person_kind": one.get("person_kind")}
+            )
+        ]
         named = [one for one in named if str(one["person_id"]) not in party]
         if not named:
             return order
