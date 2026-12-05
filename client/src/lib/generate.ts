@@ -785,13 +785,13 @@ export function upstreamBody(
   };
 }
 
-const SSE_HEADERS = {
+export const SSE_HEADERS = {
   'Content-Type': 'text/event-stream; charset=utf-8',
   'Cache-Control': 'no-store',
   Connection: 'keep-alive',
 };
 
-function event(name: string, data: unknown): Uint8Array {
+export function event(name: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
@@ -2197,100 +2197,109 @@ export async function picture(nextRequest: NextRequest): Promise<Response> {
   }
 }
 
+/**
+ * A reply made ready (the request read, its prompt built, the lore timers and variables moved): `ask` calls the model
+ * and `frames` streams its answer, each with the signal that may stop it. `generate` streams them to its own request;
+ * a lite turn (lib/turns.ts) runs them on their own, so a page that drops changes nothing.
+ */
+export interface ReadyReply {
+  ask: (signal: AbortSignal) => Promise<ReadableStream<Uint8Array>>;
+  frames: (upstream: ReadableStream<Uint8Array>, signal: AbortSignal) => AsyncGenerator<Uint8Array>;
+  /** The model's answer being read now, to close when a reader hangs up. */
+  current: () => AsyncGenerator<string, void, undefined> | null;
+}
+
+export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> {
+  const owner = localOwner(nextRequest);
+  const body = await readRequest(nextRequest);
+  const { prompt, sampler, endpoint, loreState, images, paused, lines, speaker } = await generationInputs(
+    owner.id,
+    body,
+    Math.random,
+    'reply',
+    wikiReader(nextRequest),
+  );
+  // Paused (A25): no story turns until the table resumes. The table GM still answers.
+  if (paused && body.mode !== 'table') throw new ApiError(409, { message: 'The table has paused the game', code: 'paused' });
+  const assembled = promptFor(body.mode, await withMemories(owner.id, body, prompt, lines, speaker, nextRequest.signal));
+  // The lore timers move with the reply that read them, and so do the variables its macros set.
+  await saveLoreState(owner.id, body.chat_id, loreState);
+  await saveVariables(owner.id, body.chat_id, prompt.macros?.local ?? {}, assembled.variables?.local);
+
+  // "Start reply with" (audit gap 3): a text API carries on from it, as from a reply being continued.
+  const prefill = assembled.prefill ?? '';
+  const mode = prefill !== '' ? 'continue' : body.mode === 'table' ? 'reply' : body.mode;
+  const ask = (signal: AbortSignal) =>
+    askModel(endpoint, upstreamBody(endpoint, sampler, assembled.messages, mode, images), signal);
+  // A runaway stops at the blank line after the paragraph limit (voiceGuard.ts paragraphCut): a
+  // structural stop, never mid-sentence (the operator, 2026-11-22). Thinking goes to the client as it
+  // is (kept on the line, shown folded) and never counts; past its budget the block is closed and the
+  // turn asked again without thinking, so it answers (lib/thinking.ts).
+  let told = '';
+  let current: AsyncGenerator<string, void, undefined> | null = null;
+  async function* pass(
+    deltas: AsyncGenerator<string, void, undefined>,
+    budget: boolean,
+  ): AsyncGenerator<Uint8Array, boolean> {
+    current = deltas;
+    const splitter = thinkSplitter();
+    const answer = function* (text: string): Generator<Uint8Array, boolean> {
+      const cut = paragraphCut(told + text);
+      const piece = cut < 0 ? text : (told + text).slice(told.length, Math.max(cut, told.length));
+      told += piece;
+      if (piece !== '') yield event('delta', { text: piece });
+      return cut >= 0;
+    };
+    const show = function* (pieces: [string, string][]): Generator<Uint8Array, boolean> {
+      for (const [kind, text] of pieces) {
+        if (kind === 'think') yield event('delta', { text });
+        else if (yield* answer(text)) return true;
+      }
+      return false;
+    };
+    for await (const delta of deltas) {
+      if (yield* show(splitter.take(delta))) {
+        await deltas.return(undefined);
+        return false;
+      }
+      if (budget && splitter.inside() && splitter.overBudget()) {
+        await deltas.return(undefined);
+        yield* show(splitter.end());
+        return true;
+      }
+    }
+    yield* show(splitter.end());
+    return false;
+  }
+  async function* frames(upstream: ReadableStream<Uint8Array>, signal: AbortSignal): AsyncGenerator<Uint8Array> {
+    // The reply begins with its prefill, so what's kept is the whole reply.
+    if (prefill !== '') yield event('delta', { text: prefill });
+    const overthought = yield* pass(completionDeltas(upstream), true);
+    if (overthought) {
+      const body = upstreamBody(endpoint, sampler, assembled.messages, mode, images);
+      const without = await askModel(endpoint, { ...body, ...thinkingFields('off', sampler.thinking_effort) }, signal);
+      yield* pass(completionDeltas(without), false);
+    }
+    // The table GM's own voice (the operator, 2026-11-23; lib/tableVoice.ts): flagged for the client to ask again.
+    const problem = body.mode === 'table' && told.trim() !== '' ? tableVoiceProblem(told) : null;
+    if (problem !== null) yield event('voice_problem', { ...problem, note: tableVoiceNote(problem), reason: 'table_voice' });
+    // A story turn's voice gone out of the story (live run 4; lib/tableVoice.ts storyVoiceProblem).
+    const voiced = body.mode !== 'table' && told.trim() !== '' ? storyVoiceProblem(told) : null;
+    if (voiced !== null) yield event('voice_problem', { ...voiced, note: TABLE.voice.story_note, reason: 'story_voice' });
+    // Mechanics are never a model's (lib/mechanics.ts): a reply that rolled dice itself is asked again.
+    const rolled = body.mode !== 'table' && told.trim() !== '' ? inventedRolls(told) : [];
+    if (rolled.length > 0) yield event('mechanics_problem', { spans: rolled, note: rolled.join('; ') });
+    yield event('done', { dropped: assembled.dropped });
+  }
+  return { ask, frames, current: () => current };
+}
+
 export async function generate(nextRequest: NextRequest): Promise<Response> {
   try {
-    const owner = localOwner(nextRequest);
-    const body = await readRequest(nextRequest);
-    const { prompt, sampler, endpoint, loreState, images, paused, lines, speaker } = await generationInputs(
-      owner.id,
-      body,
-      Math.random,
-      'reply',
-      wikiReader(nextRequest),
-    );
-    // Paused (A25): no story turns until the table resumes. The table GM still answers.
-    if (paused && body.mode !== 'table')
-      throw new ApiError(409, { message: 'The table has paused the game', code: 'paused' });
-    const assembled = promptFor(body.mode, await withMemories(owner.id, body, prompt, lines, speaker, nextRequest.signal));
-    // The lore timers move with the reply that read them, and so do the variables its macros set.
-    await saveLoreState(owner.id, body.chat_id, loreState);
-    await saveVariables(owner.id, body.chat_id, prompt.macros?.local ?? {}, assembled.variables?.local);
-
-    // "Start reply with" (audit gap 3): a text API carries on from it, as from a reply being continued.
-    const prefill = assembled.prefill ?? '';
-    const mode = prefill !== '' ? 'continue' : body.mode === 'table' ? 'reply' : body.mode;
-    const upstream = await askModel(
-      endpoint,
-      upstreamBody(endpoint, sampler, assembled.messages, mode, images),
-      nextRequest.signal,
-    );
-    // A runaway stops at the blank line after the paragraph limit (voiceGuard.ts paragraphCut): a
-    // structural stop, never mid-sentence (the operator, 2026-11-22). Thinking goes to the client as it
-    // is (kept on the line, shown folded) and never counts; past its budget the block is closed and the
-    // turn asked again without thinking, so it answers (lib/thinking.ts).
-    let told = '';
-    let current: AsyncGenerator<string, void, undefined> | null = null;
-    async function* pass(
-      deltas: AsyncGenerator<string, void, undefined>,
-      budget: boolean,
-    ): AsyncGenerator<Uint8Array, boolean> {
-      current = deltas;
-      const splitter = thinkSplitter();
-      const answer = function* (text: string): Generator<Uint8Array, boolean> {
-        const cut = paragraphCut(told + text);
-        const piece = cut < 0 ? text : (told + text).slice(told.length, Math.max(cut, told.length));
-        told += piece;
-        if (piece !== '') yield event('delta', { text: piece });
-        return cut >= 0;
-      };
-      const show = function* (pieces: [string, string][]): Generator<Uint8Array, boolean> {
-        for (const [kind, text] of pieces) {
-          if (kind === 'think') yield event('delta', { text });
-          else if (yield* answer(text)) return true;
-        }
-        return false;
-      };
-      for await (const delta of deltas) {
-        if (yield* show(splitter.take(delta))) {
-          await deltas.return(undefined);
-          return false;
-        }
-        if (budget && splitter.inside() && splitter.overBudget()) {
-          await deltas.return(undefined);
-          yield* show(splitter.end());
-          return true;
-        }
-      }
-      yield* show(splitter.end());
-      return false;
-    }
-    async function* frames(): AsyncGenerator<Uint8Array> {
-      // The reply begins with its prefill, so what's kept is the whole reply.
-      if (prefill !== '') yield event('delta', { text: prefill });
-      const overthought = yield* pass(completionDeltas(upstream), true);
-      if (overthought) {
-        const body = upstreamBody(endpoint, sampler, assembled.messages, mode, images);
-        const without = await askModel(
-          endpoint,
-          { ...body, ...thinkingFields('off', sampler.thinking_effort) },
-          nextRequest.signal,
-        );
-        yield* pass(completionDeltas(without), false);
-      }
-      // The table GM's own voice (the operator, 2026-11-23; lib/tableVoice.ts): flagged for the client to ask again.
-      const problem = body.mode === 'table' && told.trim() !== '' ? tableVoiceProblem(told) : null;
-      if (problem !== null)
-        yield event('voice_problem', { ...problem, note: tableVoiceNote(problem), reason: 'table_voice' });
-      // A story turn's voice gone out of the story (live run 4; lib/tableVoice.ts storyVoiceProblem).
-      const voiced = body.mode !== 'table' && told.trim() !== '' ? storyVoiceProblem(told) : null;
-      if (voiced !== null) yield event('voice_problem', { ...voiced, note: TABLE.voice.story_note, reason: 'story_voice' });
-      // Mechanics are never a model's (lib/mechanics.ts): a reply that rolled dice itself is asked again.
-      const rolled = body.mode !== 'table' && told.trim() !== '' ? inventedRolls(told) : [];
-      if (rolled.length > 0) yield event('mechanics_problem', { spans: rolled, note: rolled.join('; ') });
-      yield event('done', { dropped: assembled.dropped });
-    }
+    const ready = await readyReply(nextRequest);
+    const upstream = await ready.ask(nextRequest.signal);
     // A keepalive for each quiet ten seconds (lib/heartbeat.ts, the server's heartbeat_lines): a thinking model's pause.
-    const source = withHeartbeat(frames(), KEEPALIVE);
+    const source = withHeartbeat(ready.frames(upstream, nextRequest.signal), KEEPALIVE);
     const stream = new ReadableStream<Uint8Array>({
       async pull(controller) {
         try {
@@ -2304,7 +2313,7 @@ export async function generate(nextRequest: NextRequest): Promise<Response> {
         }
       },
       async cancel() {
-        await (current as AsyncGenerator<string, void, undefined> | null)?.return(undefined);
+        await ready.current()?.return(undefined);
         await source.return(undefined);
       },
     });
