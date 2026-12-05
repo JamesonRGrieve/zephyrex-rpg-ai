@@ -145,7 +145,7 @@ export function placeChain(
 
 const SCENE = MAP_STEP.scene;
 
-/** Who a scene question may be about: a name, its aliases, and for a monster group its kind. */
+/** Who a scene question may be about: a name, its aliases, and for a group its kind. */
 interface Nameable {
   name: string;
   aliases?: readonly string[];
@@ -154,15 +154,20 @@ interface Nameable {
 }
 
 /**
- * A monster group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin" (the
- * build83 suite, 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never asked onto
- * the scene). The twin of MapStep.group_heads.
+ * A group's head noun, plural and singular: "Hollowroot Goblins" is named by "goblins" or "a goblin" (the build83 suite,
+ * 2026-11-27: the story's goblins never matched the group, so the ambush's foes were never asked onto the scene). A group
+ * is a monster whose name ends in a plural, or anyone whose name reads as a band ("Ysolde's Rivermen", "The Magistrate's
+ * Boatmen": run100's ysolde, 2026-12-05, "The rivermen move forward as one" never named the npc group, so it fought on
+ * the party's side). A plural in -men is one too ("rivermen", "a riverman"). The twin of MapStep.group_heads.
  */
 export function groupHeads(person: Nameable): string[] {
-  if (person.kind !== 'monster' && person.person_kind !== 'monster') return [];
   const words = person.name.split(/\s+/u).filter((word) => word !== '');
   const head = words.length > 1 ? (words.at(-1) ?? '').toLowerCase() : '';
-  if (!head.endsWith('s') || head.length < 4) return [];
+  const monster = person.kind === 'monster' || person.person_kind === 'monster';
+  const band = (words[0] ?? '').toLowerCase() === 'the' || words.slice(0, -1).some((word) => /['\u2019]s$/u.test(word));
+  if (!(monster || band) || head.length < 4) return [];
+  if (head.endsWith('men')) return [head, `${head.slice(0, -3)}man`];
+  if (!head.endsWith('s') || head.endsWith('ss')) return [];
   return [head, head.endsWith('ies') ? `${head.slice(0, -3)}y` : head.slice(0, -1)];
 }
 

@@ -44,6 +44,21 @@ describe('groupHeads', () => {
     expect(groupHeads({ name: 'Brannoc Two-Fists', person_kind: 'npc' })).toEqual([]);
     expect(groupHeads({ name: 'Snikkit', person_kind: 'monster' })).toEqual([]);
   });
+  // Run100's ysolde (2026-12-05): "The rivermen move forward as one" never named the npc group Ysolde's Rivermen.
+  it('names a band of any kind by its head noun, a plural in -men too', () => {
+    const rivermen = { id: 'r', name: "Ysolde's Rivermen", person_kind: 'npc' };
+    expect(groupHeads(rivermen)).toEqual(['rivermen', 'riverman']);
+    expect(groupHeads({ name: "The Magistrate's Boatmen", person_kind: 'npc' })).toEqual(['boatmen', 'boatman']);
+    expect(groupHeads({ name: 'The Dockhands', person_kind: 'npc' })).toEqual(['dockhands', 'dockhand']);
+    expect(Object.keys(sceneQuestions('The rivermen move forward as one, cudgels raised.', [rivermen], [], null))).toEqual([
+      'scene_r',
+    ]);
+  });
+  it('gives none to a name that is no band, or a head in -ss', () => {
+    expect(groupHeads({ name: 'Sister Maelis Varn', person_kind: 'npc' })).toEqual([]);
+    expect(groupHeads({ name: "The Ferryman's Mistress", person_kind: 'npc' })).toEqual([]);
+    expect(groupHeads({ name: '', person_kind: 'npc' })).toEqual([]);
+  });
 });
 
 describe('lineLeaves (contract map-step-cases leave_cases)', () => {
