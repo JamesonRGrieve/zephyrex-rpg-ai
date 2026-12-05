@@ -148,3 +148,19 @@ def test_a_models_out_of_character_note_never_enters_the_story() -> None:
     # A story's own notes are kept.
     kept = 'Brakka Ironmantle (to Fennick Quill): "Note this: we leave at dawn."\nThe note: unsigned, smelling of tar.'
     assert story_reply(kept) == kept
+
+
+def test_a_reply_line_in_an_assistants_voice_never_enters_the_story() -> None:
+    # Run100's pell (chat 8a8a8ef6): saved as the narrator's line between two combat turns.
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    reply = (
+        "The riverman's cudgel cracks against the constable's shoulder.\n"
+        "I'll continue with the next turn. Let me know what you'd like to do!\n"
+        "Let me know if you want the rivermen to flee.\n"
+        "Narrator: I'll describe the cellar next."
+    )
+    assert story_reply(reply) == "The riverman's cudgel cracks against the constable's shoulder."
+    # Speech under a name is the speaker's own, whatever its words.
+    spoken = "Brakka Ironmantle: \"I'll continue on my own, then.\"\nMags Thornbury: Let me know when you're paid up."
+    assert story_reply(spoken) == spoken

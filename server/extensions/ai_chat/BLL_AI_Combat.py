@@ -170,6 +170,39 @@ async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
 #: Each campaign's spells, read once a while (the VTT's spells_for_campaign is a query per call, and every line asks
 #: whether a fight starts): (when read, the spells), by requester and campaign.
 _SPELLS: dict[tuple[str, str], tuple[float, list[Any]]] = {}
+
+#: The people known to hold a sheet already (built here, or answered 422 by the VTT): never asked again.
+_SHEETED: set[str] = set()
+
+
+async def sheet_the_unsheeted(
+    model_registry: Any, requester: str, found: Sequence[Mapping[str, Any]], party: Sequence[str]
+) -> list[str]:
+    """Each NPC or monster about to fight given a sheet from the VTT's compendium (rpg_builder's npc_sheet, its
+    closest block by role and hint: never a model's numbers) when they have none. The VTT reads hit points only
+    from a sheet, so an unsheeted combatant fought at hp None and could never be downed (run100's pell, chat
+    8a8a8ef6: the cellar raid's one foe, Delia Marsh, and the fight never ended). The ids given one now."""
+    from zephyrex.extensions.ai_chat.WikiReads import npc_sheet  # type: ignore[import-not-found]
+
+    built: list[str] = []
+    for one in found:
+        who = str(one.get("id") or "")
+        kind = one.get("person_kind") or one.get("kind")
+        if not who or who in party or who in _SHEETED or kind not in ("npc", "monster"):
+            continue
+        role = str(one.get("unnamed_as") or one.get("summary") or one.get("name") or "")
+        hint = str(one.get("summary") or one.get("entry") or "")[:400]
+        try:
+            made = await npc_sheet(model_registry, requester, who, role, hint)
+        except HTTPException:
+            # 422: a sheet already, or a pack with no NPC blocks (dh2); 404 to anyone but the campaign's GM.
+            made = None
+        _SHEETED.add(who)
+        if made:
+            built.append(who)
+    return built
+
+
 SPELLS_KEEP_SECONDS = 600.0
 
 
@@ -232,7 +265,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         )
         from zephyrex.extensions.ai_chat.MapStep import _named  # type: ignore[import-not-found]
         from zephyrex.extensions.ai_chat.NpcAuthor import attackers  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.WikiReads import (
             scene_now,
             scene_people,
             world_entities_by_id,
@@ -385,6 +418,8 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # party.
             if not may_fight([str(one) for one in people], pcs, fighting):
                 return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no foe on the scene"))
+            # Everyone who can fight has hit points before the encounter reads them.
+            await sheet_the_unsheeted(self.model_registry, requester, found, pcs)
             opening: dict[str, Any] = {"scene_id": str(scene["id"]) if scene else None, "person_ids": people}
             takes = inspect.signature(start).parameters if start is not None else {}
             if fighting and "dispositions" in takes:

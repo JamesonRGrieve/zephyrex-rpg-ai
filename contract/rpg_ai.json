@@ -1475,6 +1475,16 @@
     "temperature_delta": 0.2
   },
   "player_lines": {
+    "$aside_openings": "A line a story reply ends or breaks off with in an assistant's own voice, beside table.voice's assistant and agent openings (run100's pell, chat 8a8a8ef6, 2026-12-05: \"I'll continue with the next turn. Let me know what you'd like to do!\" saved as the narrator's line). An unlabelled line opening with one is dropped from the story (PlayerLines.without_meta_notes).",
+    "aside_openings": [
+      "let me know",
+      "what would you like to do",
+      "what do you do next",
+      "feel free to",
+      "would you like me to",
+      "shall i continue",
+      "should i continue"
+    ],
     "$comment": "Structured lines (the operator, 2026-11-21): the person's message and the AI's answers, one item per line. say: `Name (to Target): \"text\"`, the target a person or everyone, with an optional manner: `(to X, whispers)`, `(to everyone, shouts)`, `(vox to X)`, `(voxcast)`; do: `Name action...`; narrate: `Narrator: text`; any other line is narration. Names match in full, or by a first name unique among the people (never an article); the longest wins. features/chat/playerLines.ts, ai_chat/PlayerLines.py, contract/player-lines-cases.json.",
     "narrator": "Narrator",
     "everyone": "everyone",

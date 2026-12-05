@@ -461,11 +461,25 @@ _META_NOTE = re.compile(
 )
 
 
+def _aside(line: str) -> bool:
+    """An unlabelled line in an assistant's or an agent's own voice ("I'll continue with the next turn. Let me know
+    what you'd like to do!": run100's pell, chat 8a8a8ef6, saved as the narrator's line between two combat turns).
+    A labelled line is speech ("Brakka: I'll roll the barrel"), never this."""
+    voice = CONTRACT["table"]["voice"]
+    # The narrator's own label is no one's speech (without_narrator_label takes it off later).
+    said = re.sub(r"^[\s_*\[(]+", "", without_narrator_label(line)).lower()
+    if not said or re.match(r"[^:\"\u201c\n]{1,80}:", said):
+        return False
+    openings = [*voice["assistant_openings"], *voice["agent_openings"], *PLAYER_LINES["aside_openings"]]
+    return any(said.startswith(str(word)) for word in openings)
+
+
 def without_meta_notes(text: str) -> str:
     """A reply with a model's out-of-character note taken out (run100's Tavern Start, brannoc: Ysolde's Rivermen
     said "_Mechanical note: Brannoc is not a PC in this story; Ysolde is speaking to Brannoc Two-Fists, who is
-    NPC-tagged." aloud). OOC never enters the story (docs/DESIGN.md, Out-of-character)."""
-    return "\n".join(line for line in text.split("\n") if not _META_NOTE.match(line)).strip("\n")
+    NPC-tagged." aloud), and any line in an assistant's own voice (_aside). OOC never enters the story
+    (docs/DESIGN.md, Out-of-character)."""
+    return "\n".join(line for line in text.split("\n") if not (_META_NOTE.match(line) or _aside(line))).strip("\n")
 
 
 def story_reply(text: str) -> str:
