@@ -168,10 +168,20 @@ def label_questions(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) ->
 
 def speech_tag(parts: Sequence[Mapping[str, Any]], index: int) -> bool:
     """Whether a part only says who spoke ("she says.", "Mags mutters, low."): short, unquoted, beside a quotation, with
-    a speech verb (contract reformat.decide.speech_verbs)."""
+    a speech verb (contract reformat.decide.speech_verbs); or short and ending in a colon right before a quotation of its
+    own paragraph ("The barrel-armed landlady: "She saves me…""), the speaker named and the speech to follow. Run101's
+    maelis (chat 8ba28ee9, 2026-12-05): that colon line was kept as the GM's own line before Mags's speech."""
     part = parts[index]
     if part["quoted"] or len(str(part["text"]).split()) > int(REFORMAT["decide"]["tag_max_words"]):
         return False
+    after = parts[index + 1] if index + 1 < len(parts) else None
+    if (
+        str(part["text"]).rstrip().endswith(":")
+        and after is not None
+        and after["quoted"]
+        and after["paragraph"] == part["paragraph"]
+    ):
+        return True
     beside = any(0 <= at < len(parts) and parts[at]["quoted"] for at in (index - 1, index + 1))
     verbs = "|".join(re.escape(verb) for verb in REFORMAT["decide"]["speech_verbs"])
     return beside and re.search(rf"\b(?:{verbs})\b", str(part["text"]), re.IGNORECASE) is not None

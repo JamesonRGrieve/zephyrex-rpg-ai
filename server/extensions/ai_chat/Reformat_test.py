@@ -545,3 +545,22 @@ def test_the_decision_model_labels_the_parts() -> None:
         ("do", "Mags"),
         ("say", "Mags"),
     ]
+
+
+def test_a_speaker_named_before_a_colon_is_a_tag_not_a_line() -> None:
+    # Run101's maelis (chat 8ba28ee9, 2026-12-05): "The barrel-armed landlady:" was kept as the GM's line before her
+    # speech. A colon line leading into its paragraph's quotation is its speech tag; one ending a paragraph is not.
+    from zephyrex.extensions.ai_chat.Reformat import label_questions, prose_parts, speech_tag
+
+    prose = (
+        "Then she looks at you. She weighs her words.\n\n"
+        'The barrel-armed landlady: "She saves me from the magistrate. I save her from his men. It balances out."'
+    )
+    parts = prose_parts(prose)
+    tag = next(at for at, part in enumerate(parts) if part["text"] == "The barrel-armed landlady:")
+    assert speech_tag(parts, tag)
+    _state, questions = label_questions(parts, ["Mags Thornbury"])
+    assert not any(key.endswith(f"_{tag + 1}") for key in questions)
+    assert f"speaker_{tag + 2}" in questions
+    alone = prose_parts('The landlady leans in close:\n\n"Go."')
+    assert not speech_tag(alone, 0)
