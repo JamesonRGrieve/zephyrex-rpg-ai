@@ -47,6 +47,23 @@ export function latestLeaf<M extends TreeMessage>(messages: readonly M[], fromId
 }
 
 /**
+ * Where the person's next line goes: under the newest line below the page's leaf, as the list stands now. A line the
+ * page was told is saved (`told`: a server turn's saved frame) that the list doesn't hold yet is the parent all the
+ * same, never the line before it (run100's Tavern Start, chat 384aeff4: Ysolde Varrin's line was saved at 00:15:04,
+ * the page's list still lacked it at 00:15:54, and Garrow's next line went in beside it, under the narration).
+ * `messages` must be oldest first; null for an empty chat.
+ */
+export function nextParent<M extends TreeMessage>(
+  messages: readonly M[],
+  shown: string | null,
+  told: string | null = null,
+): string | null {
+  if (told !== null && !messages.some((message) => message.id === told)) return told;
+  const from = told ?? shown;
+  return from === null ? null : (latestLeaf(messages, from)?.id ?? from);
+}
+
+/**
  * The branch last played: from the newest message, wherever it is, down to its latest leaf (the operator,
  * 2026-11-28: "Refreshing the page resets all forks to the latest instead of the most recently active").
  * latestLeaf from the root takes the newest child at each fork, so a fork started later won over the branch

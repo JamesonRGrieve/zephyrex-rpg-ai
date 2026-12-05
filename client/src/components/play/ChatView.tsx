@@ -37,7 +37,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useIsMobile } from 'zephyrex/hooks/useMobile';
 import { SkeletonRows } from 'zephyrex/ui/skeleton';
 import { useWakeLock } from '~/features/browser/useWakeLock';
-import { activeLeaf, branchTo, latestLeaf, treeRows } from '~/features/chat/branch';
+import { activeLeaf, branchTo, latestLeaf, nextParent, treeRows } from '~/features/chat/branch';
 import type { ComposerChannel } from '~/features/chat/outgoing';
 import { GM_TURN, roundTurns } from '~/features/chat/seat';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
@@ -419,6 +419,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       ? (latestLeaf(all, leafId)?.id ?? leafId)
       : (activeLeaf(all)?.id ?? null);
   const branch = useMemo(() => (leaf === null ? [] : branchTo(all, leaf)), [all, leaf]);
+  // The last line a server turn said it saved, until the person's next line has gone in under it, and the leaf the page
+  // is on now (a send begun from an older render reads it here).
+  const toldSaved = useRef<string | null>(null);
+  const leafNow = useRef(leafId);
+  leafNow.current = leafId;
   // A campaign (docs/DESIGN.md, The play model): its seat, sessions, rewind and fork.
   const play = useCampaign(chat, branch);
   const drawer = useDrawer();
@@ -1955,6 +1960,19 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       text: one.swipes[one.swipe_index ?? 0] ?? '',
     }));
   };
+  /**
+   * The list read again (1 s, 2 s, 4 s, then every 16 s) until it holds `id`, a line the server said it saved: until
+   * then the page can't show it, nor a line saved under it since (run100's Tavern Start: the seat's line shown alone).
+   * Given up after five minutes (a line deleted since never comes).
+   */
+  const untilListed = async (id: string) => {
+    const started = Date.now();
+    for (let wait = 1000; Date.now() - started < 300_000; wait = Math.min(wait * 2, 16_000)) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      const rows = (await list.mutate().catch(() => undefined)) ?? [];
+      if (rows.some((one) => one.id === id)) return;
+    }
+  };
   const takeSaved = async (result: {
     saved?: readonly { id: string; speaker_character_id: string | null; text: string }[];
   }) => {
@@ -1963,7 +1981,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const fresh = await list.mutate();
     const last = lines.at(-1);
     const saved = (fresh ?? []).find((one) => one.id === last?.id) ?? null;
-    if (last !== undefined) setLeafId(last.id);
+    if (last !== undefined) {
+      setLeafId(last.id);
+      // The server said it saved this line: the next line goes under it even before the list has it (branch.ts nextParent),
+      // and the list is read again until it does, so the page shows it (run100's Tavern Start, chat 384aeff4).
+      toldSaved.current = last.id;
+      if (saved === null) void untilListed(last.id);
+    }
     // Lines the server saved (a structured turn, or a turn run on the server) get what a line the page
     // saves gets: the decision model's labels and the device's translation.
     for (const line of lines) {
@@ -2625,16 +2649,20 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // Under the newest line, as the list stands now: a line the server saved since the page last read the list (a turn
     // still writing as the person sent, a world event) is followed, never forked beside (build85's suite, 2026-11-28:
     // four of The Missing Merchant's seat lines went in under the line before an NPC's just-saved one).
+    // A line a server turn said it saved is the parent even while the list lacks it (branch.ts nextParent).
     let parent = leaf;
     let path: readonly ChatMessage[] = branch;
-    if (leaf !== null) {
+    const told = toldSaved.current !== null && toldSaved.current === leafNow.current ? toldSaved.current : null;
+    if (leaf !== null || told !== null) {
       const fresh = [...((await list.mutate()) ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
-      const newest = latestLeaf(fresh, leaf)?.id ?? leaf;
-      if (newest !== leaf) {
-        parent = newest;
-        path = branchTo(fresh, newest);
+      const next = nextParent(fresh, leaf, told);
+      if (next !== leaf && next !== null) {
+        parent = next;
+        // Its path when the list has it; else the shown branch, the told line's own text being the server's.
+        path = fresh.some((one) => one.id === next) ? branchTo(fresh, next) : branch;
       }
     }
+    toldSaved.current = null;
     const saved = await append({
       chat_id: chat.id,
       parent_id: parent,

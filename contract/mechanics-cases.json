@@ -99,6 +99,16 @@
       "name": "a difficulty told in the story is mechanics (build97's Tavern Start: a trap's DC and skill in the narration)",
       "text": "In the center sits an iron lockbox. The box is trapped with a poison needle (DC 13 Investigation to spot).",
       "spans": ["DC 13 Investigation"]
+    },
+    {
+      "name": "a test's result as the VTT tells it, written by a story turn (run100's Tavern Start, chat 384aeff4)",
+      "text": "Garrow Venn: Perception (medium). Rolled 17 against 15: succeeds.",
+      "spans": ["Rolled 17 against 15"]
+    },
+    {
+      "name": "rolling against something is no result",
+      "text": "The barrel rolled against the wall and stopped.",
+      "spans": []
     }
   ]
 }

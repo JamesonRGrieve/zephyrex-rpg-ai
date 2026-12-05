@@ -29,6 +29,9 @@ const PATTERNS: readonly RegExp[] = [
   // Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
   // and the hit points left.
   /\(rolled \d+\)/giu,
+  // A test's result as the VTT tells it (rollStep.ts), written by a story turn itself (run100's Tavern Start, chat
+  // 384aeff4: Ysolde Varrin's turn was "Garrow Venn: Perception (medium). Rolled 17 against 15: succeeds.").
+  /\brolled \d+ against \d+\b/giu,
   /(?<![\w+-])\d+ damage\b/giu,
   /\b\d+ (?:HP|hit points?) left\b/giu,
   // A roll called for (build96's Tavern Start: "Anyone watching him: make an Insight check"): the table decides who

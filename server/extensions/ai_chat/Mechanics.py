@@ -32,6 +32,10 @@ _PATTERNS = (
     # Gorm Hammerlee (rolled 8): hit, 9 damage; 2 HP left." for an attack the VTT never made): the roll, the damage
     # and the hit points left.
     re.compile(r"\(rolled \d+\)", re.IGNORECASE),
+    # A test's result as the VTT tells it (rollStep.ts: "Garrow Venn: Perception (medium). Rolled 17 against 15:
+    # succeeds."), written by a story turn itself (run100's Tavern Start, chat 384aeff4: Ysolde Varrin's turn was that
+    # line, for a test no one made, and was saved as hers).
+    re.compile(r"\brolled \d+ against \d+\b", re.IGNORECASE),
     re.compile(r"(?<![\w+-])\d+ damage\b", re.IGNORECASE),
     re.compile(r"\b\d+ (?:HP|hit points?) left\b", re.IGNORECASE),
     # A roll called for (build96's Tavern Start: "Anyone watching him: make an Insight check", "Whoever holds a candle

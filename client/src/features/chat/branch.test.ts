@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { activeLeaf, branchTo, treeRows, childrenOf, latestLeaf } from './branch';
+import { activeLeaf, branchTo, treeRows, childrenOf, latestLeaf, nextParent } from './branch';
 
 // a ─ b ─ c
 //      └─ d ─ e
@@ -81,5 +81,32 @@ describe('treeRows at scale', () => {
     expect(rows).toHaveLength(5000);
     expect(new Set(rows.map((row) => row.message.id)).size).toBe(5000);
     expect(rows.at(-1)).toMatchObject({ depth: 0, onPath: true, leaf: true });
+  });
+
+  describe("the next line's parent (run100's Tavern Start, chat 384aeff4)", () => {
+    // narration ─ Ysolde's line (saved by a server turn): the page shows the narration until its list has her line.
+    const narration = { id: 'narration', parent_id: 'seat' };
+    const ysolde = { id: 'ysolde', parent_id: 'narration' };
+    const before = [{ id: 'seat', parent_id: null }, narration];
+
+    it('goes under a line the server saved once the list has it', () => {
+      expect(nextParent([...before, ysolde], 'narration', 'ysolde')).toBe('ysolde');
+      // The page's leaf not yet moved to it: the newest line below is followed all the same.
+      expect(nextParent([...before, ysolde], 'narration')).toBe('ysolde');
+    });
+
+    it('goes under a line the server saved before the list has it, never beside it', () => {
+      expect(nextParent(before, 'narration', 'ysolde')).toBe('ysolde');
+    });
+
+    it('follows a line saved under the told one since', () => {
+      const event = { id: 'event', parent_id: 'ysolde' };
+      expect(nextParent([...before, ysolde, event], 'narration', 'ysolde')).toBe('event');
+    });
+
+    it('is the shown leaf with nothing newer, and null in an empty chat', () => {
+      expect(nextParent(before, 'narration')).toBe('narration');
+      expect(nextParent([], null)).toBeNull();
+    });
   });
 });
