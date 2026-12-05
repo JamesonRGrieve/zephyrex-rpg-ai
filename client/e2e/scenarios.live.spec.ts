@@ -78,7 +78,15 @@ interface Script {
    * character run and one custom character"): the GM's seat, or a character made at start (freeform: a name, narrative
    * play only; described: the builder filled from who they are; new: the builder). A pregen's seat when absent.
    */
-  start?: { seat: 'gm' } | { make: 'freeform' | 'described' | 'new'; name: string; concept?: string };
+  start?:
+    | { seat: 'gm' }
+    | {
+        make: 'freeform' | 'described' | 'new';
+        name: string;
+        concept?: string;
+        /** A new character's builder picks by kind ("species": "Half-Orc"); the first option where none is named. */
+        build?: Record<string, string>;
+      };
   /** The play style chosen at start (contract campaign.resolution_modes); rules as written when absent. */
   mode?: string;
   turns: Turn[];
@@ -435,6 +443,67 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
   };
 }
 
+/**
+ * A new character built as a person builds one (run101's the-tavern-start-new, 2026-12-05: the suite never opened the
+ * builder, so Rook Fallow had no sheet and nothing to fight with): the Context panel's character sheet, each creation
+ * choice (the one named in the script, else the first offered), then the ability scores by the standard array, highest
+ * first. Every choice is then read back from the builder.
+ */
+async function buildNew(page: Page, personId: string, build: Record<string, string> = {}) {
+  const sheet = page.getByRole('button', { name: 'Character sheet' });
+  // Opened only where shut: the panel and its sections toggle.
+  const opened = !(await sheet.isVisible().catch(() => false));
+  if (opened) await page.getByRole('button', { name: 'Context', exact: true }).click();
+  await expect(sheet).toBeVisible({ timeout: 30_000 });
+  if ((await sheet.getAttribute('aria-expanded')) !== 'true') await sheet.click();
+  const creation = page.getByRole('region', { name: 'Character creation' });
+  await expect(creation).toBeVisible({ timeout: 60_000 });
+  // A choice can open the next (a class its subclass): chosen one at a time until none is left open.
+  for (let round = 0; round < 16; round += 1) {
+    const open = creation.locator('select:not([disabled])').filter({ has: page.locator('option[value=""]:checked') });
+    if ((await open.count()) === 0) break;
+    const select = open.first();
+    const kind = ((await select.getAttribute('id')) ?? '').replace(/^creation-/, '');
+    const offered = await select.locator('option').evaluateAll((options) =>
+      options.map((one) => ({ value: (one as HTMLOptionElement).value, name: one.textContent ?? '' })),
+    );
+    const named = build[kind];
+    const pick = offered.find((one) => one.value !== '' && named !== undefined && one.name === named) ??
+      offered.find((one) => one.value !== '');
+    expect(pick, `the builder offers a ${kind}`).toBeDefined();
+    if (named !== undefined) expect(pick?.name, `the builder offers the ${kind} ${named}`).toBe(named);
+    await select.selectOption(pick?.value ?? '');
+    await expect(select).toBeEnabled({ timeout: 60_000 });
+  }
+  const scores = page.getByRole('region', { name: 'Ability scores' });
+  const save = scores.getByRole('button', { name: 'Save scores' });
+  if (await save.isVisible().catch(() => false)) {
+    const selects = scores.locator('select');
+    for (let index = 0; index < (await selects.count()); index += 1) {
+      const highest = await selects
+        .nth(index)
+        .locator('option')
+        .evaluateAll((options) => options.map((one) => (one as HTMLOptionElement).value).find((value) => value !== ''));
+      await selects.nth(index).selectOption(highest ?? '');
+    }
+    await save.click();
+    await expect(save).toBeHidden({ timeout: 60_000 });
+  }
+  const read = await api<{ builder: { steps: { choices: { kind: string; chosen: { name: string } | null }[] }[] } }>(
+    page,
+    'POST',
+    'builder/choices',
+    { choices: { person_id: personId } },
+  );
+  const unchosen = read.builder.steps.flatMap((step) => step.choices).filter((choice) => choice.chosen === null);
+  expect(
+    unchosen.map((choice) => choice.kind),
+    'every creation choice of the new character is made',
+  ).toEqual([]);
+  if (opened) await page.getByRole('button', { name: 'Context', exact: true }).click();
+  return read.builder.steps.flatMap((step) => step.choices).map((choice) => `${choice.kind}: ${choice.chosen?.name}`);
+}
+
 /** The map after a turn (the operator, 2026-11-25: "MAPS ARE STILL FUCKING BROKEN"): the campaign's current scene,
  * whether it has its art, and whether any two tokens share a square. Reported per turn; two on one square fails. */
 async function mapState(page: Page, campaignId: string) {
@@ -571,6 +640,8 @@ for (const [slug, script] of scripts) {
         memory?: Record<string, number>;
       }[];
       summary?: Record<string, number>;
+      /** A new character's builder picks ("species: Half-Orc"), as read back from the builder. */
+      built?: string[];
     } = { scenario: script.scenario, seat: script.seat, chat: '', started: new Date().toISOString(), turns: [] };
     const save = () => writeFileSync(out, JSON.stringify(report, null, 2));
 
@@ -629,6 +700,11 @@ for (const [slug, script] of scripts) {
       'every member of the start cast is of the playthrough',
     ).toEqual([]);
     let seatId = asGm ? null : (people.persons.find((one) => one.name === script.seat)?.id ?? null);
+    // A new character has no sheet until the builder is filled: filled before the first line, as a person would.
+    if (start !== undefined && 'make' in start && start.make === 'new' && seatId !== null) {
+      report.built = await buildNew(page, seatId, start.build);
+      save();
+    }
     // Every character the person played this run: their lines are the seat's, wherever a fork is judged.
     const played = new Set<string>(seatId === null ? [] : [seatId]);
 
