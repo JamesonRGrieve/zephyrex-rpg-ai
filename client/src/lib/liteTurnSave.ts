@@ -11,7 +11,7 @@
  * campaign doesn't know yet is made a person of it (ensureChatPerson), else their line keeps their name.
  */
 import { latestLeaf } from '~/features/chat/branch';
-import { beforeNarratorLine } from '~/features/chat/playerLines';
+import { beforeNarratorLine, withoutMetaNotes } from '~/features/chat/playerLines';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
 import { event, ensureChatPerson, type LiteTurn } from '~/lib/generate';
 import { prisma } from '~/lib/prisma';
@@ -49,9 +49,11 @@ async function castNow(turn: LiteTurn): Promise<string[]> {
 export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerator<Uint8Array> {
   const narrating = turn.mode === 'narrate' || turn.speakerId === null;
   const own = turn.speakerId === null ? undefined : turn.cast.find((one) => one.id === turn.speakerId);
-  // A voice's reply ends where a line in the narrator's name begins, cut first, as the server's _save_plain does; with
-  // nothing before it, nothing is saved and no `saved` is said.
-  const voiced = narrating ? told : beforeNarratorLine(told);
+  // A voice's reply ends where a line in the narrator's name begins, cut first, as the server's _save_plain does; then a
+  // story reply loses any model's note and any line in an assistant's own voice, as the server's story_reply does (run100's
+  // pell: "I'll continue with the next turn. Let me know what you'd like to do!" saved as the narrator's). The table GM's
+  // answer is out of the story and kept whole. With nothing left, nothing is saved and no `saved` is said.
+  const voiced = turn.mode === 'table' ? told : withoutMetaNotes(narrating ? told : beforeNarratorLine(told));
   if (voiced.trim() === '') return;
   // The table GM's answer is the GM's, one line on the gm channel (the server's _save_plain), never split among the cast.
   const parts =
@@ -59,7 +61,7 @@ export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerato
       ? [{ speaker_id: null, text: told.trim() }]
       : narrating
         ? narrationParts(
-            { text: told },
+            { text: voiced },
             turn.cast.map((one) => ({ id: one.id, name: one.name, line: one.line, description: one.line })),
             turn.seatName,
             turn.naming,

@@ -7,7 +7,7 @@
  * `'s spine stiffens`); narrate: `Narrator: text`; any other line is narration. Pure, and held to
  * contract/player-lines-cases.json with ai_chat/PlayerLines.py.
  */
-import { PLAYER_LINES, PROMPT } from '~/contract';
+import { PLAYER_LINES, PROMPT, TABLE } from '~/contract';
 
 export type Manner = (typeof PLAYER_LINES.manners)[number];
 
@@ -243,6 +243,50 @@ export function formatPlayerLines(items: readonly PlayerLine[], people: readonly
       return `${who} (${paren}): "${bareSpeech(item.text)}"`;
     })
     .join('\n');
+}
+
+/**
+ * A model's note to itself or the table, not a line of the story: after an optional speaker header ("Ysolde's
+ * Rivermen (to everyone): "), a quote or markup, "Mechanical note:", "OOC:", "GM note:" and the like. The twin of
+ * PlayerLines._META_NOTE.
+ */
+const META_NOTE = new RegExp(
+  '^\\s*(?:[^:"\\u201c\\n]{1,80}:\\s*)?["\\u201c]?[\\s_*(\\[]*' +
+    "(?:(?:mechanical|meta|gm|game[- ]master|system|rules?|author['\\u2019]?s?|narrator['\\u2019]?s?" +
+    '|ooc|out[- ]of[- ]character)\\s+note|ooc|out[- ]of[- ]character)\\s*:',
+  'iu',
+);
+
+/** The narrator's own label off each line it opens ("Narrator: Mags vaults the bar"): PlayerLines.without_narrator_label. */
+export function withoutNarratorLabel(text: string): string {
+  return text.replace(/^[ \t]*(?:the\s+)?(?:narrator|gm|game\s+master)[ \t]*:[ \t]*/gimu, '');
+}
+
+/**
+ * An unlabelled line in an assistant's or an agent's own voice (run100's pell, chat 8a8a8ef6: "I'll continue with the
+ * next turn. Let me know what you'd like to do!" saved as the narrator's line between two combat turns). A labelled
+ * line is speech ("Brakka: I'll roll the barrel"), never this; the narrator's own label is no one's. PlayerLines._aside.
+ */
+function aside(line: string): boolean {
+  const said = withoutNarratorLabel(line)
+    .replace(/^[\s_*[(]+/u, '')
+    .toLowerCase();
+  if (said === '' || /^[^:"“\n]{1,80}:/u.test(said)) return false;
+  const openings = [...TABLE.voice.assistant_openings, ...TABLE.voice.agent_openings, ...PLAYER_LINES.aside_openings];
+  return openings.some((word) => said.startsWith(word));
+}
+
+/**
+ * A reply with a model's out-of-character note taken out (run100's brannoc: "_Mechanical note: Brannoc is not a PC
+ * …" said aloud), and any line in an assistant's own voice. OOC never enters the story (docs/DESIGN.md,
+ * Out-of-character). The twin of PlayerLines.without_meta_notes.
+ */
+export function withoutMetaNotes(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !(META_NOTE.test(line) || aside(line)))
+    .join('\n')
+    .replace(/^\n+|\n+$/gu, '');
 }
 
 /**

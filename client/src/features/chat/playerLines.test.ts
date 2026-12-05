@@ -11,6 +11,7 @@ import {
   locationLine,
   parsePlayerLines,
   stripMarkup,
+  withoutMetaNotes,
 } from './playerLines';
 
 describe('the structured lines cases both twins run', () => {
@@ -95,5 +96,34 @@ describe("a voice reply before a line in the narrator's name (the server's _save
   });
   it('is the whole reply with no narrator line', () => {
     expect(beforeNarratorLine('"Narrator? No one narrates here."')).toBe('"Narrator? No one narrates here."');
+  });
+});
+
+// PlayerLines_test's test_a_reply_line_in_an_assistants_voice_never_enters_the_story and the meta-note cases.
+describe('withoutMetaNotes (PlayerLines.without_meta_notes)', () => {
+  it("drops an unlabelled line in an assistant's voice, the narrator's label being no one's", () => {
+    const reply = [
+      "The riverman's cudgel cracks against the constable's shoulder.",
+      "I'll continue with the next turn. Let me know what you'd like to do!",
+      'Let me know if you want the rivermen to flee.',
+      "Narrator: I'll describe the cellar next.",
+    ].join('\n');
+    expect(withoutMetaNotes(reply)).toBe("The riverman's cudgel cracks against the constable's shoulder.");
+  });
+  it('keeps speech under a name, whatever its words', () => {
+    const spoken = 'Brakka Ironmantle: "I\'ll continue on my own, then."\nMags Thornbury: Let me know when you\'re paid up.';
+    expect(withoutMetaNotes(spoken)).toBe(spoken);
+  });
+  it("drops a model's note, after a speaker header too, and keeps the story's own notes", () => {
+    const reply = [
+      'Ysolde\'s Rivermen (to everyone): "_Mechanical note: Brannoc is not a PC in this story; Ysolde is speaking to' +
+        ' Brannoc Two-Fists, who is NPC-tagged."',
+      '(OOC: the rivermen hold the quay)',
+      'Ysolde\'s Rivermen (to Ysolde Varrin): "Aye, Mistress. We\'ll watch the quay."',
+    ].join('\n');
+    expect(withoutMetaNotes(reply)).toBe('Ysolde\'s Rivermen (to Ysolde Varrin): "Aye, Mistress. We\'ll watch the quay."');
+    const kept =
+      'Brakka Ironmantle (to Fennick Quill): "Note this: we leave at dawn."\nThe note: unsigned, smelling of tar.';
+    expect(withoutMetaNotes(kept)).toBe(kept);
   });
 });

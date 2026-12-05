@@ -154,4 +154,27 @@ describe('a lite turn saved by lite', () => {
     expect(await rows(turn.chatId)).toEqual([]);
     expect(text).toBe('');
   });
+
+  // The server's test_a_reply_line_in_an_assistants_voice_never_enters_the_story (run100's pell, chat 8a8a8ef6).
+  it("keeps no line in an assistant's voice or a model's note in a narration", async () => {
+    const turn = await setUp({ mode: 'narrate', speakerId: null });
+    const reply = [
+      "The riverman's cudgel cracks against the constable's shoulder.",
+      "I'll continue with the next turn. Let me know what you'd like to do!",
+      'Let me know if you want the rivermen to flee.',
+      "Narrator: I'll describe the cellar next.",
+      '_Mechanical note: Brannoc is not a PC in this story._',
+    ].join('\n');
+    await framesOf(saveLiteTurn(turn, reply));
+    expect((await rows(turn.chatId)).map((one) => one.text)).toEqual([
+      "The riverman's cudgel cracks against the constable's shoulder.",
+    ]);
+  });
+
+  it("saves nothing of a voice's reply that is only an assistant's aside", async () => {
+    const turn = await setUp();
+    const text = await framesOf(saveLiteTurn(turn, "Let me know what you'd like to do!"));
+    expect(await rows(turn.chatId)).toEqual([]);
+    expect(text).toBe('');
+  });
 });
