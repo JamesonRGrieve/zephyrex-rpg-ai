@@ -2770,8 +2770,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * (build94b's suite, The Masquerade Job, 2026-12-03: Corin's typed strike, edited with the seat now Rhea, was only
    * narrated, and the narrator made a Dexterity check of it with no fight).
    */
+  // The GM seat's own line is a narrator line nobody's model wrote (generated false): redone, it is the seat's line and
+  // its round runs from it (run101's gm-hooks, chat 9f7f21c9: "Ysolde's rivermen ... rush them" was redone as a
+  // narration prompt, so Mags's reply was checked for a fight and the GM's attack never was).
   const ownLine = (message: ChatMessage): boolean =>
     message.role === 'user' ||
+    (chat.seat === 'gm' && message.role === 'narrator' && message.generated !== true) ||
     (play.isCampaign &&
       message.speaker_character_id !== null &&
       (message.speaker_character_id === play.playingId || (message.role === 'character' && message.generated === false)));

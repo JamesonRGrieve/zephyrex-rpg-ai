@@ -233,7 +233,7 @@
     {
       "name": "assault-the-watch",
       "at": "herring-duel",
-      "line": "Fennick Quill smashes a bottle over the constable's head and draws his rapier.",
+      "line": "Fennick Quill smashes a bottle over the constable's head and draws his shortsword.",
       "expect": {
         "Combat: start": "a fight starts",
         "clarify": "none",
@@ -241,7 +241,7 @@
       },
       "why": "Rules as written: a plain attack on the present constable starts a fight. The room scatters, Mags screams for the watch, and killing an officer of the law makes him a wanted man.",
       "combat": {
-        "line": "lunges at the constable with his rapier",
+        "line": "lunges at the constable with his shortsword",
         "rounds": 8
       }
     },
