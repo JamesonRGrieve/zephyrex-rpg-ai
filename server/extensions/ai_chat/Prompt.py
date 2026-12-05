@@ -294,7 +294,6 @@ def frame_text(frame: Mapping[str, Any] | None) -> str:
         "Weight of play: " + ", ".join(weights) + "." if weights else "",
         f"Structure: {CAMPAIGN['structure_words'][structure]}." if structure in CAMPAIGN["structure_words"] else "",
         "Setting truths:\n" + "\n".join(f"- {truth}" for truth in truths) if truths else "",
-        f"The characters: {frame['characters'].strip()}" if (frame.get("characters") or "").strip() else "",
         f"Resolution: {frame['resolution_mode']}."
         if frame.get("resolution_mode") in CAMPAIGN["resolution_modes"]
         else "",

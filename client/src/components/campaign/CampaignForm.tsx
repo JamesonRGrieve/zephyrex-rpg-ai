@@ -84,8 +84,6 @@ export function CampaignForm({ campaign, done }: { campaign: Campaign | null; do
   const [pillars, setPillars] = useState<Record<string, number>>(campaign?.pillars ?? {});
   const [structure, setStructure] = useState<Campaign['structure']>(campaign?.structure ?? null);
   const [truths, setTruths] = useState((campaign?.truths ?? []).join('\n'));
-  // Kept as saved, never edited here: a party belongs to each campaign, not the scenario.
-  const characters = campaign?.characters ?? '';
   const [gmStyle, setGmStyle] = useState(campaign?.gm_style ?? '');
   const [mode, setMode] = useState<Campaign['resolution_mode']>(campaign?.resolution_mode ?? null);
   const writes = useWrites(refreshedByRecords);
@@ -108,7 +106,6 @@ export function CampaignForm({ campaign, done }: { campaign: Campaign | null; do
       pillars,
       structure,
       truths,
-      characters,
       gmStyle,
       mode,
     });

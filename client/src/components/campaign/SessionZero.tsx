@@ -148,23 +148,6 @@ const STEPS: readonly Step[] = [
     ),
   },
   {
-    title: 'The characters',
-    question: 'Who are you playing, how do your characters know each other, and what does each of you want from the game?',
-    body: (draft, change, id) => (
-      <div className='grid gap-1.5'>
-        <Label htmlFor={`${id}-characters`}>The characters</Label>
-        <Textarea
-          id={`${id}-characters`}
-          rows={5}
-          value={draft.characters}
-          maxLength={LIMITS.card_field_characters}
-          placeholder='Ana flies the ship and owes Mira her life. Ana’s player wants chases; Mira’s wants intrigue.'
-          onChange={(event) => change({ characters: event.target.value })}
-        />
-      </div>
-    ),
-  },
-  {
     title: 'How it is run',
     question: 'Should the story decide what happens, the rules, or both? And how should the GM sound?',
     body: (draft, change, id) => (

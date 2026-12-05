@@ -19,7 +19,6 @@ export interface FrameDraft {
   structure: Campaign['structure'];
   /** One per line, as typed. */
   truths: string;
-  characters: string;
   gmStyle: string;
   mode: Campaign['resolution_mode'];
 }
@@ -35,7 +34,6 @@ export function draftOf(campaign: Campaign | null): FrameDraft {
     pillars: campaign?.pillars ?? {},
     structure: campaign?.structure ?? null,
     truths: (campaign?.truths ?? []).join('\n'),
-    characters: campaign?.characters ?? '',
     gmStyle: campaign?.gm_style ?? '',
     mode: campaign?.resolution_mode ?? null,
   };
@@ -59,7 +57,8 @@ export function frameFields(draft: FrameDraft): Fields<Campaign> & { name: strin
       .map((truth) => truth.trim())
       .filter(Boolean)
       .slice(0, LIMITS.campaign_list_items),
-    characters: draft.characters,
+    // Scenarios list no characters (docs/DESIGN.md): the cast belongs to each campaign, so a save clears the old field.
+    characters: '',
     gm_style: draft.gmStyle.trim(),
     resolution_mode: draft.mode,
   };

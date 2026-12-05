@@ -302,7 +302,6 @@ export function frameText(frame: CampaignFrame | null | undefined): string {
   const modes: readonly string[] = CAMPAIGN.resolution_modes;
   const premise = (frame.premise ?? '').trim();
   const genre = (frame.genre ?? '').trim();
-  const characters = (frame.characters ?? '').trim();
   const lines = [
     premise === '' ? '' : `Premise: ${premise}`,
     genre === '' ? '' : `Genre: ${genre}`,
@@ -311,7 +310,6 @@ export function frameText(frame: CampaignFrame | null | undefined): string {
     weights.length === 0 ? '' : `Weight of play: ${weights.join(', ')}.`,
     frame.structure != null && frame.structure in structures ? `Structure: ${structures[frame.structure]}.` : '',
     truths.length === 0 ? '' : `Setting truths:\n${truths.map((truth) => `- ${truth}`).join('\n')}`,
-    characters === '' ? '' : `The characters: ${characters}`,
     frame.resolution_mode != null && modes.includes(frame.resolution_mode) ? `Resolution: ${frame.resolution_mode}.` : '',
   ].filter((line) => line !== '');
   // Mechanics are never invented by a model (the operator, 2026-11-21): rolls go to the table or the VTT.

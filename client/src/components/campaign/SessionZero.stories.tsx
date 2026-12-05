@@ -27,7 +27,7 @@ export const ToTheFrame: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText('Name'), 'The Kestrel');
-    for (let step = 0; step < 8; step += 1) {
+    for (let step = 0; step < 7; step += 1) {
       await userEvent.click(canvas.getByRole('button', { name: /^(Next|See the frame)$/ }));
     }
     await expect(canvas.getByRole('heading', { name: 'The Kestrel' })).toBeInTheDocument();
