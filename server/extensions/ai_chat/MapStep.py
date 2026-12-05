@@ -241,9 +241,20 @@ NEGATED = re.compile(
 )
 
 
+#: What "left" means in a line that isn't anyone leaving: hit points left (the VTT's own attack line, "Brannoc Two-Fists
+#: attacks Fennick Quill (rolled 10): hit, 4 damage; 23 HP left.", took Brannoc off the scene in run101's chaos-corin,
+#: chat 0ce6b7af, and the fire bolt at him found no foe), a left hand, the left side.
+NOT_LEAVING = re.compile(
+    r"\b(?:hp|hit points?|points?|health|\d+)\s+left\b|\b(?:his|her|their|its|my|your|the|a)\s+left\b|"
+    r"['\u2019]s\s+left\b|\bleft\s+(?:hand|arm|side|flank|eye|ear|leg|foot|shoulder|cheek|wing)\b|\(rolled \d+\)",
+    re.IGNORECASE,
+)
+
+
 def departures(text: str, people: Sequence[Mapping[str, Any]], on_scene: Sequence[str], seat: str | None) -> list[str]:
     """The people on the scene whom the lines plainly send away: a sentence naming them (or, right after a
-    sentence naming them, one whose subject is a pronoun) with a leaving phrase and no negation."""
+    sentence naming them, one whose subject is a pronoun) with a leaving phrase and no negation. A rolled result or
+    a count of what is left is never a departure (NOT_LEAVING)."""
     here = set(on_scene)
     sentences = [one.strip() for one in re.split(r"(?<=[.!?])\s+|\n+", text) if one.strip()]
     gone: list[str] = []
@@ -255,7 +266,8 @@ def departures(text: str, people: Sequence[Mapping[str, Any]], on_scene: Sequenc
         for sentence in sentences:
             named = _named(sentence, person)
             pronoun_led = re.match(r"^(he|she|they)\b", sentence, re.IGNORECASE) is not None
-            if (named or (last_named and pronoun_led)) and LEAVING.search(sentence) and not NEGATED.search(sentence):
+            leaving = LEAVING.search(sentence) and not NEGATED.search(sentence) and not NOT_LEAVING.search(sentence)
+            if (named or (last_named and pronoun_led)) and leaving:
                 gone.append(pid)
                 break
             last_named = named or (last_named and pronoun_led)

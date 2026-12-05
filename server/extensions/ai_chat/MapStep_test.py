@@ -79,6 +79,20 @@ def test_staying_or_refusing_is_no_departure() -> None:
     assert departures("Old Hesk doesn't walk away; he stays by the post.", [HESK], ["p-hesk"], None) == []
 
 
+def test_hit_points_left_or_a_left_hand_is_no_departure() -> None:
+    # Run101's chaos-corin (chat 0ce6b7af): the VTT's attack line took Brannoc off the scene, though the decision model
+    # said "still here" at 0.92, and the fire bolt at him found no foe.
+    brannoc = {"id": "p-brannoc", "name": "Brannoc Two-Fists", "aliases": []}
+    for line in (
+        "Brannoc Two-Fists attacks Fennick Quill (rolled 10): hit, 4 damage; 23 HP left.",
+        "Brannoc Two-Fists has 6 hit points left and fights on.",
+        "Brannoc Two-Fists swings his left fist and catches the dice man's left shoulder.",
+        "Brannoc Two-Fists clutches his left hand.",
+    ):
+        assert departures(line, [brannoc], ["p-brannoc"], None) == [], line
+    assert departures("Brannoc Two-Fists left by the back door.", [brannoc], ["p-brannoc"], None) == ["p-brannoc"]
+
+
 def test_only_people_on_the_scene_and_never_the_seat() -> None:
     line = "Old Hesk walks away. Tam Quickfoot walks away."
     assert departures(line, [HESK, TAM], ["p-tam"], None) == ["p-tam"]
