@@ -28,8 +28,10 @@ describe('the voice guard cases both twins run', () => {
   it.each(cases.complete_cases)('$name', ({ text, complete }) => {
     expect(completeText(text)).toBe(complete);
   });
-  it.each(cases.replay_cases)('$name', ({ text, earlier, hit }) => {
-    expect(replayOf(text, earlier)).toEqual(hit);
+  it.each(cases.replay_cases)('$name', (one) => {
+    const { text, earlier, hit } = one;
+    const told: string[] = 'told' in one && Array.isArray(one.told) ? one.told : [];
+    expect(replayOf(text, earlier, told)).toEqual(hit);
   });
   it.each(cases.runaway_cases)('$name', ({ text, cut }) => {
     expect(paragraphCut(text)).toBe(cut);

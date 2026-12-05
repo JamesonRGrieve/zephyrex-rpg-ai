@@ -272,10 +272,14 @@ def run_text(run: Mapping[str, Any], people: Sequence[Mapping[str, Any]]) -> str
     return str(format_player_lines([{**line, "speaker_id": run["speaker_id"] or ""} for line in run["lines"]], known))
 
 
-def fresh_items(items: Sequence[Mapping[str, Any]], earlier: Sequence[str]) -> list[Mapping[str, Any]]:
-    """The items that tell something new: one that replays the story so far is dropped before save."""
+def fresh_items(
+    items: Sequence[Mapping[str, Any]], earlier: Sequence[str], told: Sequence[str] = ()
+) -> list[Mapping[str, Any]]:
+    """The items that tell something new: one that replays the story so far, or restates a line the turn was told
+    (``told``: VoiceGuard.replay_of), is dropped before save."""
     return [
         item
         for item in items
-        if replay_of(f'"{item["text"]}"' if item["fields"].get("kind") == "say" else str(item["text"]), earlier) is None
+        if replay_of(f'"{item["text"]}"' if item["fields"].get("kind") == "say" else str(item["text"]), earlier, told)
+        is None
     ]

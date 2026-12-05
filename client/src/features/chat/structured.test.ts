@@ -31,6 +31,23 @@ describe('the structured cases both twins run', () => {
     const whole = cases.partial_cases[1]?.items as PartialItem[];
     expect(freshItems(whole, cases.fresh_case.earlier)).toEqual(cases.fresh_case.kept.map((index) => whole[index]));
   });
+  it('drops an item restating what the turn was told (run100 chaos-corin, chat c4db49d3)', () => {
+    const said: PartialItem = {
+      text: 'Barrel-armed landlady with a cudgel under the bar.',
+      fields: { kind: 'say' },
+      has_text: true,
+      closed: true,
+    };
+    const held: PartialItem = { text: '_Sister Maelis Varn holds._', fields: { kind: 'do' }, has_text: true, closed: true };
+    const fresh: PartialItem = {
+      text: 'Mags Thornbury slams her cudgel on the bar.',
+      fields: { kind: 'do' },
+      has_text: true,
+      closed: true,
+    };
+    const told = ['Sister Maelis Varn holds.', 'Barrel-armed landlady with a cudgel under the bar.'];
+    expect(freshItems([said, held, fresh], [], told)).toEqual([fresh]);
+  });
   it.each(cases.guard_cases)('$name', ({ latest, items, runs, cut }) => {
     expect(structuredRuns(items as PartialItem[], cases.people, cases.seat, latest)).toEqual({ runs, cut });
   });

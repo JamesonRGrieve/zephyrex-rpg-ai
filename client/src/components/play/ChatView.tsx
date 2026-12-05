@@ -161,6 +161,8 @@ import { checkInspiration, inspirationOf, spendInspiration } from '~/features/ch
 import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
 import { storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
+import { oneLine } from '~/features/prompt/party';
+import { inventedRolls } from '~/lib/mechanics';
 import { actedParts } from '~/features/chat/actionLines';
 import { asksSeat } from '~/features/chat/askedOfSeat';
 import { caption, describedPeople, shownName } from '~/features/chat/naming';
@@ -2089,7 +2091,16 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const recentStory = branch
       .filter((message) => message.channel === 'ic')
       .map((message) => message.swipes[message.swipe_index ?? 0] ?? '');
-    const replayed = replayOf(result.text, recentStory);
+    // What the turn was told that is no one's to say, restated at any length (run100's chaos-corin, chat c4db49d3:
+    // "Sister Maelis Varn _Sister Maelis Varn holds._" after the VTT's own "Sister Maelis Varn holds."): the VTT's
+    // results and each person's line in the cast (the server's told_lines).
+    const told = [
+      ...branch
+        .filter((message) => message.channel === 'roll')
+        .map((message) => message.swipes[message.swipe_index ?? 0] ?? ''),
+      ...(cast.data ?? []).map((character) => oneLine(character.description ?? '')),
+    ].filter((line) => line.trim() !== '');
+    const replayed = replayOf(result.text, recentStory, told);
     if (replayed !== null) {
       revise('meta', 'It retold what had already been told.');
       const again = await storyPart({
@@ -2123,6 +2134,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       cutAway = completeText(kept).trim() === '';
     }
     const whole = plainDashes(completeText(kept));
+    // Asked again, it rolled dice itself again (run100's chaos-corin, chat c4db49d3: Brannoc's turn was flagged for
+    // "(rolled 15): hit, 6 damage; 0 HP left", and its second answer, "(rolled 7): miss.", was saved as his line): the
+    // turn keeps nothing, as the server's guard does, and says so.
+    const rolled = inventedRolls(whole);
+    if (rolled.length > 0) {
+      notify('The model rolled dice itself', `Its reply was not kept (${rolled.join('; ')}). Try the turn again.`);
+      return null;
+    }
     if (whole.trim() === '') {
       notify(
         'The model gave no reply',

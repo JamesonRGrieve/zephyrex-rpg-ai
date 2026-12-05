@@ -290,6 +290,10 @@ export function runText(run: Run, people: readonly { id: string; name: string }[
  * The items that tell something new (the operator, 2026-11-22: "Lots of repetition"): an item that
  * replays the story so far (voiceGuard.ts replayOf; a line said word for word) is dropped before save.
  */
-export function freshItems(items: readonly PartialItem[], earlier: readonly string[]): PartialItem[] {
-  return items.filter((item) => replayOf(item.fields.kind === 'say' ? `"${item.text}"` : item.text, earlier) === null);
+export function freshItems(
+  items: readonly PartialItem[],
+  earlier: readonly string[],
+  told: readonly string[] = [],
+): PartialItem[] {
+  return items.filter((item) => replayOf(item.fields.kind === 'say' ? `"${item.text}"` : item.text, earlier, told) === null);
 }

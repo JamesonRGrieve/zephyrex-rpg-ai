@@ -61,7 +61,7 @@ def test_acting_for_the_seat_is_cut(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", CASES["replay_cases"], ids=[case["name"] for case in CASES["replay_cases"]])
 def test_a_replay(case: dict[str, Any]) -> None:
-    assert replay_of(case["text"], case["earlier"]) == case["hit"]
+    assert replay_of(case["text"], case["earlier"], case.get("told", [])) == case["hit"]
 
 
 @pytest.mark.parametrize("case", CASES["forbid_cases"], ids=[case["name"] for case in CASES["forbid_cases"]])

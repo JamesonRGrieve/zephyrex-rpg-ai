@@ -314,10 +314,29 @@ def _bare(text: str) -> str:
     return " ".join(word for word in re.findall(r"[\w']+", text.lower()) if "_" not in word)
 
 
-def replay_of(text: str, earlier: Sequence[str]) -> dict[str, Any] | None:
+def _restates(paragraph: str, told: Sequence[str]) -> bool:
+    """Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, or after
+    a label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._")."""
+    said = _bare(re.sub(r"[_*]", " ", paragraph))
+    for line in told:
+        words = _bare(re.sub(r"[_*]", " ", line))
+        if not words or not said:
+            continue
+        if said == words:
+            return True
+        if said.endswith(f" {words}") and set(said[: -len(words) - 1].split()) <= set(words.split()):
+            return True
+    return False
+
+
+def replay_of(text: str, earlier: Sequence[str], told: Sequence[str] = ()) -> dict[str, Any] | None:
     """What a reply retells of the story so far (the operator, 2026-11-22), no model call: a paragraph
     mostly in the last window_chars of story by word trigrams, or a quoted line said word for word
-    before. Every span, for one regeneration (forbid.spans); ``at`` and ``span`` are the first."""
+    before. Every span, for one regeneration (forbid.spans); ``at`` and ``span`` are the first.
+
+    ``told``: lines the turn was given that are no one's to say (the VTT's results, each person's line in the cast), of
+    any length, restated whole (run100's chaos-corin, chat c4db49d3: "Sister Maelis Varn _Sister Maelis Varn holds._"
+    after the VTT's "Sister Maelis Varn holds.", and the landlady's cast line saved as her speech)."""
     replay = VOICE_GUARD["replay"]
     kept: list[str] = []
     size = 0
@@ -334,7 +353,9 @@ def replay_of(text: str, earlier: Sequence[str]) -> dict[str, Any] | None:
     for line in text.split("\n"):
         paragraph = line.strip()
         fresh = _trigrams(paragraph)
-        if len(fresh) >= int(replay["min_trigrams"]) and len(fresh & old) / len(fresh) >= float(replay["threshold"]):
+        if (
+            len(fresh) >= int(replay["min_trigrams"]) and len(fresh & old) / len(fresh) >= float(replay["threshold"])
+        ) or _restates(paragraph, told):
             found.append((offset + line.find(paragraph), paragraph))
         else:
             for quote in re.finditer(r'["\u201c]([^"\u201d]+)["\u201d]', line):

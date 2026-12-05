@@ -330,13 +330,40 @@ const trigrams = (text: string): Set<string> => {
 const bare = (text: string): string => (text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).join(' ');
 
 /**
+ * Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, or after a
+ * label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._").
+ */
+function restates(paragraph: string, told: readonly string[]): boolean {
+  const said = bare(paragraph);
+  return told.some((line) => {
+    const words = bare(line);
+    if (words === '' || said === '') return false;
+    if (said === words) return true;
+    if (!said.endsWith(` ${words}`)) return false;
+    const own = new Set(words.split(' '));
+    return said
+      .slice(0, -words.length - 1)
+      .split(' ')
+      .every((word) => own.has(word));
+  });
+}
+
+/**
  * What a reply retells of the story so far (the operator, 2026-11-22: "Lots of repetition"), no model
  * call. The story is the last window_chars of `earlier` (oldest first), however many lines that is.
  * A paragraph (line) with min_trigrams or more, mostly in it by word trigrams, is a replay; so is a
  * quoted line of quote_words or more said word for word before. Every span, for one regeneration
  * (forbid.spans); `at` and `span` are the first. Null when nothing is retold.
+ *
+ * `told`: lines the turn was given that are no one's to say (the VTT's results, each person's line in the cast), of
+ * any length, restated whole (run100's chaos-corin, chat c4db49d3: "Sister Maelis Varn _Sister Maelis Varn holds._"
+ * after the VTT's "Sister Maelis Varn holds.", and the landlady's cast line saved as her speech).
  */
-export function replayOf(text: string, earlier: readonly string[]): { at: number; span: string; spans: string[] } | null {
+export function replayOf(
+  text: string,
+  earlier: readonly string[],
+  told: readonly string[] = [],
+): { at: number; span: string; spans: string[] } | null {
   const { threshold, window_chars, min_trigrams, quote_words } = VOICE_GUARD.replay;
   const kept: string[] = [];
   let size = 0;
@@ -353,7 +380,10 @@ export function replayOf(text: string, earlier: readonly string[]): { at: number
   for (const line of text.split('\n')) {
     const paragraph = line.trim();
     const fresh = trigrams(paragraph);
-    if (fresh.size >= min_trigrams && [...fresh].filter((one) => old.has(one)).length / fresh.size >= threshold)
+    if (
+      (fresh.size >= min_trigrams && [...fresh].filter((one) => old.has(one)).length / fresh.size >= threshold) ||
+      restates(paragraph, told)
+    )
       found.push({ at: offset + line.indexOf(paragraph), span: paragraph });
     else
       for (const quote of line.matchAll(/["“]([^"”]+)["”]/gu)) {

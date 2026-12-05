@@ -720,6 +720,46 @@
       ],
       "text": "The River's Rest erupts in chaos. The barkeep drops her rag and storms around the bar, broom in hand.",
       "hit": null
+    },
+    {
+      "name": "a hold the VTT told, restated as the character's own line (run100's chaos-corin, chat c4db49d3)",
+      "earlier": ["Corin Ashvale attacks Brannoc Two-Fists (rolled 6): miss."],
+      "told": ["Sister Maelis Varn holds."],
+      "text": "Sister Maelis Varn _Sister Maelis Varn holds._",
+      "hit": {
+        "at": 0,
+        "span": "Sister Maelis Varn _Sister Maelis Varn holds._",
+        "spans": ["Sister Maelis Varn _Sister Maelis Varn holds._"]
+      }
+    },
+    {
+      "name": "a person's cast line said as their speech (run100's chaos-corin, chat c4db49d3: the landlady's)",
+      "earlier": [],
+      "told": ["Barrel-armed landlady with a cudgel under the bar."],
+      "text": "The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar.",
+      "hit": {
+        "at": 0,
+        "span": "The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar.",
+        "spans": ["The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar."]
+      }
+    },
+    {
+      "name": "a told line restated, then something new: only the restatement",
+      "earlier": [],
+      "told": ["Mags Thornbury holds."],
+      "text": "Mags Thornbury holds.\nMags Thornbury watches the wizard carefully, her grip tightening on her cudgel.",
+      "hit": {
+        "at": 0,
+        "span": "Mags Thornbury holds.",
+        "spans": ["Mags Thornbury holds."]
+      }
+    },
+    {
+      "name": "a told line carried on with something new is no restatement",
+      "earlier": [],
+      "told": ["Mags Thornbury holds."],
+      "text": "Mags Thornbury holds, then spits on the floor.",
+      "hit": null
     }
   ],
   "forbid_cases": [

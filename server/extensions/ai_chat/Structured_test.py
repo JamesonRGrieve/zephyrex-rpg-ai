@@ -52,6 +52,16 @@ def test_a_retold_item_is_dropped() -> None:
     assert fresh_items(whole, CASES["fresh_case"]["earlier"]) == [whole[index] for index in CASES["fresh_case"]["kept"]]
 
 
+def test_an_item_restating_what_the_turn_was_told_is_dropped() -> None:
+    # Run100's chaos-corin, chat c4db49d3: the landlady's cast line came back as her speech, and a hold the VTT told as
+    # a character's own line.
+    said = {"text": "Barrel-armed landlady with a cudgel under the bar.", "fields": {"kind": "say"}}
+    held = {"text": "_Sister Maelis Varn holds._", "fields": {"kind": "do"}}
+    new = {"text": "Mags Thornbury slams her cudgel on the bar.", "fields": {"kind": "do"}}
+    told = ["Sister Maelis Varn holds.", "Barrel-armed landlady with a cudgel under the bar."]
+    assert fresh_items([said, held, new], [], told) == [new]
+
+
 @pytest.mark.parametrize("case", CASES["guard_cases"], ids=[case["name"] for case in CASES["guard_cases"]])
 def test_echoes_and_the_seat_are_kept_out(case: dict[str, Any]) -> None:
     result = structured_runs(case["items"], CASES["people"], CASES["seat"], case["latest"])

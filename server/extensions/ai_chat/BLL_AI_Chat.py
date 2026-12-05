@@ -481,6 +481,22 @@ def _base_url(url: Any) -> Any:
 # ---- chat ------------------------------------------------------------------------------
 
 
+def told_lines(context: Mapping[str, Any]) -> list[str]:
+    """What a turn was told that is no one's to say: the VTT's results in its story (the roll channel) and each person's
+    line in the cast. A turn's line that only restates one is dropped (VoiceGuard.replay_of's ``told``; run100's
+    chaos-corin, chat c4db49d3: "Sister Maelis Varn _Sister Maelis Varn holds._", and the landlady's cast line,
+    "Barrel-armed landlady with a cudgel under the bar.", saved as her speech)."""
+    rolls = [
+        str(turn["content"])
+        for turn in context.get("history") or []
+        if turn.get("channel") == "roll" and not turn.get("x_carded") and not turn.get("hidden")
+    ]
+    persona = context.get("persona") or {}
+    people = [*([persona] if persona else []), *(context.get("cast") or [])]
+    lines = [str(one_line(str(person.get("description") or ""))) for person in people]
+    return [line for line in [*rolls, *lines] if line.strip()]
+
+
 class ChatChecks(PlainModel):
     @field_validator("injections", check_fields=False)
     @classmethod
@@ -5385,7 +5401,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             items = grounded(items, prose, described, seat_name)
             # Nothing retold, as in a structured turn (_save_structured's fresh_items): build96's Tavern Start saved the
             # narrator re-telling Fennick's own lines and the opening's beats word for word.
-            items = fresh_items(items, [str(turn["content"]) for turn in story_turns])
+            items = fresh_items(items, [str(turn["content"]) for turn in story_turns], told_lines(context))
             if not items:
                 return {"reformatted": False, "reason": "it only retold the story", "runs": [], "cut": False}
             result = structured_runs(items, people, seat_name)
@@ -6165,7 +6181,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
         within = partial_items(items.text)[: int(VOICE_GUARD["runaway"]["max_items"])]
-        result = structured_runs(fresh_items(within, earlier), people, seat_name, latest)
+        result = structured_runs(fresh_items(within, earlier, told_lines(context)), people, seat_name, latest)
         if asked.mode != "narrate":
             # A voice writes for itself alone (the operator: no character writes for the others).
             result = {**result, "runs": [run for run in result["runs"] if run["speaker_id"] == context["speaker_id"]]}

@@ -109,6 +109,16 @@
       "name": "rolling against something is no result",
       "text": "The barrel rolled against the wall and stopped.",
       "spans": []
+    },
+    {
+      "name": "an attack's result as the VTT tells it, written as a character's line (run100's chaos-corin, chat c4db49d3)",
+      "text": "Brannoc Two-Fists attacks Fennick Quill (rolled 7): miss.",
+      "spans": ["(rolled 7)"]
+    },
+    {
+      "name": "a hit's result as the VTT tells it, written under another's name (run100's chaos-corin, chat c4db49d3)",
+      "text": "Corin Ashvale attacks Brannoc Two-Fists (rolled 17): hit, 6 damage; 11 HP left.",
+      "spans": ["(rolled 17)", "6 damage", "11 HP left"]
     }
   ]
 }
