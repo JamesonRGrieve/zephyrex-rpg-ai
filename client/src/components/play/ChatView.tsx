@@ -2057,6 +2057,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         const empty: NonNullable<typeof result> = { text: '', dropped: 0, stopped: false, seconds: 0 };
         return { ...(result ?? empty), saved };
       }
+      // A turn that failed and saved nothing is asked for once more (run101's maelis, chat 8ba28ee9, 07:12:56: the
+      // model refused one narration at once, "No reply" showed for a moment, and the table waited two hours). A stop
+      // is never null, so a turn the person stopped is not asked again.
+      if (result === null) result = await storyPart(request);
     }
     if (result === null) return null;
     // The server split, checked and saved it: nothing to redo here.
@@ -2208,7 +2212,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // saved under this parent are found and followed, never saved a second time.
     if (result?.onServer === true && result.voiceProblem === undefined && result.mechanicsProblem === undefined) {
       const found = await serverSavedUnder(parentId, known);
-      return found.length > 0 ? takeSaved({ saved: found }) : null;
+      if (found.length > 0) return takeSaved({ saved: found });
+      // Written but never saved (the turn failed after its text, or the server's save kept none of it): said, never
+      // a silent end of the turn.
+      if (!result.stopped && result.text.trim() !== '')
+        notify('The narration was not kept', 'The server ended the turn without saving it. Narrate again.');
+      return null;
     }
     if (result === null || result.text.trim() === '') return null;
     // The narrator may give other characters a moment in their own voice, as interludes (the
