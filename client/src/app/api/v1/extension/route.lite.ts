@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { WIKI_LITE_EXTENSIONS } from '@zephyrex-rpg/wiki/lite';
+import { VTT_LITE_EXTENSIONS } from '@zephyrex/vtt-play/lite';
 import { NextResponse } from 'next/server';
 
 /**
@@ -37,5 +38,5 @@ export const LITE_EXTENSIONS = [
 ] as const;
 
 export function GET(): NextResponse {
-  return NextResponse.json({ extensions: [...LITE_EXTENSIONS, ...WIKI_LITE_EXTENSIONS] });
+  return NextResponse.json({ extensions: [...LITE_EXTENSIONS, ...WIKI_LITE_EXTENSIONS, ...VTT_LITE_EXTENSIONS] });
 }

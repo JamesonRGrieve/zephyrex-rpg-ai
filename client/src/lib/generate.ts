@@ -44,7 +44,7 @@ import { caption, descriptions, namingFor } from '~/features/chat/naming';
 import { genMessages } from '~/features/prompt/gen';
 import { clarifyNeed, clarifyQuestions, shouldAsk } from '~/features/chat/clarify';
 import { mapQuestions, movers, seatPlace } from '~/features/world/mapStep';
-import { speechManners } from '~/features/chat/speechManners';
+import { type Holder, speechManners } from '~/features/chat/speechManners';
 import { labelQuestions, messageLines, readLabels } from '~/features/chat/lineLabels';
 import { statusMessages } from '~/features/chat/statusLine';
 import { type Dispositions, applyStances, parseStatus, sceneState } from '~/features/chat/dispositions';
@@ -81,7 +81,7 @@ import { presentCast, turnPick, turnQuestion, turnSeat, turnState } from '~/feat
 import { canonInReach, wikiCampaignOf, worldLoreEntries } from '~/features/lore/worldLore';
 import { type CastEntity, seatPerson, worldCast, worldKnownTo } from '~/features/prompt/worldCast';
 import { sceneLocation } from '~/features/campaign/sceneLocation';
-import { NO_WORLD, type WorldReader, wikiReader } from '~/lib/wikiWorld';
+import { type CharacterSheet, NO_WORLD, type WorldReader, wikiReader } from '~/lib/wikiWorld';
 import { type ExtraBody, storedExtraBody, withExtraBody } from '~/features/models/extraBody';
 import type { GroupSettings } from '~/features/chat/groupSettings';
 import type { Injection } from '~/features/chat/injections';
@@ -1764,8 +1764,9 @@ export function presentPeople(
 
 /**
  * `POST /v1/ai_chat/speech_options` (the operator, 2026-11-22: setting-dependent manners): how a speaker
- * may speak and to whom (features/chat/speechManners.ts). Lite reads no VTT sheet, so it offers the voice
- * alone: speak, whisper and shout to those present.
+ * may speak and to whom (features/chat/speechManners.ts): speak, whisper and shout to those present, and a system's
+ * further manners when the speaker's sheet holds what each needs. The sheet is the VTT's lite edition's (vttLite's
+ * dice/sheet): the campaign's system, what they carry, and the spells their note names.
  */
 /**
  * `POST /v1/ai_chat/label_lines` (the operator, 2026-11-22: "Actions still not always marked
@@ -1887,8 +1888,48 @@ export async function speechOptions(nextRequest: NextRequest): Promise<Response>
     const present = presentPeople(world, playingId, storyTurns, fields.vox_ids, fields.character_ids).filter(
       (person) => person.id !== asked.speaker_id,
     );
-    const speaker = world.find((entity) => entity.id === asked.speaker_id);
-    const options = speechManners(null, { id: asked.speaker_id, name: speaker?.name ?? '' }, present, [], {});
+    // The speaker's sheet says what they carry and know (the VTT's lite sheet, vttLite); nothing on it, no manner beyond
+    // the voice. As the server's speech_options route.
+    const reader = wikiReader(nextRequest);
+    const field = (entity: object, key: string): unknown => Reflect.get(entity, key);
+    const persons = world.filter(
+      (entity) => entity.kind === 'person' && entity.deleted !== true && field(entity, 'canon') !== true,
+    );
+    const holder = (entity: { id: string; name: string }, sheet: CharacterSheet | null): Holder => ({
+      id: entity.id,
+      name: entity.name,
+      gear: (sheet?.gear ?? []).map((item) => item.name),
+      // Known spells (5e's Message, Sending): in lite, the person's note's Cantrips/Prepared line.
+      abilities: (sheet?.abilities ?? []).filter((one) => one.kind === 'spell').map((one) => one.name),
+      location_id: (field(entity, 'location_id') as string | null | undefined) ?? null,
+    });
+    const speaking = persons.find((entity) => entity.id === asked.speaker_id) ?? { id: asked.speaker_id, name: '' };
+    const sheet = await reader.sheet(asked.speaker_id);
+    const system = sheet?.system ?? null;
+    const parents = Object.fromEntries(
+      world
+        .filter((entity) => entity.kind === 'location')
+        .map((entity) => [entity.id, (field(entity, 'parent_id') as string | null | undefined) ?? null] as const),
+    );
+    let options = speechManners(
+      system,
+      holder(speaking, sheet),
+      present,
+      persons.map((one) => holder(one, null)),
+      parents,
+    );
+    if (options.manners.some((manner) => manner.id === 'vox')) {
+      // Vox reaches those who carry one too: their sheets, read only when the speaker has one.
+      const others = persons.filter((entity) => entity.id !== asked.speaker_id).slice(0, LIMITS.characters_per_chat);
+      const sheets = await Promise.all(others.map((entity) => reader.sheet(entity.id)));
+      options = speechManners(
+        system,
+        holder(speaking, sheet),
+        present,
+        others.map((entity, at) => holder(entity, sheets[at] ?? null)),
+        parents,
+      );
+    }
     return Response.json({ speech_options: options });
   } catch (error) {
     return apiErrorResponse(error);

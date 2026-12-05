@@ -39,6 +39,18 @@ export interface WorldReader {
   ) => Promise<{ id: string; name: string; created: boolean } | null>;
   /** A character card imported as the person's own wiki person (POST /api/v1/campaign/card_person); null when refused. */
   cardPerson: (card: Record<string, unknown>) => Promise<{ person_id: string; campaign_id: string } | null>;
+  /** A person's sheet from the VTT's lite edition (POST /api/v1/dice/sheet, vttLite); null without one. */
+  sheet: (personId: string) => Promise<CharacterSheet | null>;
+}
+
+/**
+ * A person's sheet as the VTT's character_sheet gives it, as far as rpg-ai reads it: the campaign's system, what they
+ * carry and what they know (spells are kind "spell"). In lite has_sheet is false (no ability scores): it isn't a gate.
+ */
+export interface CharacterSheet {
+  system: string | null;
+  gear: { name: string }[];
+  abilities: { name: string; kind: string }[];
 }
 
 /** The wiki's campaign clock: minutes from day 1, 00:00, as its day and "HH:MM". */
@@ -67,6 +79,7 @@ export const NO_WORLD: WorldReader = {
   movePerson: async () => false,
   ensurePerson: async () => null,
   cardPerson: async () => null,
+  sheet: async () => null,
 };
 
 /** How long a campaign's world is kept unread before it's forgotten: the server's WORLD_IDLE_SECONDS. */
@@ -190,7 +203,10 @@ export function wikiReader(request: Request): WorldReader {
       signal: request.signal,
     }).catch(() => null);
     if (answer === null || !answer.ok) return null;
-    const party: unknown = Reflect.get(Object(Reflect.get(Object(await answer.json().catch(() => null)), 'known_names')), 'party');
+    const party: unknown = Reflect.get(
+      Object(Reflect.get(Object(await answer.json().catch(() => null)), 'known_names')),
+      'party',
+    );
     // No PCs, no party to learn names: everyone is known (as the server's naming_for).
     return Array.isArray(party) && party.length > 0 ? party.map(String) : null;
   };
@@ -241,7 +257,25 @@ export function wikiReader(request: Request): WorldReader {
       ? { person_id: personId, campaign_id: campaignId }
       : null;
   };
+  const sheet = async (personId: string): Promise<CharacterSheet | null> => {
+    const answer: unknown = await post('/api/v1/dice/sheet', { sheet: { person_id: personId } });
+    const read: unknown = Reflect.get(Object(answer), 'sheet');
+    if (read === null || typeof read !== 'object') return null;
+    const system: unknown = Reflect.get(read, 'system');
+    const listed = (key: string): Record<string, unknown>[] => {
+      const rows: unknown = Reflect.get(read, key);
+      return Array.isArray(rows)
+        ? rows.filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object')
+        : [];
+    };
+    return {
+      system: typeof system === 'string' && system !== '' ? system : null,
+      gear: listed('gear').map((item) => ({ name: String(item.name ?? '') })),
+      abilities: listed('abilities').map((one) => ({ name: String(one.name ?? ''), kind: String(one.kind ?? '') })),
+    };
+  };
   return {
+    sheet,
     campaign,
     byIds,
     documents,
