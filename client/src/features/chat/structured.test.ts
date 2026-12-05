@@ -48,6 +48,10 @@ describe('the structured cases both twins run', () => {
     const told = ['Sister Maelis Varn holds.', 'Barrel-armed landlady with a cudgel under the bar.'];
     expect(freshItems([said, held, fresh], [], told)).toEqual([fresh]);
   });
+  it(cases.described_case.name, () => {
+    const { people, items, runs, cut } = cases.described_case;
+    expect(structuredRuns(items as PartialItem[], people, '')).toEqual({ runs, cut });
+  });
   it.each(cases.guard_cases)('$name', ({ latest, items, runs, cut }) => {
     expect(structuredRuns(items as PartialItem[], cases.people, cases.seat, latest)).toEqual({ runs, cut });
   });

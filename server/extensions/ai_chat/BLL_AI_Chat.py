@@ -6166,7 +6166,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         asked: GenerateRequest,
         context: dict[str, Any],
         items: ItemStream,
-        people: list[dict[str, str]],
+        people: list[dict[str, Any]],
         seat_name: str,
         latest: str = "",
         outcome: dict[str, bool] | None = None,
@@ -6247,7 +6247,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         asked: GenerateRequest,
         context: dict[str, Any],
         runs: list[dict[str, Any]],
-        people: list[dict[str, str]],
+        people: list[dict[str, Any]],
         outcome: dict[str, bool] | None = None,
         thinking: str = "",
     ) -> AsyncIterator[str]:
@@ -6663,7 +6663,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if _context["persona"] is not None and _context["playing_id"] is not None
             else ""
         )
-        people = [{"id": str(one["id"]), "name": str(one["name"])} for one in _context["cast"]]
+        # Each with how the party sees them unnamed among their aliases, so a line the model gives to "The barrel-armed
+        # landlady" is Mags Thornbury's (run100's chaos-corin, chat c4db49d3: saved as a narrator's under that label).
+        people = described_people(
+            [{"id": str(one["id"]), "name": str(one["name"])} for one in _context["cast"]], _context.get("naming") or []
+        )
         story_channels = set(PROMPT["story_channels"])
         # The person's latest line: a structured beat that only echoes it is no answer (Structured.py).
         latest = next(

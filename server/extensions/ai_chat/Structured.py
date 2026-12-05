@@ -140,6 +140,13 @@ def _same(a: str, b: str) -> bool:
     return a.strip().lower() == b.strip().lower()
 
 
+def _called(person: Mapping[str, Any], said: str) -> bool:
+    """Whether ``said`` is this person: their name, or an alias, among them how the party sees them unnamed (Naming.py
+    described_people; run100's chaos-corin, chat c4db49d3: "The barrel-armed landlady" was Mags Thornbury's line, saved
+    as a narrator's under that label)."""
+    return _same(str(person["name"]), said) or any(_same(str(alias), said) for alias in person.get("aliases") or [])
+
+
 class ItemStream:
     """A streaming answer read as it comes; an item in the seat's name ends it (``cut``)."""
 
@@ -228,14 +235,14 @@ def structured_runs(
         text = seat_cut(whole, seat_name).strip() if said is None and seat_name else whole
         if not text:
             return {"runs": runs, "cut": True}
-        person = next((one for one in people if _same(str(one["name"]), said)), None) if said is not None else None
+        person = next((one for one in people if _called(one, said)), None) if said is not None else None
         speaker_id = str(person["id"]) if person is not None else None
         speaker_name = said if said is not None and person is None else None
         target_name = str(item["fields"].get("target") or "").strip()
         # A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
         if target_name and said is not None and _same(target_name, said):
             target_name = ""
-        target = next((one for one in people if _same(str(one["name"]), target_name)), None) if target_name else None
+        target = next((one for one in people if _called(one, target_name)), None) if target_name else None
         manner = item["fields"].get("manner")
         line = {
             "speaker_id": speaker_id,

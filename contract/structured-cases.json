@@ -460,5 +460,76 @@
       ],
       "cut": false
     }
-  ]
+  ],
+  "described_case": {
+    "name": "a line given to how the party sees someone unnamed is theirs (run100's chaos-corin, chat c4db49d3: the landlady's)",
+    "people": [
+      {
+        "id": "mags",
+        "name": "Mags Thornbury",
+        "aliases": [
+          "The barrel-armed landlady"
+        ]
+      },
+      {
+        "id": "cor",
+        "name": "Corin Ashvale"
+      }
+    ],
+    "items": [
+      {
+        "fields": {
+          "kind": "say",
+          "speaker": "The barrel-armed landlady",
+          "target": "Corin Ashvale",
+          "manner": "shout"
+        },
+        "has_text": true,
+        "text": "Not in my common room!",
+        "closed": true
+      },
+      {
+        "fields": {
+          "kind": "do",
+          "speaker": "Corin Ashvale",
+          "target": "the barrel-armed landlady",
+          "manner": null
+        },
+        "has_text": true,
+        "text": "Corin lowers his hands.",
+        "closed": true
+      }
+    ],
+    "runs": [
+      {
+        "speaker_id": "mags",
+        "speaker_name": null,
+        "lines": [
+          {
+            "speaker_id": "mags",
+            "kind": "say",
+            "manner": "shout",
+            "target_id": "cor",
+            "target_name": null,
+            "text": "Not in my common room!"
+          }
+        ]
+      },
+      {
+        "speaker_id": "cor",
+        "speaker_name": null,
+        "lines": [
+          {
+            "speaker_id": "cor",
+            "kind": "do",
+            "manner": null,
+            "target_id": "mags",
+            "target_name": null,
+            "text": "Corin lowers his hands."
+          }
+        ]
+      }
+    ],
+    "cut": false
+  }
 }

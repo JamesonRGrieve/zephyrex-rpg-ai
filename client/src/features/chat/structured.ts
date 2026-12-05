@@ -144,6 +144,14 @@ export type ItemEvent =
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
+ * Whether `said` is this person: their name, or an alias, among them how the party sees them unnamed (the server's
+ * Naming.described_people; run100's chaos-corin, chat c4db49d3: "The barrel-armed landlady" was Mags Thornbury's line,
+ * saved as a narrator's under that label).
+ */
+const called = (person: { name: string; aliases?: readonly string[] }, said: string): boolean =>
+  same(person.name, said) || (person.aliases ?? []).some((alias) => same(alias, said));
+
+/**
  * A streaming answer read as it comes. `mode` is 'json' once it opens with `{`, 'text' when the model
  * answered prose instead (the caller falls back to plain deltas). An item in the seat's name ends the
  * stream (`cut`): nothing of it or after it is shown, as with seatCut.
@@ -230,7 +238,7 @@ export interface Run {
  */
 export function structuredRuns(
   items: readonly PartialItem[],
-  people: readonly { id: string; name: string }[],
+  people: readonly { id: string; name: string; aliases?: readonly string[] }[],
   seatName: string,
   latest = '',
 ): { runs: Run[]; cut: boolean } {
@@ -247,13 +255,13 @@ export function structuredRuns(
     const text = said === null && seatName !== '' ? seatCut(whole, seatName).trim() : whole;
     const seatCutHere = text !== whole;
     if (text === '') return { runs, cut: true };
-    const person = said === null ? undefined : people.find((one) => same(one.name, said));
+    const person = said === null ? undefined : people.find((one) => called(one, said));
     const speakerId = person?.id ?? null;
     const speakerName = said !== null && person === undefined ? said : null;
     // A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
     const aimed = (item.fields.target ?? '').trim();
     const targetName = said !== null && aimed !== '' && same(aimed, said) ? '' : aimed;
-    const target = targetName === '' ? undefined : people.find((one) => same(one.name, targetName));
+    const target = targetName === '' ? undefined : people.find((one) => called(one, targetName));
     const manner = item.fields.manner ?? null;
     const line: PlayerLine = {
       speaker_id: speakerId,

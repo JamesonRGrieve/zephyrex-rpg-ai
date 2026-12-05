@@ -66,3 +66,8 @@ def test_an_item_restating_what_the_turn_was_told_is_dropped() -> None:
 def test_echoes_and_the_seat_are_kept_out(case: dict[str, Any]) -> None:
     result = structured_runs(case["items"], CASES["people"], CASES["seat"], case["latest"])
     assert result == {"runs": case["runs"], "cut": case["cut"]}
+
+
+def test_a_line_given_to_a_described_person_is_theirs() -> None:
+    case = CASES["described_case"]
+    assert structured_runs(case["items"], case["people"], "") == {"runs": case["runs"], "cut": case["cut"]}
