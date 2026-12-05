@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import re
 import time
 from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
@@ -171,6 +172,28 @@ async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
 #: whether a fight starts): (when read, the spells), by requester and campaign.
 _SPELLS: dict[tuple[str, str], tuple[float, list[Any]]] = {}
 
+
+def seen_as_in(said: str, people: Sequence[Mapping[str, Any]]) -> set[str]:
+    """The people a line names by part of how the party sees them: "the half-orc" for "the half-orc dockhand" (run100's
+    brakka, chat e203a515: "swings it at the half-orc" never named Brannoc Two-Fists, so no fight started). A "the"
+    phrase of one or two words names someone when each of its words is in one of their aliases, and no one else on the
+    scene fits it."""
+    worded = [
+        (str(one["id"]), [set(re.findall(r"[\w'-]+", str(alias).lower())) for alias in one.get("aliases") or []])
+        for one in people
+    ]
+    found: set[str] = set()
+    for match in re.finditer(r"\bthe\s+([\w'-]+)(?:\s+([\w'-]+))?", said, re.IGNORECASE):
+        first, second = match.group(1).lower(), (match.group(2) or "").lower()
+        for words in ({first}, {first, second} if second else None):
+            if not words:
+                continue
+            fits = [who for who, aliases in worded if any(words <= alias for alias in aliases)]
+            if len(fits) == 1:
+                found.add(fits[0])
+    return found
+
+
 #: The people known to hold a sheet already (built here, or answered 422 by the VTT): never asked again.
 _SHEETED: set[str] = set()
 
@@ -261,6 +284,8 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.ai_chat.CombatTurn import (
             COMBAT,
             answered_stances,
+            assailed,
+            assaults,
             combat_stances,
         )
         from zephyrex.extensions.ai_chat.MapStep import _named  # type: ignore[import-not-found]
@@ -367,13 +392,16 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             if seat and str(seat) not in {str(one) for one in people}:
                 people = [*people, str(seat)]
             found = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, list(people))
-            # With their kind, so a group is named by its head noun ("the rivermen": MapStep.group_heads).
+            # With their kind, so a group is named by its head noun ("the rivermen": MapStep.group_heads), and their
+            # aliases and how the party sees them (run100's brakka, chat e203a515: "swings it at the half-orc" never
+            # named Brannoc Two-Fists, so no foe stood on the scene and no fight started).
             named = [
                 {
                     "id": str(one["id"]),
                     "name": str(one.get("name") or ""),
                     "kind": one.get("kind"),
                     "person_kind": one.get("person_kind"),
+                    "aliases": [*(one.get("aliases") or []), *([one["unnamed_as"]] if one.get("unnamed_as") else [])],
                 }
                 for one in found
                 if one.get("name")
@@ -400,7 +428,15 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # Whoever the line brings in to attack is hostile to the party, unasked (build56: the drowned thing,
             # asked, could come out neutral or friendly, and the seat had no one to strike).
             dispositions = dict(getattr(chat, "dispositions", None) or {})
-            attacking = [one for one in attackers(said, named) if one not in pcs and not dispositions.get(one)]
+            seen = seen_as_in(said, named)
+            # And whoever the line has strike one of the party, or be struck by one (run100's brakka: Brannoc, swung at
+            # as "the half-orc" and swinging at "your head", came out friendly and no fight started).
+            struck = assailed(assaults(said, named, sorted(pcs), seen_as_in), sorted(pcs))
+            attacking = [
+                one
+                for one in dict.fromkeys([*attackers(said, named), *struck])
+                if one not in pcs and not dispositions.get(one)
+            ]
             for one in attacking:
                 dispositions[one] = {"party": "hostile"}
             stances, stance_asked = combat_stances(
@@ -408,7 +444,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
                 pcs,
                 dispositions,
                 attitudes if isinstance(attitudes, dict) else {},
-                [one["id"] for one in named if _named(said, one) and one["id"] not in attacking],
+                [one["id"] for one in named if (_named(said, one) or one["id"] in seen) and one["id"] not in attacking],
             )
             stood = await chats._decide("Combat: disposition", asked, said, stance_asked) if stance_asked else None
             fighting = answered_stances(stances, stood, stance_asked, pcs)
@@ -438,7 +474,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             if isinstance(made, dict) and made.get("status") == "running":
                 # The VTT starts a fight at once (initiative rolled, round 1 begun): what's left are the stances it
                 # couldn't settle, put to the decision model among its own options.
-                in_line = [one["id"] for one in named if _named(said, one)]
+                in_line = [one["id"] for one in named if _named(said, one) or one["id"] in seen]
                 settled_order = await self._open_choices(asked, said, encounter_id, made, requester, pcs, in_line)
                 return CombatCheckEnvelope(
                     combat_check=CombatCheck(started=True, encounter_id=encounter_id, order=settled_order)
@@ -456,7 +492,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             refused = str(detail.get("message") if isinstance(detail, dict) else detail)
         if isinstance(order, dict) and order.get("status") == "running":
             if order.get("open_choices") and waiting is None:
-                in_line = [one["id"] for one in named if _named(said, one)]
+                in_line = [one["id"] for one in named if _named(said, one) or one["id"] in seen]
                 order = await self._open_choices(asked, said, encounter_id, order, requester, pcs, in_line)
             return CombatCheckEnvelope(combat_check=CombatCheck(started=True, encounter_id=encounter_id, order=order))
         unrolled = [

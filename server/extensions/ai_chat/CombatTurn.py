@@ -386,3 +386,69 @@ def settled(
             enemies.append(toward)
         calls.append({"person_id": who, "disposition": str(picked), "hostile_to": enemies})
     return calls
+
+
+_STRIKE = (
+    r"(?:swings?|swung|throws?|threw|thrusts?|lunges?|jabs?|punch(?:es)?|kicks?|stabs?|slash(?:es)?|strikes?|struck|"
+    r"attacks?|hurls?|fires?|shoots?|shot|charges?|leaps?|springs?|rush(?:es)?|brings?|drives?|smashes|slams?)"
+)
+#: A blow aimed "at" or "into" someone after a striking verb, or a verb that takes its target directly.
+_AIMED = re.compile(rf"\b{_STRIKE}\b[^.!?]*?\b(?:at|into)\s+(?P<target>[^.!?,;:]+)", re.IGNORECASE)
+_DIRECT = re.compile(
+    r"\b(?:attacks?|stabs?|strikes?|struck|punch(?:es)?|kicks?|slash(?:es)?|tackles?|grabs?)\s+(?P<target>[^.!?,;:]+)",
+    re.IGNORECASE,
+)
+
+
+def assaults(
+    line: str, people: Sequence[Mapping[str, Any]], party: Sequence[str], seen: Any = None
+) -> list[tuple[str, str]]:
+    """Who the line has strike whom, as (attacker, target) ids: a sentence opening with someone's name (or how the
+    party sees them) and a blow aimed at someone (run100's brakka, chat e203a515: "Brakka Ironmantle ... swings it at
+    the half-orc" and "Brannoc Two-Fists swings a meaty fist at your head" opened no fight, as Brannoc, never named by
+    the first and asked about by the second, came out friendly). "you" and "your" are the party. ``seen`` reads a
+    target by how the party sees someone (BLL_AI_Combat.seen_as_in)."""
+    party_ids = [str(one) for one in party]
+
+    def names_of(one: Mapping[str, Any]) -> list[str]:
+        return [str(one.get("name") or ""), *(str(alias) for alias in one.get("aliases") or [])]
+
+    def opens(sentence: str, one: Mapping[str, Any]) -> bool:
+        start = re.sub(r"^(?:the|a|an)\s+", "", sentence.lower())
+        return any(
+            name and start.startswith(re.sub(r"^(?:the|a|an)\s+", "", name.lower()) + " ") for name in names_of(one)
+        )
+
+    def hit(target: str) -> list[str]:
+        if re.search(r"\b(?:you|your)\b", target, re.IGNORECASE):
+            return party_ids
+        from zephyrex.extensions.ai_chat.MapStep import _named  # type: ignore[import-not-found]
+
+        by_name = [str(one["id"]) for one in people if _named(target, one)]
+        return by_name or sorted(seen(target, people) if seen else [])
+
+    found: list[tuple[str, str]] = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", line):
+        sentence = re.sub(r"^[\s\"'“”*_]+", "", sentence)
+        attacker = next((one for one in people if opens(sentence, one)), None)
+        if attacker is None:
+            continue
+        for match in (*_AIMED.finditer(sentence), *_DIRECT.finditer(sentence)):
+            for target in hit(match.group("target")):
+                pair = (str(attacker["id"]), target)
+                if target != pair[0] and pair not in found:
+                    found.append(pair)
+    return found
+
+
+def assailed(pairs: Sequence[tuple[str, str]], party: Sequence[str]) -> list[str]:
+    """The people outside the party a line's blows set against it: whoever strikes one of the party, and whoever one
+    of the party strikes."""
+    members = {str(one) for one in party}
+    against: list[str] = []
+    for attacker, target in pairs:
+        foe = attacker if attacker not in members and target in members else None
+        foe = foe or (target if attacker in members and target not in members else None)
+        if foe and foe not in against:
+            against.append(foe)
+    return against
