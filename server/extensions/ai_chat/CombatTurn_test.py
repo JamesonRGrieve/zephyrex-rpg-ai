@@ -18,6 +18,7 @@ from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-
     combat_questions,
     combat_stances,
     defaulted_choices,
+    described,
     line_target,
     open_questions,
     settled,
@@ -72,6 +73,18 @@ def test_the_questions_offer_only_the_vtts_actions_and_targets() -> None:
     assert by_action == {"Longsword": "attack:longsword"} and by_target == {"Wren": "p-wren", "Bram": "p-bram"}
     assert combat_questions({**OPTIONS, "turn": False}, "Guard", "") == ({}, {}, {})
     assert combat_questions({**OPTIONS, "action_available": False}, "Guard", "") == ({}, {}, {})
+
+
+def test_each_action_is_said_in_words_before_its_numbers() -> None:
+    # run103's brakka: "swings her warhammer" scored hold 0.72 against a Warhammer described only by its numbers.
+    questions, _by_action, _by_target = combat_questions(OPTIONS, "Guard", "", True)
+    longsword = questions["action"]["criteria"]["Longsword"]
+    assert longsword == "an attack with the longsword (+5 to hit, 1d8+3 slashing; melee)"
+    assert "unarmed" not in questions["action"]["criteria"]["hold"]
+    assert described({"kind": "spell", "name": "Fire Bolt", "summary": "1d10 fire; range 120 ft"}) == (
+        "casting Fire Bolt (1d10 fire; range 120 ft)"
+    )
+    assert described({"kind": "other", "name": "Dash", "summary": ""}) == "Dash"
 
 
 def test_a_pick_outside_the_options_holds() -> None:

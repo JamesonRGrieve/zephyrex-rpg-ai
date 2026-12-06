@@ -1779,7 +1779,9 @@
   "combat_turn": {
     "$comment": "Decision models in combat (the operator, 2026-11-23: \"in combat, does a character take or save its reaction, whom it targets, which spell or weapon, at what level it casts\"): an AI-run combatant's turn, its questions asked in parallel and each answered only among the VTT's combat_options; the VTT's take_combat_action resolves the picks with its own rolls. Phase 1 (VTT c139a69): weapon attacks and targets; spells and their levels with phase 2; reach is unchecked until phase 3, and the state says so. CombatTurn.py.",
     "hold": "hold",
-    "hold_line": "the line describes none of these actions, such as a spell, an unarmed blow or a calm act not listed",
+    "hold_line": "the line describes none of these actions, such as a spell or a calm act not listed",
+    "$action_described": "Each option says what it is in words, its numbers after (run103, 2026-12-06: \"swings her warhammer\" scored Warhammer 0.06 and hold 0.72 when Warhammer's description was only \"+4 to hit, 1d8+2 bludgeoning; melee\"; replayed with \"an attack with the warhammer (...)\", 0.98, and Pell's cudgel came to Club at 0.77). An unarmed blow is no longer a hold: the VTT offers every combatant the SRD Unarmed Strike (73613e8).",
+    "action_described": {"attack": "an attack with the {{name}} ({{summary}})", "spell": "casting {{name}} ({{summary}})", "other": "{{name}} ({{summary}})"},
     "hold_turn": "they do none of these this turn",
     "action_question": "It is {{name}}'s turn in the fight. {{name}}: {{who}} Which of these does {{name}} do now? Choose only one of the options listed, or {{hold}} to do nothing.",
     "target_question": "Whom does {{name}} aim at? Choose only one of these.",

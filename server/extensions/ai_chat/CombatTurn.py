@@ -15,6 +15,17 @@ from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[i
 COMBAT: dict[str, Any] = CONTRACT["combat_turn"]
 
 
+def described(action: Mapping[str, Any]) -> str:
+    """One of the VTT's actions as an option's description: what it is in words, its numbers after (contract
+    combat_turn.action_described, by the action's kind; a kind it doesn't know is said as "other")."""
+    templates: Mapping[str, str] = COMBAT["action_described"]
+    template = templates.get(str(action.get("kind") or ""), templates["other"])
+    name = str(action.get("name") or "")
+    summary = str(action.get("summary") or "")
+    text = template.replace("{{name}}", name.lower() if action.get("kind") == "attack" else name)
+    return text.replace("{{summary}}", summary) if summary else re.sub(r"\s*\(\{\{summary\}\}\)", "", text)
+
+
 def combat_questions(
     options: Mapping[str, Any], name: str, who: str, by_line: bool = False
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str], dict[str, str]]:
@@ -37,8 +48,9 @@ def combat_questions(
             .replace("{{hold}}", hold),
             # Hold described (Self Hosted AI's e2b bench, 2026-12-04: with it, 38/38 person's-turn actions against
             # 29/38 bare; every miss bare was a line naming an action never offered, a spell or a punch).
+            # Each said in words, its numbers after (contract combat_turn.$action_described).
             "criteria": {
-                **{str(one["name"]): str(one.get("summary") or "") for one in actions},
+                **{str(one["name"]): described(one) for one in actions},
                 hold: str(COMBAT["hold_line" if by_line else "hold_turn"]),
             },
         }
