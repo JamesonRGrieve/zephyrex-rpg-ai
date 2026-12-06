@@ -60,6 +60,7 @@ def combat_questions(
     # The hostile first: a combatant aims at its enemies unless the story says otherwise.
     targets.sort(key=lambda one: not one.get("hostile"))
     by_target = {str(one["name"]): str(one["person_id"]) for one in targets if one.get("name")}
+    sides: Mapping[str, str] = COMBAT["target_described"]
     if by_target:
         unchecked = f" {COMBAT['reach_unchecked']}" if options.get("reach") == "unchecked" else ""
         questions["target"] = {
@@ -68,8 +69,11 @@ def combat_questions(
                 "{{name}}", name
             )
             + unchecked,
+            # Each said as a side (contract combat_turn.$target_described).
             "criteria": {
-                str(one["name"]): "hostile" if one.get("hostile") else "friendly" for one in targets if one.get("name")
+                str(one["name"]): sides["hostile" if one.get("hostile") else "friendly"].replace("{{name}}", name)
+                for one in targets
+                if one.get("name")
             },
         }
     return questions, by_action, by_target

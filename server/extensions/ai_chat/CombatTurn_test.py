@@ -81,6 +81,7 @@ def test_each_action_is_said_in_words_before_its_numbers() -> None:
     longsword = questions["action"]["criteria"]["Longsword"]
     assert longsword == "an attack with the longsword (+5 to hit, 1d8+3 slashing; melee)"
     assert "unarmed" not in questions["action"]["criteria"]["hold"]
+    assert questions["target"]["criteria"] == {"Wren": "against Guard's side", "Bram": "on Guard's side"}
     assert described({"kind": "spell", "name": "Fire Bolt", "summary": "1d10 fire; range 120 ft"}) == (
         "casting Fire Bolt (1d10 fire; range 120 ft)"
     )
