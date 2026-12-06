@@ -1698,6 +1698,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const still = await currentEncounter(campaignId);
           encounter =
             still !== null && still.currentId === now.id ? ((await nextTurn(encounter.id)) ?? still) : (still ?? encounter);
+          // The GM's line is still answered by the story, like a person's calm line mid-fight (run103's gm and gm-hooks:
+          // "Anyone watching him: make an Insight check" on Brannoc's turn passed the turn to another NPC, and the line
+          // waited two hours for an answer that never came). A telling that ends the fight ends it.
+          const calm = parent.id;
+          parent = (await narrateAfter(calm)) ?? parent;
+          const told = await during('Checking the fight', combatCheck(chat.id, parent.id, calm));
+          if (told?.reason === 'over') return parent;
+          encounter = (await currentEncounter(campaignId)) ?? encounter;
         } else if (own !== null && own.reason === 'no attack') {
           // A calm line mid-fight (tending a wound, paying the landlady, a word: build96's Tavern Start had each taken
           // as an attack or "matches nothing"): the story tells it, the turn has passed, and a telling that ends the
