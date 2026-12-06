@@ -197,6 +197,7 @@ import {
   combatCheck,
   combatLine,
   unresolvedLine,
+  waitingLine,
   combatTurn,
   currentEncounter,
   fightRefusal,
@@ -1729,8 +1730,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         } else encounter = (await nextTurn(encounter.id)) ?? encounter;
         return undefined;
       };
-      // The AI-run combatants' turns, in order, until it's someone the person runs.
-      const aiTurns = async () => {
+      // The AI-run combatants' turns, in order, until it's someone the person runs. With `waiting`, the person's line
+      // waits for that one's turn, and each roll line says so (waitingLine), so no narration lands its move first.
+      const aiTurns = async (waiting?: string) => {
         if (encounter === null) return;
         for (let step = 0; step < encounter.combatants.length && roundRef.current === mine; step += 1) {
           const turn = aiTurn(encounter, aiRuns);
@@ -1748,7 +1750,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               parent_id: parent.id,
               role: 'system',
               channel: 'roll',
-              swipes: [combatLine(turn.name, names, taken.acted ? taken.result : null)],
+              swipes: [
+                [combatLine(turn.name, names, taken.acted ? taken.result : null), waiting && waitingLine(waiting)]
+                  .filter(Boolean)
+                  .join(' '),
+              ],
             });
             setLeafId(rolled.id);
             parent = (await narrateAfter(rolled.id)) ?? rolled;
@@ -1779,7 +1785,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // The seat's line came while another combatant has the turn (build89's suite, The Crypt of the Pale Bishop: the
         // seat changed between fight steps, so Wren's mace swing came on Jory's turn; Jory's roll was told as her swing
         // and her own was never taken). Those before the seat act first, in the VTT's order, then the line is her turn.
-        await aiTurns();
+        await aiTurns(encounter.combatants.find((one) => one.personId === after.speaker_character_id)?.name);
         const at = encounter.combatants.find((one) => one.id === encounter?.currentId);
         if (roundRef.current === mine && at !== undefined && at.personId === after.speaker_character_id) {
           const answered = await ownTurn(at);

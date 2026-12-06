@@ -152,6 +152,16 @@ export function unresolvedLine(actor: string): string {
   return `${actor}'s attempt matches nothing the VTT can resolve in this fight: no blow is struck.`;
 }
 
+/**
+ * What a roll line adds while the person's line waits for their turn (others before them in the order act first):
+ * their move hasn't happened, so the narration of another's turn never lands it (run103's Tavern Start, chat 598cc53c:
+ * the watchman's turn was told as Fennick's pommel blow felling him, 11 of 11 HP in the VTT, and the fight was read as
+ * over before Fennick's turn came; every encounter that night ended in round 1).
+ */
+export function waitingLine(actor: string): string {
+  return `${actor}'s move waits for their own turn: it has not happened yet.`;
+}
+
 /** Whose turn it is, when the AI runs them (`aiRuns` of their person) and they're still standing. */
 export function aiTurn(encounter: Encounter, aiRuns: (personId: string) => boolean): Combatant | null {
   const now = encounter.combatants.find((one) => one.id === encounter.currentId);

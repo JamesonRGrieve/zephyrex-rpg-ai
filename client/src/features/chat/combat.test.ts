@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { aiTurn, combatLine, fightRefusal, readEncounter, unresolvedLine } from './combat';
+import { aiTurn, combatLine, fightRefusal, readEncounter, unresolvedLine, waitingLine } from './combat';
 
 const RAW = {
   id: 'e1',
@@ -36,6 +36,10 @@ describe('combat', () => {
     expect(unresolvedLine('Wren Ashfield')).toBe(
       "Wren Ashfield's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",
     );
+  });
+
+  it("says a waiting line's move hasn't happened yet", () => {
+    expect(waitingLine('Fennick Quill')).toBe("Fennick Quill's move waits for their own turn: it has not happened yet.");
   });
 });
 
