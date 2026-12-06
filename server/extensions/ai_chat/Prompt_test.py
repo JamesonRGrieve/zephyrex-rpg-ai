@@ -72,7 +72,11 @@ def test_macros_and_estimate() -> None:
 def test_summary_case(case: dict[str, Any]) -> None:
     given = case["input"]
     result = summary_prompt(
-        [CASES["characters"][key] for key in given["characters"]], given["persona"], given["history"], given["context_tokens"], given["max_tokens"]
+        [CASES["characters"][key] for key in given["characters"]],
+        given["persona"],
+        given["history"],
+        given["context_tokens"],
+        given["max_tokens"],
     )
     assert result.messages == case["messages"]
     assert result.dropped == case["dropped"]
@@ -120,13 +124,15 @@ def test_portrait_case(case: dict[str, Any]) -> None:
 def test_background_case(case: dict[str, Any]) -> None:
     given = case["input"]
     characters = [CASES["characters"][key] for key in given["characters"]]
-    assert background_picture_prompt(characters, given["persona"], given["history"], case["scenario"], case["asked"]) == case["prompt"]
+    prompt = background_picture_prompt(characters, given["persona"], given["history"], case["scenario"], case["asked"])
+    assert prompt == case["prompt"]
 
 
 @pytest.mark.parametrize("case", CASES["picture_cases"], ids=[case["name"] for case in CASES["picture_cases"]])
 def test_picture_case(case: dict[str, Any]) -> None:
     given = case["input"]
-    assert scene_picture_prompt([CASES["characters"][key] for key in given["characters"]], given["persona"], given["history"], given["asked"]) == case["prompt"]
+    characters = [CASES["characters"][key] for key in given["characters"]]
+    assert scene_picture_prompt(characters, given["persona"], given["history"], given["asked"]) == case["prompt"]
 
 
 
@@ -135,7 +141,12 @@ def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
     # the story model wrote "Unknown." some 12,700 times. SillyTavern's group nudge gives it a turn to answer.
     nudge = {"role": "system", "content": "[Write the next reply only as Narrator.]"}
     asked = {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "Brakka runs for the cellar."}
-    told = {"role": "narrator", "channel": "ic", "speaker_character_id": None, "content": "The storm doors are unlocked."}
+    told = {
+        "role": "narrator",
+        "channel": "ic",
+        "speaker_character_id": None,
+        "content": "The storm doors are unlocked.",
+    }
 
     def narrated(history: list[dict[str, Any]], mode: str = "narrate") -> list[dict[str, str]]:
         messages: list[dict[str, str]] = assemble_prompt(
