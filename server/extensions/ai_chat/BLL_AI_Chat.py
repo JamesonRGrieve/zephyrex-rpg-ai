@@ -335,6 +335,8 @@ MAX_BOOKS: int = LIMITS["lorebooks_per_chat"]
 LORE: dict[str, Any] = CONTRACT["lore"]
 LORE_SETTING_RANGES = {"scan_depth", "token_budget", "recursion_steps"}
 UPSTREAM_TIMEOUT_SECONDS = 120.0
+#: The formatter's reason when every item of a reply retold the story (fresh_items): none of it is saved.
+RETOLD = "it only retold the story"
 
 
 def _one_of(value: Any, allowed: Sequence[str], field: str) -> Any:
@@ -5403,7 +5405,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # narrator re-telling Fennick's own lines and the opening's beats word for word.
             items = fresh_items(items, [str(turn["content"]) for turn in story_turns], told_lines(context))
             if not items:
-                return {"reformatted": False, "reason": "it only retold the story", "runs": [], "cut": False}
+                return {"reformatted": False, "reason": RETOLD, "runs": [], "cut": False}
             result = structured_runs(items, people, seat_name)
             # Every present person's action is their action line, present tense, by construction (the operator,
             # 2026-11-24: "HOW THE FUCK ARE WE STILL NOT TAGGING ACTIONS?"): what the formatter left as narration is
@@ -6907,7 +6909,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 # The chat's multi_actor (the operator, 2026-11-24; on by default): one reply may voice several.
                 settings = getattr(_context["chat"], "group_settings", None) or {}
                 multi = settings.get("multi_actor") is not False
-                if body.generate.server_save and not flags["saved"] and str(flags["told"]).strip():
+                # A reply that only retold the story is never saved, whole, by the fallback below (run104's pell, chat
+                # da64ce42, 2026-12-06: the narrator's AI-turn tellings were three earlier lines word for word, in a
+                # loop, each saved plain once the formatter had dropped every item as retold): the page asks again with
+                # the retold spans forbidden (ChatView storyWrite, replayOf).
+                retold = reformatted is not None and reformatted.get("reason") == RETOLD
+                if body.generate.server_save and not flags["saved"] and not retold and str(flags["told"]).strip():
                     # An asynchronous turn is saved by the server (the operator, 2026-11-23: "on reconnecting the
                     # result is there"): the reformatted runs, else the reply as one line, in the shape a
                     # structured turn's `saved` has.
