@@ -1781,7 +1781,11 @@
     "hold": "hold",
     "hold_line": "the line describes none of these actions, such as a spell or a calm act not listed",
     "$action_described": "Each option says what it is in words, its numbers after (run103, 2026-12-06: \"swings her warhammer\" scored Warhammer 0.06 and hold 0.72 when Warhammer's description was only \"+4 to hit, 1d8+2 bludgeoning; melee\"; replayed with \"an attack with the warhammer (...)\", 0.98, and Pell's cudgel came to Club at 0.77). An unarmed blow is no longer a hold: the VTT offers every combatant the SRD Unarmed Strike (73613e8).",
-    "action_described": {"attack": "an attack with the {{name}} ({{summary}})", "spell": "casting {{name}} ({{summary}})", "other": "{{name}} ({{summary}})"},
+    "action_described": {
+      "attack": "an attack with the {{name}} ({{summary}})",
+      "spell": "casting {{name}} ({{summary}})",
+      "other": "{{name}} ({{summary}})"
+    },
     "hold_turn": "they do none of these this turn",
     "action_question": "It is {{name}}'s turn in the fight. {{name}}: {{who}} Which of these does {{name}} do now? Choose only one of the options listed, or {{hold}} to do nothing.",
     "target_question": "Whom does {{name}} aim at? Choose only one of these.",
@@ -1790,7 +1794,10 @@
     "target_question_line": "Whom does that line aim at? Choose only one of these.",
     "reach_unchecked": "(Distance isn't checked: every target listed is in reach.)",
     "$target_described": "A target said as a side, not a bare word (run103's brakka, replayed on dev, 2026-12-06: \"swings her warhammer at the nearest of them\" aimed at the friendly Constable Pell at 0.25, under the line-target cut, so nothing was resolved; said as sides, a foe at 0.48; Pell's \"first riverman\" held at 0.79).",
-    "target_described": {"hostile": "against {{name}}'s side", "friendly": "on {{name}}'s side"},
+    "target_described": {
+      "hostile": "against {{name}}'s side",
+      "friendly": "on {{name}}'s side"
+    },
     "$start_question": "The operator, 2026-11-25 (\"Wtf was that roll holds line about?\"): \"The half-orc's hand clenches into a fist\" started a fight with no foe in it. Anger, a threat or a brawl brewing is not yet a fight.",
     "$start_context": "The lines leading up to the latest, so a word is read in its scene (the operator, 2026-11-25, \"What did it send the decision model that it started combat?\": \"Garrow Blackthorn cuts in sharply.\", alone, was read as a blade). start_lines: how many story lines the state holds, the latest last.",
     "$start_lines_2026_12_04": "1, the latest line alone (Self Hosted AI's calibration of 272 hand-labelled run98/99 calls, 2026-12-04): with the lines before it, a fresh attack after a finished brawl read as its continuation (\"Fennick Quill smashes a bottle over the constable's head and draws his rapier.\" 0.43); alone, at 0.55, 42 of 43 attacks and 9 false starts, balanced 96.8% against 94.6%.",

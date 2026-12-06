@@ -464,11 +464,14 @@ async function buildNew(page: Page, personId: string, build: Record<string, stri
     if ((await open.count()) === 0) break;
     const select = open.first();
     const kind = ((await select.getAttribute('id')) ?? '').replace(/^creation-/, '');
-    const offered = await select.locator('option').evaluateAll((options) =>
-      options.map((one) => ({ value: (one as HTMLOptionElement).value, name: one.textContent ?? '' })),
-    );
+    const offered = await select
+      .locator('option')
+      .evaluateAll((options) =>
+        options.map((one) => ({ value: (one as HTMLOptionElement).value, name: one.textContent ?? '' })),
+      );
     const named = build[kind];
-    const pick = offered.find((one) => one.value !== '' && named !== undefined && one.name === named) ??
+    const pick =
+      offered.find((one) => one.value !== '' && named !== undefined && one.name === named) ??
       offered.find((one) => one.value !== '');
     expect(pick, `the builder offers a ${kind}`).toBeDefined();
     if (named !== undefined) expect(pick?.name, `the builder offers the ${kind} ${named}`).toBe(named);
