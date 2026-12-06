@@ -6,7 +6,19 @@ from typing import Any
 
 import pytest
 from zephyrex.extensions.ai_character.Contract import PROMPT_CASES_PATH  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.Prompt import background_picture_prompt, expression_prompt, pick_option, portrait_picture_prompt, scene_picture_prompt, split_reasoning, summary_prompt, table_gm_prompt, assemble_prompt, estimate_tokens, expand_macros  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Prompt import (  # type: ignore[import-not-found]
+    assemble_prompt,
+    background_picture_prompt,
+    estimate_tokens,
+    expand_macros,
+    expression_prompt,
+    pick_option,
+    portrait_picture_prompt,
+    scene_picture_prompt,
+    split_reasoning,
+    summary_prompt,
+    table_gm_prompt,
+)
 
 CASES: dict[str, Any] = json.loads(PROMPT_CASES_PATH.read_text(encoding="utf-8"))
 
@@ -126,7 +138,7 @@ def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
     told = {"role": "narrator", "channel": "ic", "speaker_character_id": None, "content": "The storm doors are unlocked."}
 
     def narrated(history: list[dict[str, Any]], mode: str = "narrate") -> list[dict[str, str]]:
-        return assemble_prompt(
+        messages: list[dict[str, str]] = assemble_prompt(
             characters=[CASES["characters"]["bram"]],
             speaker_id="c-bram",
             persona=None,
@@ -136,6 +148,7 @@ def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
             max_tokens=400,
             mode=mode,
         ).messages
+        return messages
 
     assert narrated([asked, told])[-1] == nudge
     # After the person's line there is a turn to answer: none.
