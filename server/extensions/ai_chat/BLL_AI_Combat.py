@@ -541,7 +541,10 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             "criteria": {**dict(COMBAT["over_fighting"]), **dict(COMBAT["over_calm"])},
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
-        answers = await chats._decide("Combat: over", asked, telling(line, rows, asked.since_id), {"over": question})
+        told = telling(line, rows, asked.since_id)
+        if only_holds(told):
+            return False  # no read of the fight's end: the streak stands (combat_turn.$hold_told)
+        answers = await chats._decide("Combat: over", asked, told, {"over": question})
         answer = (answers or {}).get("over") or {}
         calm = answer.get("choice") in COMBAT["over_calm"] and certain(answer, "Combat: over")
         # Ended only on calm checks in a row (Self Hosted AI's calibration of run98's 99 calls, 2026-12-04: the cut
@@ -823,6 +826,16 @@ CALM_READS = SharedMemo("rpgai:combat-calm", ttl=6 * 3600)
 
 #: The most saved lines one telling is read back over.
 TELLING_LINES = 12
+
+
+def only_holds(told: str) -> bool:
+    """Whether a telling says nothing but who holds ("The white-haired letter-writer holds."): no read of whether the
+    fight is over (combat_turn.$hold_told)."""
+    from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
+
+    ending = str(COMBAT["hold_told"])
+    lines = [one.strip() for one in told.split("\n") if one.strip()]
+    return bool(lines) and all(one.endswith(ending) and "." not in one[: -len(ending)] for one in lines)
 
 
 def telling(line: Any, rows: Sequence[Any], since: str | None) -> str:

@@ -1913,6 +1913,8 @@
     },
     "$over_streak": "How many calm over-checks in a row end a fight (Self Hosted AI's calibration of run98's 99 calls, 2026-12-04: the 0.2 cut is the best one, balanced 79.8%; most wrong ends were a single bystander's calm line mid-brawl).",
     "over_streak": 2,
+    "$hold_told": "A telling that only says who holds (\"The white-haired letter-writer holds.\") is no read of the fight's end: neither calm nor fighting, so the streak stands (run104's chaos-corin, chat 74181e43, 2026-12-06: two such lines, one for Mags's hold and one for Tobin's, read as 'working on an object' and ended the fight seconds after a 17-damage fire bolt left the half-orc on 1 HP). The ending of the VTT's own hold line (combat.ts combatLine).",
+    "hold_told": " holds.",
     "over_yes": "the fight is over",
     "over_no": "the fight goes on"
   },

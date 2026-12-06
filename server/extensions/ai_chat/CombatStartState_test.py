@@ -58,3 +58,15 @@ def test_a_fights_end_is_judged_over_the_whole_telling() -> None:
     assert told == "Brannoc Two-Fists roars and swings a fist at Fennick.\nThe fire sputters in the damp room."
     # Without the roll it follows (a person's own line), the line alone.
     assert telling(rows[-1], rows, None) == "The fire sputters in the damp room."
+
+
+def test_a_telling_of_holds_alone_is_no_read_of_the_fights_end() -> None:
+    # run104's chaos-corin (chat 74181e43): two narrations of "The white-haired letter-writer holds." read calm, and the
+    # fight ended with the half-orc on 1 HP.
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import only_holds
+
+    assert only_holds("The white-haired letter-writer holds.")
+    assert only_holds("Mags Thornbury holds.\nTobin Reddle holds.")
+    assert not only_holds("")
+    assert not only_holds("Mags sets down her cudgel. The room quiets. Everyone holds.")
+    assert not only_holds("Mags Thornbury holds.\nThe half-orc slumps against the bar, done.")
