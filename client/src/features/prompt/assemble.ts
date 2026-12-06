@@ -1040,7 +1040,11 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   const ownLast = group && mode !== 'impersonate' && mode !== 'continue' && window.at(-1)?.role === 'assistant';
   const tail = prefill !== '' && after.at(-1)?.role === 'assistant' ? after.slice(-1) : [];
   const nudged = ownLast
-    ? [...after.slice(0, after.length - tail.length), { role: 'system' as const, content: fill(PROMPT.group_nudge) }, ...tail]
+    ? [
+        ...after.slice(0, after.length - tail.length),
+        { role: 'system' as const, content: fill(PROMPT.group_nudge) },
+        ...tail,
+      ]
     : after;
   return { messages: [system, ...placed, ...nudged], dropped: kept, ...withVariables };
 }
