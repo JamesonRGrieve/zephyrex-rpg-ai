@@ -301,6 +301,8 @@
     "story_channels": ["ic", "roll"],
     "impersonate_prompt": "Write {{user}}'s next reply in this chat, in {{user}}'s own voice. Write only {{user}}'s part.",
     "continue_nudge": "[Continue your last message without repeating its original content.]",
+    "$group_nudge": "SillyTavern's group nudge, after a history that ends on the speaker's own line (Prompt.py; run104's brakka-narrative, chat 5b02e049, 2026-12-06: a narration asked right after the narrator's own line had no turn to answer, and looped on \"Unknown.\" for some 60k tokens).",
+    "group_nudge": "[Write the next reply only as {{char}}.]",
     "own_prompts": 20,
     "own_prompt_depth": 1000,
     "modes": ["reply", "continue", "impersonate", "table", "narrate"],

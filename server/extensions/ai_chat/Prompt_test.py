@@ -116,3 +116,30 @@ def test_picture_case(case: dict[str, Any]) -> None:
     given = case["input"]
     assert scene_picture_prompt([CASES["characters"][key] for key in given["characters"]], given["persona"], given["history"], given["asked"]) == case["prompt"]
 
+
+
+def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
+    # run104's brakka-narrative (chat 5b02e049): a narration asked right after the narrator's own line ended on it, and
+    # the story model wrote "Unknown." some 12,700 times. SillyTavern's group nudge gives it a turn to answer.
+    nudge = {"role": "system", "content": "[Write the next reply only as Narrator.]"}
+    asked = {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "Brakka runs for the cellar."}
+    told = {"role": "narrator", "channel": "ic", "speaker_character_id": None, "content": "The storm doors are unlocked."}
+
+    def narrated(history: list[dict[str, Any]], mode: str = "narrate") -> list[dict[str, str]]:
+        return assemble_prompt(
+            characters=[CASES["characters"]["bram"]],
+            speaker_id="c-bram",
+            persona=None,
+            author_note="",
+            history=history,
+            context_tokens=8192,
+            max_tokens=400,
+            mode=mode,
+        ).messages
+
+    assert narrated([asked, told])[-1] == nudge
+    # After the person's line there is a turn to answer: none.
+    assert nudge not in narrated([told, asked])
+    # A one-to-one reply on the character's own line: none (SillyTavern sends it only in groups).
+    own = {"role": "character", "channel": "ic", "speaker_character_id": "c-bram", "content": "Soup's on."}
+    assert nudge not in narrated([asked, own], mode="reply")

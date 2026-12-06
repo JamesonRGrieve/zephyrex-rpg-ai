@@ -872,6 +872,14 @@ def assemble_prompt(
             variables=with_variables,
             prefill=prefill or None,
         )
+    # A group or narrated turn whose history ends on the speaker's own line gets SillyTavern's group nudge, so there is
+    # a turn to answer
+    # (run104's brakka-narrative, chat 5b02e049, 2026-12-06: a narration asked after the narrator's own "The storm
+    # doors are unlocked." ended on it, and the story model wrote "Unknown." some 12,700 times).
+    if group and mode not in ("impersonate", "continue") and window and window[-1]["role"] == "assistant":
+        cue = {"role": "system", "content": fill(PROMPT["group_nudge"])}
+        tail = after[-1:] if prefill and after and after[-1]["role"] == "assistant" else []
+        after = [*after[: len(after) - len(tail)], cue, *tail]
     return Assembled(
         messages=[system, *placed, *after], dropped=start, variables=with_variables, prefill=prefill or None
     )

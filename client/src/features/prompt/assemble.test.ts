@@ -44,6 +44,28 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     ).toThrow('The speaker must be one of the chat’s characters');
   });
 
+  it("nudges a group turn after the speaker's own line (Prompt.py's twin)", () => {
+    // run104's brakka-narrative (chat 5b02e049): a narration after the narrator's own line looped on "Unknown.".
+    const nudge = { role: 'system', content: '[Write the next reply only as Narrator.]' };
+    const asked = { role: 'user', channel: 'ic', speaker_character_id: null, content: 'Brakka runs for the cellar.' };
+    const told = { role: 'narrator', channel: 'ic', speaker_character_id: null, content: 'The storm doors are unlocked.' };
+    const own = { role: 'character', channel: 'ic', speaker_character_id: 'c-bram', content: "Soup's on." };
+    const narrated = (history: unknown[], mode: PromptInput['mode'] = 'narrate') =>
+      assemblePrompt({
+        characters: [CHARACTERS.bram],
+        speaker_id: 'c-bram',
+        persona: null,
+        author_note: '',
+        history: history as PromptInput['history'],
+        context_tokens: 8192,
+        max_tokens: 400,
+        mode,
+      }).messages;
+    expect(narrated([asked, told]).at(-1)).toEqual(nudge);
+    expect(narrated([told, asked])).not.toContainEqual(nudge);
+    expect(narrated([asked, own], 'reply')).not.toContainEqual(nudge);
+  });
+
   it('estimates tokens from length, plus the per-message overhead', () => {
     expect(estimateTokens({ role: 'user', content: 'abcdefgh' })).toBe(6);
     expect(estimateTokens({ role: 'user', content: '' })).toBe(4);

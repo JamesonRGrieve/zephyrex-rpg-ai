@@ -1035,7 +1035,14 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   if (mode === 'continue' && last !== undefined && last.role === 'assistant') {
     return { messages: [system, ...placed.slice(0, -1), ...after, last], dropped: kept, ...withVariables };
   }
-  return { messages: [system, ...placed, ...after], dropped: kept, ...withVariables };
+  // A group or narrated turn whose history ends on the speaker's own line gets SillyTavern's group nudge, so there is a
+  // turn to answer (Prompt.py's twin; run104's brakka-narrative, chat 5b02e049: it looped on "Unknown." for 60k tokens).
+  const ownLast = group && mode !== 'impersonate' && mode !== 'continue' && window.at(-1)?.role === 'assistant';
+  const tail = prefill !== '' && after.at(-1)?.role === 'assistant' ? after.slice(-1) : [];
+  const nudged = ownLast
+    ? [...after.slice(0, after.length - tail.length), { role: 'system' as const, content: fill(PROMPT.group_nudge) }, ...tail]
+    : after;
+  return { messages: [system, ...placed, ...nudged], dropped: kept, ...withVariables };
 }
 
 /**
