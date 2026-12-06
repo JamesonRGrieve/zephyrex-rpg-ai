@@ -468,8 +468,10 @@ def _aside(line: str) -> bool:
     voice = CONTRACT["table"]["voice"]
     # The narrator's own label is no one's speech (without_narrator_label takes it off later).
     said = re.sub(r"^[\s_*\[(]+", "", without_narrator_label(line)).lower()
-    if not said or re.match(r"[^:\"\u201c\n]{1,80}:", said):
+    if not said:
         return False
+    # The opening first: "I need to clarify before proceeding: ..." (run104's chaos) has a colon, but no speaker's name
+    # starts with an assistant's opening, so it is never taken for a label.
     openings = [*voice["assistant_openings"], *voice["agent_openings"], *PLAYER_LINES["aside_openings"]]
     return any(said.startswith(str(word)) for word in openings)
 

@@ -159,7 +159,9 @@ export function unresolvedLine(actor: string): string {
  * over before Fennick's turn came; every encounter that night ended in round 1).
  */
 export function waitingLine(actor: string): string {
-  return `${actor}'s move waits for their own turn: it has not happened yet.`;
+  // A fact, not an ask: "waits for their own turn" was echoed by the narrator as "I'll wait for your action" (run104's
+  // chaos, chat 927c5de3).
+  return `${actor} has not acted yet this round.`;
 }
 
 /** Whose turn it is, when the AI runs them (`aiRuns` of their person) and they're still standing. */

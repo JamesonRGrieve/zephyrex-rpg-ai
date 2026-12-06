@@ -39,7 +39,7 @@ describe('combat', () => {
   });
 
   it("says a waiting line's move hasn't happened yet", () => {
-    expect(waitingLine('Fennick Quill')).toBe("Fennick Quill's move waits for their own turn: it has not happened yet.");
+    expect(waitingLine('Fennick Quill')).toBe('Fennick Quill has not acted yet this round.');
   });
 });
 

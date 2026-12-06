@@ -1769,7 +1769,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             // A fight its own telling ends (build96's Tavern Start: "The half-orc and his mates have disappeared into
             // the night", then Brannoc's next turn struck Fennick) is over: combat_check reads that narration, and the
             // VTT ends the encounter, before anyone takes another turn in it.
-            if (parent.id !== rolled.id) {
+            // Never while the person's line waits: a fight isn't over before the move that started it is resolved
+            // (run104's chaos, chat 927c5de3: the turns before Fennick's told a quiet room, read calm twice, and his
+            // fight ended before his bottle was ever swung).
+            if (parent.id !== rolled.id && waiting === undefined) {
               const after = await during('Checking the fight', combatCheck(chat.id, parent.id, rolled.id));
               if (after?.reason === 'over') break;
             }

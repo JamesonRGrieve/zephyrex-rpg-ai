@@ -161,6 +161,14 @@ def test_a_reply_line_in_an_assistants_voice_never_enters_the_story() -> None:
         "Narrator: I'll describe the cellar next."
     )
     assert story_reply(reply) == "The riverman's cudgel cracks against the constable's shoulder."
+    # Run104's chaos (chat 927c5de3): a reply that asked instead of telling.
+    asked = (
+        "I need to clarify before proceeding: the paunchy constable has not yet arrived.\n"
+        "Fennick Quill is hidden behind the bar.\n"
+        "Would you like to: continue the scene, or have the constable arrive now?\n"
+        "I'll wait for your action before continuing the scene."
+    )
+    assert story_reply(asked) == "Fennick Quill is hidden behind the bar."
     # Speech under a name is the speaker's own, whatever its words.
     spoken = "Brakka Ironmantle: \"I'll continue on my own, then.\"\nMags Thornbury: Let me know when you're paid up."
     assert story_reply(spoken) == spoken
