@@ -1707,6 +1707,8 @@
       "no_one": "no one",
       "$parts_per_call": "How many parts one labelling call asks about; the calls run side by side (Self Hosted AI, 2026-12-04: one call per reply put the decision tier's p95 at 4.7 s, all on one GPU).",
       "parts_per_call": 3,
+      "$calls_at_once": "How many of one reply's labelling calls are out at a time; the rest wait their turn, and none is sent once one has failed (its answers would be discarded). run105, 2026-12-07: one long reply sent 484 calls at once and held the shared decision tier in timeouts for two hours.",
+      "calls_at_once": 4,
       "tag_max_words": 6,
       "speech_verbs": [
         "says",

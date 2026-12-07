@@ -5332,21 +5332,33 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 # whole prose and labels only its parts (contract reformat.decide.parts_per_call).
                 answers: dict[str, Any] | None = {}
                 if label_asked:
+                    # The prose kept before any call goes out, so a reply whose labelling never finishes can still be
+                    # read (run105, 2026-12-07: a reply that sent 484 calls was never saved, and nothing showed it).
+                    self._reformat_snapshot(chat, leaf_id, endpoint, prose, names, who, note, None, attempt, 0.0)
                     per = max(1, int(REFORMAT["decide"].get("parts_per_call", 3)))
                     numbers = sorted({int(key.rsplit("_", 1)[1]) for key in label_asked})
                     groups = [numbers[at : at + per] for at in range(0, len(numbers), per)]
                     asked_for = SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id)
-                    got = await asyncio.gather(
-                        *(
-                            self._decide(
+                    # A few calls out at a time, on a tier other people share (contract reformat.decide.calls_at_once);
+                    # once one has failed, every answer is discarded, so the calls still waiting are not sent.
+                    out = asyncio.Semaphore(max(1, int(REFORMAT["decide"].get("calls_at_once", 4))))
+                    failed = asyncio.Event()
+
+                    async def label(group: list[int]) -> dict[str, dict[str, Any] | None] | None:
+                        async with out:
+                            if failed.is_set():
+                                return None
+                            answer = await self._decide(
                                 "reformat",
                                 asked_for,
                                 state,
                                 {key: one for key, one in label_asked.items() if int(key.rsplit("_", 1)[1]) in group},
                             )
-                            for group in groups
-                        )
-                    )
+                            if answer is None:
+                                failed.set()
+                            return answer
+
+                    got = await asyncio.gather(*(label(group) for group in groups))
                     answers = {}
                     for one in got:
                         if one is None:

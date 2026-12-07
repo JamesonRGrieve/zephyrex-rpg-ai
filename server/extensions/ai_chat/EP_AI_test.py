@@ -2387,6 +2387,50 @@ class TestGenerate:
         assert reformat["reformatted"] is True and reformat["runs"][0]["speaker_id"] == ada["id"]
         assert answer.index("event: reformat") < answer.index("event: done")
 
+    @pytest.mark.parametrize("fails", [False, True], ids=["paced", "stops-at-a-failure"])
+    def test_a_replys_labelling_calls_go_out_a_few_at_a_time(
+        self, server: TestClient, model_url: str, monkeypatch: pytest.MonkeyPatch, fails: bool
+    ) -> None:
+        # run105, 2026-12-07: one long reply sent 484 labelling calls at once and held the shared decision tier in
+        # timeouts for two hours. A few go out at a time (reformat.decide.calls_at_once), and once one has failed the
+        # ones still waiting are never sent: its answers would all be discarded.
+        import asyncio
+
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+
+        user = create_user(server)
+        ada = _cast(server, user, "character", name="Ada").json()["character"]
+        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
+        _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
+        chat = _chat(server, user, "chat", title="Chat", character_ids=[ada["id"]]).json()["chat"]
+        line = _create(server, user, "chat_message", chat_id=chat["id"], role="user", swipes=["I wait."]).json()[
+            "chat_message"
+        ]
+        five = BLL_AI_Chat.prose_parts("The rain falls. The wind howls. A door bangs. A dog barks. A bell rings.")
+        monkeypatch.setattr(BLL_AI_Chat, "prose_parts", lambda _prose: five)
+        monkeypatch.setitem(BLL_AI_Chat.REFORMAT["decide"], "parts_per_call", 1)
+        monkeypatch.setitem(BLL_AI_Chat.REFORMAT["decide"], "calls_at_once", 2)
+        out = {"now": 0, "most": 0, "calls": 0}
+
+        async def decide(_self: Any, purpose: str, _asked: Any, _state: str, questions: dict[str, Any]) -> Any:
+            if purpose != "reformat":
+                return None
+            out["calls"] += 1
+            out["now"] += 1
+            out["most"] = max(out["most"], out["now"])
+            await asyncio.sleep(0.05)
+            out["now"] -= 1
+            return None if fails else {key: None for key in questions}
+
+        monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_decide", decide)
+        asked = {"generate": {"chat_id": chat["id"], "leaf_id": line["id"], "mode": "narrate"}}
+        answer = server.post("/v1/ai_chat/generate", json=asked, headers=_headers(user))
+        assert answer.status_code == 200, answer.text
+        assert len(five) == 5
+        assert out["most"] <= 2
+        # Paced, every part is asked about; stopped, only the calls already out when the first failed were sent.
+        assert out["calls"] == (2 if fails else 5)
+
     def test_a_turn_runs_on_the_server_and_its_stream_can_be_followed_again(self, model_url: str) -> None:
         # The operator, 2026-11-23: Send posts the turn (204) and subscribes apart; a dropped subscription
         # changes nothing and a reconnect finds the reply. One client held open keeps the server's loop.
