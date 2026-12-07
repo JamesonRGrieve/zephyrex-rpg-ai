@@ -846,6 +846,18 @@ for (const [slug, script] of scripts) {
         await api(page, 'POST', `encounter/${open.id}/end`, { control: {} });
       }
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
+      // The campaign's fights before this branch, so the one it starts is told from them even when it is over before
+      // it is read (run105b: the fork's own round played its NPCs' turns and ended the fight, brannoc's jealous fork
+      // with Tobin down, before the check read the current fight).
+      const fights = async (): Promise<{ id?: string; status?: string }[]> =>
+        (
+          await api<{ encounters?: { id?: string; status?: string }[] }>(
+            page,
+            'GET',
+            `encounter?campaign_id=${chat.chat.campaign_id}&limit=1000`,
+          ).catch(() => ({ encounters: [] }))
+        ).encounters ?? [];
+      const fightsBefore = new Set((await fights()).map((one) => one.id));
       const atIndex = (await articleIds()).indexOf(String(at));
       await article.getByRole('button', { name: 'Edit' }).click();
       await article.getByLabel('Edit message').fill(fork.line);
@@ -904,7 +916,17 @@ for (const [slug, script] of scripts) {
           .toBe('running')
           .catch(() => undefined);
         let fought = await current();
-        expect(fought.status, `${fork.name}: a fight is running when the combat starts`).toBe('running');
+        if (fought.status !== 'running') {
+          // Begun and already over in the fork's own round: that fight, read back by its id.
+          const begun = (await fights()).find((one) => one.id !== undefined && !fightsBefore.has(one.id));
+          if (begun?.id && begun.status === 'ended') {
+            const ended = await api<{ encounter?: Encounter | null }>(page, 'GET', `encounter/${begun.id}/order`).catch(
+              () => ({ encounter: null }),
+            );
+            if (ended.encounter) fought = ended.encounter;
+          }
+        }
+        expect(['running', 'ended'], `${fork.name}: the fork starts a fight`).toContain(fought.status);
         // An ended fight is no longer current: it is read back by its id for who went down.
         let last = fought;
         for (let round = 0; round < rounds && fought.status === 'running'; round += 1) {
