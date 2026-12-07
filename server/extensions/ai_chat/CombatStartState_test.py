@@ -7,6 +7,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
+import zephyrex.extensions.ai_chat.BLL_AI_Chat as chat_module  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat import BLL_AI_Combat  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.BLL_AI_Combat import start_state  # type: ignore[import-not-found]
 
 
@@ -97,7 +99,6 @@ def test_a_line_read_once_is_not_read_again_for_the_fights_end(monkeypatch: Any)
     # the betrayal fight with no one down. The second check of the same line asks nothing and ends nothing.
     import asyncio
 
-    from zephyrex.extensions.ai_chat import BLL_AI_Combat
     from zephyrex.extensions.ai_chat.BLL_AI_Combat import CALM_READS
 
     line = SimpleNamespace(
@@ -129,8 +130,6 @@ def test_a_line_read_once_is_not_read_again_for_the_fights_end(monkeypatch: Any)
     async def end(*args: Any) -> None:
         ended.append(str(args[-1]))
 
-    import zephyrex.extensions.ai_chat.BLL_AI_Chat as chat_module
-
     monkeypatch.setattr(chat_module, "ChatMessageManager", Messages)
     monkeypatch.setattr(chat_module, "AIChatManager", Chats)
     monkeypatch.setattr("zephyrex.extensions.AbstractExtensionProvider.loaded_ability", lambda *_: object())
@@ -151,7 +150,6 @@ def test_a_fight_with_a_blow_this_round_or_the_last_is_never_read_as_over() -> N
     # however calm the latest line reads; nothing is asked of the decider.
     import asyncio
 
-    from zephyrex.extensions.ai_chat import BLL_AI_Combat
 
     combat = BLL_AI_Combat.CombatCheckManager.__new__(BLL_AI_Combat.CombatCheckManager)
     combat.model_registry = None

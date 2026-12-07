@@ -2237,7 +2237,13 @@
       "contents"
     ],
     "$reserved_headers": "An endpoint's extra request headers never set these: the app's own (Self Hosted AI, 2026-12-07: extra headers came for bifrost's x-bf-passthrough-extra-params).",
-    "reserved_headers": ["authorization", "content-type", "content-length", "host", "x-api-key"]
+    "reserved_headers": [
+      "authorization",
+      "content-type",
+      "content-length",
+      "host",
+      "x-api-key"
+    ]
   },
   "naming": {
     "$comment": "Name discovery (the operator, 2026-11-26: \"fresh arrivals to the tavern likely know nobody's name ... you need to test the name discovery and re titling system\"). The narrator voices everyone, so it is told the names the party hasn't learned and when one may be said: only in speech, given by its owner or said aloud by someone in earshot. A name heard in quotes is learned by the PCs present (Naming.heard_names); seeing someone is not knowing their name. Naming.hidden_names and features/chat/naming.ts hiddenNames fill {{people}}.",
