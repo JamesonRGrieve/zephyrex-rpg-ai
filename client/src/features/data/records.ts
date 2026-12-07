@@ -206,6 +206,7 @@ export const endpointSchema = z.object({
   image_size: z.string(),
   roles: z.array(z.enum(ENDPOINT_ROLES)),
   extra_body: z.record(z.string(), z.unknown()),
+  extra_headers: z.record(z.string(), z.string()).optional(),
   traits: z.record(z.string(), z.unknown()).optional(),
 });
 export type ModelEndpoint = z.infer<typeof endpointSchema>;

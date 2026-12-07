@@ -45,6 +45,7 @@ import {
 } from '~/contract';
 import { samplerProblem } from '~/features/prompt/samplers';
 import { extraBodyProblem } from '~/features/models/extraBody';
+import { extraHeadersProblem } from '~/features/models/extraHeaders';
 import { styleProblem, traitsProblem } from '~/features/models/narratorStyle';
 import { groupSettingsProblem } from '~/features/chat/groupSettings';
 import { injectionsProblem } from '~/features/chat/injections';
@@ -792,6 +793,7 @@ const ENDPOINT_COLUMNS: Columns = {
   image_size: plain('imageSize'),
   roles: jsonList('roles'),
   extra_body: jsonObject('extraBody'),
+  extra_headers: jsonObject('extraHeaders'),
   traits: jsonObject('traits'),
 };
 
@@ -823,6 +825,11 @@ const endpointFields = {
     const problem = extraBodyProblem(value);
     if (problem !== null) context.addIssue({ code: 'custom', message: problem });
   }),
+  /** Extra request headers, sent with each request to it (bifrost's passthrough header, say). */
+  extra_headers: z.record(z.string(), z.unknown()).superRefine((value, context) => {
+    const problem = extraHeadersProblem(value);
+    if (problem !== null) context.addIssue({ code: 'custom', message: problem });
+  }),
   /** Its reputation as a narrator (features/models/narratorStyle.ts), over the contract's seeds. */
   traits: z.record(z.string(), z.unknown()).superRefine((value, context) => {
     const problem = traitsProblem(value);
@@ -841,6 +848,7 @@ const endpointCreate = z.object({
   image_size: endpointFields.image_size.default(''),
   roles: endpointFields.roles.default([]),
   extra_body: endpointFields.extra_body.default({}),
+  extra_headers: endpointFields.extra_headers.default({}),
   traits: endpointFields.traits.default({}),
 });
 const endpointUpdate = z.object({ name, ...endpointFields }).partial();

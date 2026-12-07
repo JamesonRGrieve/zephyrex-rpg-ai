@@ -191,6 +191,8 @@ model ModelEndpoint {
   roles       String   @default("[]")
   /// Extra request fields (SillyTavern's additional parameters): a JSON object merged into each request.
   extraBody   String   @default("{}")
+  /// Extra request headers, sent with each request to it (contract extra_body.reserved_headers never).
+  extraHeaders String  @default("{}")
   /// Its reputation as a narrator (contract narrator_style.traits): a JSON object over the contract's seeds.
   traits      String   @default("{}")
   createdAt   DateTime @default(now())

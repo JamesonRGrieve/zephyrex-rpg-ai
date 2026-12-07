@@ -83,6 +83,7 @@ import { type CastEntity, seatPerson, worldCast, worldKnownTo } from '~/features
 import { sceneLocation } from '~/features/campaign/sceneLocation';
 import { type CharacterSheet, NO_WORLD, type WorldReader, wikiReader } from '~/lib/wikiWorld';
 import { type ExtraBody, storedExtraBody, withExtraBody } from '~/features/models/extraBody';
+import { type ExtraHeaders, storedExtraHeaders, withExtraHeaders } from '~/features/models/extraHeaders';
 import type { GroupSettings } from '~/features/chat/groupSettings';
 import type { Injection } from '~/features/chat/injections';
 import { activateLore, type LoreSettings, type LoreState } from '~/features/lore/activate';
@@ -187,6 +188,8 @@ export interface Endpoint {
   instruct_template: InstructTemplateId | InstructTemplate;
   /** Extra request fields, merged into each request it's sent (SillyTavern's additional parameters). */
   extra_body?: ExtraBody;
+  /** Extra request headers, sent with each request to it, never over the app's own. */
+  extra_headers?: ExtraHeaders;
 }
 
 /** Everything a reply needs, read as the owner sees it. */
@@ -568,6 +571,7 @@ export async function generationInputs(
       // The person's own template (A17) when it names one that is still theirs, else the built-in.
       instruct_template: instructTemplate,
       extra_body: storedExtraBody(endpointRow.extraBody),
+      extra_headers: storedExtraHeaders(endpointRow.extraHeaders),
     },
     loreState: lore.state,
     activeLore: lore.active,
@@ -953,10 +957,13 @@ async function askModel(
   const native = isNativeApi(endpoint.api) ? nativeRequest(endpoint.api, endpoint.base_url, endpoint.api_key, body) : null;
   const upstream = await fetch(native?.url ?? completionsUrl(endpoint.base_url, endpoint.api), {
     method: 'POST',
-    headers: native?.headers ?? {
-      'Content-Type': 'application/json',
-      ...(endpoint.api_key === '' ? {} : { Authorization: `Bearer ${endpoint.api_key}` }),
-    },
+    headers: withExtraHeaders(
+      native?.headers ?? {
+        'Content-Type': 'application/json',
+        ...(endpoint.api_key === '' ? {} : { Authorization: `Bearer ${endpoint.api_key}` }),
+      },
+      endpoint.extra_headers,
+    ),
     // The endpoint's extra request fields go last, over everything but the conversation's own.
     body: JSON.stringify(withExtraBody(native?.json ?? body, endpoint.extra_body)),
     signal,

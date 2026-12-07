@@ -28,7 +28,9 @@ import {
 import { type ModelEndpoint, endpoints, refreshedByRecords, instructTemplates } from '~/features/data/records';
 import { pingEndpoint } from '~/features/models/ping';
 import { readExtraBody } from '~/features/models/extraBody';
+import { readExtraHeaders } from '~/features/models/extraHeaders';
 import { ExtraBodyField, extraBodyText } from './ExtraBodyField';
+import { ExtraHeadersField, extraHeadersText } from './ExtraHeadersField';
 import { ManagedList } from './ManagedList';
 import { ModelStatus } from './ModelStatus';
 
@@ -76,6 +78,9 @@ function EndpointForm({ endpoint, done }: { endpoint: ModelEndpoint | null; done
   // Extra request fields, typed as JSON (SillyTavern's additional parameters).
   const [extraText, setExtraText] = useState(extraBodyText(endpoint?.extra_body));
   const extra = readExtraBody(extraText);
+  // Extra request headers, typed as JSON (a gateway's passthrough header, say).
+  const [headersText, setHeadersText] = useState(extraHeadersText(endpoint?.extra_headers));
+  const extraHeaders = readExtraHeaders(headersText);
   const writes = useWrites(refreshedByRecords);
   const ids = {
     name: useId(),
@@ -100,6 +105,7 @@ function EndpointForm({ endpoint, done }: { endpoint: ModelEndpoint | null; done
       roles: searching ? (['search'] as EndpointRole[]) : roles.filter((role) => role !== 'search'),
       ...(apiKey === '' ? {} : { api_key: apiKey }),
       ...('value' in extra && !searching ? { extra_body: extra.value } : {}),
+      ...('value' in extraHeaders && !searching ? { extra_headers: extraHeaders.value } : {}),
     };
     if (await writes.run(endpoint === null ? create(fields) : update(endpoint, fields), 'Not saved', 'Saved')) done();
   };
@@ -301,6 +307,7 @@ function EndpointForm({ endpoint, done }: { endpoint: ModelEndpoint | null; done
         </fieldset>
       )}
       {!searching && <ExtraBodyField text={extraText} onChange={setExtraText} />}
+      {!searching && <ExtraHeadersField text={headersText} onChange={setHeadersText} />}
       <div className='flex min-h-11 items-center justify-between gap-3'>
         <Label htmlFor={ids.isDefault}>Use for new chats</Label>
         <Switch id={ids.isDefault} checked={isDefault} onCheckedChange={setIsDefault} />
@@ -309,7 +316,7 @@ function EndpointForm({ endpoint, done }: { endpoint: ModelEndpoint | null; done
       <Button
         type='submit'
         className='h-11'
-        disabled={name.trim() === '' || baseUrl.trim() === '' || (!searching && (model.trim() === '' || 'problem' in extra))}
+        disabled={name.trim() === '' || baseUrl.trim() === '' || (!searching && (model.trim() === '' || 'problem' in extra || 'problem' in extraHeaders))}
       >
         Save
       </Button>
