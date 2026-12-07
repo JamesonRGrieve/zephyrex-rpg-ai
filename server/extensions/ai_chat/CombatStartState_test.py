@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import zephyrex.extensions.ai_chat.BLL_AI_Chat as chat_module  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat import BLL_AI_Combat  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat import BLL_AI_Combat
 from zephyrex.extensions.ai_chat.BLL_AI_Combat import start_state  # type: ignore[import-not-found]
 
 
