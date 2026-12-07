@@ -333,7 +333,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # A fight ends when the story ends it (the scenario suite, 2026-11-25, The Split Antler: the fight at the
             # troll den was still running at the town gate the next morning, so no roll was asked again). Asked of the
             # decision model each round; ended by the VTT only on a confident answer (contract decide_certainty).
-            over = await self._over(asked, chat, requester, str(going["id"]))
+            over = await self._over(asked, chat, requester, str(going["id"]), going)
             if over:
                 return CombatCheckEnvelope(
                     combat_check=CombatCheck(started=False, encounter_id=str(going["id"]), reason="over")
@@ -517,8 +517,16 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             )
         )
 
-    async def _over(self, asked: Any, chat: Any, requester: str, encounter_id: str) -> bool:
+    async def _over(
+        self, asked: Any, chat: Any, requester: str, encounter_id: str, going: Mapping[str, Any] | None = None
+    ) -> bool:
         """Whether the latest line ends the running fight; if so (confidently), the VTT ends the encounter."""
+        # Mechanics first (Zephyrex VTT 100baaf, 2026-12-07): a fight where a blow was struck this round or the last
+        # (quiet_rounds 0) is never over, however calm a line reads; Self Hosted AI's bench of run105b showed most lines
+        # of a running fight read as talk. A VTT that doesn't report quiet_rounds leaves it to the read alone.
+        quiet = (going or {}).get("quiet_rounds")
+        if isinstance(quiet, int) and quiet < 1:
+            return False
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatMessageManager, certain
         from zephyrex.extensions.ai_chat.CombatTurn import COMBAT

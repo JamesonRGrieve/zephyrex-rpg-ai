@@ -144,3 +144,17 @@ def test_a_line_read_once_is_not_read_again_for_the_fights_end(monkeypatch: Any)
     assert (first, again) == (False, False)
     assert decided == ["Combat: over"], "the same line is asked about once"
     assert ended == []
+
+
+def test_a_fight_with_a_blow_this_round_or_the_last_is_never_read_as_over() -> None:
+    # Zephyrex VTT 100baaf (quiet_rounds): a blow in the current round or the last reads 0, and the fight goes on
+    # however calm the latest line reads; nothing is asked of the decider.
+    import asyncio
+
+    from zephyrex.extensions.ai_chat import BLL_AI_Combat
+
+    combat = BLL_AI_Combat.CombatCheckManager.__new__(BLL_AI_Combat.CombatCheckManager)
+    combat.model_registry = None
+    asked = SimpleNamespace(leaf_id="calm-1", since_id=None)
+    going = {"id": "enc-hot", "status": "running", "quiet_rounds": 0}
+    assert asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-hot", going)) is False
