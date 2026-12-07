@@ -542,8 +542,14 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
         told = telling(line, rows, asked.since_id)
-        if only_holds(told):
+        if not told or only_holds(told):
             return False  # no read of the fight's end: the streak stands (combat_turn.$hold_told)
+        # A line read once is no new evidence: the streak counts lines, not checks (run105b, chat 5c70f69b: Ysolde's
+        # one line read calm at 05:18:25 and again at 05:19:47 ended the betrayal fight with no one down).
+        read_key = f"{encounter_id}:line"
+        if CALM_READS.get(read_key) == str(line.id):
+            return False
+        CALM_READS.set(read_key, str(line.id))
         answers = await chats._decide("Combat: over", asked, told, {"over": question})
         answer = (answers or {}).get("over") or {}
         calm = answer.get("choice") in COMBAT["over_calm"] and certain(answer, "Combat: over")
@@ -827,6 +833,21 @@ CALM_READS = SharedMemo("rpgai:combat-calm", ttl=6 * 3600)
 #: The most saved lines one telling is read back over.
 TELLING_LINES = 12
 
+#: A line that is only a markup fragment ("_Success_", "_Lst_"): no story to read (run105b, chat beda8ccf: two
+#: "_Success_" lines read as travelling ended the tavern brawl with no one down).
+FRAGMENT = re.compile(r"^[_*]+[\w ]{0,24}[_*]+$")
+
+
+def _story(row: Any) -> str:
+    """A saved line's text when it tells the story: in character (a roll, system or out-of-character line, such as
+    "VTT: This turn is not yet complete.", is never read as the fight's end), and not a markup fragment."""
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
+
+    if str(getattr(row, "channel", None) or "ic") != "ic":
+        return ""
+    text = str(shown_text(row)).strip()
+    return "" if FRAGMENT.match(text) else text
+
 
 def only_holds(told: str) -> bool:
     """Whether a telling says nothing but who holds ("The white-haired letter-writer holds."): no read of whether the
@@ -843,14 +864,12 @@ def telling(line: Any, rows: Sequence[Any], since: str | None) -> str:
     the line alone without. One narration is saved as many lines (each speaker's own, the action pass), so its last
     line alone is often a calm tail ("The fire sputters in the damp room"), read as the fight's end (build97's Tavern
     Start, 2026-12-04: twelve encounters ended in round 1 with no one down, and every fork's fight was gone)."""
-    from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text
-
     if not since:
-        return str(shown_text(line)).strip()
+        return _story(line)
     by_id = {str(one.id): one for one in rows}
     parts: list[str] = []
     current: Any = line
     while current is not None and str(current.id) != since and len(parts) < TELLING_LINES:
-        parts.append(str(shown_text(current)).strip())
+        parts.append(_story(current))
         current = by_id.get(str(getattr(current, "parent_id", "") or ""))
     return "\n".join(part for part in reversed(parts) if part)

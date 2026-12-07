@@ -5,6 +5,7 @@ that it started combat?": "Garrow Blackthorn cuts in sharply." alone, chat 921f1
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 from zephyrex.extensions.ai_chat.BLL_AI_Combat import start_state  # type: ignore[import-not-found]
 
@@ -70,3 +71,76 @@ def test_a_telling_of_holds_alone_is_no_read_of_the_fights_end() -> None:
     assert not only_holds("")
     assert not only_holds("Mags sets down her cudgel. The room quiets. Everyone holds.")
     assert not only_holds("Mags Thornbury holds.\nThe half-orc slumps against the bar, done.")
+
+
+def test_a_fights_end_is_never_read_from_a_fragment_or_a_system_line() -> None:
+    # run105b, chat beda8ccf: two "_Success_" lines read as travelling ended the brawl with no one down; "VTT: This
+    # turn is not yet complete." was read too.
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import telling
+
+    def row(id_: str, parent: str | None, text: str, channel: str = "ic") -> SimpleNamespace:
+        return SimpleNamespace(id=id_, parent_id=parent, role="narrator", channel=channel, swipes=[text], swipe_index=0)
+
+    rows = [
+        row("r", None, "Fennick Quill attacks the watchman: 3 damage.", channel="roll"),
+        row("a", "r", "_Success_"),
+        row("b", "a", "VTT: This turn is not yet complete.", channel="system"),
+    ]
+    assert telling(rows[-1], rows, "r") == ""
+    assert telling(rows[1], rows, None) == ""
+    kept = [*rows, row("c", "b", "The landlady's cudgel comes down hard on his shoulder.")]
+    assert telling(kept[-1], kept, "r") == "The landlady's cudgel comes down hard on his shoulder."
+
+
+def test_a_line_read_once_is_not_read_again_for_the_fights_end(monkeypatch: Any) -> None:
+    # run105b, chat 5c70f69b: one calm line read at 05:18:25 and again at 05:19:47 made the streak of two that ended
+    # the betrayal fight with no one down. The second check of the same line asks nothing and ends nothing.
+    import asyncio
+
+    from zephyrex.extensions.ai_chat import BLL_AI_Combat
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import CALM_READS
+
+    line = SimpleNamespace(
+        id="calm-1",
+        parent_id=None,
+        role="narrator",
+        channel="ic",
+        swipes=["Ysolde keeps out of reach."],
+        swipe_index=0,
+        created_at="1",
+    )
+    asked = SimpleNamespace(leaf_id="calm-1", since_id=None)
+    decided: list[str] = []
+    ended: list[str] = []
+
+    class Messages:
+        def __init__(self, **_: Any) -> None: ...
+
+        def list(self, **_: Any) -> list[Any]:
+            return [line]
+
+    class Chats:
+        def __init__(self, **_: Any) -> None: ...
+
+        async def _decide(self, purpose: str, *_: Any) -> dict[str, Any]:
+            decided.append(purpose)
+            return {"over": {"choice": "sneaking or watching", "probability": 0.9}}
+
+    async def end(*args: Any) -> None:
+        ended.append(str(args[-1]))
+
+    import zephyrex.extensions.ai_chat.BLL_AI_Chat as chat_module
+
+    monkeypatch.setattr(chat_module, "ChatMessageManager", Messages)
+    monkeypatch.setattr(chat_module, "AIChatManager", Chats)
+    monkeypatch.setattr("zephyrex.extensions.AbstractExtensionProvider.loaded_ability", lambda *_: object())
+    monkeypatch.setattr(BLL_AI_Combat, "_called", lambda _ability, *args: end(*args))
+    CALM_READS.set("enc-same", 0)
+    CALM_READS.set("enc-same:line", "")
+    combat = BLL_AI_Combat.CombatCheckManager.__new__(BLL_AI_Combat.CombatCheckManager)
+    combat.model_registry = None
+    first = asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-same"))
+    again = asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-same"))
+    assert (first, again) == (False, False)
+    assert decided == ["Combat: over"], "the same line is asked about once"
+    assert ended == []
