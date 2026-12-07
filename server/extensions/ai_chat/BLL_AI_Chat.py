@@ -86,7 +86,12 @@ from zephyrex.extensions.ai_chat.Dispositions import (  # type: ignore[import-no
     parse_status,
     scene_state,
 )
-from zephyrex.extensions.ai_chat.ExtraBody import extra_body_problem, with_extra_body  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.ExtraBody import (  # type: ignore[import-not-found]
+    extra_body_problem,
+    extra_headers_problem,
+    with_extra_body,
+    with_extra_headers,
+)
 from zephyrex.extensions.ai_chat.Gen import gen_messages  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Group import group_stops  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.GroupSettings import group_settings_problem  # type: ignore[import-not-found]
@@ -1459,6 +1464,14 @@ class EndpointChecks(PlainModel):
             raise ValueError(problem)
         return value
 
+    @field_validator("extra_headers", check_fields=False)
+    @classmethod
+    def _checked_extra_headers(cls, value: Any) -> Any:
+        problem = None if value is None else extra_headers_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
+        return value
+
     @field_validator("extra_body", check_fields=False)
     @classmethod
     def _checked_extra_body(cls, value: Any) -> Any:
@@ -1602,6 +1615,9 @@ class ModelEndpointModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta
     extra_body: dict[str, Any] = Field(
         default_factory=dict, description="Extra request fields, merged into each request it's sent"
     )
+    extra_headers: dict[str, str] = Field(
+        default_factory=dict, description="Extra request headers, sent with each request to it"
+    )
     traits: dict[str, Any] = Field(
         default_factory=dict, description="Its reputation as a narrator, over the contract's seeds for its model"
     )
@@ -1625,6 +1641,7 @@ class ModelEndpointModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta
         image_size: str = ""
         roles: list[str] = Field(default_factory=list)
         extra_body: dict[str, Any] = Field(default_factory=dict)
+        extra_headers: dict[str, str] = Field(default_factory=dict)
         traits: dict[str, Any] = Field(default_factory=dict)
 
     class Update(EndpointChecks, BaseModel):
@@ -1640,6 +1657,7 @@ class ModelEndpointModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta
         image_size: str | None = None
         roles: list[str] | None = None
         extra_body: dict[str, Any] | None = None
+        extra_headers: dict[str, str] | None = None
         traits: dict[str, Any] | None = None
 
     class Search(ApplicationModel.Search):
@@ -1694,6 +1712,7 @@ class ModelEndpointManager(AbstractBLLManager[ModelEndpointModel], RouterMixin):
         # JSON columns get no column default: an unset list is stored as [] (as every manager here does).
         kwargs.setdefault("roles", [])
         kwargs.setdefault("extra_body", {})
+        kwargs.setdefault("extra_headers", {})
         kwargs.setdefault("traits", {})
         self._check_custom_template(kwargs.get("custom_template_id"))
         if kwargs["is_default"]:
@@ -2797,10 +2816,14 @@ def upstream_request(endpoint: Any, key: str, body: dict[str, Any]) -> dict[str,
     extra = getattr(endpoint, "extra_body", None)
     if endpoint.api in NATIVE_APIS:
         native: dict[str, Any] = native_request(endpoint.api, endpoint.base_url, key, body)
-        return {**native, "json": with_extra_body(native["json"], extra)}
+        headers = with_extra_headers(native["headers"], getattr(endpoint, "extra_headers", None))
+        return {**native, "headers": headers, "json": with_extra_body(native["json"], extra)}
     return {
         "url": completions_url(endpoint.base_url, endpoint.api or "chat"),
-        "headers": {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})},
+        "headers": with_extra_headers(
+            {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})},
+            getattr(endpoint, "extra_headers", None),
+        ),
         "json": with_extra_body(body, extra),
     }
 
@@ -5386,10 +5409,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     async with httpx.AsyncClient(timeout=float(REFORMAT["timeout_seconds"])) as client:
                         answer = await client.post(
                             f"{endpoint.base_url.rstrip('/')}/chat/completions",
-                            headers={
-                                "Content-Type": "application/json",
-                                **({"Authorization": f"Bearer {key}"} if key else {}),
-                            },
+                            headers=with_extra_headers(
+                                {
+                                    "Content-Type": "application/json",
+                                    **({"Authorization": f"Bearer {key}"} if key else {}),
+                                },
+                                getattr(endpoint, "extra_headers", None),
+                            ),
                             json=with_extra_body(body, getattr(endpoint, "extra_body", None)),
                         )
                     content = answer.json()["choices"][0]["message"]["content"] if answer.status_code < 400 else None
