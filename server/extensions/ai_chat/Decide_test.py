@@ -120,6 +120,32 @@ def test_the_decision_model_gets_three_tries(monkeypatch: Any) -> None:
     assert got == {"next": {"choice": "Ada"}} and len(asked) == 3
 
 
+def test_a_busy_decider_is_asked_again_no_sooner_than_its_retry_after(monkeypatch: Any) -> None:
+    # Self Hosted AI's shim v0.3.1, 2026-12-07: 503 with Retry-After when an upstream is full; back off and retry.
+    import asyncio
+
+    from zephyrex.extensions.ai_chat import Decide
+
+    slept: list[float] = []
+    asked: list[int] = []
+
+    async def once(*_args: Any) -> Any:
+        asked.append(1)
+        if len(asked) == 1:
+            return None, {"kind": "busy", "detail": "HTTP 503: full", "retry_after": "3"}
+        return {"next": {"choice": "Ada"}}, None
+
+    async def sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(Decide, "_ask_once", once)
+    monkeypatch.setattr(Decide, "DECIDE_RETRY_SECONDS", (0.5, 0.5))
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    question = {"next": {"type": "choice", "criteria": ["Ada"]}}
+    got = asyncio.run(Decide.ask_decider("http://x", "m", "", "state", question))
+    assert got == {"next": {"choice": "Ada"}} and slept == [3.0] and len(asked) == 2
+
+
 def test_a_timeout_is_said_and_a_turns_own_decision_waits_once_more(monkeypatch: Any) -> None:
     # Zephyrex RPG's live fault, 2026-11-23: a busy decision model's timeouts were kept as silent nulls, and
     # each was tried twice more, lengthening its queue. r46: a departure's scene move timed out twice at 20 s.

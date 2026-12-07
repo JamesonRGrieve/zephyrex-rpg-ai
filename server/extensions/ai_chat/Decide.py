@@ -297,8 +297,10 @@ async def _ask_tries(
             logger.info("decide %s: timed out; once more, waiting twice as long", model)
             continue
         if attempt < len(tries) and not timed_out:
-            logger.info("decide %s: try %s gave nothing usable; again in %.1fs", model, attempt + 1, tries[attempt])
-            await asyncio.sleep(tries[attempt])
+            # A busy server's own Retry-After is waited out when longer than the try's pause.
+            pause = max(tries[attempt], float((error or {}).get("retry_after") or 0))
+            logger.info("decide %s: try %s gave nothing usable; again in %.1fs", model, attempt + 1, pause)
+            await asyncio.sleep(pause)
             continue
         break
     # The last try's answer: nothing usable in it (each question None), or None when it couldn't be asked.
@@ -398,6 +400,15 @@ async def _post(
         answer.status_code,
         int((time.monotonic() - started) * 1000),
     )
+    if answer.status_code == 503:
+        # The shim sheds load it can't serve (Self Hosted AI's v0.3.1, 2026-12-07: 503 with Retry-After when an
+        # upstream holds 16): busy, asked again no sooner than it says.
+        try:
+            wait = float(answer.headers.get("retry-after") or 0)
+        except ValueError:
+            wait = 0.0
+        busy = {"kind": "busy", "detail": f"HTTP 503: {answer.text[:200]}", "retry_after": str(wait)}
+        return None, busy, {}, queued_ms
     if answer.status_code >= 400:
         refused = f"HTTP {answer.status_code}: {answer.text[:500]}"
         return None, {"kind": "http", "detail": refused}, {}, queued_ms
