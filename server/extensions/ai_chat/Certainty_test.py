@@ -30,8 +30,11 @@ def test_a_fight_ends_only_on_a_confident_answer() -> None:
     # The scenario suite, 2026-11-25 (The Split Antler): a fight left running all the way to the town gate. Ending one
     # is as large as starting one.
     # The d1lab, 2026-11-26: a calm kind was never chosen on a fighting line, and was chosen at 0.21-0.88 after one.
-    assert not certain({"choice": "talking or bargaining calmly", "probability": 0.15}, "Combat: over")
-    assert certain({"choice": "talking or bargaining calmly", "probability": 0.21}, "Combat: over")
+    # Self Hosted AI on run105b's 45 labelled calls, 2026-12-07: at 0.2 most still-on lines read calm (29 of 42); 0.7
+    # with three distinct calm lines in a row ended no fight early.
+    assert not certain({"choice": "talking or bargaining calmly", "probability": 0.21}, "Combat: over")
+    assert not certain({"choice": "talking or bargaining calmly", "probability": 0.69}, "Combat: over")
+    assert certain({"choice": "talking or bargaining calmly", "probability": 0.71}, "Combat: over")
 
 
 def test_a_family_asks_the_model_its_setting_names_and_is_read_at_that_models_level(monkeypatch: Any) -> None:
