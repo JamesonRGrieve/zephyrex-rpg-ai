@@ -462,8 +462,11 @@ async function buildNew(page: Page, personId: string, build: Record<string, stri
   for (let round = 0; round < 16; round += 1) {
     const open = creation.locator('select:not([disabled])').filter({ has: page.locator('option[value=""]:checked') });
     if ((await open.count()) === 0) break;
-    const select = open.first();
-    const kind = ((await select.getAttribute('id')) ?? '').replace(/^creation-/, '');
+    // Held by its id: the open-choice filter stops matching it once chosen, so the wait below needs it by name
+    // (run105b, the-tavern-start-new: the last pick, species, left nothing for the filtered locator to find).
+    const id = (await open.first().getAttribute('id')) ?? '';
+    const select = id ? creation.locator(`select[id="${id}"]`) : open.first();
+    const kind = id.replace(/^creation-/, '');
     const offered = await select
       .locator('option')
       .evaluateAll((options) =>
