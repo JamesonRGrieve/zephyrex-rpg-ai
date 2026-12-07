@@ -150,7 +150,6 @@ def test_a_fight_with_a_blow_this_round_or_the_last_is_never_read_as_over() -> N
     # however calm the latest line reads; nothing is asked of the decider.
     import asyncio
 
-
     combat = BLL_AI_Combat.CombatCheckManager.__new__(BLL_AI_Combat.CombatCheckManager)
     combat.model_registry = None
     asked = SimpleNamespace(leaf_id="calm-1", since_id=None)

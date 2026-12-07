@@ -316,7 +316,11 @@ function EndpointForm({ endpoint, done }: { endpoint: ModelEndpoint | null; done
       <Button
         type='submit'
         className='h-11'
-        disabled={name.trim() === '' || baseUrl.trim() === '' || (!searching && (model.trim() === '' || 'problem' in extra || 'problem' in extraHeaders))}
+        disabled={
+          name.trim() === '' ||
+          baseUrl.trim() === '' ||
+          (!searching && (model.trim() === '' || 'problem' in extra || 'problem' in extraHeaders))
+        }
       >
         Save
       </Button>

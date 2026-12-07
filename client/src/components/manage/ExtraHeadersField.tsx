@@ -14,13 +14,7 @@ import { readExtraHeaders } from '~/features/models/extraHeaders';
 export const extraHeadersText = (value: Readonly<Record<string, string>> | undefined): string =>
   value === undefined || Object.keys(value).length === 0 ? '' : JSON.stringify(value, null, 2);
 
-export function ExtraHeadersField({
-  text,
-  onChange,
-}: {
-  text: string;
-  onChange: (text: string) => void;
-}): ReactElement {
+export function ExtraHeadersField({ text, onChange }: { text: string; onChange: (text: string) => void }): ReactElement {
   const id = useId();
   const read = readExtraHeaders(text);
   const problem = 'problem' in read ? read.problem : null;
