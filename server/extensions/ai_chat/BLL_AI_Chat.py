@@ -4108,6 +4108,27 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         except Exception as error:  # review records are extra: the reply goes on without one
             logger.info(f"no generation snapshot for chat {asked.chat_id}: {error}")
 
+    async def _label_paced(
+        self, asked: Any, state: str, questions: Mapping[str, Mapping[str, Any]], groups: Sequence[Sequence[int]]
+    ) -> list[dict[str, dict[str, Any] | None] | None]:
+        """Each group of parts' labels, a few calls out at a time on a tier other people share (contract
+        reformat.decide.calls_at_once; run105, 2026-12-07: one reply's 484 calls at once held it in timeouts for two
+        hours). Once one call has failed every answer is discarded, so the calls still waiting are never sent."""
+        out = asyncio.Semaphore(max(1, int(REFORMAT["decide"].get("calls_at_once", 4))))
+        stop = asyncio.Event()
+
+        async def label(group: Sequence[int]) -> dict[str, dict[str, Any] | None] | None:
+            async with out:
+                if stop.is_set():
+                    return None
+                asked_here = {key: one for key, one in questions.items() if int(key.rsplit("_", 1)[1]) in group}
+                answer = await self._decide("reformat", asked, state, asked_here)
+                if answer is None:
+                    stop.set()
+                return answer
+
+        return list(await asyncio.gather(*(label(group) for group in groups)))
+
     def _reformat_snapshot(
         self,
         chat: Any,
@@ -5339,26 +5360,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     numbers = sorted({int(key.rsplit("_", 1)[1]) for key in label_asked})
                     groups = [numbers[at : at + per] for at in range(0, len(numbers), per)]
                     asked_for = SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id)
-                    # A few calls out at a time, on a tier other people share (contract reformat.decide.calls_at_once);
-                    # once one has failed, every answer is discarded, so the calls still waiting are not sent.
-                    out = asyncio.Semaphore(max(1, int(REFORMAT["decide"].get("calls_at_once", 4))))
-                    failed = asyncio.Event()
-
-                    async def label(group: list[int]) -> dict[str, dict[str, Any] | None] | None:
-                        async with out:
-                            if failed.is_set():
-                                return None
-                            answer = await self._decide(
-                                "reformat",
-                                asked_for,
-                                state,
-                                {key: one for key, one in label_asked.items() if int(key.rsplit("_", 1)[1]) in group},
-                            )
-                            if answer is None:
-                                failed.set()
-                            return answer
-
-                    got = await asyncio.gather(*(label(group) for group in groups))
+                    got = await self._label_paced(asked_for, state, label_asked, groups)
                     answers = {}
                     for one in got:
                         if one is None:
