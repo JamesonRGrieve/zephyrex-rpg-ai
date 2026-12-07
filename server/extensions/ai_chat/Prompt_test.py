@@ -135,7 +135,6 @@ def test_picture_case(case: dict[str, Any]) -> None:
     assert scene_picture_prompt(characters, given["persona"], given["history"], given["asked"]) == case["prompt"]
 
 
-
 def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
     # run104's brakka-narrative (chat 5b02e049): a narration asked right after the narrator's own line ended on it, and
     # the story model wrote "Unknown." some 12,700 times. SillyTavern's group nudge gives it a turn to answer.
