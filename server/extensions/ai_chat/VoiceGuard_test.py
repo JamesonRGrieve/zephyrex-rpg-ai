@@ -72,3 +72,18 @@ def test_a_replays_spans_are_forbidden_together(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", CASES["runaway_cases"], ids=[case["name"] for case in CASES["runaway_cases"]])
 def test_a_runaway_stops_at_a_paragraph(case: dict[str, Any]) -> None:
     assert paragraph_cut(case["text"]) == case["cut"]
+
+
+def test_a_beat_that_repeats_a_prompt_instruction_is_no_story() -> None:
+    # run105e's the-tavern-start-corin, 2026-12-08: roll_told saved word for word as the narration.
+    from zephyrex.extensions.ai_chat.VoiceGuard import instruction_echo
+
+    leaked = (
+        "The table just rolled: «Corin Ashvale's attempt matches nothing the VTT can resolve in this fight: no blow"
+        " is struck.». Open your narration with exactly that outcome as it fell: a hit lands and wounds by its"
+        " damage, a miss misses, a failed check fails and a held turn is a pause. Never change, soften, skip or"
+        " re-roll it, and tell no other blow than that one."
+    )
+    assert instruction_echo(leaked)
+    assert not instruction_echo("The fire bolt sizzles past his shoulder and splashes against the wall beside him.")
+    assert not instruction_echo("")

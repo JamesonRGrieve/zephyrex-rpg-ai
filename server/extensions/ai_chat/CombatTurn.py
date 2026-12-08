@@ -229,6 +229,12 @@ def combat_pick(
     allowed = {str(one) for one in action.get("targets") or []}
     reachable = [one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed]
     named = line_target(line, reachable, about or {}, actor) if line else None
+    if named is None and line and action.get("kind") == "attack":
+        # An attack whose words fit a friend as well as a foe is aimed at the foe they fit (run105e's goblin ambush,
+        # 2026-12-08: "shoots the nearest goblin with her longbow" fitted Snikkit and Grukka, the party's own goblin
+        # guide, so no one was singled out and the fight sat in round 1 for ten turns). A friend is still struck only
+        # when the line names them alone.
+        named = line_target(line, [one for one in reachable if one.get("hostile")], about or {}, actor)
     if named is not None:
         target = named
     elif line:
@@ -256,6 +262,24 @@ def combat_pick(
         ):
             return None
     return {"action_id": action_id, "target_ids": [target]}
+
+
+def aim_choices(
+    answers: Mapping[str, Any] | None, options: Mapping[str, Any], by_action: Mapping[str, str]
+) -> list[str]:
+    """Whom the answer's action could be aimed at, by name, foes first: the person's question when their line names
+    the action and not its target. None when no action was chosen or it takes no target."""
+    chosen = ((answers or {}).get("action") or {}).get("choice")
+    action_id = by_action.get(str(chosen)) if chosen else None
+    action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
+    if action is None or not action.get("needs_target"):
+        return []
+    allowed = {str(one) for one in action.get("targets") or []}
+    reachable = [
+        one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed and one.get("name")
+    ]
+    ordered = [one for one in reachable if one.get("hostile")] + [one for one in reachable if not one.get("hostile")]
+    return list(dict.fromkeys(str(one["name"]) for one in ordered))
 
 
 def _stance_word(value: Any) -> str:

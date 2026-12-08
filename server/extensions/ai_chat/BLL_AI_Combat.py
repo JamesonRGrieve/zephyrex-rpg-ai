@@ -94,10 +94,13 @@ class CombatTurn(PlainModel):
     acted: bool
     #: Why nothing was done: "not its turn", "no action", "holds", "no decision model", "the line describes no
     #: action" (the person's turn, which stays theirs), "no attack" (the person's line is a calm one: healing,
-    #: talking, paying; the story tells it and the turn passes).
+    #: talking, paying; the story tells it and the turn passes), "which target" (the line names its action but not
+    #: whom, among ``choices``: the person is asked, and the turn stays theirs).
     reason: str = ""
     action_id: str | None = None
     target_ids: list[str] = Field(default_factory=list)
+    #: With "which target": whom the line's action can be aimed at, by name, foes first.
+    choices: list[str] = Field(default_factory=list)
     #: The VTT's result: hit, roll, damage, target_hp, target_defeated, steps…
     result: dict[str, Any] | None = None
 
@@ -166,6 +169,14 @@ def party_ids(
 
 async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
     return await call_ability(ability, *args, **kwargs)
+
+
+def foes_down(combatants: Any) -> bool:
+    """Whether a fight had foes and none is left standing: every combatant the VTT holds hostile is down. A fight with
+    no one hostile at all (sides unsettled) is never over by this."""
+    rows = [one for one in combatants or [] if isinstance(one, Mapping)]
+    hostile = [one for one in rows if one.get("disposition") == "hostile"]
+    return bool(hostile) and all(one.get("is_defeated") is True for one in hostile)
 
 
 #: Each campaign's spells, read once a while (the VTT's spells_for_campaign is a query per call, and every line asks
@@ -521,13 +532,26 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         self, asked: Any, chat: Any, requester: str, encounter_id: str, going: Mapping[str, Any] | None = None
     ) -> bool:
         """Whether the latest line ends the running fight; if so (confidently), the VTT ends the encounter."""
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+
+        # A fight with no foe left standing is over, whatever is told (run105e's the-tavern-start-pell, 2026-12-08: the
+        # rivermen were down in round 1, the only target left was Saffi Lark, the party's own, and the cellar raid ran
+        # nine more rounds of "matches nothing"). Mechanics, never a read: the VTT's own dispositions and downs.
+        if foes_down((going or {}).get("combatants")):
+            ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
+            if ending is None:
+                return False
+            try:
+                await _called(ending, requester, encounter_id)
+            except HTTPException:
+                return False
+            return True
         # Mechanics first (Zephyrex VTT 100baaf, 2026-12-07): a fight where a blow was struck this round or the last
         # (quiet_rounds 0) is never over, however calm a line reads; Self Hosted AI's bench of run105b showed most lines
         # of a running fight read as talk. A VTT that doesn't report quiet_rounds leaves it to the read alone.
         quiet = (going or {}).get("quiet_rounds")
         if isinstance(quiet, int) and quiet < 1:
             return False
-        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatMessageManager, certain
         from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
 
@@ -723,7 +747,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
     async def combat_turn_route(self, body: CombatTurnRequestEnvelope) -> CombatTurnEnvelope:
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatManager
-        from zephyrex.extensions.ai_chat.CombatTurn import combat_pick, combat_questions
+        from zephyrex.extensions.ai_chat.CombatTurn import COMBAT, aim_choices, combat_pick, combat_questions
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id
 
         asked = body.combat_turn
@@ -775,8 +799,6 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             # What kind of line it is, asked with the rest (the d1lab's over_kinds, AUC 1.00): a calm line is no
             # attack, whatever option it might be bent into (build96's Tavern Start: "casts Cure Wounds on the
             # half-orc's broken knuckles" was taken as "attacks Brannoc, 7 damage").
-            from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
-
             questions = {
                 **questions,
                 "kind": {
@@ -788,8 +810,10 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         answers = await chats._decide("Combat: person's turn" if by_line else "Combat: turn", asked, state, questions)
         if answers is None:
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no decision model"))
-        if by_line and ((answers.get("kind") or {}).get("choice") in COMBAT["over_calm"]):
-            # Their turn is what the story tells of that line; the order moves on.
+        kind = (answers.get("kind") or {}).get("choice") if by_line else None
+        if kind in COMBAT["over_calm"] or kind in COMBAT["turn_without_blow"]:
+            # Their turn is what the story tells of that line; the order moves on. A dodge or an order called mid-fight
+            # is a turn taken with no blow (contract combat_turn.$turn_without_blow).
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no attack"))
         about: dict[str, str] = {}
@@ -816,6 +840,12 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             answers, options, by_action, by_target, line_text if by_line else None, about, name if by_line else ""
         )
         if pick is None and by_line:
+            # The line names its action but not whom (run105e, 2026-12-08: Brakka's and Garrow's "at the nearest of
+            # them" in a fight they started, ten turns each of "matches nothing"): the person is asked whom, among the
+            # action's own targets, and the turn stays theirs until they answer.
+            whom = aim_choices(answers, options, by_action)
+            if len(whom) > 1:
+                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="which target", choices=whom))
             # Their line describes none of the options: the turn stays theirs, for them to say again.
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the line describes no action"))
         if pick is None:

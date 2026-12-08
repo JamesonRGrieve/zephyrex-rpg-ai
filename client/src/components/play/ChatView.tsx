@@ -201,6 +201,7 @@ import {
   combatTurn,
   currentEncounter,
   fightRefusal,
+  gmRuns,
   nextTurn,
 } from '~/features/chat/combat';
 import { EntityLinksProvider, linkableEntities } from './EntityLinks';
@@ -1637,7 +1638,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     try {
       const seat = play.playingId;
       const party = new Set(play.aiIds);
-      const aiRuns = (personId: string) => (chat.seat === 'gm' ? party.has(personId) : personId !== seat);
+      // At the GM's table the AI runs the party and the bystanders, the GM every NPC on a side (combat.ts gmRuns).
+      const aiRuns = (personId: string) =>
+        chat.seat === 'gm'
+          ? !gmRuns(
+              encounter?.combatants.find((one) => one.personId === personId),
+              party,
+            )
+          : personId !== seat;
       const now = encounter.combatants.find((one) => one.id === encounter?.currentId);
       // A fight the VTT started but whose order isn't running (no one's turn: initiative not rolled, or its
       // sides not settled) is said, and the round goes on with the story rather than stopping without a word
@@ -1672,11 +1680,25 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // At the GM's table the GM runs every NPC: the GM's line on an NPC's turn is that NPC's action, resolved by the
         // VTT like a player's own (run98's gm-hooks: "Mags vaults the bar with her cudgel" on Mags's turn was passed with
         // nothing resolved, and the round never came back to the party).
-        const gmRuns = chat.seat === 'gm' && after.role !== 'character' && !party.has(now.personId);
-        const own =
-          (after.role === 'character' && after.speaker_character_id === now.personId) || gmRuns
+        const gmTurn = chat.seat === 'gm' && after.role !== 'character' && !aiRuns(now.personId);
+        let own =
+          (after.role === 'character' && after.speaker_character_id === now.personId) || gmTurn
             ? await during(`${now.name}'s turn`, combatTurn(chat.id, encounter.id, now.personId, after.id))
             : null;
+        if (own !== null && own.reason === 'which target' && own.choices.length > 1) {
+          // The line names its action but not whom (run105e, 2026-12-08: Brakka's "at the nearest of them", ten turns
+          // of "matches nothing"): the GM asks, the options only the action's own targets, and the pick aims the line.
+          const choices = own.choices;
+          const picked = await new Promise<string | null>((resolve) =>
+            setAsking({ prompt: `Whom does ${now.name} strike?`, options: choices, asker: 'The GM', resolve }),
+          );
+          if (picked !== null && picked !== '') {
+            const index = after.swipe_index ?? 0;
+            const swipes = after.swipes.map((old, at) => (at === index ? aimAt(old, now.name, picked) : old));
+            await update(after, { swipes });
+            own = await during(`${now.name}'s turn`, combatTurn(chat.id, encounter.id, now.personId, after.id));
+          }
+        }
         if (own !== null && own.acted) {
           const names = own.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
@@ -1690,9 +1712,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           });
           setLeafId(rolled.id);
           // The GM tells their own NPC's blow: the roll line only, never the AI narrating over them.
-          parent = gmRuns ? rolled : ((await narrateAfter(rolled.id)) ?? rolled);
+          parent = gmTurn ? rolled : ((await narrateAfter(rolled.id)) ?? rolled);
           encounter = (await currentEncounter(campaignId)) ?? encounter;
-        } else if (gmRuns) {
+        } else if (gmTurn) {
           // An NPC's turn the GM's line resolved nothing for (a word, a calm act): the order moves on to the party, once
           // (combat_turn passes a turn no one could act on itself, so it is passed here only if it still stands).
           const still = await currentEncounter(campaignId);
@@ -1716,12 +1738,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const after = await during('Checking the fight', combatCheck(chat.id, parent.id, calm));
           if (after?.reason === 'over') return parent;
           encounter = (await currentEncounter(campaignId)) ?? encounter;
-        } else if (own !== null && own.reason === 'the line describes no action') {
+        } else if (own !== null && (own.reason === 'the line describes no action' || own.reason === 'which target')) {
           notify('What does your character do?', 'Your line names none of the actions open to you in this fight.');
           // The story still answers the line (live run, 2026-11-24: a fight with no legal target ended the round
           // without a word); the narrator tells what happens, the VTT's order waits for a real action. A roll line
           // says nothing was resolved, so the narration never lands the blow itself (unresolvedLine).
-          return (await narrateAfter((await unresolved(now.name)).id)) ?? parent;
+          const missed = await unresolved(now.name);
+          const answered = (await narrateAfter(missed.id)) ?? parent;
+          // And the fight is checked: one with no foe left standing is over (run105e's the-tavern-start-pell,
+          // 2026-12-08: the rivermen were down, and nine more lines each matched nothing in a fight never checked).
+          if (answered.id !== missed.id) await during('Checking the fight', combatCheck(chat.id, answered.id, missed.id));
+          return answered;
         } else if (own === null && after.role === 'character' && after.speaker_character_id === now.personId) {
           // The VTT refused the seat's turn (build60's live run, 2026-11-24: "This campaign's game system has no
           // rules pack yet; use a check instead"): the line is still answered, by the narrator, and the order

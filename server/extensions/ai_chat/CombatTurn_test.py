@@ -559,3 +559,56 @@ def test_a_place_word_or_a_half_word_names_no_one() -> None:
     }
     line = "Brakka Ironmantle wades into the brawl beside the others and punches the half-orc's mate in the jaw."
     assert line_target(line, lantern, about, "Brakka Ironmantle") == "brannoc"
+
+
+def test_a_turn_without_a_blow_is_a_fighting_kind_and_never_an_attack() -> None:
+    # run105e's the-tavern-start-ysolde, 2026-12-08: an order called mid-fight matched no option, kept the turn, and the
+    # fight never left round 1. A dodge or an order passes the turn; an attack or grapple that matches nothing doesn't.
+    from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
+
+    without = set(COMBAT["turn_without_blow"])
+    assert without <= set(COMBAT["over_fighting"])
+    assert "calling orders or taunts mid-fight" in without
+    assert "dodging, blocking or taking cover from an attack" in without
+    assert "attacking or striking someone" not in without
+    assert "grappling, shoving or tripping someone" not in without
+
+
+def test_an_attack_that_fits_a_friend_and_a_foe_is_aimed_at_the_foe() -> None:
+    # run105e's goblin ambush, 2026-12-08: "shoots the nearest goblin with her longbow" fitted Snikkit and Grukka, the
+    # party's own goblin guide; no one was singled out, and the fight sat in round 1 for ten turns.
+    _questions, by_action, by_target = combat_questions(OPTIONS, "Ilsa", "", by_line=True)
+    about = {"p-bram": "Bram, a goblin guide", "p-wren": "Wren, a goblin raider"}
+    unsure = {"action": {"choice": "Longsword"}, "target": {"choice": "Bram", "probability": 0.29}}
+    line = "Ilsa slashes at the nearest goblin"
+    assert combat_pick(unsure, OPTIONS, by_action, by_target, line, about, "Ilsa") == {
+        "action_id": "attack:longsword",
+        "target_ids": ["p-wren"],
+    }
+    # A friend named alone is still the one struck.
+    assert (combat_pick(unsure, OPTIONS, by_action, by_target, "Ilsa slashes at Bram", about, "Ilsa") or {}).get(
+        "target_ids"
+    ) == ["p-bram"]
+
+
+def test_a_fight_with_every_foe_down_is_over_and_one_with_no_sides_is_not() -> None:
+    # run105e's the-tavern-start-pell, 2026-12-08: the rivermen were down in round 1, and the raid ran nine more rounds.
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import foes_down
+
+    rivermen = {"name": "Ysolde's Rivermen", "disposition": "hostile", "is_defeated": True}
+    pell = {"name": "Constable Dunstan Pell", "disposition": "friendly", "is_defeated": False}
+    saffi = {"name": "Saffi Lark", "disposition": "neutral", "is_defeated": False}
+    assert foes_down([rivermen, pell, saffi])
+    assert not foes_down([{**rivermen, "is_defeated": False}, pell])
+    assert not foes_down([pell, saffi])
+    assert not foes_down(None)
+
+
+def test_a_line_with_its_action_and_no_target_asks_whom_foes_first() -> None:
+    # run105e, 2026-12-08: Brakka's "swings her warhammer at the nearest of them", ten turns of "matches nothing".
+    from zephyrex.extensions.ai_chat.CombatTurn import aim_choices
+
+    _questions, by_action, _by_target = combat_questions(OPTIONS, "Brakka", "", by_line=True)
+    assert aim_choices({"action": {"choice": "Longsword"}}, OPTIONS, by_action) == ["Wren", "Bram"]
+    assert aim_choices({"action": {"choice": "hold"}}, OPTIONS, by_action) == []
+    assert aim_choices(None, OPTIONS, by_action) == []

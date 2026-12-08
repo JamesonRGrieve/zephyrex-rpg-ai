@@ -10,7 +10,7 @@
  */
 import { PLAYER_LINES, STRUCTURED } from '~/contract';
 import { type Manner, type PlayerLine, formatPlayerLines } from './playerLines';
-import { echoOf, replayOf, seatCut } from './voiceGuard';
+import { echoOf, instructionEcho, replayOf, seatCut } from './voiceGuard';
 
 export type ItemKind = (typeof STRUCTURED.kinds)[number];
 
@@ -248,7 +248,7 @@ export function structuredRuns(
     if (!item.closed || !(STRUCTURED.kinds as readonly string[]).includes(kind ?? '')) continue;
     const whole = item.text.trim();
     // A beat that only echoes the person's own latest line is no answer to it (the operator's play-test).
-    if (whole === '' || (kind !== 'say' && latest !== '' && echoOf(whole, latest))) continue;
+    if (whole === '' || instructionEcho(whole) || (kind !== 'say' && latest !== '' && echoOf(whole, latest))) continue;
     const said = kind === 'narrate' ? null : (item.fields.speaker ?? '').trim() || null;
     if (said !== null && seatName !== '' && same(said, seatName)) return { runs, cut: true };
     // Narration keeps what happens to the seat and ends at what it would have them do (seatCut).

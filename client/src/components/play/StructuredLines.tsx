@@ -274,7 +274,10 @@ export function StructuredLines({
                 </figcaption>
               )}
               <blockquote className={cn('relative mb-4 [overflow-wrap:anywhere]', BUBBLE[line.manner])}>
-                <Linked text={told(line.text)} />
+                {/* Words said aloud, as said: a name in speech was heard (shownText leaves a quoted name; a bubble's
+                    text has no quotes left to say so). run105e's down-the-silverrun, 2026-12-08: Redeye Jask's "One-eyed
+                    Jask takes no prisoners" was shown as "One-eyed a one-eyed river pirate in a red bandana…". */}
+                <Linked text={line.text} />
                 {/* From the bubble's lower edge to a point below and left of it, toward the speaker's portrait. */}
                 <svg
                   aria-hidden

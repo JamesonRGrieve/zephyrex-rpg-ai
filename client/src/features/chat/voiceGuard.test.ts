@@ -57,3 +57,17 @@ describe('the voice guard cases both twins run', () => {
     expect(parts.every((part) => part.speaker_id === null && Reflect.get(part, 'speaker_name') == null)).toBe(true);
   });
 });
+
+// run105e's the-tavern-start-corin, 2026-12-08: roll_told saved word for word as the narration.
+describe('instructionEcho', () => {
+  it("drops a beat that repeats the prompt's own instruction, never a story line", async () => {
+    const { instructionEcho } = await import('./voiceGuard');
+    const leaked =
+      "The table just rolled: «Corin Ashvale's attempt matches nothing the VTT can resolve in this fight: no blow is " +
+      'struck.». Open your narration with exactly that outcome as it fell: a hit lands and wounds by its damage, a ' +
+      'miss misses, a failed check fails and a held turn is a pause. Never change, soften, skip or re-roll it, and ' +
+      'tell no other blow than that one.';
+    expect(instructionEcho(leaked)).toBe(true);
+    expect(instructionEcho('The fire bolt sizzles past his shoulder and splashes against the wall beside him.')).toBe(false);
+  });
+});

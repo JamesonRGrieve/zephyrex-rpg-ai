@@ -15,6 +15,7 @@ import {
 } from '@zephyrex/vtt-play';
 import { type NamedPerson, caption, shownName } from '~/features/chat/naming';
 import { mapChoices } from '~/features/play/seatActions';
+import { asSeat, seatTokenId, withoutTokens } from '~/features/play/seatView';
 import { LoadProblem } from 'zephyrex/ui/load-problem';
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -89,6 +90,7 @@ export function MapView({
         {views}
         <ScopeMap
           campaignId={campaignId}
+          asPlayer={!gm}
           onOpenRecord={(personId) => onOpenRecord?.(personId)}
           onOpenScene={() => setView('scene')}
         />
@@ -150,11 +152,17 @@ function PlayScene({
   naming: readonly NamedPerson[];
 }): ReactElement {
   const client = useClient();
-  const scene = useSceneView(sceneId);
+  // A player's seat sees through its own token (features/play/seatView): found on the first read, then asked for.
+  const [seat, setSeat] = useState<{ scene: string; token: string } | null>(null);
+  const scene = useSceneView(sceneId, gm || seat?.scene !== sceneId ? undefined : seat.token, { asPlayer: !gm });
   const [announcement, setAnnouncement] = useState('');
   const { data: loaded } = scene;
+  const found = !gm && loaded.state === 'ready' ? seatTokenId(loaded.view, seatPersonId) : undefined;
+  // Kept as the render reads it (React's adjusting state while rendering), never from an effect.
+  if (found !== undefined && (seat?.scene !== sceneId || seat.token !== found)) setSeat({ scene: sceneId, token: found });
   if (loaded.state === 'loading') return <SkeletonRows rows={4} />;
   if (loaded.state === 'failed') return <LoadProblem what='the map' error={loaded.error} onRetry={scene.retry} />;
+  const seen = gm ? loaded.view : found === undefined ? withoutTokens(loaded.view) : asSeat(loaded.view);
   // The tokens as the party knows them (the operator, 2026-12-04: "Map also leaks character names"): a person no PC
   // has learned the name of is labelled by their description. The GM sees every name.
   const data = gm
@@ -162,8 +170,8 @@ function PlayScene({
     : {
         ...loaded,
         view: {
-          ...loaded.view,
-          tokens: loaded.view.tokens.map((one) => (one.name ? { ...one, name: caption(shownName(one.name, naming)) } : one)),
+          ...seen,
+          tokens: seen.tokens.map((one) => (one.name ? { ...one, name: caption(shownName(one.name, naming)) } : one)),
         },
       };
   const move = (one: ViewToken, x: number, y: number): void => {

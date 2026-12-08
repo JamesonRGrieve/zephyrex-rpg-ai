@@ -292,8 +292,8 @@
   "prompt": {
     "$person_invariants": "A person's invariants (wiki person.invariants; the operator, 2026-11-28): the lines they never cross, after their personality in every prompt that voices or describes them.",
     "person_invariants": "Lines {{char}} never crosses, whatever happens:",
-    "$story_retry": "An AI line the story checks found contradicting the game (StoryChecks.py; the operator, 2026-11-28), written once more with what it got wrong named.",
-    "story_retry": "Your last answer contradicted the game: {{note}} Write it again so that it agrees with that, keeping everything else.",
+    "$story_retry": "An AI line the story checks found contradicting the game (StoryChecks.py; the operator, 2026-11-28), written once more with what it got wrong named. Story lines only: run105e's the-tavern-start-pell, 2026-12-08, the rewrite came back as a note to the writer (\"Your narration contradicts the last roll ... Please write your narration to match\") and was saved as narration.",
+    "story_retry": "Your last answer contradicted the game: {{note}} Write it again so that it agrees with that, keeping everything else. Answer with the story's own lines only, as before: never a note, an instruction or a word about the narration or the roll.",
     "default_system_prompt": "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character, and write only {{char}}'s part. Never write what {{user}} says, does, thinks or feels, and never speak or act for anyone else. Keep it short: one to three short paragraphs, in proportion to the line you answer; a small action gets a small reaction, or none.",
     "author_note_depth": 4,
     "characters_per_token": 4,
@@ -1915,6 +1915,11 @@
       "working on an object": "picking a lock, opening a box, searching, reading",
       "sneaking or watching": "creeping, waiting in the shadows, keeping watch"
     },
+    "$turn_without_blow": "A person's line of one of these fighting kinds is a turn taken with no blow: the story tells it and the order moves on, as a calm line does. Its words match none of the VTT's options, so before this the turn stayed theirs for good (run105e's the-tavern-start-ysolde, 2026-12-08: Ysolde \"calls her rivermen on from the alley mouth and keeps out of reach\" ten times, each \"matches nothing\", and the fight never left round 1).",
+    "turn_without_blow": [
+      "dodging, blocking or taking cover from an attack",
+      "calling orders or taunts mid-fight"
+    ],
     "$over_streak": "How many calm over-checks in a row end a fight (Self Hosted AI's calibration of run98's 99 calls, 2026-12-04: the 0.2 cut is the best one, balanced 79.8%; most wrong ends were a single bystander's calm line mid-brawl). Then 3 (Self Hosted AI, run105b's 45 labelled calls, 2026-12-07): at 0.7 a streak of 3 ended no fight early and caught 2 of 3 true ends, an interim until the question asks about the fight rather than the line.",
     "over_streak": 3,
     "$hold_told": "A telling that only says who holds (\"The white-haired letter-writer holds.\") is no read of the fight's end: neither calm nor fighting, so the streak stands (run104's chaos-corin, chat 74181e43, 2026-12-06: two such lines, one for Mags's hold and one for Tobin's, read as 'working on an object' and ended the fight seconds after a 17-damage fire bolt left the half-orc on 1 HP). The ending of the VTT's own hold line (combat.ts combatLine).",
@@ -2196,6 +2201,15 @@
     "$comment": "Schema-constrained turns (the operator, 2026-11-21: \"Still fucking up dialogue with the narrator and character sections\"): generate with structured:true asks a chat API for JSON matching this schema (response_format json_schema), streams each item as item_start/item_text/item_end, and saves each speaker's run as its own message (person, saved, done). A model that answers prose instead falls back to plain deltas. features/chat/structured.ts, ai_chat/Structured.py, contract/structured-cases.json.",
     "kinds": ["narrate", "say", "do"],
     "schema_name": "turn",
+    "$instruction_echo": "A beat that only repeats one of these prompt instructions (their placeholders left out) is no story: dropped like an echo of the person's line (run105e, 2026-12-08: the-tavern-start-corin and down-the-silverrun saved roll_told word for word as narration).",
+    "instruction_echo": [
+      "roll_told",
+      "story_retry",
+      "mechanics_retry",
+      "canon_prompt",
+      "replay_prompt",
+      "forbid_prompt"
+    ],
     "echo_overlap": 0.6,
     "retry": "Your last answer only repeated the player's own line or wrote what {{seat_name}} does. Answer again with what happens next: how the world and everyone else respond. Never repeat the player's words; never write for {{seat_name}}.",
     "voice_instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat of {{char}}'s own turn, in order: kind \"say\" ({{char}}'s words alone, no quotes, with target, whom it's said to or null, and manner: {{manners}}) or \"do\" (one thing {{char}} does, starting with a verb, without the name). speaker is always \"{{char}}\". Only {{char}}'s own words and deeds: never the room, anyone else, what anyone else does or says, or what the player sees or notices. The narrator tells all of that, so leave it out rather than put it in {{char}}'s mouth or hands. Never write for {{seat_name}}.",

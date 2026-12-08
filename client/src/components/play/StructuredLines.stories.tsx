@@ -106,6 +106,25 @@ export const AStrangerByDescription: Story = {
   },
 };
 
+/**
+ * A stranger's name said aloud stays as said in the bubble: it was heard (run105e's down-the-silverrun, 2026-12-08:
+ * "One-eyed Jask takes no prisoners" was shown as "One-eyed a one-eyed river pirate…"); the caption still describes.
+ */
+export const AStrangerNamingHimself: Story = {
+  args: {
+    speaker: 'Narrator',
+    naming: [{ name: 'Redeye Jask', unnamed_as: 'a one-eyed river pirate', known: false }],
+    lines: [
+      { kind: 'say', speaker: 'Redeye Jask', target: null, manner: 'speak', text: 'One-eyed Jask takes no prisoners!' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('One-eyed Jask takes no prisoners!')).toBeInTheDocument();
+    await expect(canvas.getByText('A one-eyed river pirate')).toBeInTheDocument();
+  },
+};
+
 const MANNERS: ShownLine[] = [
   { kind: 'say', speaker: 'Osk', target: null, manner: 'speak', text: 'Hold the line.' },
   { kind: 'say', speaker: 'Osk', target: 'Wren', manner: 'whisper', text: 'Watch the door.' },

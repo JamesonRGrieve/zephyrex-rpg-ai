@@ -497,6 +497,13 @@
       }
     },
     "rpg_builder": {
+      "finish_build": {
+        "args": ["requester_id", "person_id"],
+        "returns": "{person}",
+        "required": false,
+        "reads": [],
+        "for": "a described character's sheet finished once every open choice is picked (run105e's described, 2026-12-08)"
+      },
       "builder_choices": {
         "args": ["requester_id", "person_id"],
         "returns": "{choices}",

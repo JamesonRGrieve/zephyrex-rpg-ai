@@ -11,6 +11,8 @@ export interface Combatant {
   name: string;
   personId: string | null;
   defeated: boolean;
+  /** Its stance toward the party in this fight (friendly, neutral, hostile), as the VTT gives it; null if unsaid. */
+  disposition?: string | null;
 }
 
 export interface Encounter {
@@ -42,12 +44,14 @@ export function readEncounter(raw: unknown): Encounter | null {
     if (typeof cid !== 'string') return [];
     const person = of('person_id');
     const name = of('name');
+    const disposition = of('disposition');
     return [
       {
         id: cid,
         name: typeof name === 'string' ? name : 'Someone',
         personId: typeof person === 'string' ? person : null,
         defeated: of('is_defeated') === true,
+        disposition: typeof disposition === 'string' ? disposition : null,
       },
     ];
   });
@@ -78,6 +82,8 @@ export interface CombatTurn {
   reason: string;
   targetIds: string[];
   result: Record<string, unknown> | null;
+  /** With "which target": whom the line's action can be aimed at, by name, foes first. */
+  choices: string[];
 }
 
 /** An AI-run combatant's turn, decided among the VTT's options and taken by the VTT; null on any failure. */
@@ -105,7 +111,9 @@ export async function combatTurn(
   const result = Reflect.get(Object(answer), 'result');
   const reason = Reflect.get(Object(answer), 'reason');
   const targets = Reflect.get(Object(answer), 'target_ids');
+  const choices = Reflect.get(Object(answer), 'choices');
   return {
+    choices: Array.isArray(choices) ? choices.filter((one): one is string => typeof one === 'string') : [],
     acted: Reflect.get(Object(answer), 'acted') === true,
     targetIds: Array.isArray(targets) ? targets.filter((one): one is string => typeof one === 'string') : [],
     reason: typeof reason === 'string' ? reason : '',
@@ -132,6 +140,37 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
     const hpLeft = typeof result.target_hp === 'number' && dealt !== '' ? `; ${result.target_hp} HP left` : '';
     const fell = result.target_defeated === true ? '; down' : '';
     return `${actor} casts at ${who}: ${ability} save against DC ${result.save_dc}${rolled}: ${result.saved === true ? 'saved' : 'failed'}${dealt}${hpLeft}${fell}.`;
+  }
+  // A spell that strikes without a roll or a save (the VTT's Magic Missile, 2026-12-08: its darts from the spell's own
+  // text): what it dealt, never a hit or a miss the dice didn't decide. No d20 was rolled: natural_roll is null and roll 0.
+  if (
+    result.hit === true &&
+    typeof result.slot_level === 'number' &&
+    typeof result.save_dc !== 'number' &&
+    typeof result.natural_roll !== 'number' &&
+    (typeof result.roll !== 'number' || result.roll === 0)
+  ) {
+    const who = targets.join(', ') || 'the target';
+    const dealt = typeof result.damage === 'number' ? `${result.damage} damage` : 'it strikes';
+    const hpLeft = typeof result.target_hp === 'number' ? `; ${result.target_hp} HP left` : '';
+    const fell = result.target_defeated === true ? '; down' : '';
+    return `${actor} casts at ${who}: ${dealt}${hpLeft}${fell}.`;
+  }
+  // A monster's Multiattack (the VTT's strikes[], 2026-12-08): each strike's roll, how many hit, the whole damage.
+  const strikes = Array.isArray(result.strikes)
+    ? (result.strikes as unknown[]).filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null)
+    : [];
+  if (strikes.length > 1) {
+    const whom = targets.length > 0 ? ` ${targets.join(', ')}` : '';
+    const times = strikes.length === 2 ? 'twice' : strikes.length === 3 ? 'three times' : `${strikes.length} times`;
+    const rolls = strikes.map((one) => one.roll).filter((roll): roll is number => typeof roll === 'number');
+    const rolled = rolls.length > 0 ? ` (rolled ${rolls.join(', ')})` : '';
+    const hits = strikes.filter((one) => one.hit === true).length;
+    const landed = hits === 0 ? 'all miss' : `${hits} ${hits === 1 ? 'hit' : 'hits'}`;
+    const damage = typeof result.damage === 'number' && hits > 0 ? `, ${result.damage} damage` : '';
+    const left = typeof result.target_hp === 'number' && hits > 0 ? `; ${result.target_hp} HP left` : '';
+    const down = result.target_defeated === true ? '; down' : '';
+    return `${actor} attacks${whom} ${times}${rolled}: ${landed}${damage}${left}${down}.`;
   }
   const roll = result.roll;
   const rolled = typeof roll === 'number' ? ` (rolled ${roll})` : '';
@@ -165,6 +204,18 @@ export function waitingLine(actor: string): string {
 }
 
 /** Whose turn it is, when the AI runs them (`aiRuns` of their person) and they're still standing. */
+/**
+ * Whom the GM's seat runs in a fight: an NPC on a side (hostile or friendly to the party), never a party member and
+ * never a bystander. A neutral NPC in the order is run by the AI like the party, so the GM's line waits for the next
+ * NPC who is in the fight (run105e's gm-hooks, 2026-12-08: nine bystanders in the river-men brawl each took one GM
+ * line, "has the rivermen press the attack" landed on a bystander's turn nine times in ten, and ten lines moved
+ * the order one round).
+ */
+export function gmRuns(combatant: Combatant | undefined, party: ReadonlySet<string>): boolean {
+  if (combatant === undefined || combatant.personId === null || party.has(combatant.personId)) return false;
+  return combatant.disposition !== 'neutral';
+}
+
 export function aiTurn(encounter: Encounter, aiRuns: (personId: string) => boolean): Combatant | null {
   const now = encounter.combatants.find((one) => one.id === encounter.currentId);
   if (now === undefined || now.defeated || now.personId === null || !aiRuns(now.personId)) return null;

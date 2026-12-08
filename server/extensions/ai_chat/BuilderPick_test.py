@@ -95,3 +95,35 @@ def test_the_route_picks_in_step_order_and_leaves_what_it_cannot(monkeypatch: py
     assert chosen == [("class", "t-wizard")]
     assert result.builder_pick.picked == [{"kind": "class", "trait_id": "t-wizard", "name": "Wizard"}]
     assert result.builder_pick.left == ["species"]
+
+
+def test_the_route_finishes_the_sheet_once_every_choice_is_picked(monkeypatch: pytest.MonkeyPatch) -> None:
+    # run105e's described, 2026-12-08: choices alone left Garrow Venn with no scores, hit points or kit.
+    state: dict[str, Any] = {"class": None}
+
+    async def read(_requester: str, _person: str) -> dict[str, Any]:
+        return {"steps": [_step(1, "class", state["class"], [FIGHTER, WIZARD])]}
+
+    async def choose(_requester: str, _person: str, kind: str, trait_id: str) -> dict[str, Any]:
+        state[kind] = {"trait_id": trait_id, "name": trait_id}
+        return {}
+
+    finished: list[str] = []
+
+    async def finish(_requester: str, person: str) -> dict[str, Any]:
+        finished.append(person)
+        return {"pregen": {"built": True}}
+
+    abilities = {"builder_choices": read, "choose": choose, "finish_build": finish}
+    monkeypatch.setattr(BLL_AI_Chat, "loaded_ability", lambda _registry, _ext, name: abilities.get(name))
+
+    async def decide(_purpose: str, _asked: Any, _state: str, _questions: dict[str, Any]) -> dict[str, Any]:
+        return {"pick": {"choice": "Fighter"}}
+
+    manager = SimpleNamespace(requester=SimpleNamespace(id="u1"), model_registry=None, _decide=decide)
+    envelope = BLL_AI_Chat.BuilderPickRequestEnvelope.model_validate(
+        {"builder_pick": {"person_id": "p1", "concept": "a loud sellsword"}}
+    )
+    result = asyncio.run(BLL_AI_Chat.AIChatManager.builder_pick_route(manager, envelope))
+    assert result.builder_pick.left == []
+    assert finished == ["p1"]

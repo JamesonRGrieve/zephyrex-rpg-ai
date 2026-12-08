@@ -6468,6 +6468,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             builder = await called(read, requester, asked.person_id)
             if not isinstance(builder, Mapping):
                 break
+        # The sheet finished from those picks by the VTT's own creation rules: the standard array by class, hit points,
+        # proficiency, level, the granted skills and features and the starting kit (rpg_builder's finish_build). Choices
+        # alone left a sheet with no scores or hit points (run105e's described, 2026-12-08: Garrow Venn, Barbarian,
+        # fought twelve rounds at no hit points with no weapon, and every swing matched nothing). An older VTT has no
+        # such ability, and a pick left open is the VTT's gap to report, never guessed here.
+        finish = loaded_ability(self.model_registry, "rpg_builder", "finish_build")
+        if finish is not None and picked and not left:
+            try:
+                await called(finish, requester, asked.person_id)
+            except HTTPException:
+                pass
         return BuilderPickedEnvelope(builder_pick=BuilderPicked(picked=picked, left=left))
 
     @custom_route(

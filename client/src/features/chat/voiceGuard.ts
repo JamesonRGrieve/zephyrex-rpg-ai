@@ -422,3 +422,18 @@ export function echoOf(text: string, line: string): boolean {
   const theirs = trigrams(line);
   return [...said].filter((one) => theirs.has(one)).length / said.size >= STRUCTURED.echo_overlap;
 }
+
+/**
+ * Whether a beat only repeats one of the prompt's own instructions (contract structured.$instruction_echo; run105e,
+ * 2026-12-08: roll_told saved word for word as narration): echo_overlap or more of its word trigrams are an
+ * instruction's, its placeholders left out. Twin of VoiceGuard.py's instruction_echo.
+ */
+export function instructionEcho(text: string): boolean {
+  const said = trigrams(text);
+  if (said.size === 0) return false;
+  const prompts = PROMPT as unknown as Record<string, unknown>;
+  return STRUCTURED.instruction_echo.some((key) => {
+    const told = trigrams(String(prompts[key] ?? '').replace(/\{\{[^}]*\}\}/gu, ' '));
+    return told.size > 0 && [...said].filter((one) => told.has(one)).length / said.size >= STRUCTURED.echo_overlap;
+  });
+}

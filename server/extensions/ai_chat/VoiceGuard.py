@@ -388,3 +388,17 @@ def echo_of(text: str, line: str) -> bool:
     if not said:
         return False
     return len(said & _trigrams(line)) / len(said) >= float(CONTRACT["structured"]["echo_overlap"])
+
+
+def instruction_echo(text: str) -> bool:
+    """Whether a beat only repeats one of the prompt's own instructions (contract structured.$instruction_echo):
+    echo_overlap or more of its word trigrams are an instruction's, its placeholders left out."""
+    said = _trigrams(text)
+    if not said:
+        return False
+    overlap = float(CONTRACT["structured"]["echo_overlap"])
+    for key in CONTRACT["structured"]["instruction_echo"]:
+        told = _trigrams(re.sub(r"\{\{[^}]*\}\}", " ", str(PROMPT.get(key) or "")))
+        if told and len(said & told) / len(said) >= overlap:
+            return True
+    return False

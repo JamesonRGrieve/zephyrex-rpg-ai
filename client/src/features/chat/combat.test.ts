@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { aiTurn, combatLine, fightRefusal, readEncounter, unresolvedLine, waitingLine } from './combat';
+import { aiTurn, combatLine, fightRefusal, gmRuns, readEncounter, unresolvedLine, waitingLine } from './combat';
 
 const RAW = {
   id: 'e1',
@@ -90,5 +90,99 @@ describe('combatLine for a healing spell', () => {
     expect(combatLine('Sister Maelis Varn', ['Brakka Ironmantle'], { healed: 7, target_hp: 19, slot_level: 1 })).toBe(
       'Sister Maelis Varn heals Brakka Ironmantle: 7 HP restored; 19 HP now.',
     );
+  });
+});
+
+// run105e's gm-hooks, 2026-12-08: nine bystanders each took one GM line, and ten lines moved the river-men brawl
+// one round.
+describe('gmRuns', () => {
+  const fight = readEncounter({
+    id: 'e2',
+    status: 'running',
+    round: 2,
+    current_combatant_id: 'c1',
+    combatants: [
+      { id: 'c1', name: 'Fennick Quill', person_id: 'fennick', is_defeated: false, disposition: 'friendly' },
+      { id: 'c2', name: "Ysolde's Rivermen", person_id: 'rivermen', is_defeated: false, disposition: 'hostile' },
+      { id: 'c3', name: 'The Quay Watchman', person_id: 'watchman', is_defeated: false, disposition: 'neutral' },
+      { id: 'c4', name: 'A hired sword', person_id: 'sword', is_defeated: false, disposition: 'friendly' },
+      { id: 'c5', name: 'Someone unsaid', person_id: 'unsaid', is_defeated: false },
+    ],
+  })!;
+  const party = new Set(['fennick']);
+  const of = (id: string) => fight.combatants.find((one) => one.personId === id);
+
+  it("reads each combatant's stance", () => {
+    expect(of('watchman')?.disposition).toBe('neutral');
+    expect(of('unsaid')?.disposition).toBeNull();
+  });
+
+  it('gives the GM the NPCs on a side, and the AI the party and the bystanders', () => {
+    expect(gmRuns(of('rivermen'), party)).toBe(true);
+    expect(gmRuns(of('sword'), party)).toBe(true);
+    expect(gmRuns(of('unsaid'), party)).toBe(true);
+    expect(gmRuns(of('watchman'), party)).toBe(false);
+    expect(gmRuns(of('fennick'), party)).toBe(false);
+    expect(gmRuns(undefined, party)).toBe(false);
+  });
+});
+
+describe('combatLine for a spell that never misses', () => {
+  it('says what it dealt, with no roll and no hit or miss', () => {
+    expect(
+      combatLine('Wren Ashfield', ['The ghoul'], {
+        hit: true,
+        roll: 0,
+        total: 0,
+        natural_roll: null,
+        saved: null,
+        save_dc: null,
+        damage: 9,
+        damage_roll: 9,
+        slot_level: 1,
+        target_hp: 3,
+      }),
+    ).toBe('Wren Ashfield casts at The ghoul: 9 damage; 3 HP left.');
+  });
+});
+
+describe('combatLine for a levelled attack spell', () => {
+  it('still says the roll, hit or miss', () => {
+    expect(
+      combatLine('Wren Ashfield', ['The ghoul'], {
+        hit: true,
+        roll: 17,
+        natural_roll: 12,
+        slot_level: 1,
+        damage: 14,
+        target_hp: 0,
+      }),
+    ).toBe('Wren Ashfield attacks The ghoul (rolled 17): hit, 14 damage; 0 HP left.');
+  });
+});
+
+describe('combatLine for a Multiattack', () => {
+  it('says each strike, how many hit and the whole damage', () => {
+    const strikes = [
+      { name: 'Slam', hit: true, roll: 15, damage: 6 },
+      { name: 'Slam', hit: false, roll: 7, damage: 0 },
+    ];
+    expect(
+      combatLine('The animated armour', ['Fennick Quill'], { hit: true, roll: 15, damage: 6, target_hp: 21, strikes }),
+    ).toBe('The animated armour attacks Fennick Quill twice (rolled 15, 7): 1 hit, 6 damage; 21 HP left.');
+  });
+
+  it('says when every strike misses, and reads one strike as a plain attack', () => {
+    const missed = [
+      { name: 'Slam', hit: false, roll: 4 },
+      { name: 'Slam', hit: false, roll: 9 },
+      { name: 'Claw', hit: false, roll: 2 },
+    ];
+    expect(combatLine('The ogre', ['Wren'], { hit: false, roll: 4, damage: 0, strikes: missed })).toBe(
+      'The ogre attacks Wren three times (rolled 4, 9, 2): all miss.',
+    );
+    expect(
+      combatLine('The ogre', ['Wren'], { hit: true, roll: 18, damage: 9, target_hp: 3, strikes: [{ hit: true, roll: 18 }] }),
+    ).toBe('The ogre attacks Wren (rolled 18): hit, 9 damage; 3 HP left.');
   });
 });

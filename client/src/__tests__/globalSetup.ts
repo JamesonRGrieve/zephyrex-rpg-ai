@@ -17,7 +17,9 @@ import path from 'node:path';
 import { migrationsKey } from './migrationsKey';
 import { TEMPLATE_DATABASE_FILE } from './workerDatabase';
 
-const MIGRATE_TIMEOUT_MS = 60_000;
+// Five minutes (gate170, 2026-12-08: a fresh install has no cached template, and on a shared runner at full load the
+// migrate spawn ran past the old minute and failed with ETIMEDOUT before any test ran).
+const MIGRATE_TIMEOUT_MS = 300_000;
 const MIGRATIONS = path.resolve('prisma/migrations');
 const CACHE = process.env.TEST_DATABASE_CACHE ?? path.resolve('node_modules/.cache/rpg-ai-test-db');
 

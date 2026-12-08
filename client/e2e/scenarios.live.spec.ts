@@ -405,6 +405,11 @@ async function switchSeat(page: Page, chatId: string, seat: string, people: { id
         text: (one.textContent ?? '').replace(/\s+/g, ' ').trim(),
       })),
     );
+  // Read once nothing is being written: a narration still streaming is on the page but not yet saved, and a seat
+  // switch ends the round it belongs to (run105e's down-the-silverrun, 2026-12-08: a streaming line, the narrator
+  // echoing "Ansel Brook has not acted yet this round", was read as a story line the switch lost; no such row was
+  // ever saved).
+  await settled(page);
   const before = await lines();
   const gm = seat.toUpperCase() === 'GM';
   await page.getByRole('button', { name: /^Your seat:/ }).click();
@@ -493,7 +498,20 @@ async function buildNew(page: Page, personId: string, build: Record<string, stri
       await selects.nth(index).selectOption(highest ?? '');
     }
     await save.click();
-    await expect(save).toBeHidden({ timeout: 60_000 });
+    // Saved when the builder holds every score: the form stays open to the campaign's GM, who may set them again, and
+    // the suite's account starts the campaign, so is its GM (run105e's the-tavern-start-new, 2026-12-08: the scores were
+    // saved, and the wait for the form to close timed out).
+    await expect
+      .poll(
+        async () =>
+          (
+            await api<{ builder: { abilities: { score: number | null }[] } }>(page, 'POST', 'builder/options', {
+              options: { person_id: personId },
+            })
+          ).builder.abilities.every((one) => one.score !== null),
+        { message: "the new character's ability scores are saved", timeout: 60_000 },
+      )
+      .toBe(true);
   }
   const read = await api<{ builder: { steps: { choices: { kind: string; chosen: { name: string } | null }[] }[] } }>(
     page,
