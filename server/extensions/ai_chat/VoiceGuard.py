@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from zephyrex.extensions.ai.Echo import echo_ratio, echoes, words as echo_words  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_character.Contract import CONTRACT, PROMPT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import line_speaker  # type: ignore[import-not-found]
 
@@ -304,9 +305,10 @@ def seat_cut(text: str, seat: str) -> str:
     return text
 
 
-def _trigrams(text: str) -> set[str]:
-    words = [word for word in re.findall(r"[\w']+", text.lower()) if "_" not in word]
-    return {f"{words[index]} {words[index + 1]} {words[index + 2]}" for index in range(len(words) - 2)}
+def _trigram_count(text: str) -> int:
+    """How many different word trigrams the text has, as the framework's echo guard reads words (Echo.words)."""
+    found = echo_words(text)
+    return len({(found[index], found[index + 1], found[index + 2]) for index in range(len(found) - 2)})
 
 
 def _bare(text: str) -> str:
@@ -346,15 +348,16 @@ def replay_of(text: str, earlier: Sequence[str], told: Sequence[str] = ()) -> di
         kept.insert(0, line)
         size += len(line) + 1
     story = "\n".join(kept)
-    old = _trigrams(story)
     spoken = f" {_bare(story)} "
     found: list[tuple[int, str]] = []
     offset = 0
     for line in text.split("\n"):
         paragraph = line.strip()
-        fresh = _trigrams(paragraph)
+        # The framework's echo guard (zephyrex.extensions.ai.Echo, server-framework 332afc3c): one tokenizer for both
+        # editions.
         if (
-            len(fresh) >= int(replay["min_trigrams"]) and len(fresh & old) / len(fresh) >= float(replay["threshold"])
+            _trigram_count(paragraph) >= int(replay["min_trigrams"])
+            and echo_ratio(paragraph, story) >= float(replay["threshold"])
         ) or _restates(paragraph, told):
             found.append((offset + line.find(paragraph), paragraph))
         else:
@@ -383,22 +386,13 @@ def paragraph_cut(text: str) -> int:
 
 def echo_of(text: str, line: str) -> bool:
     """Whether a reply's text only echoes the person's latest line: echo_overlap or more of its word
-    trigrams are the line's."""
-    said = _trigrams(text)
-    if not said:
-        return False
-    return len(said & _trigrams(line)) / len(said) >= float(CONTRACT["structured"]["echo_overlap"])
+    trigrams are the line's (the framework's echo guard)."""
+    return echoes(text, [line], float(CONTRACT["structured"]["echo_overlap"]))
 
 
 def instruction_echo(text: str) -> bool:
     """Whether a beat only repeats one of the prompt's own instructions (contract structured.$instruction_echo):
-    echo_overlap or more of its word trigrams are an instruction's, its placeholders left out."""
-    said = _trigrams(text)
-    if not said:
-        return False
-    overlap = float(CONTRACT["structured"]["echo_overlap"])
-    for key in CONTRACT["structured"]["instruction_echo"]:
-        told = _trigrams(re.sub(r"\{\{[^}]*\}\}", " ", str(PROMPT.get(key) or "")))
-        if told and len(said & told) / len(said) >= overlap:
-            return True
-    return False
+    echo_overlap or more of its word trigrams are an instruction's, its placeholders left out (the framework's echo
+    guard leaves {{placeholder}} spans out itself)."""
+    sources = [str(PROMPT.get(key) or "") for key in CONTRACT["structured"]["instruction_echo"]]
+    return echoes(text, sources, float(CONTRACT["structured"]["echo_overlap"]))

@@ -21,7 +21,7 @@
     "fix": "prettier --write . && eslint . --fix",
     "typecheck": "tsc --noEmit",
     "refresh:zephyrex": "pnpm update --no-save zephyrex @zephyrex/auth @zephyrex/auth-magic-link @zephyrex/lite @zephyrex/marketing @jgrieve/forms zod2gql",
-    "pretest": "node node_modules/@zephyrex-rpg/wiki/scripts/prisma-fragment.mjs prisma/schema --check && prisma generate",
+    "pretest": "node node_modules/@zephyrex-rpg/wiki/scripts/prisma-fragment.mjs prisma/schema --check && node node_modules/@zephyrex/vtt-play/scripts/prisma-fragment.mjs prisma/schema --check && prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

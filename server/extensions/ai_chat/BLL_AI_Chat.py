@@ -316,6 +316,7 @@ from zephyrex.logic.AbstractLogicManager import (
     StringSearchModel,
     UpdateMixinModel,
 )
+from zephyrex.lib.SharedMemo import SharedMemo
 from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.fastapi.types import RouteType
 
@@ -342,6 +343,11 @@ LORE_SETTING_RANGES = {"scan_depth", "token_budget", "recursion_steps"}
 UPSTREAM_TIMEOUT_SECONDS = 120.0
 #: The formatter's reason when every item of a reply retold the story (fresh_items): none of it is saved.
 RETOLD = "it only retold the story"
+
+
+#: Who has been asked about arriving on which scene, by "chat:scene:person" (the operator, 2026-12-08), shared by every
+#: worker; a departure the VTT applied clears it.
+ARRIVALS_ASKED = SharedMemo("rpgai:scene-arrive-asked", ttl=12 * 3600)
 
 
 def _one_of(value: Any, allowed: Sequence[str], field: str) -> Any:
@@ -5495,14 +5501,48 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ]
         on_scene = await self._scene_tokens(chat) or []
         questions = scene_questions(text, people, on_scene, seat)
-        if not questions:
-            return []
-        answers = await self._decide("map_step: scene", asked, text, questions)
+        # Whether someone has arrived is asked once per person and scene (the operator, 2026-12-08: "Why are you
+        # running arrival decisions on people already present?"; the Missing Merchant's parlour talk, every person in it
+        # off the VTT's stale docks scene, asked "has arrived" every round and never placed). A placement that didn't
+        # take isn't asked again on that scene; a person who left it and is named again is.
+        def arrival(key: str) -> str:
+            return f"{chat.id}:{scene['id']}:{key.removeprefix('scene_')}"
+
+        # Whoever speaks or acts in the round is in the scene (the operator, 2026-12-08, the Missing Merchant: Delphine
+        # and Mira talking in the parlour, their tokens elsewhere, asked "has arrived" every round): put on it, never
+        # asked; once per scene, as an asked arrival is.
+        ids = {str(one["id"]) for one in people}
+        speaking = {
+            str(turn.get("speaker_character_id"))
+            for turn in round_turns
+            if turn.get("role") == "character" and str(turn.get("speaker_character_id")) in ids
+        } - set(on_scene) - {seat or ""}
         requester = str(self.requester.id)
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         names = {one["id"]: one["name"] for one in people}
-        remove = loaded_ability(self.model_registry, "rpg_scene", "remove_person_from_scene")
         moved: list[dict[str, Any]] = []
+        for person_id in sorted(speaking):
+            questions.pop(f"scene_{person_id}", None)
+            if ARRIVALS_ASKED.get(arrival(f"scene_{person_id}")):
+                continue
+            ARRIVALS_ASKED.set(arrival(f"scene_{person_id}"), True)
+            applied = await place_in_scene(self.model_registry, requester, wiki, person_id, seat) is not None
+            moved.append(
+                {"person_id": person_id, "change": "arrived", "name": names.get(person_id, ""), "applied": applied}
+            )
+        arriving = [key for key in questions if key.removeprefix("scene_") not in set(on_scene)]
+        for key in arriving:
+            if ARRIVALS_ASKED.get(arrival(key)):
+                del questions[key]
+        if not questions:
+            if moved:
+                forget_turns()
+            return moved
+        for key in arriving:
+            if key in questions:
+                ARRIVALS_ASKED.set(arrival(key), True)
+        answers = await self._decide("map_step: scene", asked, text, questions)
+        remove = loaded_ability(self.model_registry, "rpg_scene", "remove_person_from_scene")
         changes = scene_changes(answers, questions)
         # A departure the lines state outright is applied even when the decision model missed it (MapStep.departures).
         said_left = {change["person_id"] for change in changes if change["change"] == "left"}
@@ -5527,6 +5567,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     applied = bool(done.get("removed")) if isinstance(done, dict) else False
                 except HTTPException:
                     applied = False
+                if applied:
+                    ARRIVALS_ASKED.set(f"{chat.id}:{scene['id']}:{person_id}", False)
             moved.append({**change, "name": names.get(person_id, ""), "applied": applied})
         if moved:
             forget_turns()

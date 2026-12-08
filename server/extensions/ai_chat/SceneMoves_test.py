@@ -33,7 +33,12 @@ class _Manager:
         return None
 
 
-def _moves(monkeypatch: pytest.MonkeyPatch, moved: set[str]) -> tuple[list[dict[str, Any]], list[str], list[str]]:
+def _moves(
+    monkeypatch: pytest.MonkeyPatch, moved: set[str], fresh: bool = True
+) -> tuple[list[dict[str, Any]], list[str], list[str]]:
+    if fresh:
+        # Each test starts with no one asked about on the scene (ARRIVALS_ASKED is shared).
+        BLL_AI_Chat.ARRIVALS_ASKED.set("chat:scene:boy", False)
     asked: list[str] = []
     placed: list[str] = []
 
@@ -64,3 +69,37 @@ def test_a_person_named_and_not_moved_is_still_asked_about(monkeypatch: pytest.M
     assert asked == ["scene_boy"]
     assert placed == ["boy"]
     assert moves[0]["person_id"] == "boy" and moves[0]["change"] == "arrived"
+
+
+def test_whether_someone_arrived_is_asked_once_per_scene(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The operator, 2026-12-08: "Why are you running arrival decisions on people already present?" The Missing
+    # Merchant's parlour talk asked "has arrived" for everyone in it every round, the VTT's scene being the docks and no
+    # placement taking. Asked once on a scene, a person isn't asked again there, placed or not.
+    _, first, _ = _moves(monkeypatch, set())
+    _, again, _ = _moves(monkeypatch, set(), fresh=False)
+    assert (first, again) == (["scene_boy"], [])
+
+
+def test_someone_speaking_in_the_round_is_put_on_the_scene_unasked(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The operator, 2026-12-08 ("Why are you running arrival decisions on people already present?"): Delphine spoke in
+    # the parlour, her token elsewhere, and was asked "has arrived" every round. Speaking, she is placed, nothing asked.
+    BLL_AI_Chat.ARRIVALS_ASKED.set("chat:scene:boy", False)
+    asked: list[str] = []
+    placed: list[str] = []
+
+    async def place_in_scene(_registry: Any, _requester: str, _wiki: Any, person_id: str, _near: Any) -> dict[str, Any]:
+        placed.append(person_id)
+        return {"placed": True}
+
+    monkeypatch.setattr(BLL_AI_Chat, "place_in_scene", place_in_scene)
+    monkeypatch.setattr(BLL_AI_Chat, "wiki_campaign_for", lambda _manager, _campaign: "wiki")
+    monkeypatch.setattr(BLL_AI_Chat, "loaded_ability", lambda _registry, _ext, _name: None)
+    chat = type("Chat", (), {"campaign_id": "c", "id": "chat"})()
+    turns = [{"role": "character", "speaker_character_id": "boy", "content": "The Boy: \"More ale, sirs?\""}]
+    moves = asyncio.run(
+        BLL_AI_Chat.AIChatManager._scene_moves(
+            _Manager(asked), None, chat, {"id": "scene"}, turns, [BOY], "seat", set()
+        )
+    )
+    assert (asked, placed) == ([], ["boy"])
+    assert moves[0]["change"] == "arrived" and moves[0]["applied"]
