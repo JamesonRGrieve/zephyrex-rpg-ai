@@ -3,7 +3,7 @@
 # Lays out a build workspace the way Zephyrex RPG AI's path dependencies expect:
 #   <root>/zephyrex-rpg-ai  this repository (copied, or a git worktree of it already there: nothing copied)
 #   <root>/<framework>    each framework at the commit deploy/frameworks.env pins
-# Usage: deploy/fetch-frameworks.sh <root>
+# Usage: [FRAMEWORK_REPOS=<dir>] deploy/fetch-frameworks.sh <root>
 set -euo pipefail
 
 root=$(realpath -m "$1")
@@ -37,6 +37,20 @@ fi
 
 fetch() {
   local name=$1 url=$2 ref=$3
+  # Worktrees of the local repositories (the operator, 2026-12-08, qq #107: "In the repo only"): with
+  # FRAMEWORK_REPOS=<dir holding each framework's own clone>, each framework is a detached worktree of its own repo at
+  # the pin, made and moved with hooks off; nothing is fetched or copied.
+  if [ -n "${FRAMEWORK_REPOS:-}" ]; then
+    if [ ! -e "$root/$name/.git" ]; then
+      git -C "$FRAMEWORK_REPOS/$name" -c core.hooksPath=/dev/null worktree add -q --detach "$root/$name" "$ref"
+    else
+      git -C "$root/$name" -c core.hooksPath=/dev/null checkout -q --force --detach "$ref"
+    fi
+    git -C "$root/$name" clean -q -fdx -e node_modules
+    [ "$(git -C "$root/$name" rev-parse HEAD)" = "$ref" ] || { echo "$name: not at $ref" >&2; exit 1; }
+    echo "$name at $ref (worktree of $FRAMEWORK_REPOS/$name)"
+    return
+  fi
   # In place, never deleted and cloned again (Zephyrex SOP, Gates: "Update a persisted job dir in place"; gate97,
   # 2026-12-04: deleting dynamic-form's old node_modules alone took minutes on the runner): a checkout moves to the pin,
   # and git clean drops every build output but node_modules, so no previous pin's dist survives.
