@@ -13,7 +13,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from zephyrex.extensions.ai.Echo import echo_ratio, echoes, words as echo_words  # type: ignore[import-not-found]
+from zephyrex.extensions.ai.Echo import echo_ratio, echoes
+from zephyrex.extensions.ai.Echo import words as echo_words
 from zephyrex.extensions.ai_character.Contract import CONTRACT, PROMPT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import line_speaker  # type: ignore[import-not-found]
 

@@ -95,7 +95,7 @@ def test_someone_speaking_in_the_round_is_put_on_the_scene_unasked(monkeypatch: 
     monkeypatch.setattr(BLL_AI_Chat, "wiki_campaign_for", lambda _manager, _campaign: "wiki")
     monkeypatch.setattr(BLL_AI_Chat, "loaded_ability", lambda _registry, _ext, _name: None)
     chat = type("Chat", (), {"campaign_id": "c", "id": "chat"})()
-    turns = [{"role": "character", "speaker_character_id": "boy", "content": "The Boy: \"More ale, sirs?\""}]
+    turns = [{"role": "character", "speaker_character_id": "boy", "content": 'The Boy: "More ale, sirs?"'}]
     moves = asyncio.run(
         BLL_AI_Chat.AIChatManager._scene_moves(
             _Manager(asked), None, chat, {"id": "scene"}, turns, [BOY], "seat", set()

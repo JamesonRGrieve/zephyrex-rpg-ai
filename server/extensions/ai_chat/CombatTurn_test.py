@@ -607,9 +607,11 @@ def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeyp
     headers = {"Authorization": f"Bearer {user.jwt}"}
     world = server.post("/v1/campaign", json={"campaign": {"name": "River"}}, headers=headers).json()["campaign"]["id"]
     _rules_as_written(server, headers, world)
-    chat = server.post("/v1/chat", json={"chat": {"title": "River", "campaign_id": world}}, headers=headers).json()[
-        "chat"
-    ]
+    orla = server.post(
+        "/v1/person", json={"person": {"name": "Orla Fenn", "kind": "npc", "campaign_id": world}}, headers=headers
+    ).json()["person"]
+    made = {"chat": {"title": "River", "character_ids": [orla["id"]], "campaign_id": world}}
+    chat = server.post("/v1/chat", json=made, headers=headers).json()["chat"]
     said = {"chat_id": chat["id"], "role": "system", "channel": "roll", "swipes": ["Orla Fenn holds."]}
     held = {"chat_message": said}
     line = server.post("/v1/chat_message", json=held, headers=headers).json()["chat_message"]

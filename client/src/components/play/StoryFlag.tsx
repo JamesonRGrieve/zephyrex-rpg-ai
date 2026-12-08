@@ -30,10 +30,7 @@ export function StoryFlag({
 }): ReactElement | null {
   if (flag === undefined || flag.note.trim() === '') return null;
   return (
-    <div
-      role='status'
-      className='mt-2 grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm'
-    >
+    <div role='status' className='mt-2 grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm'>
       <p className='flex items-start gap-2'>
         <Flag aria-hidden className='mt-0.5 size-4 shrink-0 text-amber-500' />
         <span>

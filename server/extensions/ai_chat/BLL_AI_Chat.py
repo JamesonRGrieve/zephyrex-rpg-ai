@@ -309,6 +309,7 @@ from zephyrex.lib.CustomRoute import ExposeIn, custom_route
 from zephyrex.lib.EventStream import event_stream
 from zephyrex.lib.Logging import logger  # loguru: reaches the journal (stdlib logging isn't wired on prod)
 from zephyrex.lib.SecretEncryption import decrypt_secret, encrypt_secret
+from zephyrex.lib.SharedMemo import SharedMemo
 from zephyrex.logic.AbstractLogicManager import (
     AbstractBLLManager,
     ApplicationModel,
@@ -316,7 +317,6 @@ from zephyrex.logic.AbstractLogicManager import (
     StringSearchModel,
     UpdateMixinModel,
 )
-from zephyrex.lib.SharedMemo import SharedMemo
 from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.fastapi.types import RouteType
 
@@ -5501,6 +5501,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ]
         on_scene = await self._scene_tokens(chat) or []
         questions = scene_questions(text, people, on_scene, seat)
+
         # Whether someone has arrived is asked once per person and scene (the operator, 2026-12-08: "Why are you
         # running arrival decisions on people already present?"; the Missing Merchant's parlour talk, every person in it
         # off the VTT's stale docks scene, asked "has arrived" every round and never placed). A placement that didn't
@@ -5512,11 +5513,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # and Mira talking in the parlour, their tokens elsewhere, asked "has arrived" every round): put on it, never
         # asked; once per scene, as an asked arrival is.
         ids = {str(one["id"]) for one in people}
-        speaking = {
-            str(turn.get("speaker_character_id"))
-            for turn in round_turns
-            if turn.get("role") == "character" and str(turn.get("speaker_character_id")) in ids
-        } - set(on_scene) - {seat or ""}
+        speaking = (
+            {
+                str(turn.get("speaker_character_id"))
+                for turn in round_turns
+                if turn.get("role") == "character" and str(turn.get("speaker_character_id")) in ids
+            }
+            - set(on_scene)
+            - {seat or ""}
+        )
         requester = str(self.requester.id)
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         names = {one["id"]: one["name"] for one in people}

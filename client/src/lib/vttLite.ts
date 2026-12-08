@@ -14,4 +14,10 @@ import { prisma } from '~/lib/prisma';
 
 // The routes are Next's, so each request is a NextRequest; localOwner reads its method and headers (a cross-site write is
 // refused).
-export const vtt = vttLite({ prisma, ownerOf: (request) => localOwner(request as NextRequest).id });
+// The VTT's TraitsPrisma types orderBy as unknown, wider than a generated client's (gate171, TS2322): narrowed here
+// until Zephyrex VTT's own type takes the generated client; the client is this app's real one, whose methods it calls.
+type TraitsPrisma = NonNullable<Parameters<typeof vttLite>[0]>['prisma'];
+export const vtt = vttLite({
+  prisma: prisma as unknown as TraitsPrisma,
+  ownerOf: (request) => localOwner(request as NextRequest).id,
+});

@@ -3594,7 +3594,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                     onFork={() => {
                       const flagged = storyFlags.get(message.id);
                       unflag(message.id);
-                      void regenerate(message, undefined, { names: [], span: '', reason: 'story', note: flagged?.note ?? '' }, 'fork');
+                      void regenerate(
+                        message,
+                        undefined,
+                        { names: [], span: '', reason: 'story', note: flagged?.note ?? '' },
+                        'fork',
+                      );
                     }}
                     onDismiss={() => unflag(message.id)}
                   />
