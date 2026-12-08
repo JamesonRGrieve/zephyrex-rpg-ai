@@ -125,6 +125,7 @@ import { useEndSession } from './useEndSession';
 import type { CanonNoticeValue } from './CanonNotice';
 import { PARTY_TAG, useCast } from '~/features/data/cast';
 import { CanonOff, useDrawer } from './CanonNotice';
+import { StoryFlag, type StoryFlagValue } from './StoryFlag';
 import { RecordPage } from '@zephyrex-rpg/wiki/pages/RecordPage';
 import { RollSheet } from './RollSheet';
 import type { NarratorStyle } from '~/features/models/narratorStyle';
@@ -451,6 +452,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   // and should be used to correct the AI"): written once more with the problem named; only a line still
   // off canon after that shows its notice.
   const [canonNotices, setCanonNotices] = useState<ReadonlyMap<string, CanonNoticeValue>>(new Map());
+  /** Story checks' flags on AI lines, by line: the person chooses to rewrite or fork (qq #104, 2026-12-08). */
+  const [storyFlags, setStoryFlags] = useState<ReadonlyMap<string, StoryFlagValue>>(new Map());
+  const unflag = (id: string) =>
+    setStoryFlags((current) => {
+      const next = new Map(current);
+      next.delete(id);
+      return next;
+    });
   const checkLine = useCallback(
     (text: string, speaker: string, signal?: AbortSignal) =>
       checkCanon({ chat_id: chat.id, text, speaker }, signal).then((verdict) =>
@@ -1926,10 +1935,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (found.problems.length > 0) {
       if (own) notify('That line contradicts the game', storyNote(found.problems));
       else if (!storyRewritten.current.has(line.id)) {
-        // Once per line: a telling written again for a story problem is never checked into another.
+        // Flagged, never written again on its own (the operator, 2026-12-08, qq #104: "Flag with an option to fork or
+        // rewrite"; the Missing Merchant forked twice on a check's own rewrite): the person picks Rewrite (in place),
+        // Fork (beside it) or Dismiss.
         storyRewritten.current.add(line.id);
-        notify(`${who}'s line was written again`, storyNote(found.problems));
-        await regenerate(line, undefined, { names: [], span: '', reason: 'story', note: storyNote(found.problems) });
+        setStoryFlags((current) => new Map(current).set(line.id, { note: `${who}: ${storyNote(found.problems)}` }));
       }
     }
     let rolled: ChatMessage | null = null;
@@ -2059,14 +2069,20 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     }
     // Each story line the turn wrote, checked against the game (story checks): one at a time, the decision model's
     // card answers one call after another.
+    // A line told again (a story check's rewrite) replaces the telling from that line on: the old telling's later lines
+    // are never checked, and play goes on from the new telling, never the old one's last line (the operator's Missing
+    // Merchant, chat f24fd2f9, 2026-12-08: the first of three lines was told again, the next two were still checked, and
+    // the round went on under the old telling's last line, so the story forked and the new telling was left behind).
+    let retold: string | undefined;
     for (const line of lines) {
       const message = (fresh ?? []).find((one) => one.id === line.id);
       if (message !== undefined && message.channel === 'ic') await checkStory(message, false);
+      retold = toldBeside.current.get(line.id);
+      if (retold !== undefined) break;
     }
-    // The turn's newest line told again beside itself (a story check's rewrite) is where play goes on: the round, the
-    // map and the next turn follow the new telling, never the line it replaced (build94b's suite, The Red Hand
-    // Bandits, 2026-12-03: the fight's next turn was written under Dorn's replaced line, the story forked under him).
-    const retold = last === undefined ? undefined : toldBeside.current.get(last.id);
+    // Where play goes on: the round, the map and the next turn follow the new telling, never the line it replaced
+    // (build94b's suite, The Red Hand Bandits, 2026-12-03: the fight's next turn was written under Dorn's replaced line,
+    // the story forked under him).
     const tail = retold ?? last?.id;
     const ended = retold === undefined ? saved : (((await list.mutate()) ?? []).find((one) => one.id === retold) ?? saved);
     const banner = play.isCampaign && tail !== undefined ? await followOnMap(tail) : null;
@@ -2955,6 +2971,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     endpointId?: string,
     /** What the new telling must not do again (a story check's problem: StoryChecks.py). */
     forbid?: Parameters<typeof reply.write>[0]['forbid'],
+    /** A flag's choice: 'rewrite' tells it again in place (a further version), 'fork' beside it (a branch). */
+    as?: 'rewrite' | 'fork',
   ) => {
     // The person's own line is never rewritten by the model (the operator, 2026-11-22: "The regenerate
     // button is also not working... I can't get a response"; the server refused to voice the seat's
@@ -2982,7 +3000,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     }
     // A line with lines after it is told again in place, as its swipe (in_place: no server turn, nothing saved beside
     // it); the newest line's new telling is saved beside it, the server keeping the speaker's own runs (beside).
-    const after = all.some((one) => one.parent_id === message.id);
+    const after = as === 'rewrite' ? true : as === 'fork' ? false : all.some((one) => one.parent_id === message.id);
     const telling = after ? { in_place: true } : { structured: STRUCTURED_TURNS, beside: true };
     // A narration gets another telling, as a further swipe.
     if (message.speaker_character_id === null) {
@@ -3559,6 +3577,26 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                     revision={message.revision ?? null}
                     labels={readLabels(Reflect.get(message, 'line_labels'))}
                     decisions={decisionsByMessage.get(message.id)}
+                  />
+                  <StoryFlag
+                    flag={storyFlags.get(message.id)}
+                    busy={writing || writingAfter !== null}
+                    onRewrite={() => {
+                      const flagged = storyFlags.get(message.id);
+                      unflag(message.id);
+                      void regenerate(
+                        message,
+                        undefined,
+                        { names: [], span: '', reason: 'story', note: flagged?.note ?? '' },
+                        'rewrite',
+                      );
+                    }}
+                    onFork={() => {
+                      const flagged = storyFlags.get(message.id);
+                      unflag(message.id);
+                      void regenerate(message, undefined, { names: [], span: '', reason: 'story', note: flagged?.note ?? '' }, 'fork');
+                    }}
+                    onDismiss={() => unflag(message.id)}
                   />
                 </li>
               );

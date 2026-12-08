@@ -591,19 +591,6 @@ def test_an_attack_that_fits_a_friend_and_a_foe_is_aimed_at_the_foe() -> None:
     ) == ["p-bram"]
 
 
-def test_a_fight_with_every_foe_down_is_over_and_one_with_no_sides_is_not() -> None:
-    # run105e's the-tavern-start-pell, 2026-12-08: the rivermen were down in round 1, and the raid ran nine more rounds.
-    from zephyrex.extensions.ai_chat.BLL_AI_Combat import foes_down
-
-    rivermen = {"name": "Ysolde's Rivermen", "disposition": "hostile", "is_defeated": True}
-    pell = {"name": "Constable Dunstan Pell", "disposition": "friendly", "is_defeated": False}
-    saffi = {"name": "Saffi Lark", "disposition": "neutral", "is_defeated": False}
-    assert foes_down([rivermen, pell, saffi])
-    assert not foes_down([{**rivermen, "is_defeated": False}, pell])
-    assert not foes_down([pell, saffi])
-    assert not foes_down(None)
-
-
 def test_a_line_with_its_action_and_no_target_asks_whom_foes_first() -> None:
     # run105e, 2026-12-08: Brakka's "swings her warhammer at the nearest of them", ten turns of "matches nothing".
     from zephyrex.extensions.ai_chat.CombatTurn import aim_choices
@@ -612,3 +599,40 @@ def test_a_line_with_its_action_and_no_target_asks_whom_foes_first() -> None:
     assert aim_choices({"action": {"choice": "Longsword"}}, OPTIONS, by_action) == ["Wren", "Bram"]
     assert aim_choices({"action": {"choice": "hold"}}, OPTIONS, by_action) == []
     assert aim_choices(None, OPTIONS, by_action) == []
+
+
+def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # run105e, 2026-12-08: "Orla Fenn holds.", left at a fight's end, was read as a new fight at 0.62.
+    user = create_user(server)  # type: ignore[no-untyped-call]
+    headers = {"Authorization": f"Bearer {user.jwt}"}
+    world = server.post("/v1/campaign", json={"campaign": {"name": "River"}}, headers=headers).json()["campaign"]["id"]
+    _rules_as_written(server, headers, world)
+    chat = server.post("/v1/chat", json={"chat": {"title": "River", "campaign_id": world}}, headers=headers).json()[
+        "chat"
+    ]
+    said = {"chat_id": chat["id"], "role": "system", "channel": "roll", "swipes": ["Orla Fenn holds."]}
+    held = {"chat_message": said}
+    line = server.post("/v1/chat_message", json=held, headers=headers).json()["chat_message"]
+
+    async def current_encounter(_requester: str, _campaign: str) -> None:
+        return None
+
+    async def never(*_args: Any, **_fields: Any) -> dict[str, Any]:
+        raise AssertionError("no fight is started from a roll line")
+
+    found = {
+        "current_encounter": current_encounter,
+        "start_encounter": never,
+        "roll_initiative": never,
+        "start_combat": never,
+    }
+    monkeypatch.setattr(AbstractExtensionProvider, "loaded_ability", lambda _registry, _ext, name: found.get(name))
+
+    async def decide(*_args: Any) -> dict[str, Any]:
+        raise AssertionError("a roll line is never asked about")
+
+    monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_decide", decide)
+    asked = {"combat_check": {"chat_id": chat["id"], "leaf_id": line["id"]}}
+    answer = server.post("/v1/ai_chat/combat_check", json=asked, headers=headers)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["combat_check"] == {**answer.json()["combat_check"], "started": False, "reason": "a roll line"}

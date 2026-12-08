@@ -171,14 +171,6 @@ async def _called(ability: Any, *args: Any, **kwargs: Any) -> Any:
     return await call_ability(ability, *args, **kwargs)
 
 
-def foes_down(combatants: Any) -> bool:
-    """Whether a fight had foes and none is left standing: every combatant the VTT holds hostile is down. A fight with
-    no one hostile at all (sides unsettled) is never over by this."""
-    rows = [one for one in combatants or [] if isinstance(one, Mapping)]
-    hostile = [one for one in rows if one.get("disposition") == "hostile"]
-    return bool(hostile) and all(one.get("is_defeated") is True for one in hostile)
-
-
 #: Each campaign's spells, read once a while (the VTT's spells_for_campaign is a query per call, and every line asks
 #: whether a fight starts): (when read, the spells), by requester and campaign.
 _SPELLS: dict[tuple[str, str], tuple[float, list[Any]]] = {}
@@ -362,6 +354,11 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         )
         if line is None:
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no line"))
+        if getattr(line, "channel", None) == "roll":
+            # The VTT's own line (a hold, a blow, a check) tells what the rules already resolved; it never starts a
+            # fight (run105e, 2026-12-08: "Orla Fenn holds." and "Tobin Reddle holds.", left at a fight's end, were read
+            # as a new fight at 0.62 and 0.75 on lines that read a letter aloud and went down a stair).
+            return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="a roll line"))
         # A spell the line casts, spelled out before the question (SpellCast.py; the operator, 2026-11-26: "x casts y
         # (spell effects) on z"): the campaign system's spells through the VTT's spells_for_campaign, when it has it.
         cast: str | None = None
@@ -534,10 +531,11 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         """Whether the latest line ends the running fight; if so (confidently), the VTT ends the encounter."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 
-        # A fight with no foe left standing is over, whatever is told (run105e's the-tavern-start-pell, 2026-12-08: the
-        # rivermen were down in round 1, the only target left was Saffi Lark, the party's own, and the cellar raid ran
-        # nine more rounds of "matches nothing"). Mechanics, never a read: the VTT's own dispositions and downs.
-        if foes_down((going or {}).get("combatants")):
+        # A fight over by its sides is over, whatever is told: the VTT says so (Zephyrex VTT 5c2e124, over_by_sides;
+        # run105e, 2026-12-08: pell's rivermen down in round 1 and nine more rounds, chaos's seven rounds with no one
+        # hostile). Mechanics, never a read, and never rpg-ai's own rule: the VTT ends a fight whose foes are down
+        # itself, and reports one with no hostiles for its host to end. A non-GM gets false.
+        if (going or {}).get("over_by_sides") is True:
             ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
             if ending is None:
                 return False

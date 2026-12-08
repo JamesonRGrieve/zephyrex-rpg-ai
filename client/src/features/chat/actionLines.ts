@@ -313,8 +313,12 @@ export function antecedent(
   recent: readonly string[],
   people: readonly ActionPerson[],
   strict = false,
+  /** The people the rest of its sentence names: never its antecedent ("Her eyes flick to Inspector Mira Kettle" is never
+   * Mira's; the operator's Missing Merchant, 2026-12-08). ActionLines.py's twin. */
+  besides: readonly string[] = [],
 ): string | null {
   for (const id of [...recent].reverse()) {
+    if (besides.includes(id)) continue;
     const theirs = pronounOf(people.find((one) => one.id === id));
     if (theirs === pronoun || (theirs === null && !strict)) return id;
   }
@@ -361,16 +365,28 @@ function who(
   }
   const first = /^(\w+)\s+([\s\S]*)/.exec(stripped);
   const word = (first?.[1] ?? '').toLowerCase();
+  const besides = first === null ? [] : namedIn(first[2] ?? '', people);
   if (first !== null && PRONOUNS.includes(word)) {
-    const found = antecedent(word, recent, people);
+    const found = antecedent(word, recent, people, false, besides);
     if (found !== null) return [found, first[2] ?? '', false];
   }
   const owner = Object.hasOwn(POSSESSIVE_OPENERS, word) ? POSSESSIVE_OPENERS[word] : undefined;
   if (first !== null && owner !== undefined && bodily(first[2] ?? '')) {
-    const found = antecedent(owner, recent, people, word === 'their');
+    const found = antecedent(owner, recent, people, word === 'their', besides);
     if (found !== null) return [found, `'s ${first[2] ?? ''}`, true];
   }
   return [null, sentence, false];
+}
+
+/** The people a sentence's words name (whole name, first name or alias), as whole words. ActionLines.py's twin. */
+function namedIn(words: string, people: readonly ActionPerson[]): string[] {
+  return people
+    .filter((person) =>
+      [person.name, ...(person.aliases ?? []), ...shortNames(person.name)]
+        .map((one) => one.trim())
+        .some((one) => one !== '' && new RegExp(`\\b${escape(one)}\\b`, 'u').test(words)),
+    )
+    .map((person) => person.id);
 }
 
 /** The most words a lead-in before a sentence's subject has ("Behind her,", "At the bar,"). */

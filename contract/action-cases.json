@@ -1373,7 +1373,8 @@
         "Bram Holloway hasn't moved from his spot, but his hand has drifted to his sword."
       ],
       "solo": []
-    }
+    },
+    {"name": "\"Her eyes flick to Inspector Mira Kettle\" after Mira speaks is never Mira's: a pronoun never means someone its own sentence names (the operator's Missing Merchant, chat f24fd2f9, 2026-12-08: saved as \"Inspector Mira Kettle's eyes flick to Inspector Mira Kettle\")", "runs": [{"speaker_id": "del", "speaker_name": "Delphine Halloway", "lines": [{"kind": "do", "manner": null, "target_id": null, "target_name": null, "text": "stands abruptly, her chair scraping against the floorboards."}]}, {"speaker_id": "kettle", "speaker_name": "Inspector Mira Kettle", "lines": [{"kind": "say", "manner": null, "target_id": null, "target_name": null, "text": "Sit down, Quentin."}]}, {"speaker_id": null, "speaker_name": null, "lines": [{"kind": "narrate", "manner": null, "target_id": null, "target_name": null, "text": "Her eyes flick to Inspector Mira Kettle, a silent plea for intervention."}]}], "runs_out": [["del", ["do"], ["stands abruptly, her chair scraping against the floorboards."]], ["kettle", ["say"], ["Sit down, Quentin."]], ["del", ["do"], ["'s eyes flick to Inspector Mira Kettle, a silent plea for intervention."]]], "wrong": ["Her eyes flick to Inspector Mira Kettle, a silent plea for intervention."], "solo": []}
   ],
   "typed_cases": [
     {

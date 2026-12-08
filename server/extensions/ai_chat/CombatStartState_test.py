@@ -155,3 +155,27 @@ def test_a_fight_with_a_blow_this_round_or_the_last_is_never_read_as_over() -> N
     asked = SimpleNamespace(leaf_id="calm-1", since_id=None)
     going = {"id": "enc-hot", "status": "running", "quiet_rounds": 0}
     assert asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-hot", going)) is False
+
+
+def test_a_fight_the_vtt_says_is_over_by_its_sides_is_ended_with_nothing_read(monkeypatch: Any) -> None:
+    # Zephyrex VTT 5c2e124 (over_by_sides): run105e's chaos, seven rounds with no one hostile. The VTT's word ends it,
+    # even in a round with a blow; nothing is asked of the decider. A non-GM's false leaves it to the rest.
+    import asyncio
+
+    ended: list[str] = []
+
+    async def end(*args: Any) -> None:
+        ended.append(str(args[-1]))
+
+    monkeypatch.setattr("zephyrex.extensions.AbstractExtensionProvider.loaded_ability", lambda *_: object())
+    monkeypatch.setattr(BLL_AI_Combat, "_called", lambda _ability, *args: end(*args))
+    combat = BLL_AI_Combat.CombatCheckManager.__new__(BLL_AI_Combat.CombatCheckManager)
+    combat.model_registry = None
+    asked = SimpleNamespace(leaf_id="calm-1", since_id=None)
+    sides = {"id": "enc-sides", "status": "running", "quiet_rounds": 0}
+    sides |= {"over_by_sides": True, "over_reason": "no_hostiles"}
+    assert asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-sides", sides)) is True
+    assert ended == ["enc-sides"]
+    standing = {**sides, "over_by_sides": False, "over_reason": None}
+    assert asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-sides", standing)) is False
+    assert ended == ["enc-sides"]

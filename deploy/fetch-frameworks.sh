@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Lays out a build workspace the way Zephyrex RPG AI's path dependencies expect:
-#   <root>/zephyrex-rpg-ai  this repository (copied)
+#   <root>/zephyrex-rpg-ai  this repository (copied, or a git worktree of it already there: nothing copied)
 #   <root>/<framework>    each framework at the commit deploy/frameworks.env pins
 # Usage: deploy/fetch-frameworks.sh <root>
 set -euo pipefail
@@ -12,18 +12,27 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/deploy/frameworks.env"
 
 mkdir -p "$root"
-# The client's installed packages outlive the re-copy (gate speed, 2026-12-04: build96's client install from nothing took
-# 6 min of a 57 min gate): pnpm then relinks only what changed. Only when the copied repository brings none of its own.
-kept="$root/.client-node_modules"
-rm -rf "$kept"
-if [ -d "$root/zephyrex-rpg-ai/client/node_modules" ] && [ ! -e "$repo/client/node_modules" ]; then
-  mv "$root/zephyrex-rpg-ai/client/node_modules" "$kept"
+# In place (the operator, 2026-12-08, qq #107: "In the repo only"): a git worktree of the repository already at
+# <root>/zephyrex-rpg-ai is the build's own tree, and nothing is copied; only its frameworks are fetched beside it.
+if [ "$(realpath "$repo")" = "$(realpath -m "$root/zephyrex-rpg-ai")" ]; then
+  in_place=1
+else
+  in_place=0
 fi
-rm -rf "$root/zephyrex-rpg-ai"
-# A copy, not a link: pnpm and uv resolve the ../../ paths from where the files really are.
-cp -a "$repo" "$root/zephyrex-rpg-ai"
-if [ -d "$kept" ]; then
-  mv "$kept" "$root/zephyrex-rpg-ai/client/node_modules"
+if [ "$in_place" = 0 ]; then
+  # The client's installed packages outlive the re-copy (gate speed, 2026-12-04: build96's client install from nothing took
+  # 6 min of a 57 min gate): pnpm then relinks only what changed. Only when the copied repository brings none of its own.
+  kept="$root/.client-node_modules"
+  rm -rf "$kept"
+  if [ -d "$root/zephyrex-rpg-ai/client/node_modules" ] && [ ! -e "$repo/client/node_modules" ]; then
+    mv "$root/zephyrex-rpg-ai/client/node_modules" "$kept"
+  fi
+  rm -rf "$root/zephyrex-rpg-ai"
+  # A copy, not a link: pnpm and uv resolve the ../../ paths from where the files really are.
+  cp -a "$repo" "$root/zephyrex-rpg-ai"
+  if [ -d "$kept" ]; then
+    mv "$kept" "$root/zephyrex-rpg-ai/client/node_modules"
+  fi
 fi
 
 fetch() {

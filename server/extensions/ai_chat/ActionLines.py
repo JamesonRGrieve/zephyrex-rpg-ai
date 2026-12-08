@@ -227,17 +227,36 @@ def pronoun_of(person: Mapping[str, Any]) -> str | None:
 
 
 def antecedent(
-    pronoun: str, recent: Sequence[str], people: Sequence[Mapping[str, Any]], strict: bool = False
+    pronoun: str,
+    recent: Sequence[str],
+    people: Sequence[Mapping[str, Any]],
+    strict: bool = False,
+    besides: Sequence[str] = (),
 ) -> str | None:
     """Who a pronoun means: the nearest of ``recent`` (most recent last) whose own pronoun is it, or unknown
     (never when ``strict``: "their" is a group's unless the person is "they"); None when no one fits ("Her
-    knuckles" after Bram Holloway's action is no action of his)."""
+    knuckles" after Bram Holloway's action is no action of his). Never one of ``besides``, the people the rest of
+    its sentence names: "Her eyes flick to Inspector Mira Kettle" is never Mira's (the operator's Missing Merchant,
+    chat f24fd2f9, 2026-12-08: saved as "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle")."""
     by_id = {str(one["id"]): one for one in people}
     for id_ in reversed(recent):
+        if id_ in besides:
+            continue
         theirs = pronoun_of(by_id.get(id_) or {})
         if theirs == pronoun or (theirs is None and not strict):
             return id_
     return None
+
+
+def _named_in(words: str, people: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The people a sentence's words name (whole name, first name or alias), as whole words."""
+    named: list[str] = []
+    for person in people:
+        names = [str(person["name"]), *(str(alias) for alias in person.get("aliases") or [])]
+        names += short_names(str(person["name"]))
+        if any(one.strip() and re.search(rf"\b{re.escape(one.strip())}\b", words) for one in names):
+            named.append(str(person["id"]))
+    return named
 
 
 def _bodily(words: str) -> bool:
@@ -292,12 +311,13 @@ def _who(
                 return str(person["id"]), f"'s {match.group(2)}" if owned else match.group(2), owned
     first = re.match(r"(\w+)\s+(.*)", stripped, re.DOTALL)
     word = first.group(1).lower() if first is not None else ""
+    besides = _named_in(first.group(2), people) if first is not None else []
     if first is not None and word in ACTIONS["subject_pronouns"]:
-        found = antecedent(word, recent, people)
+        found = antecedent(word, recent, people, besides=besides)
         if found is not None:
             return found, first.group(2), False
     if first is not None and word in ACTIONS["possessive_openers"] and _bodily(first.group(2)):
-        found = antecedent(ACTIONS["possessive_openers"][word], recent, people, strict=word == "their")
+        found = antecedent(ACTIONS["possessive_openers"][word], recent, people, strict=word == "their", besides=besides)
         if found is not None:
             return found, f"'s {first.group(2)}", True
     return None, sentence, False

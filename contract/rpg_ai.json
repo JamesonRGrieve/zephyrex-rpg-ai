@@ -142,7 +142,8 @@
         "kind": "problem",
         "lines": "ai",
         "trigger": "item_words",
-        "question": "{{name}} carries: {{gear}}. Does the line have {{name}} use or hold something they don't carry?",
+        "$question": "Only their own belongings count: a thing of the scene's is never one (the operator's Missing Merchant, chat f24fd2f9, 2026-12-08: Delphine setting down her teacup in her own parlour was read at 0.83 as 'something she doesn't carry', and her line was written again, forking the story).",
+        "question": "{{name}} carries: {{gear}}. Does the line have {{name}} bring out or use a belonging of their own that isn't in that list? Things that are part of the scene around them (furniture, a cup or plate in front of them, a door, a fire, something another person hands them) are not their belongings.",
         "options": ["only what they carry", "something they don't carry"],
         "reason": "{{name}} uses something they don't carry (they carry: {{gear}})."
       },
