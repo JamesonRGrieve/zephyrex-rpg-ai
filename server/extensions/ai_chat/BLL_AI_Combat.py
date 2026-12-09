@@ -662,12 +662,16 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             line = ChatMessageManager(requester_id=requester, model_registry=self.model_registry).get(id=asked.leaf_id)
         except HTTPException:
             return order
-        said = shown_text(line)
+        # The whole telling the check follows, as the fight's end reads it: after an AI turn the leaf is its calm last
+        # line (scen106's brakka: "The watchman's blade now points directly at Brakka" sat mid-telling, never asked).
+        since = getattr(asked, "since_id", None)
+        rows = ChatMessageManager(requester_id=requester, model_registry=self.model_registry).list(chat_id=chat.id) if since else []
+        said = telling(line, rows, since) if since else shown_text(line)
         combatants = [one for one in order.get("combatants") or [] if isinstance(one, dict) and one.get("person_id")]
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id
 
         ids = [str(one["person_id"]) for one in combatants]
-        rows = {
+        entities = {
             str(row["id"]): row
             for row in await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, ids)
         }
@@ -676,7 +680,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         party = [
             str(one["person_id"])
             for one in combatants
-            if _is_pc(rows.get(str(one["person_id"])) or {})
+            if _is_pc(entities.get(str(one["person_id"])) or {})
             or (str(one["person_id"]) in members and one.get("disposition") != "hostile")
         ]
         named = [
@@ -705,7 +709,7 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
         answers = await chats._decide("Combat: disposition", asked, said, questions)
         level = float(CONTRACT["decide_certainty"]["Combat: turn sides"])
-        for person_id, picked in turns_taken(named, answers, list(COMBAT["stances"]), level):
+        for person_id, picked in turns_taken(named, answers, list(COMBAT["stances"]), level, party):
             try:
                 answered = await _called(
                     setting,

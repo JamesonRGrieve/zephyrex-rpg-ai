@@ -705,3 +705,19 @@ def test_a_combatant_changes_side_mid_fight_only_on_a_confident_read() -> None:
     stances = ["hostile", "neutral", "friendly"]
     assert turns_taken(named, answers, stances, 0.6) == [("b", "neutral")]
     assert turns_taken(named, {"disposition_r": {"choice": "friendly"}}, stances, 0.6) == [("r", "friendly")]
+
+
+def test_one_hostile_to_part_of_the_party_who_reads_hostile_turns_on_the_rest() -> None:
+    """scen106's brakka: the watchman, hostile to Fennick and Maelis, levelled his blade at Brakka and stayed her friend."""
+    named = [
+        {"person_id": "w", "disposition": "hostile", "hostile_to": ["f", "m"]},
+        {"person_id": "r", "disposition": "hostile", "hostile_to": ["f", "m", "b"]},
+    ]
+    answers = {
+        "disposition_w": {"choice": "hostile", "probability": 0.8},
+        "disposition_r": {"choice": "hostile", "probability": 0.8},
+    }
+    stances = ["hostile", "neutral", "friendly"]
+    assert turns_taken(named, answers, stances, 0.6, ["f", "m", "b"]) == [("w", "hostile")]
+    assert turns_taken(named, answers, stances, 0.6) == []
+    assert turns_taken(named, {"disposition_w": {"choice": "hostile", "probability": 0.5}}, stances, 0.6, ["b"]) == []

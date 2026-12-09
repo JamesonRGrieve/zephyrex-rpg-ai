@@ -429,12 +429,18 @@ def defaulted_choices(
 
 
 def turns_taken(
-    named: Sequence[Mapping[str, Any]], answers: Mapping[str, Any] | None, stances: Sequence[str], level: float
+    named: Sequence[Mapping[str, Any]],
+    answers: Mapping[str, Any] | None,
+    stances: Sequence[str],
+    level: float,
+    party: Sequence[str] = (),
 ) -> list[tuple[str, str]]:
     """Mid-fight, who changes side and to what, as (person_id, stance): only a stance the contract knows, other than
     theirs, read at the level or above (contract decide_certainty "Combat: turn sides"); an answer with no probability
     is taken as it is. Below it they keep theirs (scen106's pell: the rivermen "hesitate", turned neutral at 0.41,
-    and the fight ended with no one down)."""
+    and the fight ended with no one down). One hostile already, but not to all of ``party``, who reads hostile is
+    taken too: they turn on the rest of it (scen106's brakka: the watchman, hostile to Fennick and Maelis, levelled
+    his blade at Brakka, who drew steel, and stayed friendly to her through ten rounds)."""
     turns: list[tuple[str, str]] = []
     for one in named:
         answer = (answers or {}).get(f"disposition_{one['person_id']}")
@@ -442,7 +448,9 @@ def turns_taken(
             continue
         picked = answer.get("choice")
         probability = answer.get("probability")
-        if picked not in stances or picked == one.get("disposition"):
+        spared = [str(other) for other in party if str(other) != str(one["person_id"])]
+        spared = [other for other in spared if other not in {str(foe) for foe in one.get("hostile_to") or []}]
+        if picked not in stances or (picked == one.get("disposition") and not (picked == "hostile" and spared)):
             continue
         if isinstance(probability, (int, float)) and float(probability) < level:
             continue
