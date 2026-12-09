@@ -656,7 +656,7 @@
       "answers": {
         "gate": {
           "choice": "a feat of strength",
-          "probability": 0.5
+          "probability": 0.6
         },
         "roll": {
           "choice": "Athletics"
