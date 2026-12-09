@@ -11,6 +11,8 @@ from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-f
     chance_of,
     here_question,
     item_state,
+    kind_of,
+    kind_question,
     luck_question,
     opening_person,
     reaches_for,
@@ -122,3 +124,15 @@ def test_an_unsure_or_unknown_answer_decides_nothing() -> None:
 def test_luck_is_the_contracts_chance_for_the_answer() -> None:
     assert chance_of({"choice": "unlikely", "probability": 0.7}) == FINDS["chances"]["unlikely"]
     assert chance_of({"choice": "certain"}) is None
+
+
+def test_the_kind_is_the_deciders_among_find_items_kinds_never_the_first_blind() -> None:
+    """find_items ranks a shared word too: "slides the long pew out from the wall" shares "long" with Longsword."""
+    kinds = [{"id": "i1", "name": "Longsword"}, {"id": "i2", "name": "Longbow"}, {"id": "i3", "name": "Longsword"}]
+    asked = kind_question(_ctx(), kinds)
+    assert asked["kind"]["criteria"] == ["Longsword", "Longbow", FINDS["kind_none"]]
+    assert "Fennick Quill" in asked["kind"]["instructions"]
+    assert kind_of({"choice": FINDS["kind_none"], "probability": 0.9}, kinds) is None
+    assert kind_of({"choice": "Longbow", "probability": 0.2}, kinds) is None
+    assert kind_of({"choice": "Shortsword", "probability": 0.9}, kinds) is None
+    assert kind_of({"choice": "Longsword", "probability": 0.9}, kinds) == {"id": "i1", "name": "Longsword"}

@@ -85,6 +85,26 @@ def luck_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def kind_question(ctx: Mapping[str, Any], kinds: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Which of find_items' kinds the line means, or none of these (find_items ranks a shared word too: "the long
+    pew" shares "long" with Longsword; item_finds $kind_question)."""
+    names = list(dict.fromkeys(str(one.get("name") or "") for one in kinds if one.get("name")))
+    return {
+        "kind": {
+            "type": "choice",
+            "instructions": _fill(str(FINDS["kind_question"]), _values(ctx)),
+            "criteria": [*names, str(FINDS["kind_none"])],
+        }
+    }
+
+
+def kind_of(answer: Any, kinds: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The kind a sure answer names, the first of that name; None for none of these, an unsure or unknown answer."""
+    names = [str(one.get("name") or "") for one in kinds]
+    picked = choice(answer, names)
+    return next((dict(one) for one in kinds if picked is not None and str(one.get("name") or "") == picked), None)
+
+
 def item_state(ctx: Mapping[str, Any]) -> str:
     """What the decision model reads: where it is, what is known to lie here, the lines before and the line."""
     lying = ctx.get("items_here") or []

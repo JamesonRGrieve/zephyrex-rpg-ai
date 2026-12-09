@@ -97,6 +97,9 @@
       "none": "a breath, a look, someone's attention, or a search for something not yet found; or a stance, a mood or a phrase with take or hold in it that isn't grabbing a thing; or moving, opening or shutting something fixed in place (a door, a hatch, a bench, a shutter)"
     },
     "luck_question": "How likely is it that what {{name}} reaches for is here ({{place}})?",
+    "$kind_question": "Which of the wiki's item kinds the line means (2026-12-09): find_items ranks kinds that only share a word with the line too, so its first was given blind: \"slides the long pew out from the wall\" could give a Longsword, \"lifts the heavy table aside\" a Heavy Crossbow. The decider now chooses among find_items' kinds, or none of these, and only a sure answer (certainty) is given.",
+    "kind_question": "Which of these is the thing {{name}} takes hold of in the line? Choose the one the line means, or none of these if it means something else.",
+    "kind_none": "none of these",
     "chances": {
       "likely": 75,
       "even odds": 50,

@@ -476,6 +476,8 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             chance_of,
             here_question,
             item_state,
+            kind_of,
+            kind_question,
             luck_label,
             luck_question,
             verdict,
@@ -505,7 +507,11 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         # Here: the kind of item the line means, from what the campaign can see (never one a model names), then theirs.
         kinds = await ability(find_items, self.model_registry, requester, wiki, str(ctx["line"]), 8)
         rows = [one for one in (kinds or {}).get("items") or [] if isinstance(one, dict) and one.get("id")]
-        kind = rows[0] if rows else None
+        if not rows:
+            return event
+        # Which of them the line means, by the decider among them or none (find_items ranks a shared word too).
+        meant = await chats._decide("Item: kind", about, state, kind_question(ctx, rows))
+        kind = kind_of((meant or {}).get("kind"), rows)
         if kind is None:
             return event
         given = await ability(give_item, self.model_registry, requester, speaker_id, str(kind["id"]), 1)
