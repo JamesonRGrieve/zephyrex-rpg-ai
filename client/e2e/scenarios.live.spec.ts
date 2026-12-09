@@ -230,17 +230,26 @@ function answerOf(call: Call, key: string, expected: string): { got: string; mar
   return { got: JSON.stringify(answer), margin: null };
 }
 
-async function replays(page: Page, call: Call, key: string, expected: string): Promise<string[]> {
+async function replays(page: Page, call: Call, key: string, expected: string, then?: Call): Promise<string[]> {
   try {
-    const answer = await api<{ decision_replay: { replays: (Call['answers'] | null)[] } }>(
-      page,
-      'POST',
-      'ai_chat/decision_replay',
-      { decision_replay: { decision_call_id: call.id, times: 3 } },
-    );
-    return answer.decision_replay.replays.map((one) =>
-      one === null ? '(no answer)' : answerOf({ ...call, answers: one }, key, expected).got,
-    );
+    const again = async (id: string) =>
+      (
+        await api<{ decision_replay: { replays: (Call['answers'] | null)[] } }>(
+          page,
+          'POST',
+          'ai_chat/decision_replay',
+          { decision_replay: { decision_call_id: id, times: 3 } },
+        )
+      ).decision_replay.replays;
+    // A roll decided in two calls (the gate, then which test) is replayed as both, each pair merged as the verdict's
+    // call was (scen106: the gate call replayed alone read every rolled test as "No roll", three times over).
+    const first = await again(call.id);
+    const second = then === undefined ? [] : await again(then.id);
+    return first.map((one, at) => {
+      if (one === null) return '(no answer)';
+      const more = second[at];
+      return answerOf({ ...call, answers: { ...one, ...(more ?? {}) } }, key, expected).got;
+    });
   } catch (error) {
     return [`(replay unavailable: ${String(error).slice(0, 80)})`];
   }
@@ -331,7 +340,7 @@ async function judge(
         ok,
         call_id: call.id,
         margin,
-        replays: ok ? [] : await replays(page, call, 'roll', expected),
+        replays: ok ? [] : await replays(page, call, 'roll', expected, gateAt >= 0 ? testAfter : undefined),
         state: call.state,
       });
       continue;
