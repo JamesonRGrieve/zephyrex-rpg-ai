@@ -5891,7 +5891,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ),
         ]
         # Free: a line that meets no one new asks no model.
-        figures = npc_figures(str(latest["content"]), known)
+        places = [
+            str(entity["name"])
+            for entity in context["world"]
+            if entity.get("kind") == "location" and not entity.get("deleted") and entity.get("name")
+        ]
+        figures = npc_figures(str(latest["content"]), known, places)
         if not figures:
             return answer(False, "everyone the line meets is known")
         deciding = self._decider()

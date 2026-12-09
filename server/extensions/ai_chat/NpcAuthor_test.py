@@ -21,7 +21,7 @@ CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "npc-author-c
 
 @pytest.mark.parametrize("case", CASES["cases"], ids=[case["name"] for case in CASES["cases"]])
 def test_the_figures_a_line_meets(case: dict[str, Any]) -> None:
-    assert npc_figures(case["line"], CASES["people"]) == case["figures"]
+    assert npc_figures(case["line"], CASES["people"], CASES["places"]) == case["figures"]
 
 
 def test_a_creature_the_line_brings_in_to_fight_is_a_figure() -> None:

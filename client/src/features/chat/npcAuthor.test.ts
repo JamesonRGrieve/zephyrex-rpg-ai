@@ -6,6 +6,6 @@ import { npcFigures } from './npcAuthor';
 
 describe('the npc author cases both twins run', () => {
   it.each(cases.cases)('$name', ({ line, figures }) => {
-    expect(npcFigures(line, cases.people)).toEqual(figures);
+    expect(npcFigures(line, cases.people, cases.places)).toEqual(figures);
   });
 });

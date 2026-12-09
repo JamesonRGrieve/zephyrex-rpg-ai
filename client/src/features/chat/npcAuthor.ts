@@ -41,8 +41,16 @@ function figure(phrase: string, place = ''): Figure | null {
   return { phrase: `the ${role}${place}`, name: `The ${titled(role)}`, role };
 }
 
-export function npcFigures(line: string, people: readonly { id: string; name: string }[]): Figure[] {
-  const present = new Set(people.map((person) => bare(person.name)));
+/**
+ * The figures the line meets who aren't people yet; one that is a place the world knows (`places`, by name) is no one
+ * (scen106's aldous: "walks up to the Leaning Lantern").
+ */
+export function npcFigures(
+  line: string,
+  people: readonly { id: string; name: string }[],
+  places: readonly string[] = [],
+): Figure[] {
+  const present = new Set([...people.map((person) => bare(person.name)), ...places.map((place) => bare(place))]);
   const found: Figure[] = [];
   const keep = (one: Figure | null): void => {
     if (one === null || present.has(one.role) || found.some((other) => other.role === one.role)) return;

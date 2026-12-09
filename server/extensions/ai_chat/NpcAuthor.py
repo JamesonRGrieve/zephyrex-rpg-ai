@@ -75,11 +75,14 @@ def attackers(line: str, people: Sequence[Mapping[str, Any]]) -> list[str]:
     return found
 
 
-def npc_figures(line: str, people: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
+def npc_figures(
+    line: str, people: Sequence[Mapping[str, Any]], places: Sequence[str] = ()
+) -> list[dict[str, str]]:
     """The figures the line addresses or approaches who aren't people yet: {phrase, name, role}. A figure whose every
     word is in a person's name or how the party sees them is that person (the scenario suite, 2026-11-25: "the suit
-    of plate" was offered as someone new beside the authored The Watchful Suit)."""
-    present = {_bare(str(person["name"])) for person in people}
+    of plate" was offered as someone new beside the authored The Watchful Suit); one that is a place the world knows
+    (``places``, by name) is no one (scen106's aldous: "walks up to the Leaning Lantern")."""
+    present = {_bare(str(person["name"])) for person in people} | {_bare(str(place)) for place in places}
     worded = [
         set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
         for person in people

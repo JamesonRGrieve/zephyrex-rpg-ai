@@ -14,6 +14,7 @@
       "name": "Maelis"
     }
   ],
+  "places": ["The Leaning Lantern", "Harrowgate Customs House"],
   "cases": [
     {
       "name": "the operator's example: walking up to the barkeeper, who is no one present by that word, goes to the decision model",
@@ -56,6 +57,11 @@
     {
       "name": "no approach or address: nothing",
       "line": "Fennick Quill sits by the fire and sharpens his knife.",
+      "figures": []
+    },
+    {
+      "name": "a place the world knows is no one new (scen106's aldous: \"walks up to the Leaning Lantern\" offered the tavern as a person)",
+      "line": "Magistrate Corwin Aldous walks up to the Leaning Lantern in his magistrate's chain, all smiles.",
       "figures": []
     }
   ]
