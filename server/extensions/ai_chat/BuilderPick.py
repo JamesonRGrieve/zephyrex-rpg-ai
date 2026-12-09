@@ -27,13 +27,22 @@ def open_choices(builder: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def pick_question(choice: Mapping[str, Any]) -> dict[str, Any]:
-    """The decision model's question for one choice: its options by name, their descriptions as criteria."""
+    """The decision model's question for one choice: its options by name, their descriptions as criteria. A
+    starting-equipment kit and a buy are asked in their own words, the buy with the gold left (the choice's note)."""
     options = {str(option["name"]): str(option.get("description") or "").strip()[:300] for option in choice["options"]}
-    return {
-        "type": "choice",
-        "instructions": str(BUILDER_PICK["instruction"]).replace("{{kind}}", str(choice["kind"])),
-        "criteria": options,
-    }
+    kind = str(choice["kind"])
+    if kind in BUILDER_PICK["kit_kinds"]:
+        instruction = str(BUILDER_PICK["kit_instruction"])
+    elif kind == BUILDER_PICK["buy_kind"]:
+        instruction = str(BUILDER_PICK["buy_instruction"]).replace("{{left}}", str(choice.get("note") or "").strip())
+    else:
+        instruction = str(BUILDER_PICK["instruction"]).replace("{{kind}}", kind)
+    return {"type": "choice", "instructions": instruction, "criteria": options}
+
+
+def only_done(choice: Mapping[str, Any]) -> bool:
+    """Whether a buy has nothing left to offer but done: the gold affords nothing more."""
+    return all(str(option.get("key")) == BUILDER_PICK["buy_done"] for option in choice.get("options") or [])
 
 
 def pick_state(concept: str, picks: Sequence[Mapping[str, Any]]) -> str:

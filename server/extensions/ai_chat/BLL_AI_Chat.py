@@ -6476,6 +6476,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     )
     async def builder_pick_route(self, body: BuilderPickRequestEnvelope) -> BuilderPickedEnvelope:
         from zephyrex.extensions.ai_chat.BuilderPick import (  # type: ignore[import-not-found]
+            BUILDER_PICK,
+            only_done,
             open_choices,
             pick_question,
             pick_state,
@@ -6491,37 +6493,80 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 status_code=422, detail={"message": "This game has no character builder", "code": "no_builder"}
             )
 
-        async def called(ability: Any, *args: Any) -> Any:
-            return await call_ability(ability, *args)
+        async def called(ability: Any, *args: Any, **kwargs: Any) -> Any:
+            return await call_ability(ability, *args, **kwargs)
 
-        builder = await called(read, requester, asked.person_id)
+        # Starting equipment (VTT 18cec37): kits and buys are offered beside the choices and stored nowhere, so they go
+        # back in on every call and to finish_build. An older VTT has no equipment to offer, and its kit is option A.
+        kit_kinds: dict[str, str] = dict(BUILDER_PICK["kit_kinds"])
+        buy_kind = str(BUILDER_PICK["buy_kind"])
+        kitted = "equipment" in inspect.signature(read).parameters
+        kits: dict[str, str] = {}
+        bought: list[str] = []
+
+        async def choices() -> Any:
+            if kitted:
+                return await called(read, requester, asked.person_id, equipment=True, kits=kits, buy=bought)
+            return await called(read, requester, asked.person_id)
+
+        builder = await choices()
         if not isinstance(builder, Mapping):
             raise HTTPException(
                 status_code=422, detail={"message": "This game has no character builder", "code": "no_builder"}
             )
         picked: list[dict[str, str]] = []
         left: list[str] = []
+        #: Kits answered or left to option A, and the buy once it is done: never asked again.
+        settled: set[str] = set()
+        spent = None
         # In step order, one choice at a time: a later choice's options can depend on an earlier pick.
         while True:
-            tried = {*left, *(pick["kind"] for pick in picked)}
+            tried = {*left, *settled, *(pick["kind"] for pick in picked if pick["kind"] != buy_kind)}
             choice = next((one for one in open_choices(builder) if str(one["kind"]) not in tried), None)
             if choice is None:
                 break
             kind = str(choice["kind"])
+            # Buying ends when the gold affords nothing more, or a buy left the gold where it was.
+            if kind == buy_kind and (only_done(choice) or (spent is not None and choice.get("note") == spent)):
+                settled.add(kind)
+                continue
             answers = await self._decide(
                 f"Builder: {kind}", asked, pick_state(asked.concept, picked), {"pick": pick_question(choice)}
             )
             option = picked_option(choice, (answers or {}).get("pick"))
-            if option is None:
-                left.append(kind)
-                continue
+            if kind in kit_kinds or kind == buy_kind:
+                # A kit unanswered is the VTT's option A; a buy unanswered, or done, ends the buying.
+                key = None if option is None else str(option.get("key") or "")
+                if not key or key == BUILDER_PICK["buy_done"]:
+                    settled.add(kind)
+                    continue
+                if kind == buy_kind:
+                    spent = choice.get("note")
+                    bought.append(key)
+                else:
+                    kits[kit_kinds[kind]] = key
+                    settled.add(kind)
+                picked.append({"kind": kind, "trait_id": "", "name": str(option["name"])})
+            else:
+                if option is None:
+                    left.append(kind)
+                    continue
+                try:
+                    await called(choose, requester, asked.person_id, kind, str(option["trait_id"]))
+                except HTTPException:
+                    left.append(kind)
+                    continue
+                picked.append({"kind": kind, "trait_id": str(option["trait_id"]), "name": str(option["name"])})
             try:
-                await called(choose, requester, asked.person_id, kind, str(option["trait_id"]))
+                builder = await choices()
             except HTTPException:
-                left.append(kind)
-                continue
-            picked.append({"kind": kind, "trait_id": str(option["trait_id"]), "name": str(option["name"])})
-            builder = await called(read, requester, asked.person_id)
+                # The VTT refused the last buy (422: more than the gold covers): it is taken back and buying ends.
+                if kind != buy_kind:
+                    raise
+                bought.pop()
+                picked.pop()
+                settled.add(kind)
+                builder = await choices()
             if not isinstance(builder, Mapping):
                 break
         # The sheet finished from those picks by the VTT's own creation rules: the standard array by class, hit points,
@@ -6532,7 +6577,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         finish = loaded_ability(self.model_registry, "rpg_builder", "finish_build")
         if finish is not None and picked and not left:
             try:
-                await called(finish, requester, asked.person_id)
+                if kitted:
+                    await called(finish, requester, asked.person_id, kits=kits, buy=bought)
+                else:
+                    await called(finish, requester, asked.person_id)
             except HTTPException:
                 pass
         return BuilderPickedEnvelope(builder_pick=BuilderPicked(picked=picked, left=left))

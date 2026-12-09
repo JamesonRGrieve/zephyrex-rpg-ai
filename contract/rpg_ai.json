@@ -1789,7 +1789,13 @@
     "instruction": "Which {{kind}} fits this character best? Choose only one of the options listed.",
     "state": "The character: {{concept}}\nChosen so far: {{picks}}",
     "nothing_yet": "nothing yet",
-    "skip_kinds": ["abilities", "ability_scores", "scores"]
+    "skip_kinds": ["abilities", "ability_scores", "scores"],
+    "$kits": "Starting equipment (VTT 18cec37, rpg_builder builder_choices equipment=True): beside a chosen class and background, a \"kit:class\" / \"kit:background\" choice among its options (A, B…, the last the gold instead), and once a gold option is chosen a \"buy\" choice, the weapons and armor the class can use that the gold left affords, and \"done\". The VTT stores none of it: the picks go back in on every call, keyed by the kit's own kind (class, background), and to finish_build. A kit left unanswered is the VTT's own option A, never guessed; buying ends at done, at no answer, or when the gold left stops changing.",
+    "kit_kinds": { "kit:class": "class", "kit:background": "background" },
+    "kit_instruction": "Which starting equipment fits this character best? Choose only one of the options listed.",
+    "buy_kind": "buy",
+    "buy_done": "done",
+    "buy_instruction": "This character has {{left}} to spend on starting gear. What should they buy next? Choose only one of the options listed, and Done buying once they have what they need."
   },
   "combat_turn": {
     "$comment": "Decision models in combat (the operator, 2026-11-23: \"in combat, does a character take or save its reaction, whom it targets, which spell or weapon, at what level it casts\"): an AI-run combatant's turn, its questions asked in parallel and each answered only among the VTT's combat_options; the VTT's take_combat_action resolves the picks with its own rolls. Phase 1 (VTT c139a69): weapon attacks and targets; spells and their levels with phase 2; reach is unchecked until phase 3, and the state says so. CombatTurn.py.",

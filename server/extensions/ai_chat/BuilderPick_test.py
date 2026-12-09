@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.BuilderPick import (  # type: ignore[import-not-found]
+    only_done,
     open_choices,
     pick_question,
     pick_state,
@@ -127,3 +128,85 @@ def test_the_route_finishes_the_sheet_once_every_choice_is_picked(monkeypatch: p
     result = asyncio.run(BLL_AI_Chat.AIChatManager.builder_pick_route(manager, envelope))
     assert result.builder_pick.left == []
     assert finished == ["p1"]
+
+
+def test_the_route_picks_a_kit_and_buys_with_its_gold_and_finishes_with_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    """VTT 18cec37: kits and buys are offered beside the choices and stored nowhere, so each call carries them back."""
+    state: dict[str, Any] = {"class": None}
+    prices = {"Longsword": 15, "Shield": 10}
+    calls: list[tuple[dict[str, str], list[str]]] = []
+
+    async def read(
+        _requester: str,
+        _person: str,
+        equipment: bool = False,
+        kits: dict[str, str] | None = None,
+        buy: list[str] | None = None,
+    ) -> dict[str, Any]:
+        kits, buy = dict(kits or {}), list(buy or [])
+        calls.append((kits, buy))
+        steps = [_step(1, "class", state["class"], [FIGHTER, WIZARD])]
+        if equipment and state["class"]:
+            options = [
+                {"key": "A", "name": "Option A: Chain Mail, Greatsword"},
+                {"key": "C", "name": "Option C: 155 GP"},
+            ]
+            chosen = next((one for one in options if one["key"] == kits.get("class")), None)
+            kit = {"kind": "kit:class", "chosen": chosen, "options": options}
+            steps[0]["choices"].append(kit)  # type: ignore[attr-defined]
+            if kits.get("class") == "C":
+                left = 155 - sum(prices[name] for name in buy)
+                offered = [{"key": n, "name": f"{n} ({p} GP)"} for n, p in prices.items() if p <= left]
+                done = {"key": "done", "name": "Done buying"}
+                shop = {"kind": "buy", "chosen": None, "note": f"{left} GP left", "options": [*offered, done]}
+                steps[0]["choices"].append(shop)  # type: ignore[attr-defined]
+        return {"steps": steps}
+
+    async def choose(_requester: str, _person: str, kind: str, trait_id: str) -> dict[str, Any]:
+        state[kind] = {"trait_id": trait_id, "name": trait_id}
+        return {}
+
+    finished: list[tuple[dict[str, str], list[str]]] = []
+
+    async def finish(
+        _requester: str,
+        _person: str,
+        dry_run: bool = False,
+        kits: dict[str, str] | None = None,
+        buy: list[str] | None = None,
+    ) -> dict[str, Any]:
+        finished.append((dict(kits or {}), list(buy or [])))
+        return {"pregen": {"built": True}}
+
+    abilities = {"builder_choices": read, "choose": choose, "finish_build": finish}
+    monkeypatch.setattr(BLL_AI_Chat, "loaded_ability", lambda _registry, _ext, name: abilities.get(name))
+    asked: list[str] = []
+    buys = iter(["Longsword (15 GP)", "Done buying"])
+
+    async def decide(purpose: str, _asked: Any, _state: str, questions: dict[str, Any]) -> dict[str, Any]:
+        asked.append(purpose)
+        if purpose == "Builder: class":
+            return {"pick": {"choice": "Fighter"}}
+        if purpose == "Builder: kit:class":
+            return {"pick": {"choice": "Option C: 155 GP"}}
+        assert "155 GP left" in questions["pick"]["instructions"] or "140 GP left" in questions["pick"]["instructions"]
+        return {"pick": {"choice": next(buys)}}
+
+    manager = SimpleNamespace(requester=SimpleNamespace(id="u1"), model_registry=None, _decide=decide)
+    envelope = BLL_AI_Chat.BuilderPickRequestEnvelope.model_validate(
+        {"builder_pick": {"person_id": "p1", "concept": "a sellsword who buys his own blade"}}
+    )
+    result = asyncio.run(BLL_AI_Chat.AIChatManager.builder_pick_route(manager, envelope))
+    assert asked == ["Builder: class", "Builder: kit:class", "Builder: buy", "Builder: buy"]
+    assert [pick["kind"] for pick in result.builder_pick.picked] == ["class", "kit:class", "buy"]
+    assert result.builder_pick.left == []
+    assert calls[-1] == ({"class": "C"}, ["Longsword"])
+    assert finished == [({"class": "C"}, ["Longsword"])]
+
+
+def test_an_unanswered_kit_is_the_vtts_option_a_and_a_buy_question_reads_the_gold_left() -> None:
+    buy = {"kind": "buy", "note": "140 GP left", "options": [{"key": "done", "name": "Done buying"}]}
+    assert "140 GP left" in pick_question(buy)["instructions"]
+    assert only_done(buy)
+    kit = {"kind": "kit:class", "options": [{"key": "A", "name": "Option A: Chain Mail"}]}
+    assert pick_question(kit)["criteria"] == {"Option A: Chain Mail": ""}
