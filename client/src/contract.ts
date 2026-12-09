@@ -123,6 +123,8 @@ export const WORLD_TICK = contract.world_tick;
 export const PARTY = contract.party;
 /** The hard check after generation: who a text must never speak or act for. */
 export const VOICE_GUARD = contract.voice_guard;
+/** The fight-turn contract (combat_turn): here only its hold_told, the ending of the VTT's own hold line. */
+export const COMBAT_TURN = contract.combat_turn;
 /** Narrator sliders: how a model is chosen by reputation and tuned. */
 export const NARRATOR_STYLE = contract.narrator_style;
 /** Structured lines: say, do and narrate, one item per line. */

@@ -8,7 +8,7 @@
  * as a stranger, so the caller regenerates once with the span forbidden. Pure, and held to
  * contract/voice-guard-cases.json with ai_chat/VoiceGuard.py.
  */
-import { PLAYER_LINES, PROMPT, STRUCTURED, VOICE_GUARD } from '~/contract';
+import { COMBAT_TURN, PLAYER_LINES, PROMPT, STRUCTURED, VOICE_GUARD } from '~/contract';
 import { lineSpeaker } from './playerLines';
 
 /** The seat, among the people a line may open with. */
@@ -333,6 +333,14 @@ const bare = (text: string): string => (text.toLowerCase().match(/[\p{L}\p{N}']+
  * Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, or after a
  * label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._").
  */
+/** Whether a paragraph is only the VTT's own hold line ("Ysolde Varrin holds."), its markup aside (VoiceGuard._hold_form). */
+function holdForm(paragraph: string): boolean {
+  const ending = COMBAT_TURN.hold_told;
+  const said = paragraph.replace(/[_*]/gu, '').trim();
+  // A named person only ("The rope holds." is the story's): each word capitalised, as the VTT writes a name.
+  return said.endsWith(ending) && /^\p{Lu}[\p{L}\p{N}_'\u2019-]*(?:\s+(?:\p{Lu}[\p{L}\p{N}_'\u2019-]*|of|the))*$/u.test(said.slice(0, -ending.length));
+}
+
 function restates(paragraph: string, told: readonly string[]): boolean {
   const said = bare(paragraph);
   return told.some((line) => {
@@ -382,7 +390,8 @@ export function replayOf(
     const fresh = trigrams(paragraph);
     if (
       (fresh.size >= min_trigrams && [...fresh].filter((one) => old.has(one)).length / fresh.size >= threshold) ||
-      restates(paragraph, told)
+      restates(paragraph, told) ||
+      holdForm(paragraph)
     )
       found.push({ at: offset + line.indexOf(paragraph), span: paragraph });
     else

@@ -317,6 +317,17 @@ def _bare(text: str) -> str:
     return " ".join(word for word in re.findall(r"[\w']+", text.lower()) if "_" not in word)
 
 
+def _hold_form(paragraph: str) -> bool:
+    """Whether a paragraph is only the VTT's own hold line ("Ysolde Varrin holds."), its markup aside: the rules' result,
+    never anyone's words, told or not (scen106's seat-switch, 2026-12-09: Ysolde's and Delia's replies were just that,
+    saved in character, and one was read as a new fight)."""
+    ending = str(CONTRACT["combat_turn"]["hold_told"])
+    said = re.sub(r"[_*]", "", paragraph).strip()
+    # A named person only ("The rope holds." is the story's): each word capitalised, as the VTT writes a name.
+    name = r"[A-Z][\w'\u2019-]*"
+    return said.endswith(ending) and bool(re.fullmatch(rf"{name}(?:\s+(?:{name}|of|the))*", said[: -len(ending)]))
+
+
 def _restates(paragraph: str, told: Sequence[str]) -> bool:
     """Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, or after
     a label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._")."""
@@ -359,7 +370,7 @@ def replay_of(text: str, earlier: Sequence[str], told: Sequence[str] = ()) -> di
         if (
             _trigram_count(paragraph) >= int(replay["min_trigrams"])
             and echo_ratio(paragraph, story) >= float(replay["threshold"])
-        ) or _restates(paragraph, told):
+        ) or _restates(paragraph, told) or _hold_form(paragraph):
             found.append((offset + line.find(paragraph), paragraph))
         else:
             for quote in re.finditer(r'["\u201c]([^"\u201d]+)["\u201d]', line):
