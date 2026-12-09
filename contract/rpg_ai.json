@@ -1914,10 +1914,11 @@
     "over_question": "A fight is running. Does the story's latest line end it: one side has fled or got away, surrendered, been beaten, or the party has left the place it was fought in? A pause, a taunt, a retreat within the room or a word exchanged mid-fight does not end it.",
     "$over_kinds": "Whether a running fight is over, as d1 answers it (the d1lab, 2026-11-26, 30 recorded calls labelled by hand): which kind of line the latest is, over the latest line alone; the fight is over when a calm kind is chosen (and sure enough: decide_certainty Combat: over). AUC 1.00, 6/6 ongoing found, 0/24 false; the old over_question 0.57 (after the tavern brawl, sitting down for a drink, walking to the Customs House and picking a lock were all \"the fight goes on\", so the fight never ended).",
     "over_kinds_question": "Which of these is the latest line?",
+    "$over_fighting_k1": "K1 (Self Hosted AI's wording bench on d1-2b, 2026-12-09, 42 labelled person's-turn kinds from scen106): 39/42 against the old wording's 12/42, which sent plain weapon attacks (\"swings\", \"slashes\", \"brings his greataxe down\") to grappling or dodging. Only the three fighting descriptions changed.",
     "over_fighting": {
-      "attacking or striking someone": "a blow, a shot, a spell at someone, smashing something on someone",
-      "grappling, shoving or tripping someone": "grabbing, dragging, knocking someone off their feet",
-      "dodging, blocking or taking cover from an attack": "ducking a blow, raising a shield, diving behind cover",
+      "attacking or striking someone": "a blow, a cut, a slash or a shot at someone, swinging or bringing a weapon down on them, a spell at someone, smashing something on someone; any line that says they attack",
+      "grappling, shoving or tripping someone": "grabbing, holding, dragging, shoving or knocking someone off their feet without a weapon blow",
+      "dodging, blocking or taking cover from an attack": "the speaker ducking a blow, raising a shield, diving behind cover; not their own swing or slash",
       "calling orders or taunts mid-fight": "shouting at allies or foes while the fighting goes on"
     },
     "over_calm": {
