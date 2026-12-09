@@ -412,6 +412,28 @@ def defaulted_choices(
     return preset
 
 
+def turns_taken(
+    named: Sequence[Mapping[str, Any]], answers: Mapping[str, Any] | None, stances: Sequence[str], level: float
+) -> list[tuple[str, str]]:
+    """Mid-fight, who changes side and to what, as (person_id, stance): only a stance the contract knows, other than
+    theirs, read at the level or above (contract decide_certainty "Combat: turn sides"); an answer with no probability
+    is taken as it is. Below it they keep theirs (scen106's pell: the rivermen "hesitate", turned neutral at 0.41,
+    and the fight ended with no one down)."""
+    turns: list[tuple[str, str]] = []
+    for one in named:
+        answer = (answers or {}).get(f"disposition_{one['person_id']}")
+        if not isinstance(answer, Mapping):
+            continue
+        picked = answer.get("choice")
+        probability = answer.get("probability")
+        if picked not in stances or picked == one.get("disposition"):
+            continue
+        if isinstance(probability, (int, float)) and float(probability) < level:
+            continue
+        turns.append((str(one["person_id"]), str(picked)))
+    return turns
+
+
 def settled(
     choices: Sequence[Mapping[str, Any]],
     answers: Mapping[str, Any] | None,

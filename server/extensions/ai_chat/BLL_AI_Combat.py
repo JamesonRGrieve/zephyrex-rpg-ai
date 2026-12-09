@@ -651,8 +651,8 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         """Mid-fight, each combatant the latest line names asked how they stand now; one the answer turns is
         moved by the VTT's set_disposition (hostile: against the party; otherwise toward no one)."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-        from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatMessageManager, shown_text
-        from zephyrex.extensions.ai_chat.CombatTurn import COMBAT
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import CONTRACT, AIChatManager, ChatMessageManager, shown_text
+        from zephyrex.extensions.ai_chat.CombatTurn import COMBAT, turns_taken
         from zephyrex.extensions.ai_chat.MapStep import _named
 
         setting = loaded_ability(self.model_registry, "rpg_combat", "set_disposition")
@@ -704,17 +704,15 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         }
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
         answers = await chats._decide("Combat: disposition", asked, said, questions)
-        for one in named:
-            picked = ((answers or {}).get(f"disposition_{one['person_id']}") or {}).get("choice")
-            if picked not in COMBAT["stances"] or picked == one.get("disposition"):
-                continue
+        level = float(CONTRACT["decide_certainty"]["Combat: turn sides"])
+        for person_id, picked in turns_taken(named, answers, list(COMBAT["stances"]), level):
             try:
                 answered = await _called(
                     setting,
                     requester,
                     str(order["id"]),
-                    str(one["person_id"]),
-                    disposition=str(picked),
+                    person_id,
+                    disposition=picked,
                     hostile_to=party if picked == "hostile" else [],
                 )
             except HTTPException:

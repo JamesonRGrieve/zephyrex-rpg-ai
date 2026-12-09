@@ -2115,7 +2115,9 @@
     "$map_step: arrive": "Someone put on the scene only on a confident call (build96's Tavern Start, 2026-12-04: Magistrate Aldous placed in the Lantern on a mention of him, and he fought in the brawl): a name in talk is not an arrival.",
     "map_step: arrive": 0.8,
     "$map_step: move": "A mover goes where the story puts them only on a confident call, else stays (scen106, 2026-12-09, its 63 mover verdicts on d1-2b: every right move at 0.70 or more, 15 of 15; every wrong one at 0.61 or less, 8 of 8, such as \"slips through the warehouse doors\" moved to The Leaning Lantern at 0.37 of three, the doors locked). Staying is always the fallback.",
-    "map_step: move": 0.65
+    "map_step: move": 0.65,
+    "$Combat: turn sides": "Mid-fight, a combatant changes side only on a confident call, else keeps theirs (scen106's pell, 2026-12-09: \"The rivermen hesitate, caught between their loyalty to Ysolde and the landlady's authority\" turned them neutral at 0.41, no foe was left and the fight ended in round 2 with no one down). Of scen106's mid-fight reads, the wrong turns all sat at 0.55 or under (\"Ysolde Varrin holds.\" friendly at 0.55; a bare \"The wet-cloaked rivermen.\" neutral at 0.41), while real attacks read hostile at 0.6 and over. A fight still ends through Combat: over.",
+    "Combat: turn sides": 0.6
   },
   "inspiration": {
     "$comment": "Inspiration for excellent in-canon roleplay (the operator, 2026-11-30: \"We need a mechanic for inspiration for excellent in-canon rp\"). The rule and the state are the VTT's (SRD 5.2 Heroic Inspiration, VTT 0fe0ccc); the decision model only judges the seat's line among these kinds, after the round, and the VTT grants it. lines: how many story lines before it are read with it.",

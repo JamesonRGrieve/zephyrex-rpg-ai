@@ -22,6 +22,7 @@ from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-
     line_target,
     open_questions,
     settled,
+    turns_taken,
 )
 from zephyrex.testing.factories import create_user
 
@@ -660,3 +661,22 @@ def test_an_action_that_reaches_no_one_is_not_offered_when_reach_is_checked() ->
     assert list(by_action) == ["Shortbow", "Dash"]
     _questions, by_action, _by_target = combat_questions({**options, "reach": "unchecked"}, "Brakka", "")
     assert list(by_action) == ["Longsword", "Fire Bolt", "Shortbow", "Dash"]
+
+
+def test_a_combatant_changes_side_mid_fight_only_on_a_confident_read() -> None:
+    """scen106's pell: the rivermen "hesitate", read neutral at 0.41, ended the fight with no one down."""
+    named = [
+        {"person_id": "r", "disposition": "hostile"},
+        {"person_id": "b", "disposition": "hostile"},
+        {"person_id": "y", "disposition": "neutral"},
+        {"person_id": "m", "disposition": "hostile"},
+    ]
+    answers = {
+        "disposition_r": {"choice": "neutral", "probability": 0.41},
+        "disposition_b": {"choice": "neutral", "probability": 0.72},
+        "disposition_y": {"choice": "neutral", "probability": 0.9},
+        "disposition_m": {"choice": "allied", "probability": 0.95},
+    }
+    stances = ["hostile", "neutral", "friendly"]
+    assert turns_taken(named, answers, stances, 0.6) == [("b", "neutral")]
+    assert turns_taken(named, {"disposition_r": {"choice": "friendly"}}, stances, 0.6) == [("r", "friendly")]
