@@ -86,6 +86,10 @@ def map_questions(
         if len(options) < (1 if here is None else 2):
             continue
         labels: dict[str, str] = {}
+        # Each place said with what the world says of it (scen106, 2026-12-09: "slips into the strongroom" moved Pip to
+        # the Old Library Undercroft, three bare names, though the Customs House he was in holds the strongroom and the
+        # undercroft lies under it). A place the world says nothing of is said by its name.
+        described: dict[str, str] = {}
         for id_ in options:
             place = str(real[id_]["name"]) if id_ in real else id_
             parent = real.get((real.get(id_) or {}).get("parent_id")) if id_ == here else None
@@ -98,12 +102,13 @@ def map_questions(
             while label in labels:
                 label, count = f"{place} ({count})", count + 1
             labels[label] = id_
+            described[label] = str((real.get(id_) or {}).get("summary") or "").strip() or place
         questions[mover["id"]] = {
             "type": "choice",
             "instructions": MAP_STEP["instructions"]
             .replace("{{name}}", str(person["name"]))
             .replace("{{action}}", mover["action"]),
-            "criteria": list(labels),
+            "criteria": described,
         }
         picks[mover["id"]] = labels
         fallbacks[mover["id"]] = here

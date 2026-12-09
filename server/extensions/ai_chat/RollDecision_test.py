@@ -51,6 +51,16 @@ def test_a_system_test_without_a_sheet(case: dict[str, Any]) -> None:
     assert roll_pick(case["answers"], picks, CASES["options_5e"]) == case["pick"]
 
 
+@pytest.mark.parametrize(
+    "case", CASES["narrative_pick_cases_5e"], ids=[case["name"] for case in CASES["narrative_pick_cases_5e"]]
+)
+def test_what_rolls_in_narrative_play(case: dict[str, Any]) -> None:
+    # Only the narrative roll kinds, at the narrative certainty (the operator, 2026-12-02); the kinds the gate split
+    # from them on 2026-12-04 roll too (scen106).
+    _questions, picks = roll_questions(CASES["options_5e"], "narrative", "Fennick")
+    assert roll_pick(case["answers"], picks, CASES["options_5e"], "narrative") == case["pick"]
+
+
 # The GM's discretion over a roll (the operator, 2026-11-30: "DM discretion to determine advantage / disadvantages via
 # decision model").
 def test_the_edge_is_asked_only_where_the_systems_test_has_advantage() -> None:

@@ -1703,6 +1703,7 @@ export async function mapStep(nextRequest: NextRequest): Promise<Response> {
         name: entity.name,
         parent_id: (field(entity, 'parent_id') as string | null | undefined) ?? null,
         aliases: [...((field(entity, 'aliases') as string[] | undefined) ?? [])],
+        summary: (field(entity, 'summary') as string | undefined) ?? '',
       }));
     const persons = world
       .filter((entity) => entity.kind === 'person' && entity.deleted !== true)

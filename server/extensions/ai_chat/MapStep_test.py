@@ -199,3 +199,28 @@ def test_a_named_person_gets_no_head_noun() -> None:
 def test_a_line_leaves_only_by_a_whole_exit_phrase() -> None:
     for case in CASES["leave_cases"]:
         assert line_leaves(case["line"]) is case["leaves"], case["line"]
+
+
+def test_each_place_offered_is_said_with_what_the_world_says_of_it() -> None:
+    # scen106, 2026-12-09 (The Tavern Start, chaos-freeform): "slips into the strongroom and lifts the heron box" moved
+    # Pip to the Old Library Undercroft, offered as three bare names, though the Customs House he was in holds the
+    # strongroom and the undercroft lies under it. A place the world says nothing of is said by its name.
+    from zephyrex.extensions.ai_chat.MapStep import map_questions
+
+    customs = "A squat stone building on the quay, with a locked strongroom at the back."
+    undercroft = "The lowest rooms of the old river library, under the Customs House strongroom floor."
+    locations = [
+        {"id": "harrowgate", "name": "Harrowgate", "parent_id": None, "summary": ""},
+        {"id": "customs", "name": "Harrowgate Customs House", "parent_id": "harrowgate", "summary": customs},
+        {"id": "undercroft", "name": "Old Library Undercroft", "parent_id": "customs", "summary": undercroft},
+        {"id": "lantern", "name": "The Leaning Lantern", "parent_id": "harrowgate"},
+    ]
+    persons = [{"id": "pip", "name": "Pip the Unwise", "location_id": "customs"}]
+    moving = [{"id": "pip", "action": "slips into the strongroom and lifts the heron box."}]
+    questions, picks, _fallbacks = map_questions(moving, persons, locations)
+    criteria = questions["pip"]["criteria"]
+    assert criteria["Stay at Harrowgate Customs House, in Harrowgate"] == customs
+    assert criteria["Old Library Undercroft"] == undercroft
+    if "The Leaning Lantern" in criteria:
+        assert criteria["The Leaning Lantern"] == "The Leaning Lantern"
+    assert set(criteria) == set(picks["pip"])

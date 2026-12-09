@@ -79,6 +79,9 @@ export function mapQuestions(
     );
     if (options.length < (here === null ? 1 : 2)) continue;
     const labels: Record<string, string> = {};
+    // Each place said with what the world says of it, or its name, as the server's map_questions (scen106: "slips
+    // into the strongroom" moved Pip to the undercroft under it, from three bare names).
+    const described: Record<string, string> = {};
     for (const id of options) {
       const place = real.get(id)?.name ?? id;
       const parentId = id === here ? real.get(id)?.parent_id : null;
@@ -90,11 +93,12 @@ export function mapQuestions(
       let label = id === here ? `Stay at ${shown}` : place;
       for (let count = 2; label in labels; count += 1) label = `${place} (${count})`;
       labels[label] = id;
+      described[label] = real.get(id)?.summary?.trim() || place;
     }
     questions[mover.id] = {
       type: 'choice',
       instructions: MAP_STEP.instructions.replaceAll('{{name}}', person.name).replaceAll('{{action}}', mover.action),
-      criteria: Object.keys(labels),
+      criteria: described,
     };
     picks[mover.id] = labels;
     fallbacks[mover.id] = here;

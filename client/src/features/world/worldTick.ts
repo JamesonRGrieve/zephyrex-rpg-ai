@@ -39,6 +39,8 @@ export interface TickLocation {
   name: string;
   parent_id?: string | null;
   aliases?: readonly string[];
+  /** What the world says of the place, sent with it where a decision picks among places (map_questions). */
+  summary?: string;
 }
 
 export interface Move {

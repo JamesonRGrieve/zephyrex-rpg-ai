@@ -1191,14 +1191,17 @@
       "persuading someone who may refuse": "flirting, bargaining, bribing or pleading with someone who could say no",
       "performing for a crowd": "singing, dancing, playing or showing off to win over the people watching"
     },
-    "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate.",
+    "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate. Slipping something unseen, a feat of strength and persuading someone who may refuse roll there too (scen106, 2026-12-09): the gate split them from sneaking, a hard climb or shove and talking past a guard (decide.gate_kinds_v2c, 2026-12-04), and narrative play had stopped rolling them.",
     "narrative_roll_kinds": [
       "sneaking or hiding",
       "picking or forcing a lock",
       "a hard climb, jump, swim, trip or shove",
       "talking past a guard or gatekeeper",
       "lying or bluffing",
-      "threatening"
+      "threatening",
+      "slipping something unseen",
+      "a feat of strength",
+      "persuading someone who may refuse"
     ],
     "gate_ordinary": [
       "walking, travelling or going somewhere",

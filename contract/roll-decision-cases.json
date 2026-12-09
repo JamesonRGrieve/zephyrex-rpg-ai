@@ -605,5 +605,109 @@
         "source": "system"
       }
     }
+  ],
+  "narrative_pick_cases_5e": [
+    {
+      "name": "narrative: persuading someone who may refuse rolls (scen106: a proposal to settle a tab)",
+      "answers": {
+        "gate": {
+          "choice": "persuading someone who may refuse",
+          "probability": 0.62
+        },
+        "roll": {
+          "choice": "Athletics"
+        },
+        "difficulty": {
+          "choice": "medium"
+        }
+      },
+      "pick": {
+        "kind": "test",
+        "name": "athletics",
+        "difficulty": "medium",
+        "label": "Athletics (medium)",
+        "source": "system"
+      }
+    },
+    {
+      "name": "narrative: slipping something unseen rolls (split from sneaking, 2026-12-04)",
+      "answers": {
+        "gate": {
+          "choice": "slipping something unseen",
+          "probability": 0.6
+        },
+        "roll": {
+          "choice": "Athletics"
+        },
+        "difficulty": {
+          "choice": "medium"
+        }
+      },
+      "pick": {
+        "kind": "test",
+        "name": "athletics",
+        "difficulty": "medium",
+        "label": "Athletics (medium)",
+        "source": "system"
+      }
+    },
+    {
+      "name": "narrative: a feat of strength rolls when sure (split from a hard climb or shove)",
+      "answers": {
+        "gate": {
+          "choice": "a feat of strength",
+          "probability": 0.5
+        },
+        "roll": {
+          "choice": "Athletics"
+        },
+        "difficulty": {
+          "choice": "medium"
+        }
+      },
+      "pick": {
+        "kind": "test",
+        "name": "athletics",
+        "difficulty": "medium",
+        "label": "Athletics (medium)",
+        "source": "system"
+      }
+    },
+    {
+      "name": "narrative: a feat of strength below the narrative certainty does not",
+      "answers": {
+        "gate": {
+          "choice": "a feat of strength",
+          "probability": 0.42
+        },
+        "roll": {
+          "choice": "Athletics"
+        },
+        "difficulty": {
+          "choice": "medium"
+        }
+      },
+      "pick": {
+        "kind": "none"
+      }
+    },
+    {
+      "name": "narrative: performing for a crowd does not roll",
+      "answers": {
+        "gate": {
+          "choice": "performing for a crowd",
+          "probability": 0.54
+        },
+        "roll": {
+          "choice": "Athletics"
+        },
+        "difficulty": {
+          "choice": "medium"
+        }
+      },
+      "pick": {
+        "kind": "none"
+      }
+    }
   ]
 }

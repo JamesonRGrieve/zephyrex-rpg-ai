@@ -5063,6 +5063,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 "name": entity["name"],
                 "parent_id": entity.get("parent_id"),
                 "aliases": list(entity.get("aliases") or []),
+                "summary": str(entity.get("summary") or ""),
             }
             for entity in world
             if entity.get("kind") == "location" and not entity.get("deleted")

@@ -24,8 +24,7 @@
     {
       "id": "galley",
       "name": "Galley",
-      "parent_id": "ship"
-    },
+      "parent_id": "ship", "summary": "The crew's mess: long benches, a stove and the ration lockers."},
     {
       "id": "hab",
       "name": "Hab Deck",
@@ -100,17 +99,17 @@
     "wren": {
       "type": "choice",
       "instructions": "After this, where is Wren? charges down to the Galley. Pick the place the story now puts them, or stay.",
-      "criteria": [
-        "Stay at the Bridge, in The Ship",
-        "Galley",
-        "Enginarium",
-        "Hab Deck"
-      ]
+      "criteria": {
+        "Stay at the Bridge, in The Ship": "the Bridge",
+        "Galley": "The crew's mess: long benches, a stove and the ration lockers.",
+        "Enginarium": "Enginarium",
+        "Hab Deck": "Hab Deck"
+      }
     },
     "tess": {
       "type": "choice",
       "instructions": "After this, where is Tessaly Kord? climbs into the Hab Deck. Pick the place the story now puts them, or stay.",
-      "criteria": ["Hab Deck"]
+      "criteria": { "Hab Deck": "Hab Deck" }
     }
   },
   "picks": {

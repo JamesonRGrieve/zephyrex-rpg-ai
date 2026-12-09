@@ -20,6 +20,11 @@ describe('the roll decision cases both twins run', () => {
     const { picks } = rollQuestions(options, 'narrative', 'Fennick');
     expect(rollPick(answers as Record<string, DecideAnswer>, picks, options)).toEqual(pick);
   });
+  it.each(cases.narrative_pick_cases_5e)('$name', ({ answers, pick }) => {
+    const options = cases.options_5e as TestOptions;
+    const { picks } = rollQuestions(options, 'narrative', 'Fennick');
+    expect(rollPick(answers as Record<string, DecideAnswer>, picks, options, 'narrative')).toEqual(pick);
+  });
   it.each(cases.attempt_cases)('an attempt: $line', ({ line, attempt }) => {
     expect(isAttempt(line)).toBe(attempt);
   });
