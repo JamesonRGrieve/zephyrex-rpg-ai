@@ -130,7 +130,7 @@ def test_the_kind_is_the_deciders_among_find_items_kinds_never_the_first_blind()
     """find_items ranks a shared word too: "slides the long pew out from the wall" shares "long" with Longsword."""
     kinds = [{"id": "i1", "name": "Longsword"}, {"id": "i2", "name": "Longbow"}, {"id": "i3", "name": "Longsword"}]
     asked = kind_question(_ctx(), kinds)
-    assert asked["kind"]["criteria"] == ["Longsword", "Longbow", FINDS["kind_none"]]
+    assert list(asked["kind"]["criteria"]) == ["Longsword", "Longbow", FINDS["kind_none"]]
     assert "Fennick Quill" in asked["kind"]["instructions"]
     assert kind_of({"choice": FINDS["kind_none"], "probability": 0.9}, kinds) is None
     assert kind_of({"choice": "Longbow", "probability": 0.2}, kinds) is None
@@ -141,6 +141,16 @@ def test_the_kind_is_the_deciders_among_find_items_kinds_never_the_first_blind()
 def test_a_bundle_kind_is_offered_without_its_count_and_given_whole() -> None:
     """Self Hosted AI's bench: "takes a crossbow bolt" against "Crossbow bolts (20)" read as none of these."""
     kinds = [{"id": "b", "name": "Crossbow bolts (20)"}, {"id": "c", "name": "Caltrops (bag of 20)"}]
-    assert kind_question(_ctx(), kinds)["kind"]["criteria"] == ["Crossbow bolts", "Caltrops", FINDS["kind_none"]]
+    assert list(kind_question(_ctx(), kinds)["kind"]["criteria"]) == ["Crossbow bolts", "Caltrops", FINDS["kind_none"]]
     bolts = kind_of({"choice": "Crossbow bolts", "probability": 0.9}, kinds)
     assert bolts == {"id": "b", "name": "Crossbow bolts (20)"}
+
+
+def test_a_kind_is_offered_with_the_wikis_summary_when_it_has_one() -> None:
+    """A sling stone is Sling bullets only by what they are (wiki b3989c7: find_items rows carry a summary)."""
+    kinds = [
+        {"id": "s", "name": "Sling bullets (20)", "summary": "Lead or stone shot for a sling."},
+        {"id": "x", "name": "Slingshot"},
+    ]
+    criteria = kind_question(_ctx(), kinds)["kind"]["criteria"]
+    assert criteria == {"Sling bullets": "Lead or stone shot for a sling.", "Slingshot": "", FINDS["kind_none"]: ""}

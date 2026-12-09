@@ -88,12 +88,17 @@ def luck_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def kind_question(ctx: Mapping[str, Any], kinds: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     """Which of find_items' kinds the line means, or none of these (find_items ranks a shared word too: "the long
     pew" shares "long" with Longsword; item_finds $kind_question)."""
-    names = list(dict.fromkeys(_shown(one) for one in kinds if _shown(one)))
+    # Each kind with the wiki's one-line summary when it has one (wiki b3989c7): "a sling stone" is "Sling bullets"
+    # only by what they are, never by their names.
+    described: dict[str, str] = {}
+    for one in kinds:
+        if _shown(one) and _shown(one) not in described:
+            described[_shown(one)] = str(one.get("summary") or "").strip()
     return {
         "kind": {
             "type": "choice",
             "instructions": _fill(str(FINDS["kind_question"]), _values(ctx)),
-            "criteria": [*names, str(FINDS["kind_none"])],
+            "criteria": {**described, str(FINDS["kind_none"]): ""},
         }
     }
 
