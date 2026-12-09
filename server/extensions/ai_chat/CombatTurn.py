@@ -220,6 +220,25 @@ def line_target(
     return leaders[0] if best > 0 and len(leaders) == 1 else None
 
 
+def action_choice(answers: Mapping[str, Any] | None) -> Any:
+    """The action an answer picks: an action whenever the actions together outweigh holding, that action the likeliest
+    of them; else hold. A turn's choices split one wish to strike across each weapon, so holding often led alone with a
+    minority (scen106's silverrun: "attacks the nearest pirate", hold 0.45 against 0.55 split over six weapons, ten
+    rounds in round 1). Self Hosted AI's offline score of the scen106 turns (2026-12-09), where the actor has a foe:
+    150/150 AI turns and 31/32 person's turns summed, against 58/150 and 13/32 by the likeliest alone; any margin
+    over hold only lost. An answer without scores keeps its choice."""
+    answer = (answers or {}).get("action") or {}
+    chosen = answer.get("choice")
+    scores = answer.get("scores")
+    hold = str(COMBAT["hold"])
+    if not isinstance(scores, Mapping) or hold not in scores:
+        return chosen
+    acts = {str(name): float(score) for name, score in scores.items() if str(name) != hold and isinstance(score, (int, float))}
+    if not acts:
+        return chosen
+    return max(acts, key=lambda name: acts[name]) if sum(acts.values()) >= float(scores[hold]) else hold
+
+
 def combat_pick(
     answers: Mapping[str, Any] | None,
     options: Mapping[str, Any],
@@ -233,7 +252,7 @@ def combat_pick(
     friendly target is taken only when the person's own ``line`` names them (build89's suite, The Red Hand Bandits: a
     hay cart sent "into the two bandits by the well" came back as Sera Hallowell attacking Dorn Ironmantle, her own
     party's); an AI-run turn never strikes a friend."""
-    chosen = ((answers or {}).get("action") or {}).get("choice")
+    chosen = action_choice(answers)
     action_id = by_action.get(str(chosen)) if chosen else None
     if action_id is None:
         return None
@@ -290,7 +309,7 @@ def aim_choices(
 ) -> list[str]:
     """Whom the answer's action could be aimed at, by name, foes first: the person's question when their line names
     the action and not its target. None when no action was chosen or it takes no target."""
-    chosen = ((answers or {}).get("action") or {}).get("choice")
+    chosen = action_choice(answers)
     action_id = by_action.get(str(chosen)) if chosen else None
     action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
     if action is None or not action.get("needs_target"):

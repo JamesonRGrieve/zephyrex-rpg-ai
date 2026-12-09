@@ -796,6 +796,11 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         if not questions:
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no action"))
+        if not by_line and not any(one.get("hostile") for one in options.get("targets") or []):
+            # No foe on their side of it: an AI-run combatant holds, with no call (Self Hosted AI's score of scen106,
+            # 2026-12-09: 1,143 of 1,843 AI turns listed no one hostile, where any action would strike a friend).
+            await passed()
+            return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
         state = f"{name}, {options.get('hp')}/{options.get('hp_max')} hit points, in a fight against: " + ", ".join(
             f"{one.get('name')} ({'hostile' if one.get('hostile') else 'friendly'}, {one.get('hp')} hit points)"

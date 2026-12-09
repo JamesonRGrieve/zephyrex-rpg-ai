@@ -14,6 +14,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat import BLL_AI_Chat, WikiReads  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-found]
     answered_stances,
+    action_choice,
     combat_pick,
     combat_questions,
     combat_stances,
@@ -733,3 +734,18 @@ def test_one_hostile_to_part_of_the_party_who_reads_hostile_turns_on_the_rest() 
     assert turns_taken(named, answers, stances, 0.6, ["f", "m", "b"]) == [("w", "hostile")]
     assert turns_taken(named, answers, stances, 0.6) == []
     assert turns_taken(named, {"disposition_w": {"choice": "hostile", "probability": 0.5}}, stances, 0.6, ["b"]) == []
+
+
+def test_a_turn_strikes_when_its_actions_together_outweigh_holding() -> None:
+    """scen106's silverrun: "attacks the nearest pirate", hold 0.45 against 0.55 split across six weapons, held ten rounds."""
+    split = {"choice": "hold", "scores": {"hold": 0.45, "Flail": 0.08, "Greatsword": 0.15, "Spear": 0.12, "Javelin": 0.2}}
+    assert action_choice({"action": split}) == "Javelin"
+    calm = {"choice": "hold", "scores": {"hold": 0.6, "Flail": 0.25, "Spear": 0.15}}
+    assert action_choice({"action": calm}) == "hold"
+    assert action_choice({"action": {"choice": "Spear"}}) == "Spear"
+    by_action = {"Longsword": "attack:longsword"}
+    answers = {"action": {"choice": "hold", "scores": {"hold": 0.4, "Longsword": 0.6}}, "target": {"choice": "Wren"}}
+    assert combat_pick(answers, OPTIONS, by_action, {"Wren": "p-wren"}) == {
+        "action_id": "attack:longsword",
+        "target_ids": ["p-wren"],
+    }
