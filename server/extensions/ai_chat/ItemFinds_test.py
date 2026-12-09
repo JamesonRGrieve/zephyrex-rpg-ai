@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-f
     here_question,
     item_state,
     luck_question,
+    opening_person,
     reaches_for,
     verdict,
 )
@@ -31,6 +32,26 @@ def test_a_line_that_takes_something_is_read_and_one_that_does_not_is_not() -> N
     assert reaches_for("Fennick grabs a tankard off the next table.")
     assert reaches_for("She pockets the coins on the bar.")
     assert not reaches_for("Fennick sits down by the fire.")
+
+
+def test_a_taking_the_take_words_miss_is_read_and_a_search_or_a_parting_is_not() -> None:
+    """scen106 (2026-12-09): these four were never asked whether the thing would be here."""
+    assert reaches_for("Fennick tears the heel off a loaf on the next table and eats it.")
+    assert reaches_for("Brakka kneels on the downed half-orc and cuts the purse off his belt.")
+    assert reaches_for("Corin breaks a loose board off the rotted shelving.")
+    assert reaches_for("Odo Brackwater reaches over the bar for the Eye of Vecna.")
+    assert not reaches_for("Garrow Venn breaks off from the boatmen and backs toward the stair.")
+    assert not reaches_for("She searches the floor ahead for pressure plates and tripwires.")
+    assert not reaches_for("She cuts at the lanky bandit as he reaches for his crossbow.")
+
+
+def test_a_narrated_line_is_taken_by_the_person_it_opens_on() -> None:
+    persons = {"f": {"name": "Fennick Quill"}, "q": {"name": "Fennick"}, "m": {"name": "Mags Thornbury"}}
+    line = "Fennick Quill snatches a broken stool leg out of the wreckage."
+    assert opening_person(line, persons) == ("f", "Fennick Quill")
+    assert opening_person("Mags Thornbury's cudgel comes down.", persons) == ("m", "Mags Thornbury")
+    assert opening_person("Rain hammers the shutters; Fennick Quill ducks.", persons) is None
+    assert opening_person("Magsy waves.", persons) is None
 
 
 def test_the_questions_offer_only_the_contracts_options() -> None:

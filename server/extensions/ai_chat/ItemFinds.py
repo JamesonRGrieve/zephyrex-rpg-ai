@@ -15,11 +15,28 @@ from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[i
 
 FINDS: dict[str, Any] = CONTRACT["item_finds"]
 TAKE_WORDS = re.compile(rf"\b(?:{CONTRACT['story_checks']['words']['take_words']})\b", re.IGNORECASE)
+REACH_WORDS = re.compile(rf"\b(?:{FINDS['reach_words']})\b", re.IGNORECASE)
 
 
 def reaches_for(line: str) -> bool:
-    """Whether the line has someone take something (the story checks' take words)."""
-    return TAKE_WORDS.search(line) is not None
+    """Whether the line has someone take something: the story checks' take words, or a taking they miss (contract
+    item_finds.reach_words: "tears the heel off a loaf", "cuts the purse off his belt")."""
+    return TAKE_WORDS.search(line) is not None or REACH_WORDS.search(line) is not None
+
+
+def opening_person(line: str, persons: Mapping[str, Mapping[str, Any]]) -> tuple[str, str] | None:
+    """The person a narrated line opens on, as (id, name): the GM seat writes "Fennick Quill snatches a broken stool
+    leg…" with no speaker (scen106's gm-hooks, 2026-12-09). The longest name the line starts with, then a space or a
+    possessive; None when it opens on no one."""
+    text = line.lstrip()
+    named = sorted(
+        ((str(person_id), str(person.get("name") or "").strip()) for person_id, person in persons.items()),
+        key=lambda one: -len(one[1]),
+    )
+    for person_id, name in named:
+        if name and re.match(rf"{re.escape(name)}(?:'s\b|\s)", text):
+            return person_id, name
+    return None
 
 
 def _fill(text: str, values: Mapping[str, str]) -> str:

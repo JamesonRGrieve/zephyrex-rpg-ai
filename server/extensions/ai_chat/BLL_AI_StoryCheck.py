@@ -127,7 +127,10 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             wiki_campaign_for,
         )
         from zephyrex.extensions.ai_chat.BLL_AI_Session import play_context  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.ItemFinds import reaches_for  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
+            opening_person,
+            reaches_for,
+        )
         from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found]
             STORY,
             applicable,
@@ -321,7 +324,11 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         }
         keys = applicable(ctx)
         # A line that takes something may take what the records don't hold (ItemFinds.py), even with no check to ask.
-        reaching = bool(speaker_id and wiki and reaches_for(str(ctx["line"])))
+        # The taker: the speaker, or from the GM seat the person the narrated line opens on (ItemFinds.opening_person).
+        taker: tuple[str, str] | None = (speaker_id, speaker_name) if speaker_id else None
+        if taker is None and narration:
+            taker = opening_person(str(ctx["line"]), persons)
+        reaching = bool(taker and wiki and reaches_for(str(ctx["line"])))
         if not keys and not reaching:
             return StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=True))
         # Kept against the line, so the page shows the call under it with the others (BLL_AI_Review.py).
@@ -424,12 +431,22 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             elif check == "spotlight" and "id" in event:
                 event = {**event, "person_id": event["id"]}
             events.append({**event, "applied": applied})
-        if reaching and speaker_id and wiki and not any(one["check"] == "pickup" for one in events):
+        if reaching and taker and wiki and not any(one["check"] == "pickup" for one in events):
             # Nothing lying here was taken: whether what the line reaches for would be here at all (the operator,
             # 2026-12-03: a tankard on a bar's table is there, coins left on it need luck, the Eye of Vecna is not).
+            taker_id, taker_name = taker
             events.append(
                 await self._found_item(
-                    chats, about, ctx, requester, wiki, speaker_id, ability, find_items, give_item, roll_chance
+                    chats,
+                    about,
+                    {**ctx, "speaker_id": taker_id, "speaker_name": taker_name},
+                    requester,
+                    wiki,
+                    taker_id,
+                    ability,
+                    find_items,
+                    give_item,
+                    roll_chance,
                 )
             )
         if changes:

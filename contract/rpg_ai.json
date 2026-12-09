@@ -79,6 +79,8 @@
     "context_tokens": 8192
   },
   "item_finds": {
+    "$reach_words": "Takings the story checks' take words miss, read for item finds only (scen106, 2026-12-09: \"tears the heel off a loaf\", \"cuts the purse off his belt\", \"breaks a loose board off the rotted shelving\", \"reaches over the bar for the Eye of Vecna\" were never asked). Searching for something is left out: a search for coins and a search for tripwires read alike, and telling them apart is the decider's question, not a word list.",
+    "reach_words": "(?:tears|cuts|breaks|pries|snaps) (?:a|an|the|one|some|his|her|its|their)\\b[^.,;]{0,40}?\\b(?:off|loose|free)|goes through (?:the|his|her|its|their)\\b[^.,;]{0,30}?\\bpockets|rummages|reaches over\\b[^.,;]{0,30}?\\bfor",
     "$comment": "Something picked up that the records don't hold (the operator, 2026-12-03: \"When a character requests to pick up an item not explicitly modeled, the decision model decides 'yes, should be here', 'no, would not be here' or 'roll for luck'. Roll for luck triggers a second decision for chances. For example, a bar would have tankards on a nearby table. Having coin on a nearby table awaiting collection would require a luck roll. Having the eye of vecna on a nearby table is a no.\"). The roll is the VTT's (rpg_dice.roll_chance); the item kind is the wiki's (rpg_core.find_items, else make_item), given by give_item. ItemFinds.py.",
     "certainty": 0.5,
     "here_question": "{{name}} reaches for something here ({{place}}). Is what the line has them take the sort of thing that would simply be here, something that might be here only with luck, or something that would not be here at all?",
