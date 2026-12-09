@@ -35,6 +35,11 @@ def combat_questions(
     if not options.get("turn") or not options.get("action_available"):
         return {}, {}, {}
     actions = [one for one in options.get("actions") or [] if one.get("id") and one.get("name")]
+    # Reach checked (Zephyrex VTT ba2f55d): an action that needs a target and reaches no one is no legal choice, and
+    # the decider chooses only from those (a melee weapon with no one adjacent, a spell with no one in range). Actions
+    # without a target (Dash), and every action while reach is unchecked, stay as the VTT offers them.
+    if options.get("reach") == "checked":
+        actions = [one for one in actions if not one.get("needs_target") or one.get("targets")]
     if not actions:
         return {}, {}, {}
     hold = str(COMBAT["hold"])

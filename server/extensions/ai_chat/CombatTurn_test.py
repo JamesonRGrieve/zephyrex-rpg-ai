@@ -638,3 +638,25 @@ def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeyp
     answer = server.post("/v1/ai_chat/combat_check", json=asked, headers=headers)
     assert answer.status_code == 200, answer.text
     assert answer.json()["combat_check"] == {**answer.json()["combat_check"], "started": False, "reason": "a roll line"}
+
+
+def test_an_action_that_reaches_no_one_is_not_offered_when_reach_is_checked() -> None:
+    # Zephyrex VTT ba2f55d: with a scene and tokens, each action's targets are those it reaches; a melee weapon with
+    # no one adjacent, or a spell with no one in range, has none and isn't a legal choice. An action needing no
+    # target stays. Unchecked (no scene or token), everything is offered as before.
+    options = {
+        "turn": True,
+        "action_available": True,
+        "reach": "checked",
+        "actions": [
+            {"id": "a-sword", "name": "Longsword", "kind": "attack", "needs_target": True, "targets": []},
+            {"id": "a-bolt", "name": "Fire Bolt", "kind": "spell", "needs_target": True, "targets": []},
+            {"id": "a-bow", "name": "Shortbow", "kind": "attack", "needs_target": True, "targets": ["p-wren"]},
+            {"id": "a-dash", "name": "Dash", "kind": "other", "needs_target": False, "targets": []},
+        ],
+        "targets": [{"person_id": "p-wren", "name": "Wren", "hostile": True}],
+    }
+    _questions, by_action, _by_target = combat_questions(options, "Brakka", "")
+    assert list(by_action) == ["Shortbow", "Dash"]
+    _questions, by_action, _by_target = combat_questions({**options, "reach": "unchecked"}, "Brakka", "")
+    assert list(by_action) == ["Longsword", "Fire Bolt", "Shortbow", "Dash"]
