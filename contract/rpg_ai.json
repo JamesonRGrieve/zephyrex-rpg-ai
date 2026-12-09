@@ -98,7 +98,8 @@
     },
     "luck_question": "How likely is it that what {{name}} reaches for is here ({{place}})?",
     "$kind_question": "Which of the wiki's item kinds the line means (2026-12-09): find_items ranks kinds that only share a word with the line too, so its first was given blind: \"slides the long pew out from the wall\" could give a Longsword, \"lifts the heavy table aside\" a Heavy Crossbow. The decider now chooses among find_items' kinds, or none of these, and only a sure answer (certainty) is given.",
-    "kind_question": "Which of these is the thing {{name}} takes hold of in the line? Choose the one the line means, or none of these if it means something else.",
+    "$kind_question_2": "Self Hosted AI's Item: kind bench (2026-12-09, 24 calls): 22/24. A bundle kind's count read as not one of them (\"takes a crossbow bolt\" against \"Crossbow bolts (20)\": none of these at 0.81), so the decider sees each name without its count in brackets. And a word the line uses for something else picked a kind (\"fishes the cat out\" gave Fishing tackle at 0.63), so the question says such a word doesn't make it that item.",
+    "kind_question": "Which of these is the thing {{name}} takes hold of in the line? Choose the one the line means, or none of these if it means something else. A word the line uses for something else (a verb, a door's bolt) doesn't make it that item.",
     "kind_none": "none of these",
     "chances": {
       "likely": 75,

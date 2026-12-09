@@ -136,3 +136,11 @@ def test_the_kind_is_the_deciders_among_find_items_kinds_never_the_first_blind()
     assert kind_of({"choice": "Longbow", "probability": 0.2}, kinds) is None
     assert kind_of({"choice": "Shortsword", "probability": 0.9}, kinds) is None
     assert kind_of({"choice": "Longsword", "probability": 0.9}, kinds) == {"id": "i1", "name": "Longsword"}
+
+
+def test_a_bundle_kind_is_offered_without_its_count_and_given_whole() -> None:
+    """Self Hosted AI's bench: "takes a crossbow bolt" against "Crossbow bolts (20)" read as none of these."""
+    kinds = [{"id": "b", "name": "Crossbow bolts (20)"}, {"id": "c", "name": "Caltrops (bag of 20)"}]
+    assert kind_question(_ctx(), kinds)["kind"]["criteria"] == ["Crossbow bolts", "Caltrops", FINDS["kind_none"]]
+    bolts = kind_of({"choice": "Crossbow bolts", "probability": 0.9}, kinds)
+    assert bolts == {"id": "b", "name": "Crossbow bolts (20)"}

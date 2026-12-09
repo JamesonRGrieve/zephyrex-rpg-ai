@@ -88,7 +88,7 @@ def luck_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def kind_question(ctx: Mapping[str, Any], kinds: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     """Which of find_items' kinds the line means, or none of these (find_items ranks a shared word too: "the long
     pew" shares "long" with Longsword; item_finds $kind_question)."""
-    names = list(dict.fromkeys(str(one.get("name") or "") for one in kinds if one.get("name")))
+    names = list(dict.fromkeys(_shown(one) for one in kinds if _shown(one)))
     return {
         "kind": {
             "type": "choice",
@@ -100,9 +100,15 @@ def kind_question(ctx: Mapping[str, Any], kinds: Sequence[Mapping[str, Any]]) ->
 
 def kind_of(answer: Any, kinds: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
     """The kind a sure answer names, the first of that name; None for none of these, an unsure or unknown answer."""
-    names = [str(one.get("name") or "") for one in kinds]
+    names = [_shown(one) for one in kinds]
     picked = choice(answer, names)
-    return next((dict(one) for one in kinds if picked is not None and str(one.get("name") or "") == picked), None)
+    return next((dict(one) for one in kinds if picked is not None and _shown(one) == picked), None)
+
+
+def _shown(kind: Mapping[str, Any]) -> str:
+    """A kind's name as the decider sees it: without a bundle's count ("Crossbow bolts (20)" is "Crossbow bolts"; one
+    bolt taken read as none of these, item_finds $kind_question_2)."""
+    return re.sub(r"\s*\([^()]*\)\s*$", "", str(kind.get("name") or "")).strip()
 
 
 def item_state(ctx: Mapping[str, Any]) -> str:
