@@ -303,7 +303,14 @@ def combat_pick(
         whole = str(aimed_at.get("name") or "")
         if _POSSESSIVE.search(whole) and re.search(rf"(?<!\w){re.escape(whole)}(?!\w)", line, re.IGNORECASE):
             return {"action_id": action_id, "target_ids": [target]}
-        plain = _POSSESSIVE.sub(" ", line)
+        # A target's whole name as an owner goes whole ("at Magistrate Corwin Aldous's boat" leaves no "Magistrate
+        # Corwin" behind to name him), then any other owner.
+        plain = line
+        for one in reachable:
+            owner = str(one.get("name") or "").strip()
+            if owner:
+                plain = re.sub(rf"(?<!\w){re.escape(owner)}['\u2019]s\b", " ", plain, flags=re.IGNORECASE)
+        plain = _POSSESSIVE.sub(" ", plain)
         if line_target(plain, reachable, about or {}, actor) != target and not _named_in(plain, whole):
             return None
     return {"action_id": action_id, "target_ids": [target]}

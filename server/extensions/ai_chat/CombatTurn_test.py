@@ -721,7 +721,8 @@ def test_a_combatant_changes_side_mid_fight_only_on_a_confident_read() -> None:
 
 
 def test_one_hostile_to_part_of_the_party_who_reads_hostile_turns_on_the_rest() -> None:
-    """scen106's brakka: the watchman, hostile to Fennick and Maelis, levelled his blade at Brakka and stayed her friend."""
+    """scen106's brakka: the watchman, hostile to Fennick and Maelis, levelled his blade at Brakka and stayed her
+    friend."""
     named = [
         {"person_id": "w", "disposition": "hostile", "hostile_to": ["f", "m"]},
         {"person_id": "r", "disposition": "hostile", "hostile_to": ["f", "m", "b"]},
@@ -737,7 +738,8 @@ def test_one_hostile_to_part_of_the_party_who_reads_hostile_turns_on_the_rest() 
 
 
 def test_a_turn_strikes_when_its_actions_together_outweigh_holding() -> None:
-    """scen106's silverrun: "attacks the nearest pirate", hold 0.45 against 0.55 split across six weapons, held ten rounds."""
+    """scen106's silverrun: "attacks the nearest pirate", hold 0.45 against 0.55 split across six weapons, held ten
+    rounds."""
     split = {
         "choice": "hold",
         "scores": {"hold": 0.45, "Flail": 0.08, "Greatsword": 0.15, "Spear": 0.12, "Javelin": 0.2},

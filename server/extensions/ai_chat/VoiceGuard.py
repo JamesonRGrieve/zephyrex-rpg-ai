@@ -318,9 +318,9 @@ def _bare(text: str) -> str:
 
 
 def _hold_form(paragraph: str) -> bool:
-    """Whether a paragraph is only the VTT's own hold line ("Ysolde Varrin holds."), its markup aside: the rules' result,
-    never anyone's words, told or not (scen106's seat-switch, 2026-12-09: Ysolde's and Delia's replies were just that,
-    saved in character, and one was read as a new fight)."""
+    """Whether a paragraph is only the VTT's own hold line ("Ysolde Varrin holds."), its markup aside: the rules'
+    result, never anyone's words, told or not (scen106's seat-switch, 2026-12-09: Ysolde's and Delia's replies were
+    just that, saved in character, and one was read as a new fight)."""
     ending = str(CONTRACT["combat_turn"]["hold_told"])
     said = re.sub(r"[_*]", "", paragraph).strip()
     # A named person only ("The rope holds." is the story's): each word capitalised, as the VTT writes a name.
