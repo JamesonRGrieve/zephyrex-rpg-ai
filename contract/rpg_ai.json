@@ -94,7 +94,7 @@
       "here": "ordinary things a place like this holds, or a piece pulled or broken off something already here",
       "luck": "something of value or out of the ordinary that could still be here: lost or dropped valuables, a thing on display, something carried by a person present",
       "absent": "a famous, legendary or powerful magic thing, or anything far out of place here",
-      "none": "a breath, a look, someone's attention, or a search for something not yet found; or a stance, a mood or a phrase with take or hold in it that isn't grabbing a thing; or moving, opening or shutting something fixed in place (a door, a hatch, a bench, a shutter)"
+      "none": "a breath, a look, someone's attention, or a search for something not yet found; or a stance, a mood or a phrase with take or hold in it that isn't grabbing a thing; or moving, opening or shutting something fixed in place or furniture shifted where it stands (a door, a hatch, a table pushed aside, a bench slid out to sit on) without carrying it off"
     },
     "luck_question": "How likely is it that what {{name}} reaches for is here ({{place}})?",
     "$kind_question": "Which of the wiki's item kinds the line means (2026-12-09): find_items ranks kinds that only share a word with the line too, so its first was given blind: \"slides the long pew out from the wall\" could give a Longsword, \"lifts the heavy table aside\" a Heavy Crossbow. The decider now chooses among find_items' kinds, or none of these, and only a sure answer (certainty) is given.",
