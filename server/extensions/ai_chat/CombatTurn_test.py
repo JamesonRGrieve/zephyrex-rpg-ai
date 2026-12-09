@@ -530,6 +530,31 @@ def test_a_friend_named_only_as_an_owner_is_not_struck() -> None:
     ]
 
 
+
+def test_a_name_that_is_itself_possessive_said_whole_names_them() -> None:
+    """scen106's corin: seven Fire Bolts "at The Magistrate's Boatmen" struck no one; stripped of its possessive, the
+    name's "Boatmen" tied with the magistrate, whose summary mentions his boatmen."""
+    options = {
+        "actions": [
+            {"id": "fb", "name": "Fire Bolt", "kind": "attack", "needs_target": True, "targets": ["b", "t", "a"]}
+        ],
+        "targets": [
+            {"person_id": "b", "name": "The Magistrate's Boatmen", "hostile": False},
+            {"person_id": "t", "name": "Tobin Reddle", "hostile": True},
+            {"person_id": "a", "name": "Magistrate Corwin Aldous", "hostile": False},
+        ],
+    }
+    by_target = {"The Magistrate's Boatmen": "b", "Tobin Reddle": "t", "Magistrate Corwin Aldous": "a"}
+    answers = {"action": {"choice": "Fire Bolt", "probability": 0.86}, "target": {"choice": "Tobin Reddle"}}
+    about = {"a": "Magistrate of Harrowgate; his hired boatmen row seized cargo out at night.", "b": "", "t": ""}
+    line = "Corin Ashvale (at The Magistrate's Boatmen) casts Fire Bolt at the nearest attacker"
+    pick = combat_pick(answers, options, {"Fire Bolt": "fb"}, by_target, line, about, "Corin Ashvale")
+    assert (pick or {}).get("target_ids") == ["b"]
+    # The magistrate named only as their owner is still not struck.
+    at_aldous = {"action": {"choice": "Fire Bolt"}, "target": {"choice": "Magistrate Corwin Aldous"}}
+    owner = "casts Fire Bolt at Magistrate Corwin Aldous's boat"
+    assert combat_pick(at_aldous, options, {"Fire Bolt": "fb"}, by_target, owner, about, "Corin Ashvale") is None
+
 def test_the_line_names_its_target_by_what_the_world_says_of_them() -> None:
     # build91's suite: "strikes the ghoul" was played on the bishop; "attacks the watchman" on Ysolde for ten rounds.
     crypt = [

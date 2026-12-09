@@ -190,6 +190,18 @@ def line_target(
     the watchman" on Ysolde for ten rounds): each target read by its label and what the world says of them (``about``:
     name, aliases, summary, tags, by person id). The line's words that only the actor's name or every target share
     single out no one. None unless exactly one target scores highest."""
+    # A target's full name said whole singles them out (scen106's corin: "at The Magistrate's Boatmen" tied with
+    # Magistrate Corwin Aldous on "magistrate" and "boatmen", his summary naming his boatmen).
+    whole = [
+        str(one["person_id"])
+        for one in targets
+        if one.get("person_id")
+        and str(one.get("name") or "").strip()
+        and str(one.get("name")).strip().lower() != actor.strip().lower()
+        and re.search(rf"(?<!\w){re.escape(str(one['name']).strip())}(?!\w)", line, re.IGNORECASE)
+    ]
+    if len(whole) == 1:
+        return whole[0]
     said = _words(line) - _words(actor)
     known = {
         str(one["person_id"]): _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}")
@@ -261,10 +273,14 @@ def combat_pick(
         # Named only as an owner, a friend is not the one struck (run100's Tavern Start, brannoc's jealous: "sees a
         # stranger with a hand on Saffi's knee ... and punches him" was played as Brannoc hitting Saffi Lark, his own
         # sweetheart, for 7): the line without its possessives must still name them.
+        # A name that is itself possessive ("The Magistrate's Boatmen"), said whole, names them, not an owner (scen106's
+        # corin, 2026-12-09: seven Fire Bolts "at The Magistrate's Boatmen" struck no one, "Boatmen" alone tying with
+        # the magistrate whose summary mentions his boatmen).
+        whole = str(aimed_at.get("name") or "")
+        if _POSSESSIVE.search(whole) and re.search(rf"(?<!\w){re.escape(whole)}(?!\w)", line, re.IGNORECASE):
+            return {"action_id": action_id, "target_ids": [target]}
         plain = _POSSESSIVE.sub(" ", line)
-        if line_target(plain, reachable, about or {}, actor) != target and not _named_in(
-            plain, str(aimed_at.get("name") or "")
-        ):
+        if line_target(plain, reachable, about or {}, actor) != target and not _named_in(plain, whole):
             return None
     return {"action_id": action_id, "target_ids": [target]}
 
