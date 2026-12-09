@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
     FINDS,
     chance_of,
@@ -43,6 +44,41 @@ def test_a_taking_the_take_words_miss_is_read_and_a_search_or_a_parting_is_not()
     assert not reaches_for("Garrow Venn breaks off from the boatmen and backs toward the stair.")
     assert not reaches_for("She searches the floor ahead for pressure plates and tripwires.")
     assert not reaches_for("She cuts at the lanky bandit as he reaches for his crossbow.")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Odo pulls a wizard's spellbook down from the shelf behind the bar.",
+        "Fennick pulls a bag of holding from under the bar.",
+        "Fennick scoops a handful of gold coins off the floor under the dice table.",
+        "Brakka wrenches a board off the broken table to use as a club.",
+        "Fennick slides the silver ring off the sleeping drover's finger.",
+        "Odo pries a jewelled pin out of a crack in the floorboards.",
+        "Ilsa fishes a pearl earring out of the spilled ale.",
+        "Garrow hauls a full-grown oak tree up out of the cellar.",
+        "Corin reaches for the Hand of Vecna on the mantel.",
+    ],
+)
+def test_the_takings_self_hosted_ais_bench_found_unasked_are_read(line: str) -> None:
+    """Self Hosted AI's I4 round (2026-12-09): eleven real takings never reached the item question."""
+    assert reaches_for(line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Garrow grabs his axe and wades in.",
+        "Maelis pulls her dagger out of its sheath.",
+        "Fennick reaches for his crossbow.",
+        "Ysolde takes her time before answering.",
+        "Brakka picks up her pace.",
+    ],
+)
+def test_a_take_of_ones_own_gear_or_an_idiom_is_never_a_find(line: str) -> None:
+    """A take whose object opens with a possessive is the person's own gear or an idiom: before this, "grabs his
+    sword" could be handed a second sword on a lucky answer."""
+    assert not reaches_for(line)
 
 
 def test_a_narrated_line_is_taken_by_the_person_it_opens_on() -> None:

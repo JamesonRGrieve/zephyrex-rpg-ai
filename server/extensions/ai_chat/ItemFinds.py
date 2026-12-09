@@ -18,10 +18,17 @@ TAKE_WORDS = re.compile(rf"\b(?:{CONTRACT['story_checks']['words']['take_words']
 REACH_WORDS = re.compile(rf"\b(?:{FINDS['reach_words']})\b", re.IGNORECASE)
 
 
+#: A verb (and its particle) whose object opens with a possessive: the person's own gear or an idiom.
+OWN_OBJECT = re.compile(rf"\w+(?: (?:up|out|for|down|back|off))? (?:{FINDS['own_words']})\b", re.IGNORECASE)
+
+
 def reaches_for(line: str) -> bool:
     """Whether the line has someone take something: the story checks' take words, or a taking they miss (contract
-    item_finds.reach_words: "tears the heel off a loaf", "cuts the purse off his belt")."""
-    return TAKE_WORDS.search(line) is not None or REACH_WORDS.search(line) is not None
+    item_finds.reach_words: "tears the heel off a loaf", "cuts the purse off his belt"). A take whose object opens
+    with a possessive ("pulls his dagger", "reaches for her bow", "takes her time") is their own gear or an idiom,
+    never a find (item_finds $reach_words_2)."""
+    found = [*TAKE_WORDS.finditer(line), *REACH_WORDS.finditer(line)]
+    return any(OWN_OBJECT.match(line, one.start()) is None for one in found)
 
 
 def opening_person(line: str, persons: Mapping[str, Mapping[str, Any]]) -> tuple[str, str] | None:
