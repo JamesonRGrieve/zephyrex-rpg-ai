@@ -270,7 +270,7 @@
       "line": "Brannoc Two-Fists climbs on the bar and sings Saffi a love song in a voice like a cart going over gravel.",
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Performance",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none"
       },

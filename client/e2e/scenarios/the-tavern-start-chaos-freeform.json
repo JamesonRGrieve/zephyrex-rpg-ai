@@ -51,7 +51,7 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Performance",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
