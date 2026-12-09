@@ -39,6 +39,10 @@ def opening_person(line: str, persons: Mapping[str, Mapping[str, Any]]) -> tuple
     return None
 
 
+#: The first question's options, in the contract's order.
+_KINDS = ("here", "luck", "absent", "none")
+
+
 def _fill(text: str, values: Mapping[str, str]) -> str:
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
 
@@ -52,12 +56,13 @@ def _values(ctx: Mapping[str, Any]) -> dict[str, str]:
 
 
 def here_question(ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """Would it be here: here, only with luck, or not at all (the caller's options, never the model's)."""
+    """What the line takes hold of: an everyday thing, one that needs luck, one that would not be here, or nothing at
+    all, each described (the caller's options, never the model's; item_finds $here_question)."""
     return {
         "here": {
             "type": "choice",
             "instructions": _fill(str(FINDS["here_question"]), _values(ctx)),
-            "criteria": [str(FINDS["here"]), str(FINDS["luck"]), str(FINDS["absent"])],
+            "criteria": {str(FINDS[key]): str(FINDS["described"][key]) for key in _KINDS},
         }
     }
 
@@ -97,8 +102,9 @@ def choice(answer: Any, options: Sequence[str]) -> str | None:
 
 
 def verdict(answer: Any) -> str | None:
-    """ "here", "luck" or "absent" from the first question's answer."""
-    picked = choice(answer, [str(FINDS["here"]), str(FINDS["luck"]), str(FINDS["absent"])])
+    """ "here", "luck" or "absent" from the first question's answer; nothing taken hold of decides nothing, as an
+    unsure answer does."""
+    picked = choice(answer, [str(FINDS[key]) for key in _KINDS])
     return next((key for key in ("here", "luck", "absent") if picked == str(FINDS[key])), None)
 
 

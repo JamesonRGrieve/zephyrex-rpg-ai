@@ -83,10 +83,18 @@
     "reach_words": "(?:tears|cuts|breaks|pries|snaps) (?:a|an|the|one|some|his|her|its|their)\\b[^.,;]{0,40}?\\b(?:off|loose|free)|goes through (?:the|his|her|its|their)\\b[^.,;]{0,30}?\\bpockets|rummages|reaches over\\b[^.,;]{0,30}?\\bfor",
     "$comment": "Something picked up that the records don't hold (the operator, 2026-12-03: \"When a character requests to pick up an item not explicitly modeled, the decision model decides 'yes, should be here', 'no, would not be here' or 'roll for luck'. Roll for luck triggers a second decision for chances. For example, a bar would have tankards on a nearby table. Having coin on a nearby table awaiting collection would require a luck roll. Having the eye of vecna on a nearby table is a no.\"). The roll is the VTT's (rpg_dice.roll_chance); the item kind is the wiki's (rpg_core.find_items, else make_item), given by give_item. ItemFinds.py.",
     "certainty": 0.5,
-    "here_question": "{{name}} reaches for something here ({{place}}). Is what the line has them take the sort of thing that would simply be here, something that might be here only with luck, or something that would not be here at all?",
-    "here": "it would be here",
-    "luck": "only with luck",
-    "absent": "it would not be here",
+    "$here_question": "I2 (Self Hosted AI's d1-2b bench, 2026-12-09): what the line takes hold of, each option described, and a fourth, nothing to take hold of, which decides nothing. With the certainty cut, 41/49 hand-labelled takings, 32 of them held out from the wording: the old question was 6/14 and the take-it-or-not variant 6/14. Its misses: a legendary or too-big thing read as luck, a plain spellbook as not here, and about 1 in 3 idioms with take or hold (holds her ground) still read as a find; a tighter not-here wording (I3) won nothing back.",
+    "here_question": "{{name}}'s latest line ({{place}}). What do they take hold of?",
+    "here": "an everyday thing of this place",
+    "luck": "something that might turn up with luck",
+    "absent": "something that would not be here",
+    "none": "nothing to take hold of",
+    "described": {
+      "here": "ordinary things a place like this holds, or a piece pulled or broken off something already here",
+      "luck": "something of value or out of the ordinary that could still be here: lost or dropped valuables, a thing on display, something carried by a person present",
+      "absent": "a famous, legendary or powerful magic thing, or anything far out of place here",
+      "none": "a breath, a look, someone's attention, or a search for something not yet found"
+    },
     "luck_question": "How likely is it that what {{name}} reaches for is here ({{place}})?",
     "chances": {
       "likely": 75,

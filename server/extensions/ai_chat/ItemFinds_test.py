@@ -56,7 +56,8 @@ def test_a_narrated_line_is_taken_by_the_person_it_opens_on() -> None:
 
 def test_the_questions_offer_only_the_contracts_options() -> None:
     asked = here_question(_ctx())
-    assert asked["here"]["criteria"] == [FINDS["here"], FINDS["luck"], FINDS["absent"]]
+    assert list(asked["here"]["criteria"]) == [FINDS["here"], FINDS["luck"], FINDS["absent"], FINDS["none"]]
+    assert all(asked["here"]["criteria"].values())
     assert "Fennick Quill" in asked["here"]["instructions"] and "The Leaning Lantern" in asked["here"]["instructions"]
     assert luck_question(_ctx())["luck"]["criteria"] == list(FINDS["chances"])
 
@@ -78,6 +79,8 @@ def test_an_unsure_or_unknown_answer_decides_nothing() -> None:
     assert verdict({"choice": FINDS["here"], "probability": 0.2}) is None
     assert verdict({"choice": "a dragon hoard"}) is None
     assert verdict(None) is None
+    # Nothing to take hold of ("takes a deep breath", a search for a tripwire) finds nothing and notes nothing.
+    assert verdict({"choice": FINDS["none"], "probability": 0.9}) is None
 
 
 def test_luck_is_the_contracts_chance_for_the_answer() -> None:
