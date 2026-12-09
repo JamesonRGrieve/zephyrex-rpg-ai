@@ -359,6 +359,13 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # fight (run105e, 2026-12-08: "Orla Fenn holds." and "Tobin Reddle holds.", left at a fight's end, were read
             # as a new fight at 0.62 and 0.75 on lines that read a letter aloud and went down a stair).
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="a roll line"))
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text as _shown
+
+        if only_holds(str(_shown(line))):
+            # A line that only says who holds tells no one doing anything, whoever saved it (scen106's seat-switch,
+            # 2026-12-09: Ysolde's and Delia's own replies were the VTT's "Ysolde Varrin holds.", saved in character,
+            # and read as a new fight).
+            return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="only a hold"))
         # A spell the line casts, spelled out before the question (SpellCast.py; the operator, 2026-11-26: "x casts y
         # (spell effects) on z"): the campaign system's spells through the VTT's spells_for_campaign, when it has it.
         cast: str | None = None

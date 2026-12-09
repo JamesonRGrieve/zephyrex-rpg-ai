@@ -627,7 +627,17 @@ def test_a_line_with_its_action_and_no_target_asks_whom_foes_first() -> None:
     assert aim_choices(None, OPTIONS, by_action) == []
 
 
-def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("role", "channel", "reason"),
+    [
+        ("system", "roll", "a roll line"),
+        # scen106's seat-switch, 2026-12-09: Ysolde's own reply was "Ysolde Varrin holds.", saved in character.
+        ("character", "ic", "only a hold"),
+    ],
+)
+def test_the_vtts_own_roll_line_never_starts_a_fight(
+    server: TestClient, monkeypatch: pytest.MonkeyPatch, role: str, channel: str, reason: str
+) -> None:
     # run105e, 2026-12-08: "Orla Fenn holds.", left at a fight's end, was read as a new fight at 0.62.
     user = create_user(server)  # type: ignore[no-untyped-call]
     headers = {"Authorization": f"Bearer {user.jwt}"}
@@ -638,7 +648,9 @@ def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeyp
     ).json()["person"]
     made = {"chat": {"title": "River", "character_ids": [orla["id"]], "campaign_id": world}}
     chat = server.post("/v1/chat", json=made, headers=headers).json()["chat"]
-    said = {"chat_id": chat["id"], "role": "system", "channel": "roll", "swipes": ["Orla Fenn holds."]}
+    said = {"chat_id": chat["id"], "role": role, "channel": channel, "swipes": ["Orla Fenn holds."]}
+    if role == "character":
+        said["speaker_character_id"] = orla["id"]
     held = {"chat_message": said}
     line = server.post("/v1/chat_message", json=held, headers=headers).json()["chat_message"]
 
@@ -663,7 +675,7 @@ def test_the_vtts_own_roll_line_never_starts_a_fight(server: TestClient, monkeyp
     asked = {"combat_check": {"chat_id": chat["id"], "leaf_id": line["id"]}}
     answer = server.post("/v1/ai_chat/combat_check", json=asked, headers=headers)
     assert answer.status_code == 200, answer.text
-    assert answer.json()["combat_check"] == {**answer.json()["combat_check"], "started": False, "reason": "a roll line"}
+    assert answer.json()["combat_check"] == {**answer.json()["combat_check"], "started": False, "reason": reason}
 
 
 def test_an_action_that_reaches_no_one_is_not_offered_when_reach_is_checked() -> None:
