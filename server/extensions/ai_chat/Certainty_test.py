@@ -48,10 +48,10 @@ def test_a_family_asks_the_model_its_setting_names_and_is_read_at_that_models_le
     assert decide_model(row, "Combat: start") == "strands-e2b"
     assert decide_model(row, "needs_roll") == "d1-2b"
     assert decide_model(SimpleNamespace(model="d1-2b", traits=None), "Combat: start") == "d1-2b"
-    # Combat: start holds 0.5 for every model (Self Hosted AI's sweep, 2026-12-05).
+    # Combat: start: 0.55 for d1-2b and the default, 0.5 for strands-e2b (Self Hosted AI's scen106 score, 2026-12-09).
     assert certainty_level("Combat: start", "strands-e2b") == 0.5
-    assert certainty_level("Combat: start", "d1-2b") == 0.5
-    assert certainty_level("Combat: start", "another") == 0.5
+    assert certainty_level("Combat: start", "d1-2b") == 0.55
+    assert certainty_level("Combat: start", "another") == 0.55
     # A per-model level is read for the model that answered, the default for any other.
     from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
 

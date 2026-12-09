@@ -198,7 +198,8 @@ def line_target(
         if one.get("person_id")
         and str(one.get("name") or "").strip()
         and str(one.get("name")).strip().lower() != actor.strip().lower()
-        and re.search(rf"(?<!\w){re.escape(str(one['name']).strip())}(?!\w)", line, re.IGNORECASE)
+        # Said whole, and not as an owner ("at Magistrate Corwin Aldous's boat" aims at the boat, not at him).
+        and re.search(rf"(?<!\w){re.escape(str(one['name']).strip())}(?!\w|['\u2019]s\b)", line, re.IGNORECASE)
     ]
     if len(whole) == 1:
         return whole[0]
@@ -233,7 +234,11 @@ def action_choice(answers: Mapping[str, Any] | None) -> Any:
     hold = str(COMBAT["hold"])
     if not isinstance(scores, Mapping) or hold not in scores:
         return chosen
-    acts = {str(name): float(score) for name, score in scores.items() if str(name) != hold and isinstance(score, (int, float))}
+    acts = {
+        str(name): float(score)
+        for name, score in scores.items()
+        if str(name) != hold and isinstance(score, (int, float))
+    }
     if not acts:
         return chosen
     return max(acts, key=lambda name: acts[name]) if sum(acts.values()) >= float(scores[hold]) else hold

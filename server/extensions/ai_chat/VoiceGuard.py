@@ -368,9 +368,13 @@ def replay_of(text: str, earlier: Sequence[str], told: Sequence[str] = ()) -> di
         # The framework's echo guard (zephyrex.extensions.ai.Echo, server-framework 332afc3c): one tokenizer for both
         # editions.
         if (
-            _trigram_count(paragraph) >= int(replay["min_trigrams"])
-            and echo_ratio(paragraph, story) >= float(replay["threshold"])
-        ) or _restates(paragraph, told) or _hold_form(paragraph):
+            (
+                _trigram_count(paragraph) >= int(replay["min_trigrams"])
+                and echo_ratio(paragraph, story) >= float(replay["threshold"])
+            )
+            or _restates(paragraph, told)
+            or _hold_form(paragraph)
+        ):
             found.append((offset + line.find(paragraph), paragraph))
         else:
             for quote in re.finditer(r'["\u201c]([^"\u201d]+)["\u201d]', line):

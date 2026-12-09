@@ -672,7 +672,11 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         # The whole telling the check follows, as the fight's end reads it: after an AI turn the leaf is its calm last
         # line (scen106's brakka: "The watchman's blade now points directly at Brakka" sat mid-telling, never asked).
         since = getattr(asked, "since_id", None)
-        rows = ChatMessageManager(requester_id=requester, model_registry=self.model_registry).list(chat_id=chat.id) if since else []
+        rows = (
+            ChatMessageManager(requester_id=requester, model_registry=self.model_registry).list(chat_id=chat.id)
+            if since
+            else []
+        )
         said = telling(line, rows, since) if since else shown_text(line)
         combatants = [one for one in order.get("combatants") or [] if isinstance(one, dict) and one.get("person_id")]
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id

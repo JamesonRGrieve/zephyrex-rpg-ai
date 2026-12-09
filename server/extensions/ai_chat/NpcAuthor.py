@@ -75,9 +75,7 @@ def attackers(line: str, people: Sequence[Mapping[str, Any]]) -> list[str]:
     return found
 
 
-def npc_figures(
-    line: str, people: Sequence[Mapping[str, Any]], places: Sequence[str] = ()
-) -> list[dict[str, str]]:
+def npc_figures(line: str, people: Sequence[Mapping[str, Any]], places: Sequence[str] = ()) -> list[dict[str, str]]:
     """The figures the line addresses or approaches who aren't people yet: {phrase, name, role}. A figure whose every
     word is in a person's name or how the party sees them is that person (the scenario suite, 2026-11-25: "the suit
     of plate" was offered as someone new beside the authored The Watchful Suit); one that is a place the world knows

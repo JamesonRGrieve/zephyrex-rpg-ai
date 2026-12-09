@@ -13,8 +13,8 @@ from zephyrex.extensions import AbstractExtensionProvider
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat import BLL_AI_Chat, WikiReads  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.CombatTurn import (  # type: ignore[import-not-found]
-    answered_stances,
     action_choice,
+    answered_stances,
     combat_pick,
     combat_questions,
     combat_stances,
@@ -531,7 +531,6 @@ def test_a_friend_named_only_as_an_owner_is_not_struck() -> None:
     ]
 
 
-
 def test_a_name_that_is_itself_possessive_said_whole_names_them() -> None:
     """scen106's corin: seven Fire Bolts "at The Magistrate's Boatmen" struck no one; stripped of its possessive, the
     name's "Boatmen" tied with the magistrate, whose summary mentions his boatmen."""
@@ -555,6 +554,7 @@ def test_a_name_that_is_itself_possessive_said_whole_names_them() -> None:
     at_aldous = {"action": {"choice": "Fire Bolt"}, "target": {"choice": "Magistrate Corwin Aldous"}}
     owner = "casts Fire Bolt at Magistrate Corwin Aldous's boat"
     assert combat_pick(at_aldous, options, {"Fire Bolt": "fb"}, by_target, owner, about, "Corin Ashvale") is None
+
 
 def test_the_line_names_its_target_by_what_the_world_says_of_them() -> None:
     # build91's suite: "strikes the ghoul" was played on the bishop; "attacks the watchman" on Ysolde for ten rounds.
@@ -738,7 +738,10 @@ def test_one_hostile_to_part_of_the_party_who_reads_hostile_turns_on_the_rest() 
 
 def test_a_turn_strikes_when_its_actions_together_outweigh_holding() -> None:
     """scen106's silverrun: "attacks the nearest pirate", hold 0.45 against 0.55 split across six weapons, held ten rounds."""
-    split = {"choice": "hold", "scores": {"hold": 0.45, "Flail": 0.08, "Greatsword": 0.15, "Spear": 0.12, "Javelin": 0.2}}
+    split = {
+        "choice": "hold",
+        "scores": {"hold": 0.45, "Flail": 0.08, "Greatsword": 0.15, "Spear": 0.12, "Javelin": 0.2},
+    }
     assert action_choice({"action": split}) == "Javelin"
     calm = {"choice": "hold", "scores": {"hold": 0.6, "Flail": 0.25, "Spear": 0.15}}
     assert action_choice({"action": calm}) == "hold"
