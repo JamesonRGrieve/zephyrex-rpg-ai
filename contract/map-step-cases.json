@@ -24,7 +24,9 @@
     {
       "id": "galley",
       "name": "Galley",
-      "parent_id": "ship", "summary": "The crew's mess: long benches, a stove and the ration lockers."},
+      "parent_id": "ship",
+      "summary": "The crew's mess: long benches, a stove and the ration lockers."
+    },
     {
       "id": "hab",
       "name": "Hab Deck",

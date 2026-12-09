@@ -1727,9 +1727,9 @@ export async function mapStep(nextRequest: NextRequest): Promise<Response> {
     if (Object.keys(questions).length === 0) return answer([], 'nowhere to go');
     const deciding = await decider(owner.id);
     if (deciding === null) return answer([], 'no decision model');
-    const asked = await askDecider(deciding, round.map((turn) => turn.content).join('\n'), questions, nextRequest.signal);
+    const called = await askDecider(deciding, round.map((turn) => turn.content).join('\n'), questions, nextRequest.signal);
     // A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move"), as the server.
-    const answers = sureMoves(asked, picks, DECIDE_CERTAINTY['map_step: move']);
+    const answers = sureMoves(called, picks, DECIDE_CERTAINTY['map_step: move']);
     const moves: { person_id: string; from: string | null; to: string; to_name: string }[] = [];
     for (const move of tickMoves(answers, picks, fallbacks, persons)) {
       if (await reader.movePerson(move.person_id, move.to, 'the story moved them')) {

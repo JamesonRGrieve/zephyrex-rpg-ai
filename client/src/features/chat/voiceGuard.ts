@@ -338,7 +338,10 @@ function holdForm(paragraph: string): boolean {
   const ending = COMBAT_TURN.hold_told;
   const said = paragraph.replace(/[_*]/gu, '').trim();
   // A named person only ("The rope holds." is the story's): each word capitalised, as the VTT writes a name.
-  return said.endsWith(ending) && /^\p{Lu}[\p{L}\p{N}_'\u2019-]*(?:\s+(?:\p{Lu}[\p{L}\p{N}_'\u2019-]*|of|the))*$/u.test(said.slice(0, -ending.length));
+  return (
+    said.endsWith(ending) &&
+    /^\p{Lu}[\p{L}\p{N}_'\u2019-]*(?:\s+(?:\p{Lu}[\p{L}\p{N}_'\u2019-]*|of|the))*$/u.test(said.slice(0, -ending.length))
+  );
 }
 
 function restates(paragraph: string, told: readonly string[]): boolean {

@@ -234,12 +234,9 @@ async function replays(page: Page, call: Call, key: string, expected: string, th
   try {
     const again = async (id: string) =>
       (
-        await api<{ decision_replay: { replays: (Call['answers'] | null)[] } }>(
-          page,
-          'POST',
-          'ai_chat/decision_replay',
-          { decision_replay: { decision_call_id: id, times: 3 } },
-        )
+        await api<{ decision_replay: { replays: (Call['answers'] | null)[] } }>(page, 'POST', 'ai_chat/decision_replay', {
+          decision_replay: { decision_call_id: id, times: 3 },
+        })
       ).decision_replay.replays;
     // A roll decided in two calls (the gate, then which test) is replayed as both, each pair merged as the verdict's
     // call was (scen106: the gate call replayed alone read every rolled test as "No roll", three times over).
