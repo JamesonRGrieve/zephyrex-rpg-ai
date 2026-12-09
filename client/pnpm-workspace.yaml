@@ -15,6 +15,8 @@ allowBuilds:
   core-js: false
   core-js-pure: true
   esbuild: true
+  # its only script is prepare="husky" (the author's git hooks), never needed to use it (Chronos, 2026-12-09)
+  katex: false
   prisma: true
   # ships prebuilt @img/* binaries; the install script is a build-from-source fallback
   sharp: false
