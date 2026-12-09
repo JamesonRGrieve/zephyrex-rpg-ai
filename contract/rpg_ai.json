@@ -2111,7 +2111,9 @@
     "$reformat: target": "A reformat line's target only on a sure call (Self Hosted AI's A/B, 2026-12-04: d1's argmax target was right 27-30% of the time; 0.95 is its calibrated level).",
     "reformat: target": 0.95,
     "$map_step: arrive": "Someone put on the scene only on a confident call (build96's Tavern Start, 2026-12-04: Magistrate Aldous placed in the Lantern on a mention of him, and he fought in the brawl): a name in talk is not an arrival.",
-    "map_step: arrive": 0.8
+    "map_step: arrive": 0.8,
+    "$map_step: move": "A mover goes where the story puts them only on a confident call, else stays (scen106, 2026-12-09, its 63 mover verdicts on d1-2b: every right move at 0.70 or more, 15 of 15; every wrong one at 0.61 or less, 8 of 8, such as \"slips through the warehouse doors\" moved to The Leaning Lantern at 0.37 of three, the doors locked). Staying is always the fallback.",
+    "map_step: move": 0.65
   },
   "inspiration": {
     "$comment": "Inspiration for excellent in-canon roleplay (the operator, 2026-11-30: \"We need a mechanic for inspiration for excellent in-canon rp\"). The rule and the state are the VTT's (SRD 5.2 Heroic Inspiration, VTT 0fe0ccc); the decision model only judges the seat's line among these kinds, after the round, and the VTT grants it. lines: how many story lines before it are read with it.",

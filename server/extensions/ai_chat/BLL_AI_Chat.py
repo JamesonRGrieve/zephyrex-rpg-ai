@@ -116,6 +116,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     scene_changes,
     scene_questions,
     seat_place,
+    sure_moves,
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
@@ -5131,6 +5132,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             "\n".join(turn["content"] for turn in round_turns),
             questions,
         )
+        # A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move").
+        answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]))
         names = {location["id"]: location["name"] for location in locations}
         moves = [
             {**move, "to_name": names.get(str(move["to"]), move["to"])}

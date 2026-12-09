@@ -24,6 +24,7 @@ import {
   type EndpointApi,
   type EndpointRole,
   type InstructTemplateId,
+  DECIDE_CERTAINTY,
   ENDPOINT_TIER,
   HORDE,
   isSearchApi,
@@ -43,7 +44,7 @@ import { groupStops } from '~/features/chat/group';
 import { caption, descriptions, type NamedPerson, namingFor } from '~/features/chat/naming';
 import { genMessages } from '~/features/prompt/gen';
 import { clarifyNeed, clarifyQuestions, shouldAsk } from '~/features/chat/clarify';
-import { mapQuestions, movers, seatPlace } from '~/features/world/mapStep';
+import { mapQuestions, movers, seatPlace, sureMoves } from '~/features/world/mapStep';
 import { type Holder, speechManners } from '~/features/chat/speechManners';
 import { labelQuestions, messageLines, readLabels } from '~/features/chat/lineLabels';
 import { statusMessages } from '~/features/chat/statusLine';
@@ -1726,7 +1727,9 @@ export async function mapStep(nextRequest: NextRequest): Promise<Response> {
     if (Object.keys(questions).length === 0) return answer([], 'nowhere to go');
     const deciding = await decider(owner.id);
     if (deciding === null) return answer([], 'no decision model');
-    const answers = await askDecider(deciding, round.map((turn) => turn.content).join('\n'), questions, nextRequest.signal);
+    const asked = await askDecider(deciding, round.map((turn) => turn.content).join('\n'), questions, nextRequest.signal);
+    // A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move"), as the server.
+    const answers = sureMoves(asked, picks, DECIDE_CERTAINTY['map_step: move']);
     const moves: { person_id: string; from: string | null; to: string; to_name: string }[] = [];
     for (const move of tickMoves(answers, picks, fallbacks, persons)) {
       if (await reader.movePerson(move.person_id, move.to, 'the story moved them')) {

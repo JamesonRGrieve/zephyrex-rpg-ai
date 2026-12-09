@@ -326,5 +326,64 @@
     },
     { "line": "climbs the stairs to the gallery.", "leaves": false },
     { "line": "waits outside by the door.", "leaves": true }
+  ],
+  "sure_cases": [
+    {
+      "name": "a confident move stands",
+      "answers": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.81
+        }
+      },
+      "level": 0.65,
+      "sure": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.81
+        }
+      }
+    },
+    {
+      "name": "an unsure move is dropped, so they stay (scen106: 0.37 of three)",
+      "answers": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.37
+        }
+      },
+      "level": 0.65,
+      "sure": {}
+    },
+    {
+      "name": "an answer to anything but a mover's question passes",
+      "answers": {
+        "scene_x": {
+          "choice": "has left",
+          "probability": 0.3
+        }
+      },
+      "level": 0.65,
+      "sure": {
+        "scene_x": {
+          "choice": "has left",
+          "probability": 0.3
+        }
+      }
+    },
+    {
+      "name": "no probability: taken as it is",
+      "answers": {
+        "wren": {
+          "choice": "Galley"
+        }
+      },
+      "level": 0.65,
+      "sure": {
+        "wren": {
+          "choice": "Galley"
+        }
+      }
+    }
   ]
 }

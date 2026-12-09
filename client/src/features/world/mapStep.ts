@@ -6,7 +6,7 @@
  * Pure, and held to contract/map-step-cases.json with ai_chat/MapStep.py.
  */
 import { MAP_STEP } from '~/contract';
-import type { DecideQuestion } from '~/features/decide/decide';
+import type { DecideAnswer, DecideQuestion } from '~/features/decide/decide';
 import type { PlayerLine } from '~/features/chat/playerLines';
 import { type Clock, type TickLocation, tickOptions } from './worldTick';
 
@@ -231,4 +231,23 @@ export function sceneChanges(
     else if (choice === SCENE.arrives) changes.push({ person_id: personId, change: 'arrived' });
   }
   return changes;
+}
+
+/**
+ * The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
+ * stay, as the server's sure_moves (scen106: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37
+ * of three). Answers to anything but a mover's question pass as they are.
+ */
+export function sureMoves(
+  answers: Readonly<Record<string, DecideAnswer | null>> | null,
+  picks: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  level: number,
+): Record<string, DecideAnswer | null> {
+  const sure: Record<string, DecideAnswer | null> = {};
+  for (const [key, one] of Object.entries(answers ?? {})) {
+    const probability = one !== null && 'probability' in one ? one.probability : undefined;
+    if (key in picks && typeof probability === 'number' && probability < level) continue;
+    sure[key] = one;
+  }
+  return sure;
 }

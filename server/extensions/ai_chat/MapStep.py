@@ -115,6 +115,21 @@ def map_questions(
     return questions, picks, fallbacks
 
 
+def sure_moves(
+    answers: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]], level: float
+) -> dict[str, Any]:
+    """The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
+    stay (scen106, 2026-12-09: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37 of three, the
+    doors locked). Answers to anything but a mover's question pass as they are."""
+    sure: dict[str, Any] = {}
+    for key, one in (answers or {}).items():
+        probability = one.get("probability") if isinstance(one, Mapping) else None
+        if key in picks and isinstance(probability, (int, float)) and float(probability) < level:
+            continue
+        sure[key] = one
+    return sure
+
+
 def seat_place(
     seat_id: str | None,
     persons: Sequence[Mapping[str, Any]],

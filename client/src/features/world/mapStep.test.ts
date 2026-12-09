@@ -3,9 +3,22 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/map-step-cases.json';
 import type { PlayerLine } from '~/features/chat/playerLines';
-import { groupHeads, lineLeaves, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace } from './mapStep';
+import type { DecideAnswer } from '~/features/decide/decide';
+import {
+  groupHeads,
+  lineLeaves,
+  mapQuestions,
+  movers,
+  sceneChanges,
+  sceneQuestions,
+  seatPlace,
+  sureMoves,
+} from './mapStep';
 
 describe('the map step cases both twins run', () => {
+  it.each(cases.sure_cases)('$name', ({ answers, level, sure }) => {
+    expect(sureMoves(answers as Record<string, DecideAnswer>, cases.picks, level)).toEqual(sure);
+  });
   it('finds who moved: do lines with a movement word, never speech or narration', () => {
     expect(movers(cases.items as PlayerLine[])).toEqual(cases.movers);
     expect(movers(cases.no_movement_items as PlayerLine[])).toEqual([]);
