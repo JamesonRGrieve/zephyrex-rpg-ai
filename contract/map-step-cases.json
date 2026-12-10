@@ -387,5 +387,16 @@
         }
       }
     }
-  ]
+  ],
+  "carry_items": [
+    {
+      "speaker_id": "wren",
+      "kind": "do",
+      "manner": null,
+      "target_id": null,
+      "target_name": null,
+      "text": "carries the crate back down the corridor to the Galley."
+    }
+  ],
+  "carry_movers": [{ "id": "wren", "action": "carries the crate back down the corridor to the Galley." }]
 }

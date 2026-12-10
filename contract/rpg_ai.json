@@ -1611,6 +1611,7 @@
         "not here": "they are still somewhere else; their name written on a paper, a report or a sign, or talk about them, does not bring them here"
       }
     },
+    "$movement_words_2026_12_10": "scen176 (dev 736d71e): \"carries the heron box back up the alley to the Lantern's cellar door\" moved Rook Fallow but had no movement word, so the map step was never asked and the party stayed in the Customs House. Carrying, hauling and lugging something somewhere moves the carrier; stride, wander, stroll, trudge and stagger are walking. A carry with no destination is asked too and stays (staying is the fallback).",
     "movement_words": [
       "walk",
       "walks",
@@ -1685,7 +1686,23 @@
       "travel",
       "travels",
       "hurry",
-      "hurries"
+      "hurries",
+      "carry",
+      "carries",
+      "haul",
+      "hauls",
+      "lug",
+      "lugs",
+      "stride",
+      "strides",
+      "wander",
+      "wanders",
+      "stroll",
+      "strolls",
+      "trudge",
+      "trudges",
+      "stagger",
+      "staggers"
     ]
   },
   "status_line": {

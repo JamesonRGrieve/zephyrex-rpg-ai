@@ -27,6 +27,8 @@ CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "map-step-cas
 def test_who_moved() -> None:
     assert movers(CASES["items"]) == CASES["movers"]
     assert movers(CASES["no_movement_items"]) == []
+    # Carrying something somewhere moves the carrier (scen176: the heron box carried back to the Lantern).
+    assert movers(CASES["carry_items"]) == CASES["carry_movers"]
 
 
 def test_the_questions() -> None:

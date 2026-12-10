@@ -13,6 +13,8 @@ describe('the map step cases both twins run', () => {
   it('finds who moved: do lines with a movement word, never speech or narration', () => {
     expect(movers(cases.items as PlayerLine[])).toEqual(cases.movers);
     expect(movers(cases.no_movement_items as PlayerLine[])).toEqual([]);
+    // Carrying something somewhere moves the carrier (scen176: the heron box carried back to the Lantern).
+    expect(movers(cases.carry_items as PlayerLine[])).toEqual(cases.carry_movers);
   });
   it('asks each mover among real places, staying the fallback', () => {
     expect(mapQuestions(cases.movers, cases.persons, cases.locations)).toEqual({
