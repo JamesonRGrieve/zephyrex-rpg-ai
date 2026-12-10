@@ -107,7 +107,7 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "No roll",
+        "needs_roll": "none",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
