@@ -398,5 +398,10 @@
       "text": "carries the crate back down the corridor to the Galley."
     }
   ],
-  "carry_movers": [{ "id": "wren", "action": "carries the crate back down the corridor to the Galley." }]
+  "carry_movers": [
+    {
+      "id": "wren",
+      "action": "carries the crate back down the corridor to the Galley."
+    }
+  ]
 }
