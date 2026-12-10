@@ -5,7 +5,9 @@ Prepends ``./extensions`` to the ``zephyrex.extensions`` namespace path so
 ``from zephyrex.extensions.ai_chat... import ...`` resolves to this repo.
 """
 
+import atexit
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -24,7 +26,12 @@ os.environ.setdefault("DATABASE_TYPE", "sqlite")
 # Assigned, never setdefault: a DATABASE_NAME already in the environment would put every xdist
 # worker on one database, which they then seed twice (intermittent "multiple ...Model" 409s).
 os.environ["DATABASE_NAME"] = f"test_rpg_ai_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
-os.environ.setdefault("DATABASE_PATH", tempfile.mkdtemp(prefix="rpg-ai-db-"))
+# A throwaway database directory per test process (each xdist worker too), removed when that process exits; one
+# already named in the environment is the caller's and is left alone (58137, 2026-12-10: about 700 leaked
+# /tmp/rpg-ai-db-* directories, 55 MB each, from gate runs).
+if "DATABASE_PATH" not in os.environ:
+    os.environ["DATABASE_PATH"] = tempfile.mkdtemp(prefix="rpg-ai-db-")
+    atexit.register(shutil.rmtree, os.environ["DATABASE_PATH"], ignore_errors=True)
 os.environ.setdefault("JWT_SECRET", "test-jwt-secret-32-bytes-or-more-aaaaaa")
 os.environ.setdefault("SEED_DATA", "true")
 # The framework refuses to boot extensions that encrypt at rest without a key; a throwaway one per run.
