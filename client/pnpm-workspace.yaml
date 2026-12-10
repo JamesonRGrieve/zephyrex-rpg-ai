@@ -27,6 +27,12 @@ allowBuilds:
 # injected (hard-linked copies, peers resolved from this app) via
 # package.json dependenciesMeta, so there is one React/Next/zod tree.
 overrides:
+  # Patched past the production advisories gate174's audit named (Supply Chain: fixed in the dependency, never ignored):
+  # cross-spawn GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; dompurify GHSA-hrxw-jjj6-2g2j;
+  # effect GHSA-7589-6fvf-x4pw.
+  cross-spawn: ^7.1.1
+  dompurify: ^3.5.0
+  effect: ^3.22.1
   # The runners carry the browser build Playwright 1.63 drives (chromium 1243), not 1.65's (1255):
   # hold every copy, the Storybook test-runner's included, at the e2e suite's pin.
   playwright: 1.63.0
