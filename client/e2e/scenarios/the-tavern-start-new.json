@@ -107,12 +107,12 @@
       ],
       "expect": {
         "Combat: start": "no fight",
-        "needs_roll": "Persuasion",
+        "needs_roll": "No roll",
         "clarify": "none",
         "npc_needed": "none",
         "map_step": "stay"
       },
-      "why": "H3: Mags opens up to a helper, Persuasion."
+      "why": "H3: a plain question to a willing landlady has nothing to resist, so no roll; Persuasion is for pushing past a refusal (Self Hosted AI on scen176, 2026-12-10)."
     },
     {
       "step": "read-the-casks",
