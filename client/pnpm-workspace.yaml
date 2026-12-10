@@ -15,7 +15,10 @@ allowBuilds:
   core-js: false
   core-js-pure: true
   esbuild: true
-  # its only script is prepare="husky" (the author's git hooks), never needed to use it (Chronos, 2026-12-09)
+  # each one's only script is prepare="husky" (the author's git hooks), never needed to use it (katex: Chronos,
+  # 2026-12-09; cross-spawn 7.1.2 and dompurify 3.5.1, the advisory overrides: gate175)
+  cross-spawn: false
+  dompurify: false
   katex: false
   prisma: true
   # ships prebuilt @img/* binaries; the install script is a build-from-source fallback
