@@ -132,7 +132,7 @@ def speaking_figures(
     decision model picks among them, never a name a model wrote."""
     quote = parts[at]
     paragraph = quote["paragraph"]
-    beside = [at + 1] + list(range(at - 1, -1, -1))
+    beside = [at + 1, *range(at - 1, -1, -1)]
     known = {_bare(str(person["name"])) for person in people} | {_bare(str(place)) for place in places}
     worded = [
         set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
@@ -146,6 +146,12 @@ def speaking_figures(
         if subject is None:
             continue
         first, second = subject.group(1), subject.group(2)
+        lone = _figure(first)
+        # Someone known by the first word alone ("The Barkeep raises an eyebrow") is them, whatever follows.
+        if lone is not None and (
+            lone["role"] in known or any(set(re.findall(r"[\w']+", lone["role"])) <= one for one in worded)
+        ):
+            continue
         phrases = [first] if second is None else [f"{first} {second}"]
         if second is not None and re.search(r"(?:s|ed)$", second.lower()):
             phrases = [first, f"{first} {second}"]
