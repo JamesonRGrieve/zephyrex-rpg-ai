@@ -13,11 +13,11 @@
       "speed": 0.85,
       "params_b": 35.0,
       "confidence": "L",
-      "warm": true,
+      "warm": false,
       "narrator": true,
       "reasoning_effort": "none",
       "context": "262k/-/-",
-      "notes": "Abliterated Qwen4 MoE (about 3B active per token), the 72gb tier's story model from 2026-12-09 (the operator's order via Self Hosted AI, replacing cydonia-24b-v4.3). vLLM --reasoning-parser qwen4 and the qwen4 tool parser; efforts xhigh, high, low or off, API \"none\" for no thinking (no \"medium\"); --max-num-seqs 32 at 262,144 context. Traits seeded from qwen3.6-35b-a3b-uncensored until tuned."
+      "notes": "Abliterated Qwen4 MoE (about 3B active per token), the 72gb tier's story model from 2026-12-09 to 2026-12-10 (the operator's orders via Self Hosted AI: it replaced cydonia-24b-v4.3, then vLLM went back to Cydonia at about 15:05Z on 12-10). vLLM --reasoning-parser qwen4 and the qwen4 tool parser; efforts xhigh, high, low or off, API \"none\" for no thinking (no \"medium\"); --max-num-seqs 32 at 262,144 context. Traits seeded from qwen3.6-35b-a3b-uncensored until tuned."
     },
     "cydonia-24b-v4.3": {
       "spice": 0.9,
@@ -30,11 +30,11 @@
       "speed": 0.6,
       "params_b": 24.0,
       "confidence": "M",
-      "warm": false,
+      "warm": true,
       "narrator": true,
       "reasoning_effort": null,
       "context": "131k/35k/-",
-      "notes": "Mistral Small 3.2 RP tune. The GM default and the 72gb warm model until 2026-12-09, when qwen4-35b-a3b-heretic replaced it (measured then: warm ~1.1-1.5 s, cold ~70 s). Self Hosted AI, 2026-11-21: this Mistral-family Ollama template renders system messages only on a final user turn; rpg-ai sends every system message before the last user turn. Long-context adherence wants min_p and a repetition penalty."
+      "notes": "Mistral Small 3.2 RP tune. The GM default and the 72gb warm model (measured: warm ~1.1-1.5 s, cold ~70 s); qwen4-35b-a3b-heretic held the tier 2026-12-09 to 12-10, then the operator ordered vLLM back to Cydonia. Self Hosted AI, 2026-11-21: this Mistral-family Ollama template renders system messages only on a final user turn; rpg-ai sends every system message before the last user turn. Long-context adherence wants min_p and a repetition penalty."
     },
     "magnum-diamond-24b": {
       "spice": 0.9,
