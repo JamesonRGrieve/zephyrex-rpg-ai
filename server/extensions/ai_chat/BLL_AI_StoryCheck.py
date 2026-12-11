@@ -368,10 +368,10 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         for problem in found["problems"]:
             # The thing they don't carry, named (the operator, 2026-12-11): a campaign kind of item the line means.
             if problem["check"] == "inventory" and speaker_id and wiki:
-                kind = await self._line_item(chats, about, ctx, requester, wiki, ability, find_items)
-                if kind is not None:
-                    problem["reason"] = item_reason(ctx, str(kind["name"]))
-                    problem["item"] = {"id": str(kind["id"]), "name": str(kind["name"])}
+                named = await self._line_item(chats, about, ctx, requester, wiki, ability, find_items)
+                if named is not None:
+                    problem["reason"] = item_reason(ctx, str(named["name"]))
+                    problem["item"] = {"id": str(named["id"]), "name": str(named["name"])}
 
         # What the records can follow, applied here (the GM's own campaign; a refusal leaves it unapplied).
         changes: dict[str, Any] = {}
@@ -504,11 +504,11 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         becomes theirs. The kind is one of the campaign's own items that find_items ranks for the line, the decider
         choosing among them or none (never one a model names), then the wiki's give_item, as a found item is."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-        from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (
             CampaignFrameManager,
         )
-        from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
-        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.Abilities import call_ability
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (
             AIChatManager,
             ChatManager,
             ChatMessageManager,
@@ -574,7 +574,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
     ) -> dict[str, Any] | None:
         """The campaign's kind of item a line means: find_items' ranking for the line (never one a model names), then
         the one ``item_id`` names among them, or the decider's choice among them or none."""
-        from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.ItemFinds import (
             item_state,
             kind_of,
             kind_question,
@@ -587,7 +587,8 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         if not rows:
             return None
         meant = await chats._decide("Item: kind", about, item_state(ctx), kind_question(ctx, rows))
-        return kind_of((meant or {}).get("kind"), rows)
+        chosen = kind_of((meant or {}).get("kind"), rows)
+        return dict(chosen) if isinstance(chosen, dict) else None
 
     async def _found_item(
         self,
