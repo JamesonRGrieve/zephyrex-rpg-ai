@@ -5,7 +5,8 @@
  * `POST /audio/speech`. The SaaS server answers the same request the same way
  * (server/extensions/ai_chat/Speech.py); both run contract/speech-cases.json.
  *
- * Request `{ "speech": { "text", "voice", "speed" } }` (`voice` null: the contract's default voice).
+ * Request `{ "speech": { "text", "voice", "speed", "manner", "cue" } }` (`voice` null: the contract's default voice;
+ * `manner` and `cue` how it is said, sent as speaking instructions to a model that takes them).
  * Answer `{ "speech": { "audio" } }`, the audio a data URL the browser can play; nothing is kept.
  * 409 when no model speaks, 422 for a bad request, 502 when the model fails or sends no audio.
  */
@@ -13,6 +14,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError, apiErrorResponse, localOwner, readJsonObject, validationError } from '@zephyrex/lite';
 import { z } from 'zod';
 import { SPEECH } from '~/contract';
+import { type Traits, traitsOf } from '~/features/models/narratorStyle';
 import { endpoints } from '~/lib/rpgRecords';
 
 const NO_QUERY = new URLSearchParams();
@@ -26,16 +28,36 @@ export interface SpeechAsked {
   text: string;
   voice: string | null;
   speed: number;
+  /** A say line's manner (whisper, shout); see contract speech.$style. */
+  manner?: string | null;
+  /** What its speaker does as they say it. */
+  cue?: string | null;
 }
 
-/** The request for a line read aloud: the contract's default voice when none is chosen. */
-export function speechBody(model: string, asked: SpeechAsked): Record<string, string | number> {
+/**
+ * How a line is said, as speaking instructions (contract speech.$style): its manner (a whisper, a shout), then what
+ * its speaker does as they say it; null for a plain line.
+ */
+export function speechStyle(manner: string | null | undefined, cue: string | null | undefined): string | null {
+  const manners: Readonly<Record<string, string>> = SPEECH.manners;
+  const parts = manner !== null && manner !== undefined && manner in manners ? [manners[manner] ?? ''] : [];
+  if (cue !== null && cue !== undefined && cue.trim() !== '') parts.push(SPEECH.cue.replace('{{cue}}', cue.trim()));
+  return parts.length === 0 ? null : parts.join(' ');
+}
+
+/**
+ * The request for a line read aloud: the contract's default voice when none is chosen, and how it is said as
+ * `instructions` for a model that takes them (`instructs`).
+ */
+export function speechBody(model: string, asked: SpeechAsked, instructs = false): Record<string, string | number> {
+  const style = instructs ? speechStyle(asked.manner, asked.cue) : null;
   return {
     model,
     input: asked.text,
     voice: asked.voice ?? SPEECH.default_voice,
     speed: asked.speed,
     response_format: SPEECH.format,
+    ...(style === null ? {} : { instructions: style }),
   };
 }
 
@@ -53,6 +75,8 @@ const speechRequest = z.object({
     .refine((text) => text.trim() !== '', 'There is nothing to read aloud'),
   voice: z.string().min(1).max(SPEECH.voice_characters).nullable().default(null),
   speed: z.number().min(SPEECH.speed_range[0]).max(SPEECH.speed_range[1]).default(1),
+  manner: z.string().max(16).nullable().default(null),
+  cue: z.string().max(SPEECH.cue_characters).nullable().default(null),
 });
 
 export async function speech(nextRequest: NextRequest): Promise<Response> {
@@ -72,7 +96,14 @@ export async function speech(nextRequest: NextRequest): Promise<Response> {
         'Content-Type': 'application/json',
         ...(row.apiKey === '' ? {} : { Authorization: `Bearer ${row.apiKey}` }),
       },
-      body: JSON.stringify(speechBody(row.model, parsed.data)),
+      // Inflection for a model that takes speaking instructions (contract speech.$style; its traits say so).
+      body: JSON.stringify(
+        speechBody(
+          row.model,
+          parsed.data,
+          traitsOf({ model: row.model, traits: endpoints.fields(row).traits as Traits }).speech_style === 'instructions',
+        ),
+      ),
       signal: nextRequest.signal,
     }).catch(() => {
       throw new ApiError(502, { message: 'The model endpoint could not be reached', code: 'model_unreachable' });

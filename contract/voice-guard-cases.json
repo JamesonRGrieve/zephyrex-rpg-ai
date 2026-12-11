@@ -631,38 +631,62 @@
       "seat": "Tessaly Kord",
       "text": "Wren points. Tessaly answers her.",
       "cut": "Wren points."
+    },
+    {
+      "name": "the party arriving where the seat went, inside a clause, is kept",
+      "seat": "Quentin Ashford",
+      "text": "The barkeep looks up as you enter, a weathered woman with sharp eyes.",
+      "cut": "The barkeep looks up as you enter, a weathered woman with sharp eyes."
+    },
+    {
+      "name": "entering opening a sentence is still the seat acted for: cut",
+      "seat": "Quentin Ashford",
+      "text": "The rain eases. You enter the Copper Kettle.",
+      "cut": "The rain eases."
     }
   ],
   "replay_cases": [
     {
       "name": "a thing that holds is the story's, not the VTT's line",
-      "earlier": ["The wizard keeps the box under his arm."],
+      "earlier": [
+        "The wizard keeps the box under his arm."
+      ],
       "text": "The rope holds.",
       "hit": null
     },
     {
       "name": "a named group's hold form is the VTT's too",
-      "earlier": ["The wizard keeps the box under his arm."],
+      "earlier": [
+        "The wizard keeps the box under his arm."
+      ],
       "text": "_Ysolde's Rivermen holds._",
       "hit": {
         "at": 0,
         "span": "_Ysolde's Rivermen holds._",
-        "spans": ["_Ysolde's Rivermen holds._"]
+        "spans": [
+          "_Ysolde's Rivermen holds._"
+        ]
       }
     },
     {
       "name": "the VTT's hold form as a character's whole reply, never told (scen106's seat-switch, 2026-12-09)",
-      "earlier": ["The wizard keeps the box under his arm."],
+      "earlier": [
+        "The wizard keeps the box under his arm."
+      ],
       "text": "Ysolde Varrin holds.",
       "hit": {
         "at": 0,
         "span": "Ysolde Varrin holds.",
-        "spans": ["Ysolde Varrin holds."]
+        "spans": [
+          "Ysolde Varrin holds."
+        ]
       }
     },
     {
       "name": "a line that holds something is no hold line",
-      "earlier": ["The wizard keeps the box under his arm."],
+      "earlier": [
+        "The wizard keeps the box under his arm."
+      ],
       "text": "She steps back. Ysolde holds.",
       "hit": null
     },
@@ -759,7 +783,9 @@
       "hit": {
         "at": 16,
         "span": "By the ancestors, man!",
-        "spans": ["By the ancestors, man!"]
+        "spans": [
+          "By the ancestors, man!"
+        ]
       }
     },
     {
@@ -773,19 +799,27 @@
     },
     {
       "name": "a hold the VTT told, restated as the character's own line (run100's chaos-corin, chat c4db49d3)",
-      "earlier": ["Corin Ashvale attacks Brannoc Two-Fists (rolled 6): miss."],
-      "told": ["Sister Maelis Varn holds."],
+      "earlier": [
+        "Corin Ashvale attacks Brannoc Two-Fists (rolled 6): miss."
+      ],
+      "told": [
+        "Sister Maelis Varn holds."
+      ],
       "text": "Sister Maelis Varn _Sister Maelis Varn holds._",
       "hit": {
         "at": 0,
         "span": "Sister Maelis Varn _Sister Maelis Varn holds._",
-        "spans": ["Sister Maelis Varn _Sister Maelis Varn holds._"]
+        "spans": [
+          "Sister Maelis Varn _Sister Maelis Varn holds._"
+        ]
       }
     },
     {
       "name": "a person's cast line said as their speech (run100's chaos-corin, chat c4db49d3: the landlady's)",
       "earlier": [],
-      "told": ["Barrel-armed landlady with a cudgel under the bar."],
+      "told": [
+        "Barrel-armed landlady with a cudgel under the bar."
+      ],
       "text": "The barrel-armed landlady: Barrel-armed landlady with a cudgel under the bar.",
       "hit": {
         "at": 0,
@@ -798,18 +832,24 @@
     {
       "name": "a told line restated, then something new: only the restatement",
       "earlier": [],
-      "told": ["Mags Thornbury holds."],
+      "told": [
+        "Mags Thornbury holds."
+      ],
       "text": "Mags Thornbury holds.\nMags Thornbury watches the wizard carefully, her grip tightening on her cudgel.",
       "hit": {
         "at": 0,
         "span": "Mags Thornbury holds.",
-        "spans": ["Mags Thornbury holds."]
+        "spans": [
+          "Mags Thornbury holds."
+        ]
       }
     },
     {
       "name": "a told line carried on with something new is no restatement",
       "earlier": [],
-      "told": ["Mags Thornbury holds."],
+      "told": [
+        "Mags Thornbury holds."
+      ],
       "text": "Mags Thornbury holds, then spits on the floor.",
       "hit": null
     }

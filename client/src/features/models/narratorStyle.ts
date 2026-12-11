@@ -8,7 +8,7 @@
  * with ai_chat/NarratorStyle.py; traits from contract/model-traits.json.
  */
 import seeds from '../../../../contract/model-traits.json';
-import { NARRATOR_STYLE } from '~/contract';
+import { NARRATOR_STYLE, SPEECH } from '~/contract';
 
 export type Traits = Partial<Record<(typeof NARRATOR_STYLE.traits)[number], number>> & {
   params_b?: number | null;
@@ -18,6 +18,8 @@ export type Traits = Partial<Record<(typeof NARRATOR_STYLE.traits)[number], numb
   reasoning_effort?: string | null;
   /** false: the model chokes on its thinking, so story turns go without it (lib/thinking.ts). */
   thinking?: boolean;
+  /** "instructions": a voice model that takes speaking instructions, sent each line's manner (contract speech.$style). */
+  speech_style?: 'instructions';
 };
 export type NarratorStyle = Partial<Record<(typeof NARRATOR_STYLE.sliders)[number], number | null>>;
 
@@ -132,6 +134,9 @@ export function traitsProblem(value: Readonly<Record<string, unknown>>): string 
         return 'params_b is a size in billions';
     } else if (key === 'narrator' || key === 'warm' || key === 'thinking') {
       if (typeof one !== 'boolean') return `${key} is true or false`;
+    } else if (key === SPEECH.style_trait) {
+      // A voice model that takes speaking instructions (contract speech.$style).
+      if (one !== 'instructions') return `${key} is "instructions"`;
     } else return `${key} is not a trait`;
   }
   return null;

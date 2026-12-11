@@ -117,6 +117,50 @@ def npc_figures(line: str, people: Sequence[Mapping[str, Any]], places: Sequence
     return found
 
 
+# A sentence's subject, one or two words after its article: "The barkeep looks up", "An old fisherman says".
+_SUBJECT = re.compile(rf"^(?:the|a|an)\s+({_WORD})(?:\s+({_WORD}))?", re.IGNORECASE)
+
+
+def speaking_figures(
+    parts: Sequence[Mapping[str, Any]], at: int, people: Sequence[Mapping[str, Any]], places: Sequence[str] = ()
+) -> list[dict[str, str]]:
+    """Who the narration may have saying its quotation ``parts[at]`` (Reformat.prose_parts) when no one present says it
+    (the operator, 2026-12-11: "Failed to make a new character and give them dialog", the narrator's barkeep "looks up
+    as you enter ... 'Evening. What'll it be?'" left in the narrator's line): each sentence subject of the quotation's
+    paragraph, the sentence beside it first, that isn't a person or place already known ({phrase, name, role}, as
+    npc_figures gives them). A subject whose second word may be its verb ("the barkeep looks") is offered both ways; the
+    decision model picks among them, never a name a model wrote."""
+    quote = parts[at]
+    paragraph = quote["paragraph"]
+    beside = [at + 1] + list(range(at - 1, -1, -1))
+    known = {_bare(str(person["name"])) for person in people} | {_bare(str(place)) for place in places}
+    worded = [
+        set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
+        for person in people
+    ]
+    found: list[dict[str, str]] = []
+    for index in beside:
+        if not 0 <= index < len(parts) or parts[index]["quoted"] or parts[index]["paragraph"] != paragraph:
+            continue
+        subject = _SUBJECT.match(str(parts[index]["text"]).strip())
+        if subject is None:
+            continue
+        first, second = subject.group(1), subject.group(2)
+        phrases = [first] if second is None else [f"{first} {second}"]
+        if second is not None and re.search(r"(?:s|ed)$", second.lower()):
+            phrases = [first, f"{first} {second}"]
+        for phrase in phrases:
+            figure = _figure(phrase)
+            if figure is None:
+                continue
+            words = set(re.findall(r"[\w']+", figure["role"]))
+            if figure["role"] in known or any(words <= one for one in worded):
+                continue
+            if all(other["role"] != figure["role"] for other in found):
+                found.append(figure)
+    return found
+
+
 def npc_writing(text: str) -> dict[str, str]:
     """The summary model's answer as the new person's fields (summary, description, personality, motive,
     voice, unnamed_as, gender), each "" where it said nothing; a plain answer is the summary."""

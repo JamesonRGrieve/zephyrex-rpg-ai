@@ -143,6 +143,7 @@ from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-f
     npc_entry,
     npc_figures,
     npc_writing,
+    speaking_figures,
 )
 from zephyrex.extensions.ai_chat.Party import (  # type: ignore[import-not-found]
     one_line,
@@ -2662,6 +2663,9 @@ class SpeechRequest(PlainModel):
     #: 2026-11-23: "A voice per character").
     speaker_id: str | None = Field(None, min_length=1)
     speed: float = Field(1.0, ge=SPEECH["speed_range"][0], le=SPEECH["speed_range"][1])
+    #: How it is said (contract speech.$style): a say line's manner, and what its speaker does as they say it.
+    manner: str | None = Field(None, max_length=16)
+    cue: str | None = Field(None, max_length=SPEECH["cue_characters"])
 
     @field_validator("text")
     @classmethod
@@ -3118,7 +3122,12 @@ def marks_apart(text: str, people: Sequence[Mapping[str, Any]], own: str | None)
         body = raw[credit.end() :] if credit is not None and credited is not None else raw
         actor = credited or names.get(own or "")
         at = 0
-        for found in [*_ACTION_SPAN.finditer(body), None]:
+        # A span inside a quotation is the speaker's emphasis, never an action (the operator's Missing Merchant chat,
+        # 2026-12-11: "Bad cop doesn't mean *useless* cop." saved as three lines, "Inspector Mira Kettle useless"
+        # between them).
+        quoted = [(one.start(), one.end()) for one in re.finditer(r"[\"\u201c][^\"\u201c\u201d]*[\"\u201d]", body)]
+        spans = [one for one in _ACTION_SPAN.finditer(body) if not any(a < one.start() < b for a, b in quoted)]
+        for found in [*spans, None]:
             words = (body[at : found.start()] if found is not None else body[at:]).replace("*", "").strip()
             if words:
                 lines.append(f"{prefix} {words}" if prefix else words)
@@ -4465,6 +4474,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 status_code=409, detail={"message": "Set a model to speak first", "code": "no_voice_model"}
             )
         key = decrypt_secret(endpoint.api_key) if endpoint.api_key else ""
+        # Inflection for a model that takes speaking instructions (contract speech.$style; its traits say so).
+        traits = traits_of({"model": endpoint.model, "traits": dict(getattr(endpoint, "traits", None) or {})})
+        instructs = traits.get(str(SPEECH["style_trait"])) == "instructions"
         voice = asked.voice
         if voice is None:
             # A voice per character and the narrator's own (the operator, 2026-11-25): the person's tts_voice, else one
@@ -4485,7 +4497,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 answer = await client.post(
                     speech_url(endpoint.base_url),
                     headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})},
-                    json=speech_body(endpoint.model, asked.text, voice, asked.speed),
+                    json=speech_body(
+                        endpoint.model, asked.text, voice, asked.speed, asked.manner, asked.cue, instructs
+                    ),
                 )
         except httpx.HTTPError as error:
             raise HTTPException(
@@ -5400,6 +5414,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             answers = None
                             break
                         answers.update(one)
+                # A quotation no one present says is someone the narration brought in: made a person and theirs.
+                if answers:
+                    count = len(people)
+                    answers = await self._newcomers(chat, context, leaf_id, parts, answers, names, people)
+                    if len(people) > count:
+                        described = described_people(
+                            [{**one, "summary": who.get(str(one["name"]), "")} for one in people],
+                            context.get("naming") or [],
+                        )
                 # The answers with their probabilities beside the labels, for tuning the kind threshold (Self Hosted
                 # AI, 2026-12-04: d1's errors are narration called "do").
                 content = (
@@ -5473,6 +5496,91 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 break
             note = str(REFORMAT["retry_note"]).replace("{{failed}}", " ".join(failed))
         return {"reformatted": True, "reason": "", "format_failed": failed, **result}
+
+    async def _newcomers(
+        self,
+        chat: Any,
+        context: Mapping[str, Any],
+        leaf_id: str | None,
+        parts: Sequence[Mapping[str, Any]],
+        answers: dict[str, Any],
+        names: list[str],
+        people: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """The labels' answers with each quotation given to someone not listed made the newcomer's who says it (the
+        operator, 2026-12-11: "Failed to make a new character and give them dialog"; the narrator's barkeep "looks up as
+        you enter ... 'Evening. What'll it be?'" was left in the narrator's line). The figures its paragraph brings in
+        (speaking_figures) are put to the decision model; a sure pick is made a person of the campaign (the wiki's
+        ensure_person, the same one if the name is there), joins the cast, is put on the scene beside the seat, and is
+        added to ``people`` and ``names`` so the labels credit them."""
+        unlisted = str(REFORMAT["unlisted"])
+        wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
+        asked_of = [at for at, part in enumerate(parts, start=1) if part["quoted"]]
+        if wiki is None or all((answers.get(f"speaker_{at}") or {}).get("choice") != unlisted for at in asked_of):
+            return answers
+        world = context["world"]
+        places = [
+            str(entity["name"])
+            for entity in world
+            if entity.get("kind") == "location" and not entity.get("deleted") and entity.get("name")
+        ]
+        known: list[dict[str, Any]] = [
+            *people,
+            *(
+                {"id": entity["id"], "name": entity["name"], "unnamed_as": entity.get("unnamed_as")}
+                for entity in world
+                if entity.get("kind") == "person" and not entity.get("deleted") and not entity.get("canon")
+            ),
+        ]
+        asked = SimpleNamespace(chat_id=str(chat.id), leaf_id=leaf_id)
+        requester = str(self.requester.id)
+        chats = self._manager(ChatManager)
+        made: dict[str, str] = {}
+        answers = dict(answers)
+        for at, part in enumerate(parts, start=1):
+            if not part["quoted"] or (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
+                continue
+            figures = speaking_figures(parts, at - 1, known, places)
+            again = next((made[one["role"]] for one in figures if one["role"] in made), None)
+            if again is not None:
+                answers[f"speaker_{at}"] = {"choice": again, "probability": 1.0}
+                continue
+            if not figures:
+                continue
+            passage = " ".join(str(one["text"]) for one in parts if one["paragraph"] == part["paragraph"])
+            question = {
+                "type": "choice",
+                "instructions": str(NPC_AUTHOR["speaker_question"])
+                .replace("{{quote}}", str(part["text"]))
+                .replace("{{known}}", str(NPC_AUTHOR["known"]))
+                .replace("{{none}}", str(NPC_AUTHOR["none"])),
+                "criteria": [one["phrase"] for one in figures] + [str(NPC_AUTHOR["known"]), str(NPC_AUTHOR["none"])],
+            }
+            state = str(NPC_AUTHOR["known_list"]).replace("{{people}}", known_people(known)) + "\n\n" + passage
+            got = await self._decide("Reformat: newcomer", asked, state, {"npc": question})
+            chosen = (got or {}).get("npc") or {}
+            figure = next((one for one in figures if one["phrase"] == chosen.get("choice")), None)
+            # Making a person is a large action: only on a confident pick (contract decide_certainty npc_needed).
+            if figure is None or not certain(chosen, "npc_needed"):
+                continue
+            description = " ".join(
+                str(one["text"]) for one in parts if one["paragraph"] == part["paragraph"] and not one["quoted"]
+            )
+            person = await ensure_person(self.model_registry, requester, wiki, figure["name"], description)
+            if person is None:
+                continue
+            person_id, name = str(person["id"]), str(person.get("name") or figure["name"])
+            cast = list(chats.get(id=chat.id).character_ids or [])
+            if person_id not in cast:
+                chats.update(chat.id, character_ids=[*cast, person_id])
+            await place_in_scene(self.model_registry, requester, wiki, person_id, context.get("playing_id"))
+            people.append({"id": person_id, "name": name})
+            known.append({"id": person_id, "name": name})
+            if name not in names:
+                names.append(name)
+            made[figure["role"]] = name
+            answers[f"speaker_{at}"] = {"choice": name, "probability": chosen.get("probability")}
+        return answers
 
     async def _scene_moves(
         self,

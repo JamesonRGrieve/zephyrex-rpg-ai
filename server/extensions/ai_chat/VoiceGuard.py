@@ -302,11 +302,15 @@ def seat_cut(text: str, seat: str) -> str:
         rf"\b(?:as|while|when|once|after|before|until)\s+(?:{alternatives})\s+([^\W\d_][\w']*)", re.IGNORECASE
     )
     for at, sentence in _sentences(text):
-        hit = subject.match(sentence) or clause.search(sentence)
+        opening = subject.match(sentence)
+        hit = opening or clause.search(sentence)
         if hit is None:
             continue
         verb = hit.group(1)
         if verb.lower() in VOICE_GUARD["seat_perception"] or not verb[:1].islower():
+            continue
+        # Inside a clause, the party arriving where the seat's own line went is timing (contract $seat_arrival).
+        if opening is None and verb.lower() in VOICE_GUARD["seat_arrival"]:
             continue
         return text[:at].rstrip()
     return text

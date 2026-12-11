@@ -998,6 +998,16 @@
     "voice_characters": 64,
     "default_voice": "alloy",
     "$cast": "A voice per character and one for the narrator (the operator, 2026-11-25: \"Voices per character plus a narrator. Actions read by narrator, quotes by character voice\"). A person with no voice of their own gets one from the model's own list (GET voices_path, else the model's entry's voices) in cast_languages, of their gender where it has one, the same every time (their id picks it); never the narrator's. A line with no speaker is the narrator's: narrator_voice when the model has it.",
+    "$style": "Inflection (the operator, 2026-12-11: \"a bridge to a TTS engine that can voice each character with inflection (yelling / angry / whispering / etc)\"): a say line's manner and what its speaker does as they say it (the action beside it, the story's own words) sent as the line's speaking instructions (OpenAI-compatible `instructions`) to a model whose traits name style_trait as \"instructions\"; a model without it (Kokoro) is sent the line as before. Cases in contract/speech-cases.json.",
+    "style_trait": "speech_style",
+    "manners": {
+      "whisper": "Whisper it, hushed and close.",
+      "shout": "Shout it, loud and forceful.",
+      "vox": "Say it over a vox, clipped and crackling.",
+      "voxcast": "Announce it over a voxcast, loud and formal."
+    },
+    "cue": "Act it as the speaker does while saying it: {{cue}}",
+    "cue_characters": 400,
     "voices_path": "/audio/voices",
     "cast_languages": ["en-us", "en-gb"],
     "narrator_voice": "bm_george",
@@ -1409,6 +1419,8 @@
       "sprawls",
       "sprawled"
     ],
+    "$seat_arrival": "Inside a clause only, the party arriving where the seat's own line already went is the scene's timing, never the seat acted for (the operator, 2026-12-11: \"Failed to make a new character and give them dialog\": \"The barkeep looks up as you enter\" would have cut the barkeep out). \"You enter\" opening a sentence is still cut.",
+    "seat_arrival": ["enter", "enters", "arrive", "arrives", "approach", "approaches", "come", "comes"],
     "runaway": {
       "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items. A stream that says one of its own lines again word for word (repeat_words words or more) is looping: it ends before the repeat, and the replay guard asks again (scen177 goblin-ambush, 2026-12-11: one roll line 880 times in one reply on cydonia).",
       "paragraphs": 5,
@@ -2061,6 +2073,8 @@
     "none": "none",
     "known": "another name for someone already in the story",
     "known_list": "People already in the story: {{people}}.",
+    "$speaker_question": "Reformat's newcomer (the operator, 2026-12-11: \"Failed to make a new character and give them dialog\"): a quotation the labels gave to someone not listed, put to the decision model with the figures its paragraph brings in (NpcAuthor.speaking_figures); a sure pick is made a person, put on the scene, and the quotation is theirs.",
+    "speaker_question": "Who says this, in the narration: {{quote}}? The people already in the story are listed above the passage, each by name and by how they are described before they are named. Pick the figure the passage brings in who says it; pick {{known}} when the speaker is one of those people under another name or a description; pick {{none}} when none of them says it.",
     "$known": "The operator, 2026-11-26: \"The new npc check needs a 'another name for an existing character' option, with a character list injection in the context\" (the Leaning Lantern had a Barkeep and a The Barkeep).",
     "match_question": "The line meets {{phrase}}. Is that one of these people of the campaign, not yet met in the story? Pick who it is by their description, or {{someone_new}} if none of them fits.",
     "someone_new": "someone new",

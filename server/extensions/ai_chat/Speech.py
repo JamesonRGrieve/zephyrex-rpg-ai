@@ -20,15 +20,37 @@ def speech_url(base_url: str) -> str:
     return re.sub(r"/(chat/)?completions$", "", base_url.rstrip("/")) + str(SPEECH["path"])
 
 
-def speech_body(model: str, text: str, voice: str | None, speed: float) -> dict[str, Any]:
-    """The request for a line read aloud: the contract's default voice when none is chosen."""
-    return {
+def speech_style(manner: str | None, cue: str | None) -> str | None:
+    """How a line is said, as speaking instructions (contract speech.$style): its manner (a whisper, a shout), then what
+    its speaker does as they say it; None for a plain line."""
+    parts = [str(SPEECH["manners"][manner])] if manner in SPEECH["manners"] else []
+    if cue and cue.strip():
+        parts.append(str(SPEECH["cue"]).replace("{{cue}}", cue.strip()))
+    return " ".join(parts) or None
+
+
+def speech_body(
+    model: str,
+    text: str,
+    voice: str | None,
+    speed: float,
+    manner: str | None = None,
+    cue: str | None = None,
+    instructs: bool = False,
+) -> dict[str, Any]:
+    """The request for a line read aloud: the contract's default voice when none is chosen, and how it is said as
+    ``instructions`` for a model that takes them (``instructs``)."""
+    body: dict[str, Any] = {
         "model": model,
         "input": text,
         "voice": voice or SPEECH["default_voice"],
         "speed": speed,
         "response_format": SPEECH["format"],
     }
+    style = speech_style(manner, cue) if instructs else None
+    if style is not None:
+        body["instructions"] = style
+    return body
 
 
 def audio_type(content_type: str | None) -> str | None:

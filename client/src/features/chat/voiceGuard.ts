@@ -318,10 +318,13 @@ export function seatCut(text: string, seat: string): string {
     'iu',
   );
   for (const sentence of sentences(text)) {
-    const hit = subject.exec(sentence.text) ?? clause.exec(sentence.text);
+    const opening = subject.exec(sentence.text);
+    const hit = opening ?? clause.exec(sentence.text);
     if (hit === null) continue;
     const verb = (hit[1] ?? '').toLowerCase();
     if (VOICE_GUARD.seat_perception.includes(verb) || !/^\p{Ll}/u.test(hit[1] ?? '')) continue;
+    // Inside a clause, the party arriving where the seat's own line went is timing (contract $seat_arrival).
+    if (opening === null && VOICE_GUARD.seat_arrival.includes(verb)) continue;
     return text.slice(0, sentence.at).trimEnd();
   }
   return text;

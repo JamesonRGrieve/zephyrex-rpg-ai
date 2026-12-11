@@ -21,7 +21,18 @@ def test_finds_the_speech_address(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", CASES["body_cases"], ids=[case["name"] for case in CASES["body_cases"]])
 def test_asks_for_the_line(case: dict[str, Any]) -> None:
     asked = case["speech"]
-    assert speech_body(case["model"], asked["text"], asked["voice"], asked["speed"]) == case["body"]
+    assert (
+        speech_body(
+            case["model"],
+            asked["text"],
+            asked["voice"],
+            asked["speed"],
+            asked.get("manner"),
+            asked.get("cue"),
+            bool(case.get("instructs")),
+        )
+        == case["body"]
+    )
 
 
 @pytest.mark.parametrize("case", CASES["audio_type_cases"], ids=[case["name"] for case in CASES["audio_type_cases"]])

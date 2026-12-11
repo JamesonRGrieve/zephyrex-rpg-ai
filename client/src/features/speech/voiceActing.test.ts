@@ -61,8 +61,32 @@ describe('structuredVoiceParts', () => {
     const shown = (name: string) => (name === 'Lord Bastian Ashgrove' ? 'A human heir' : name);
     expect(structuredVoiceParts(lines, shown)).toEqual([
       { speaker: null, text: 'Garrow Blackthorn glances back at the portrait.' },
-      { speaker: 'Garrow Blackthorn', text: 'Things that die badly come back badly.' },
+      {
+        speaker: 'Garrow Blackthorn',
+        text: 'Things that die badly come back badly.',
+        cue: 'Garrow Blackthorn glances back at the portrait.',
+      },
       { speaker: null, text: "A human heir's knuckles whiten on the doorframe. A door creaks shut upstairs." },
+    ]);
+  });
+
+  it('keeps how each line is said: a whisper, and a shout after what its speaker does', () => {
+    // The operator, 2026-12-11: "voice each character with inflection (yelling / angry / whispering / etc)".
+    const lines = [
+      { kind: 'say' as const, speaker: 'Delphine Halloway', text: 'Not here.', manner: 'whisper' },
+      { kind: 'do' as const, speaker: 'Delphine Halloway', text: 'flings open the door.' },
+      { kind: 'say' as const, speaker: 'Delphine Halloway', text: 'GET OFF MY PROPERTY.', manner: 'shout' },
+      { kind: 'say' as const, speaker: 'Delphine Halloway', text: 'Now.', manner: 'shout' },
+    ];
+    expect(structuredVoiceParts(lines)).toEqual([
+      { speaker: 'Delphine Halloway', text: 'Not here.', manner: 'whisper' },
+      { speaker: null, text: 'Delphine Halloway flings open the door.' },
+      {
+        speaker: 'Delphine Halloway',
+        text: 'GET OFF MY PROPERTY. Now.',
+        manner: 'shout',
+        cue: 'Delphine Halloway flings open the door.',
+      },
     ]);
   });
 });

@@ -15,8 +15,14 @@ export function hasVoiceModel(endpoints: readonly { roles: readonly string[] }[]
   return (endpoints ?? []).some((endpoint) => endpoint.roles.includes('voice'));
 }
 
+/** How a line is said (contract speech.$style): its manner and what its speaker does as they say it. */
+export interface SpeechStyle {
+  manner?: string;
+  cue?: string;
+}
+
 /** `text` spoken in `voice` by the model set to speak: the audio as a data URL; nothing is kept. */
-export async function serverSpeech(text: string, voice: CharacterVoice): Promise<string> {
+export async function serverSpeech(text: string, voice: CharacterVoice, style: SpeechStyle = {}): Promise<string> {
   const response = await fetch(SPEECH_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST') },
@@ -26,6 +32,8 @@ export async function serverSpeech(text: string, voice: CharacterVoice): Promise
         voice: voice.server,
         speed: voice.rate,
         ...(voice.server === null && voice.speakerId !== undefined ? { speaker_id: voice.speakerId } : {}),
+        ...(style.manner === undefined ? {} : { manner: style.manner }),
+        ...(style.cue === undefined ? {} : { cue: style.cue }),
       },
     }),
   });
@@ -44,18 +52,18 @@ let playing: HTMLAudioElement | null = null;
 // Audio asked for ahead of time: the next part of a reading is fetched while this one plays, so parts
 // follow each other without a wait between them (the operator, 2026-11-23: "The voice is also choppy").
 const ahead = new Map<string, Promise<string>>();
-const aheadKey = (text: string, voice: CharacterVoice) =>
-  `${voice.server ?? ''}|${voice.speakerId ?? ''}|${voice.rate}|${text}`;
+const aheadKey = (text: string, voice: CharacterVoice, style: SpeechStyle) =>
+  `${voice.server ?? ''}|${voice.speakerId ?? ''}|${voice.rate}|${style.manner ?? ''}|${style.cue ?? ''}|${text}`;
 
 /** Starts fetching `text`'s audio now, for a part that plays next. */
-export function prefetchSpeech(text: string, voice: CharacterVoice): void {
+export function prefetchSpeech(text: string, voice: CharacterVoice, style: SpeechStyle = {}): void {
   const spoken = speakableText(text);
   if (spoken === '') return;
-  const key = aheadKey(spoken, voice);
+  const key = aheadKey(spoken, voice, style);
   if (!ahead.has(key))
     ahead.set(
       key,
-      serverSpeech(spoken, voice).catch(() => ''),
+      serverSpeech(spoken, voice, style).catch(() => ''),
     );
 }
 
@@ -69,13 +77,18 @@ export function stopServerSpeech(): void {
  * Reads a reply aloud by the model set to speak (stopping whatever was being read); false when
  * there is nothing to say. Throws with the reason when the model could not.
  */
-export async function speakOnServer(text: string, voice: CharacterVoice, onEnd?: () => void): Promise<boolean> {
+export async function speakOnServer(
+  text: string,
+  voice: CharacterVoice,
+  onEnd?: () => void,
+  style: SpeechStyle = {},
+): Promise<boolean> {
   const spoken = speakableText(text);
   if (spoken === '') return false;
-  const key = aheadKey(spoken, voice);
+  const key = aheadKey(spoken, voice, style);
   const fetched = ahead.get(key);
   ahead.delete(key);
-  const audio = (fetched !== undefined ? await fetched : '') || (await serverSpeech(spoken, voice));
+  const audio = (fetched !== undefined ? await fetched : '') || (await serverSpeech(spoken, voice, style));
   stopSpeaking();
   stopServerSpeech();
   playing = new Audio(audio);

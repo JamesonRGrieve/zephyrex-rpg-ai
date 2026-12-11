@@ -18,8 +18,9 @@ describe('the speech cases both twins run', () => {
   it.each(cases.url_cases)('$name', ({ base_url: baseUrl, url }) => {
     expect(speechUrl(baseUrl)).toBe(url);
   });
-  it.each(cases.body_cases)('$name', ({ model, speech: asked, body }) => {
-    expect(speechBody(model, asked)).toEqual(body);
+  it.each(cases.body_cases)('$name', (one) => {
+    const { model, speech: asked, body } = one;
+    expect(speechBody(model, asked, 'instructs' in one && one.instructs === true)).toEqual(body);
   });
   it.each(cases.audio_type_cases)('$name', ({ content_type: contentType, audio_type: expected }) => {
     expect(audioType(contentType)).toBe(expected);

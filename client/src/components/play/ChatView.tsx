@@ -77,7 +77,13 @@ import { timeStep } from '~/features/debug/requestTimeline';
 import { useScreenless } from '~/features/speech/useScreenless';
 import { readLines } from './StructuredLines';
 import { structuredVoiceParts, voiceParts } from '~/features/speech/voiceActing';
-import { hasVoiceModel, prefetchSpeech, speakOnServer, stopServerSpeech } from '~/features/speech/serverVoice';
+import {
+  hasVoiceModel,
+  prefetchSpeech,
+  type SpeechStyle,
+  speakOnServer,
+  stopServerSpeech,
+} from '~/features/speech/serverVoice';
 import { DEFAULT_USER_NAME, splitReasoning } from '~/features/prompt/assemble';
 import { expandMacros } from '~/features/prompt/macros';
 import { useReply } from '~/features/chat/useReply';
@@ -721,12 +727,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * else by this device; a server failure says why and falls back to the device. `done` runs once
    * the line has ended, however it ended.
    */
-  const speakLine = (text: string, voice: CharacterVoice, done: () => void) => {
+  const speakLine = (text: string, voice: CharacterVoice, done: () => void, style: SpeechStyle = {}) => {
     if (!hasVoiceModel(endpointList.data)) {
       if (!speak(text, voice, done)) done();
       return;
     }
-    speakOnServer(text, voice, done)
+    speakOnServer(text, voice, done, style)
       .then((spoke) => {
         if (!spoke) done();
       })
@@ -776,7 +782,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const prepareAloud = (characterId: string | null, text: string) => {
     if (!hasVoiceModel(endpointList.data)) return;
     const { parts, voiceFor } = voicePlan(characterId, text);
-    for (const part of parts) prefetchSpeech(part.text, voiceFor(part.speaker));
+    for (const part of parts) prefetchSpeech(part.text, voiceFor(part.speaker), part);
   };
 
   const readAloud = (characterId: string | null, text: string, onDone?: () => void) => {
@@ -801,8 +807,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // The next part's audio is fetched while this one plays.
       const following = parts[index + 1];
       if (following !== undefined && hasVoiceModel(endpointList.data))
-        prefetchSpeech(following.text, voiceFor(following.speaker));
-      speakLine(part.text, voiceFor(part.speaker), () => next(index + 1));
+        prefetchSpeech(following.text, voiceFor(following.speaker), following);
+      speakLine(part.text, voiceFor(part.speaker), () => next(index + 1), part);
     };
     next(0);
   };

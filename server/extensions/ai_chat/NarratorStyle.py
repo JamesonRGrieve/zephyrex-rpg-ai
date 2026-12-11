@@ -131,6 +131,10 @@ def traits_problem(value: Mapping[str, Any]) -> str | None:
         elif key in ("narrator", "warm", "thinking"):
             if not isinstance(one, bool):
                 return f"{key} is true or false"
+        elif key == CONTRACT["speech"]["style_trait"]:
+            # A voice model that takes speaking instructions (contract speech.$style).
+            if one != "instructions":
+                return f'{key} is "instructions"'
         else:
             return f"{key} is not a trait"
     return None

@@ -564,3 +564,14 @@ def test_a_speaker_named_before_a_colon_is_a_tag_not_a_line() -> None:
     assert f"speaker_{tag + 2}" in questions
     alone = prose_parts('The landlady leans in close:\n\n"Go."')
     assert not speech_tag(alone, 0)
+
+
+def test_emphasis_inside_a_quotation_stays_the_speakers_words() -> None:
+    """The operator's Missing Merchant chat, 2026-12-11: Mira's "Bad cop doesn't mean *useless* cop." was saved as three
+    lines, "Inspector Mira Kettle useless" between the halves of her sentence."""
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import marks_apart  # type: ignore[import-not-found]
+
+    people = [{"id": "m", "name": "Inspector Mira Kettle"}, {"id": "q", "name": "Quentin Ashford"}]
+    told = marks_apart('*She sighs.* "Bad cop doesn\'t mean *useless* cop."', people, "m")
+    assert told.split("\n") == ["She sighs.", '"Bad cop doesn\'t mean *useless* cop."']
+    assert "Inspector Mira Kettle useless" not in told

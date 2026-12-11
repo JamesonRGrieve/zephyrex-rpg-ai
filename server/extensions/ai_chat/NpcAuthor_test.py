@@ -14,7 +14,9 @@ from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-f
     known_people,
     npc_figures,
     npc_writing,
+    speaking_figures,
 )
+from zephyrex.extensions.ai_chat.Reformat import prose_parts  # type: ignore[import-not-found]
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "npc-author-cases.json").read_text())
 
@@ -107,3 +109,32 @@ def test_an_authored_person_is_written_with_how_the_party_sees_them_and_their_ge
         "unnamed_as": "",
         "gender": "",
     }
+
+
+def test_the_narrations_barkeep_who_speaks_is_the_figure_offered() -> None:
+    """The operator, 2026-12-11 ("Failed to make a new character and give them dialog"): the narrator's barkeep spoke in
+    its line; the quotation's paragraph offers her, the room she stands in never alone."""
+    prose = (
+        "The common room is modest but clean, with a stone fireplace crackling in the corner. A handful of patrons, "
+        "dockworkers mostly, sit hunched over their drinks. The barkeep looks up as you enter, a weathered woman with "
+        'silver-streaked hair and sharp eyes. "Evening. What\'ll it be?"'
+    )
+    parts = prose_parts(prose)
+    at = next(index for index, part in enumerate(parts) if part["quoted"])
+    figures = speaking_figures(parts, at, [{"name": "Quentin Ashford"}, {"name": "Bram Holloway"}], ["The Copper Kettle"])
+    assert figures[0] == {"phrase": "the barkeep", "name": "The Barkeep", "role": "barkeep"}
+    assert "the common room" in [one["phrase"] for one in figures]
+
+
+def test_a_speaker_already_known_is_never_offered_as_someone_new() -> None:
+    parts = prose_parts('The Barkeep raises an eyebrow at you. "Water for your friends, is it?"')
+    at = next(index for index, part in enumerate(parts) if part["quoted"])
+    assert speaking_figures(parts, at, [{"name": "The Barkeep"}]) == []
+    assert speaking_figures(parts, at, [{"name": "Marta", "unnamed_as": "a weathered barkeep"}]) == []
+    assert [one["role"] for one in speaking_figures(parts, at, [])] == ["barkeep"]
+
+
+def test_a_quotation_in_another_paragraph_offers_no_one_from_this_one() -> None:
+    parts = prose_parts('The old fisherman mends his net.\n\n"Fine weather," someone mutters.')
+    at = next(index for index, part in enumerate(parts) if part["quoted"])
+    assert speaking_figures(parts, at, []) == []

@@ -49,6 +49,84 @@
         "speed": 1.5,
         "response_format": "mp3"
       }
+    },
+    {
+      "name": "a whisper, with what its speaker does, told to a model that takes instructions",
+      "model": "gpt-4o-mini-tts",
+      "instructs": true,
+      "speech": {
+        "text": "Not here.",
+        "voice": "nova",
+        "speed": 1,
+        "manner": "whisper",
+        "cue": "Delphine Halloway glances at the door."
+      },
+      "body": {
+        "model": "gpt-4o-mini-tts",
+        "input": "Not here.",
+        "voice": "nova",
+        "speed": 1,
+        "response_format": "mp3",
+        "instructions": "Whisper it, hushed and close. Act it as the speaker does while saying it: Delphine Halloway glances at the door."
+      }
+    },
+    {
+      "name": "anger shown by the action beside the line, a plain manner",
+      "model": "gpt-4o-mini-tts",
+      "instructs": true,
+      "speech": {
+        "text": "How dare you.",
+        "voice": "nova",
+        "speed": 1,
+        "manner": "speak",
+        "cue": "Delphine Halloway surges to her feet, her chair scraping."
+      },
+      "body": {
+        "model": "gpt-4o-mini-tts",
+        "input": "How dare you.",
+        "voice": "nova",
+        "speed": 1,
+        "response_format": "mp3",
+        "instructions": "Act it as the speaker does while saying it: Delphine Halloway surges to her feet, her chair scraping."
+      }
+    },
+    {
+      "name": "a shout to a model without instructions (Kokoro) is the line as before",
+      "model": "kokoro",
+      "instructs": false,
+      "speech": {
+        "text": "Get off my property!",
+        "voice": "af_bella",
+        "speed": 1,
+        "manner": "shout",
+        "cue": "Delphine Halloway flings open the door."
+      },
+      "body": {
+        "model": "kokoro",
+        "input": "Get off my property!",
+        "voice": "af_bella",
+        "speed": 1,
+        "response_format": "mp3"
+      }
+    },
+    {
+      "name": "a plain line with nothing beside it sends no instructions",
+      "model": "gpt-4o-mini-tts",
+      "instructs": true,
+      "speech": {
+        "text": "Evening.",
+        "voice": "nova",
+        "speed": 1,
+        "manner": "speak",
+        "cue": null
+      },
+      "body": {
+        "model": "gpt-4o-mini-tts",
+        "input": "Evening.",
+        "voice": "nova",
+        "speed": 1,
+        "response_format": "mp3"
+      }
     }
   ],
   "audio_type_cases": [

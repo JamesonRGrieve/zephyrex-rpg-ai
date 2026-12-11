@@ -12,6 +12,9 @@ export interface VoicePart {
   /** The NPC who says it, as the cast names them; null for the narrator. */
   speaker: string | null;
   text: string;
+  /** How a say is said (whisper, shout) and what its speaker does as they say it (contract speech.$style). */
+  manner?: string;
+  cue?: string;
 }
 
 const QUOTE = /"([^"\n]+)"|“([^”\n]+)”/g;
@@ -72,7 +75,7 @@ export function voiceParts(text: string, castNames: readonly string[], quoted: s
 
 /** A structured line as features/chat reads it (StructuredLines' ShownLine, without the import). */
 export type SpokenLine =
-  | { kind: 'say'; speaker: string; text: string }
+  | { kind: 'say'; speaker: string; text: string; manner?: string }
   | { kind: 'do'; speaker: string; text: string }
   | { kind: 'narrate'; text: string };
 
@@ -91,11 +94,27 @@ export function structuredVoiceParts(lines: readonly SpokenLine[], shown: (name:
     if (last !== undefined && last.speaker === speaker) last.text = `${last.text} ${trimmed}`;
     else parts.push({ speaker, text: trimmed });
   };
+  // What each speaker did last in the line, as the cue for how their next words are said (the operator, 2026-12-11:
+  // "voice each character with inflection (yelling / angry / whispering / etc)"): "surges to her feet" before "How
+  // DARE you".
+  let lastDone: { speaker: string; text: string } | null = null;
   for (const line of lines) {
-    if (line.kind === 'say') add(line.speaker, line.text);
-    else if (line.kind === 'do') {
+    if (line.kind === 'say') {
+      const cue = lastDone?.speaker === line.speaker ? lastDone.text : undefined;
+      const manner = line.manner !== undefined && line.manner !== 'speak' ? line.manner : undefined;
+      const trimmed = line.text.trim();
+      if (trimmed === '') continue;
+      const last = parts.at(-1);
+      // A say joins the last part only when it is said the same way, so each keeps its own instructions.
+      if (last?.speaker === line.speaker && last.manner === manner && cue === undefined)
+        last.text = `${last.text} ${trimmed}`;
+      else parts.push({ speaker: line.speaker, text: trimmed, ...(manner === undefined ? {} : { manner }), ...(cue === undefined ? {} : { cue }) });
+      lastDone = null;
+    } else if (line.kind === 'do') {
       const joined = /^(?:['’]s\b|,)/u.test(line.text) ? '' : ' ';
-      add(null, `${shown(line.speaker)}${joined}${line.text}`);
+      const sentence = `${shown(line.speaker)}${joined}${line.text}`;
+      add(null, sentence);
+      lastDone = { speaker: line.speaker, text: sentence };
     } else add(null, line.text);
   }
   return parts;
