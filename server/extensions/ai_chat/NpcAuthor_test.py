@@ -121,7 +121,9 @@ def test_the_narrations_barkeep_who_speaks_is_the_figure_offered() -> None:
     )
     parts = prose_parts(prose)
     at = next(index for index, part in enumerate(parts) if part["quoted"])
-    figures = speaking_figures(parts, at, [{"name": "Quentin Ashford"}, {"name": "Bram Holloway"}], ["The Copper Kettle"])
+    figures = speaking_figures(
+        parts, at, [{"name": "Quentin Ashford"}, {"name": "Bram Holloway"}], ["The Copper Kettle"]
+    )
     assert figures[0] == {"phrase": "the barkeep", "name": "The Barkeep", "role": "barkeep"}
     assert "the common room" in [one["phrase"] for one in figures]
 

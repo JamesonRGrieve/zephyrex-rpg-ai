@@ -17,9 +17,7 @@ describe('storyFaults', () => {
 
   it('finds someone glancing at themselves', () => {
     const said = "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle, a silent plea for intervention.";
-    expect(faultsOf([line('a', 'character', 'Inspector Mira Kettle', said)])).toEqual([
-      'a: someone acts on themselves',
-    ]);
+    expect(faultsOf([line('a', 'character', 'Inspector Mira Kettle', said)])).toEqual(['a: someone acts on themselves']);
   });
 
   it('finds a word of emphasis saved as an action', () => {

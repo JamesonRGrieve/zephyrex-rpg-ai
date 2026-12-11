@@ -85,7 +85,10 @@ export type SpokenLine =
  * in the narrator's, as the sentence it shows ("Garrow Blackthorn glances back at the portrait."); narration in the
  * narrator's. `shown` gives a name as the party knows it (a description until the name is learned).
  */
-export function structuredVoiceParts(lines: readonly SpokenLine[], shown: (name: string) => string = (name) => name): VoicePart[] {
+export function structuredVoiceParts(
+  lines: readonly SpokenLine[],
+  shown: (name: string) => string = (name) => name,
+): VoicePart[] {
   const parts: VoicePart[] = [];
   const add = (speaker: string | null, piece: string): void => {
     const trimmed = piece.trim();
@@ -108,7 +111,13 @@ export function structuredVoiceParts(lines: readonly SpokenLine[], shown: (name:
       // A say joins the last part only when it is said the same way, so each keeps its own instructions.
       if (last?.speaker === line.speaker && last.manner === manner && cue === undefined)
         last.text = `${last.text} ${trimmed}`;
-      else parts.push({ speaker: line.speaker, text: trimmed, ...(manner === undefined ? {} : { manner }), ...(cue === undefined ? {} : { cue }) });
+      else
+        parts.push({
+          speaker: line.speaker,
+          text: trimmed,
+          ...(manner === undefined ? {} : { manner }),
+          ...(cue === undefined ? {} : { cue }),
+        });
       lastDone = null;
     } else if (line.kind === 'do') {
       const joined = /^(?:['’]s\b|,)/u.test(line.text) ? '' : ' ';

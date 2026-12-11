@@ -96,7 +96,11 @@ def cast_voice(voices: list[dict[str, str]], speaker_id: str, gender: str | None
 
     languages = tuple(str(one).lower() for one in SPEECH["cast_languages"])
     narrator = str(SPEECH["narrator_voice"])
-    usable = [one for one in voices if one["id"] != narrator and (not one["language"] or one["language"].startswith(languages))]
+    usable = [
+        one
+        for one in voices
+        if one["id"] != narrator and (not one["language"] or one["language"].startswith(languages))
+    ]
     wanted = {"male": "male", "man": "male", "m": "male", "female": "female", "woman": "female", "f": "female"}.get(
         str(gender or "").strip().lower()
     )

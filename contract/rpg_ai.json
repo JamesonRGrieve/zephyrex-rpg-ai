@@ -1420,7 +1420,16 @@
       "sprawled"
     ],
     "$seat_arrival": "Inside a clause only, the party arriving where the seat's own line already went is the scene's timing, never the seat acted for (the operator, 2026-12-11: \"Failed to make a new character and give them dialog\": \"The barkeep looks up as you enter\" would have cut the barkeep out). \"You enter\" opening a sentence is still cut.",
-    "seat_arrival": ["enter", "enters", "arrive", "arrives", "approach", "approaches", "come", "comes"],
+    "seat_arrival": [
+      "enter",
+      "enters",
+      "arrive",
+      "arrives",
+      "approach",
+      "approaches",
+      "come",
+      "comes"
+    ],
     "runaway": {
       "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items. A stream that says one of its own lines again word for word (repeat_words words or more) is looping: it ends before the repeat, and the replay guard asks again (scen177 goblin-ambush, 2026-12-11: one roll line 880 times in one reply on cydonia).",
       "paragraphs": 5,
