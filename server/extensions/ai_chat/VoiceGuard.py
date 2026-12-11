@@ -285,7 +285,8 @@ def plain_dashes(text: str) -> str:
 
 def seat_cut(text: str, seat: str) -> str:
     """A narration cut before its first sentence that acts for the person's seat: one whose subject is the
-    seat (its name, its first name, or "you") followed by a verb other than one of perceiving."""
+    seat (its name, its first name, or "you") followed by a verb other than one of perceiving, at its start or after
+    as, while, when, once, after, before or until."""
     if not seat.strip():
         return text
     names = sorted([*_forms(seat), "you"], key=lambda name: -len(name))
@@ -295,8 +296,11 @@ def seat_cut(text: str, seat: str) -> str:
         rf"(?:{narrator}:\s*)?[\"“*]?(?:{alternatives})\s+([^\W\d_][\w']*)",
         re.IGNORECASE,
     )
+    # The seat acting inside a clause too (the operator's Missing Merchant, 2026-12-11: "The fog swallows the Halloway
+    # house as you descend the front steps." walked the party out of the scene).
+    clause = re.compile(rf"\b(?:as|while|when|once|after|before|until)\s+(?:{alternatives})\s+([^\W\d_][\w']*)", re.IGNORECASE)
     for at, sentence in _sentences(text):
-        hit = subject.match(sentence)
+        hit = subject.match(sentence) or clause.search(sentence)
         if hit is None:
             continue
         verb = hit.group(1)

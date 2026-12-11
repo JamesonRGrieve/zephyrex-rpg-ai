@@ -555,6 +555,18 @@
   ],
   "seat_cut_cases": [
     {
+      "name": "the seat acting in a clause ends the narration before it (the operator's Missing Merchant, 2026-12-11)",
+      "seat": "Ansel Brook",
+      "text": "Delphine looks away. The fog swallows the Halloway house as you descend the front steps.",
+      "cut": "Delphine looks away."
+    },
+    {
+      "name": "perceiving in a clause is allowed",
+      "seat": "Ansel Brook",
+      "text": "The deck tilts as you stagger. A bell tolls.",
+      "cut": "The deck tilts as you stagger. A bell tolls."
+    },
+    {
       "name": "the novel's fault: the seat's name acting ends the narration before it",
       "seat": "Tessaly Kord",
       "text": "Narrator: The door opens. Tessaly nods and steps through.",

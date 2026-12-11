@@ -311,8 +311,14 @@ export function seatCut(text: string, seat: string): string {
     `^(?:${PLAYER_LINES.narrator}:\\s*)?["“*]?(?:${names.map(escaped).join('|')})\\s+(\\p{Ll}[\\p{L}']*)`,
     'iu',
   );
+  // The seat acting inside a clause too (the operator's Missing Merchant, 2026-12-11: "The fog swallows the Halloway
+  // house as you descend the front steps." walked the party out of the scene).
+  const clause = new RegExp(
+    `\\b(?:as|while|when|once|after|before|until)\\s+(?:${names.map(escaped).join('|')})\\s+(\\p{Ll}[\\p{L}']*)`,
+    'iu',
+  );
   for (const sentence of sentences(text)) {
-    const hit = subject.exec(sentence.text);
+    const hit = subject.exec(sentence.text) ?? clause.exec(sentence.text);
     if (hit === null) continue;
     const verb = (hit[1] ?? '').toLowerCase();
     if (VOICE_GUARD.seat_perception.includes(verb) || !/^\p{Ll}/u.test(hit[1] ?? '')) continue;
