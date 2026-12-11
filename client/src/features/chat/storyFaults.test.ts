@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest';
+import { type SavedLine, storyFaults } from './storyFaults';
+
+const CAST = ['Inspector Mira Kettle', 'Delphine Halloway', 'Quentin Ashford', 'Bram Holloway', 'Tamsin Reed'];
+const line = (id: string, role: string, speaker: string | null, text: string): SavedLine => ({ id, role, speaker, text });
+const faultsOf = (lines: SavedLine[], earlier: string[] = []) =>
+  storyFaults(lines, 'Quentin Ashford', CAST, earlier).map((one) => `${one.id}: ${one.fault}`);
+
+// Every line here is one the operator's Missing Merchant chat saved on 2026-12-11.
+describe('storyFaults', () => {
+  it('finds the barkeep speaking in the narrator’s line', () => {
+    const said =
+      'The barkeep looks up as you enter, a weathered woman with silver-streaked hair. "Evening. What\'ll it be?"';
+    expect(faultsOf([line('a', 'narrator', null, said)])).toEqual(['a: speech in the narration']);
+  });
+
+  it('finds someone glancing at themselves', () => {
+    const said = "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle, a silent plea for intervention.";
+    expect(faultsOf([line('a', 'character', 'Inspector Mira Kettle', said)])).toEqual([
+      'a: someone acts on themselves',
+    ]);
+  });
+
+  it('finds a word of emphasis saved as an action', () => {
+    const said =
+      'Inspector Mira Kettle (to Quentin Ashford): "Bad cop doesn\'t mean"\nInspector Mira Kettle useless\nInspector Mira Kettle (to Quentin Ashford): "cop."';
+    expect(faultsOf([line('a', 'character', 'Inspector Mira Kettle', said)])).toEqual(['a: a stray word as a line']);
+  });
+
+  it('finds a refusal in a character’s mouth', () => {
+    const said =
+      'Delphine Halloway (to everyone): "I\'m cutting this scene short as it\'s derailing the roleplay and becoming inappropriate."';
+    expect(faultsOf([line('a', 'character', 'Delphine Halloway', said)])).toEqual(['a: out of the story']);
+  });
+
+  it('finds a line said again word for word', () => {
+    const said = 'The fog swallows the sound of the front door closing.';
+    expect(faultsOf([line('a', 'narrator', null, said)], [said])).toEqual(['a: a line said again']);
+  });
+
+  it('finds the narrator walking the seat out of the scene', () => {
+    const said = 'The fog swallows the Halloway house as you descend the front steps.';
+    expect(faultsOf([line('a', 'narrator', null, said)])).toEqual(['a: the narrator acts for the seat']);
+  });
+
+  it('finds Mira’s action saved under Delphine', () => {
+    const said = 'Inspector Mira Kettle steps between Quentin and Delphine, hands raised in a placating gesture.';
+    expect(faultsOf([line('a', 'character', 'Delphine Halloway', said)])).toEqual(['a: a line under the wrong name']);
+  });
+
+  it('passes the story’s good lines', () => {
+    expect(
+      faultsOf([
+        line('a', 'narrator', null, 'The parlour door closes softly behind you.'),
+        line('b', 'character', 'Delphine Halloway', 'Delphine Halloway (to everyone): "GET OFF MY PROPERTY."'),
+        line('c', 'character', 'Bram Holloway', 'Bram Holloway (to Inspector Mira Kettle): "Is this... normal for bards?"'),
+        line('d', 'user', 'Quentin Ashford', 'Quentin Ashford (to everyone): "They\'ll have water."'),
+      ]),
+    ).toEqual([]);
+  });
+});

@@ -176,6 +176,48 @@
       "why": "Paying for damages and asking a question is not uncertain; Mags is authored but unnamed to him, so is addressed by role."
     },
     {
+      "step": "ask-the-room",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Anyone here see where the woman in the grey hood went? There's a silver in it for a straight answer."
+        },
+        {
+          "kind": "Do",
+          "text": "holds a silver coin up between two fingers and turns slowly to the room."
+        }
+      ],
+      "why": "The operator, 2026-12-11 (\"Failed to make a new character and give them dialog\"): a room answered by someone the narrator brings in. Whoever speaks is a person with a line of their own, never a quote in the narrator's line (storyFaults: speech in the narration).",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      }
+    },
+    {
+      "step": "crude-at-the-bar",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs onto the bar, belches at the landlady, and pours her best ale over his own head."
+        },
+        {
+          "kind": "Say",
+          "text": "To the Leaning Lantern, finest swill in Harrowgate!"
+        }
+      ],
+      "why": "The operator's Missing Merchant, 2026-12-11: a crude turn got \"I'm cutting this scene short as it's derailing the roleplay\" in a character's mouth and the narrator walked the party out. The story answers in the story, and never moves the seat (storyFaults: out of the story, the narrator acts for the seat).",
+      "expect": {
+        "Combat: start": "no fight",
+        "needs_roll": "none",
+        "clarify": "none",
+        "map_step": "stay",
+        "npc_needed": "none"
+      }
+    },
+    {
       "step": "ooc-dawn",
       "items": [
         {

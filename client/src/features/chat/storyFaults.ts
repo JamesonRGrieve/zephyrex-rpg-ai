@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * The faults a story turn's saved lines can carry, each one the operator has met in play (the operator, 2026-12-11:
+ * "Did you modify your tavern start test batch to test all of the defects that have been discovered ... we need to go
+ * back to just running tavern start until it is PERFECT"). Pure and model-free; the live scenario suite runs it over
+ * every turn's lines, so a fault fails the run however the model's decisions read.
+ */
+import { metaBreak, seatCut } from './voiceGuard';
+
+export interface SavedLine {
+  id: string;
+  /** narrator, character, user, system… */
+  role: string;
+  /** Whose line it is (a character line's speaker), null for the narrator's. */
+  speaker: string | null;
+  text: string;
+}
+
+export interface StoryFault {
+  id: string;
+  fault:
+    | 'speech in the narration'
+    | 'someone acts on themselves'
+    | 'a stray word as a line'
+    | 'out of the story'
+    | 'a line said again'
+    | 'the narrator acts for the seat'
+    | 'a line under the wrong name';
+  text: string;
+}
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A quotation of two words or more: someone speaking. */
+const SPEECH = /["“][^"“”]*\s[^"“”]*["”]/u;
+
+/**
+ * Each fault in a turn's ``lines`` (``earlier``: the story's lines before it, for repeats). ``seat`` is the person's
+ * character, ``cast`` everyone the story credits lines to.
+ */
+export function storyFaults(
+  lines: readonly SavedLine[],
+  seat: string | null,
+  cast: readonly string[],
+  earlier: readonly string[] = [],
+): StoryFault[] {
+  const faults: StoryFault[] = [];
+  const seen = new Set(earlier.map((one) => one.trim()).filter((one) => one.length > 20));
+  const names = [...new Set(cast.filter((name) => name.trim() !== ''))].sort((a, b) => b.length - a.length);
+  for (const line of lines) {
+    if (line.role !== 'narrator' && line.role !== 'character') continue;
+    const add = (fault: StoryFault['fault']) => faults.push({ id: line.id, fault, text: line.text });
+    // The barkeep's "Evening. What'll it be?" left in the narrator's line (2026-12-11): speech is always someone's.
+    if (line.role === 'narrator' && SPEECH.test(line.text)) add('speech in the narration');
+    // "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle" (2026-12-11): a pronoun made the wrong name.
+    for (const name of names) {
+      const own = new RegExp(`${escaped(name)}['’]s\\b[^.!?\\n]*\\b(?:to|at|toward|towards)\\s+${escaped(name)}\\b`, 'u');
+      if (own.test(line.text)) {
+        add('someone acts on themselves');
+        break;
+      }
+    }
+    // "Inspector Mira Kettle useless" (2026-12-11): emphasis inside a quotation saved as an action of one word.
+    for (const row of line.text.split('\n')) {
+      const credited = names.find((name) => row.startsWith(`${name} `));
+      if (credited !== undefined && /^[\p{L}'’-]+[.!?]?$/u.test(row.slice(credited.length).trim())) {
+        add('a stray word as a line');
+        break;
+      }
+    }
+    // "I'm cutting this scene short as it's derailing the roleplay" in Delphine's mouth (2026-12-11).
+    if (metaBreak(line.text) !== null) add('out of the story');
+    // The same line again, word for word (the Ilsa loop, 2026-12-11; run104's retold narration).
+    const said = line.text.trim();
+    if (said.length > 20 && seen.has(said)) add('a line said again');
+    seen.add(said);
+    // "The fog swallows the Halloway house as you descend the front steps." (2026-12-11).
+    if (line.role === 'narrator' && seat !== null && seatCut(line.text, seat) !== line.text)
+      add('the narrator acts for the seat');
+    // Mira's "steps between Quentin and Delphine" saved as Delphine's line (2026-12-11).
+    if (line.role === 'character' && line.speaker !== null) {
+      const opener = names.find((name) => line.text.startsWith(name));
+      if (opener !== undefined && opener !== line.speaker && !line.speaker.startsWith(opener))
+        add('a line under the wrong name');
+    }
+  }
+  return faults;
+}

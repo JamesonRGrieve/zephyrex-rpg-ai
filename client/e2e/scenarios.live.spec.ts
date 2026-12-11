@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { api } from './support/seed';
 import { queue } from './support/turn';
+import { storyFaults } from '../src/features/chat/storyFaults';
 import RPG_CONTRACT from '../../contract/rpg_ai.json';
 
 const SESSION = process.env.PROD_SESSION ?? '';
@@ -663,6 +664,8 @@ for (const [slug, script] of scripts) {
         why?: string;
         lines: string[];
         verdicts: Verdict[];
+        /** The turn's saved lines' faults (storyFaults). */
+        faults?: ReturnType<typeof storyFaults>;
         at: string;
         seat?: Awaited<ReturnType<typeof switchSeat>>;
         map?: Awaited<ReturnType<typeof mapState>>;
@@ -802,12 +805,46 @@ for (const [slug, script] of scripts) {
       const fresh = shown.filter((one) => one.id !== '' && !shownBefore.has(one.id));
       const told = fresh.map((one) => one.text);
       if (fresh[0] !== undefined) seatLines.set(turn.step, fresh[0].id);
+      // The turn's saved lines held to every fault met in play (storyFaults; the operator, 2026-12-11: "go back to just
+      // running tavern start until it is PERFECT"): each fault recorded, and any fails the run once the turn is kept.
+      const rows = await api<{
+        chat_messages: {
+          id: string;
+          role: string;
+          speaker_character_id: string | null;
+          swipes: string[];
+          swipe_index: number | null;
+        }[];
+      }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
+      // Read again each turn: someone the story brought in (the barkeep) is a person of the campaign from then on.
+      const castNow = await api<{ persons: { id: string; name: string }[] }>(
+        page,
+        'GET',
+        `person?campaign_id=${chat.chat.campaign_id}&limit=200`,
+      );
+      const nameOf = new Map(castNow.persons.map((one) => [one.id, one.name]));
+      const textOf = (row: { swipes: string[]; swipe_index: number | null }) => row.swipes[row.swipe_index ?? 0] ?? '';
+      const freshIds = new Set(fresh.map((one) => one.id));
+      const faults = storyFaults(
+        rows.chat_messages
+          .filter((row) => freshIds.has(row.id))
+          .map((row) => ({
+            id: row.id,
+            role: row.role,
+            speaker: row.speaker_character_id === null ? null : (nameOf.get(row.speaker_character_id) ?? null),
+            text: textOf(row),
+          })),
+        seatName,
+        castNow.persons.map((one) => one.name),
+        rows.chat_messages.filter((row) => !freshIds.has(row.id)).map(textOf),
+      );
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
         why: turn.why,
         lines: told,
         verdicts,
+        faults,
         at: new Date().toISOString(),
         ...(switched === undefined ? {} : { seat: switched }),
         ...(map === undefined ? {} : { map }),
@@ -817,6 +854,7 @@ for (const [slug, script] of scripts) {
       // The story answered: something besides the seat's own line (2026-11-26: every story turn failed on a dead model
       // tier for hours, and the suite passed on its decisions alone, the narration and everything after it missing).
       expect(told.length, `${turn.step}: the story answered the line`).toBeGreaterThan(1);
+      expect.soft(faults, `${turn.step}: the story's lines carry no fault`).toEqual([]);
     };
     for (const turn of script.turns) await playTurn(turn, '');
 
