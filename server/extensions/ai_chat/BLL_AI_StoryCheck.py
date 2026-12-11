@@ -51,6 +51,28 @@ class StoryCheckResultEnvelope(PlainModel):
     story_check: StoryCheckResult
 
 
+class StoryCarryRequest(PlainModel):
+    chat_id: str
+    line_id: str
+    #: Who the line's speaker is, as the page shows them: only the decider's question's wording.
+    speaker_name: str = Field("", max_length=120)
+
+
+class StoryCarryEnvelope(PlainModel):
+    story_carry: StoryCarryRequest
+
+
+class StoryCarryResult(PlainModel):
+    #: The kind of item now theirs, by the campaign's own records; empty when none was given.
+    name: str = ""
+    id: str = ""
+    applied: bool = False
+
+
+class StoryCarryResultEnvelope(PlainModel):
+    story_carry: StoryCarryResult
+
+
 def _resource(entries: list[dict[str, Any]], wanted: str) -> float | None:
     """A sheet resource's value by its slug or name (hit points, wounds): the current one, or the maximum."""
     for entry in entries:
@@ -453,6 +475,83 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             manager(ChatManager).update_trusted(chat.id, **changes)
         return StoryCheckResultEnvelope(
             story_check=StoryCheckResult(checked=True, problems=found["problems"], events=events)
+        )
+
+    @custom_route(
+        method="POST",
+        path="/carry",
+        input_model=StoryCarryEnvelope,
+        output_model=StoryCarryResultEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("AI Chat",),
+        summary="What a flagged line has its speaker bring out, made theirs: the inventory check's Add to inventory",
+    )
+    async def carry_route(self, body: Any) -> StoryCarryResultEnvelope:
+        """The inventory check's other answer (the operator, 2026-12-11: "There should be an option for add to
+        inventory"): the line was right and the records short, so the thing the line has its speaker bring out
+        becomes theirs. The kind is one of the campaign's own items that find_items ranks for the line, the decider
+        choosing among them or none (never one a model names), then the wiki's give_item, as a found item is."""
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+        from zephyrex.extensions.ai_campaign.BLL_AI_Campaign import (  # type: ignore[import-not-found]
+            CampaignFrameManager,
+        )
+        from zephyrex.extensions.ai_chat.Abilities import call_ability  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.BLL_AI_Chat import (  # type: ignore[import-not-found]
+            AIChatManager,
+            ChatManager,
+            ChatMessageManager,
+            shown_text,
+            wiki_campaign_for,
+        )
+        from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
+            item_state,
+            kind_of,
+            kind_question,
+        )
+
+        envelope = body if isinstance(body, StoryCarryEnvelope) else StoryCarryEnvelope.model_validate(body)
+        asked = envelope.story_carry
+        requester = str(self.requester.id)
+        nothing = StoryCarryResultEnvelope(story_carry=StoryCarryResult())
+
+        def manager(cls: Any) -> Any:
+            return cls(requester_id=requester, model_registry=self.model_registry)
+
+        chats = manager(AIChatManager)
+        if chats._decider() is None:
+            return nothing
+        chat = manager(ChatManager).get(id=asked.chat_id)
+        line = manager(ChatMessageManager).get(id=asked.line_id)
+        speaker_id = str(line.speaker_character_id) if line.speaker_character_id else None
+        wiki = wiki_campaign_for(manager(CampaignFrameManager), chat.campaign_id)
+        find_items = loaded_ability(self.model_registry, "rpg_core", "find_items")
+        give_item = loaded_ability(self.model_registry, "rpg_core", "give_item")
+        if str(line.chat_id) != asked.chat_id or not speaker_id or not wiki or find_items is None or give_item is None:
+            return nothing
+        ctx = {"line": shown_text(line), "speaker_id": speaker_id, "speaker_name": asked.speaker_name.strip() or "They"}
+        try:
+            kinds = await call_ability(find_items, self.model_registry, requester, wiki, str(ctx["line"]), 8)
+        except Exception as error:
+            logger.info(f"story carry: find_items answered {type(error).__name__}: {error}")
+            return nothing
+        rows = [one for one in (kinds or {}).get("items") or [] if isinstance(one, dict) and one.get("id")]
+        if not rows:
+            return nothing
+        about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
+        meant = await chats._decide("Item: kind", about, item_state(ctx), kind_question(ctx, rows))
+        kind = kind_of((meant or {}).get("kind"), rows)
+        if kind is None:
+            return nothing
+        try:
+            given = await call_ability(give_item, self.model_registry, requester, speaker_id, str(kind["id"]), 1)
+        except Exception as error:
+            logger.info(f"story carry: give_item answered {type(error).__name__}: {error}")
+            given = None
+        return StoryCarryResultEnvelope(
+            story_carry=StoryCarryResult(
+                name=str(kind.get("name") or ""), id=str(kind["id"]), applied=given is not None
+            )
         )
 
     async def _found_item(

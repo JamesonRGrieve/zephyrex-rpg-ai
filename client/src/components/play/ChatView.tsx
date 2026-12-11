@@ -161,7 +161,7 @@ const CONTEXT_SIDEBAR = <ContextSidebar />;
 import { MapView } from './MapView';
 import { checkInspiration, inspirationOf, spendInspiration } from '~/features/chat/inspiration';
 import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
-import { storyCheck, storyNote } from '~/features/chat/storyCheck';
+import { carryFromLine, storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
 import { oneLine } from '~/features/prompt/party';
 import { inventedRolls } from '~/lib/mechanics';
@@ -1939,7 +1939,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // rewrite"; the Missing Merchant forked twice on a check's own rewrite): the person picks Rewrite (in place),
         // Fork (beside it) or Dismiss.
         storyRewritten.current.add(line.id);
-        setStoryFlags((current) => new Map(current).set(line.id, { note: `${who}: ${storyNote(found.problems)}` }));
+        setStoryFlags((current) =>
+          new Map(current).set(line.id, {
+            note: `${who}: ${storyNote(found.problems)}`,
+            checks: found.problems.map((problem) => problem.check),
+          }),
+        );
       }
     }
     let rolled: ChatMessage | null = null;
@@ -3602,6 +3607,26 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                       );
                     }}
                     onDismiss={() => unflag(message.id)}
+                    onCarry={() => {
+                      // The line stands and the records follow it (the operator, 2026-12-11: "There should be an
+                      // option for add to inventory"): the thing it brings out is now the speaker's.
+                      const who =
+                        message.speaker_character_id === null
+                          ? ''
+                          : (castById.get(message.speaker_character_id)?.name ?? '');
+                      unflag(message.id);
+                      void carryFromLine(chat.id, message.id, who).then((name) => {
+                        if (name === null)
+                          notify(
+                            'Nothing added',
+                            'None of the campaign’s items matches what the line brings out; add it from the sheet.',
+                          );
+                        else {
+                          notify(`${who || 'They'} now carry ${name}`);
+                          void globalMutate((key) => typeof key === 'string' && /sheet|inventor|item/.test(key));
+                        }
+                      });
+                    }}
                   />
                 </li>
               );

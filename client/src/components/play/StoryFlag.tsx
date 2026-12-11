@@ -3,15 +3,19 @@
  * A story check's flag on an AI line (the operator, 2026-12-08, qq #104: "Flag with an option to fork or rewrite"): what
  * the line gets wrong about the game, and the person's choice. Nothing is written again on its own: Rewrite tells the
  * line again in place (a further version of the same line), Fork tells it again beside it (a branch), Dismiss keeps it.
+ * Where the line was right and the records short (the inventory check: someone brings out a thing the game doesn't have
+ * them carry), Add to inventory makes it theirs instead (the operator, 2026-12-11).
  * Table information only: it never enters the story.
  */
-import { Flag } from 'lucide-react';
+import { Flag, PackagePlus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from 'zephyrex/ui/button';
 
 export interface StoryFlagValue {
   /** What the line gets wrong, in words (storyNote). */
   note: string;
+  /** The checks that found it (StoryProblem.check): "inventory" offers Add to inventory. */
+  checks?: readonly string[];
 }
 
 export function StoryFlag({
@@ -20,6 +24,7 @@ export function StoryFlag({
   onRewrite,
   onFork,
   onDismiss,
+  onCarry,
 }: {
   flag: StoryFlagValue | undefined;
   /** A telling is being written: the choices wait. */
@@ -27,6 +32,8 @@ export function StoryFlag({
   onRewrite: () => void;
   onFork: () => void;
   onDismiss: () => void;
+  /** The thing the line brings out becomes the speaker's; offered only for the inventory check. */
+  onCarry?: () => void;
 }): ReactElement | null {
   if (flag === undefined || flag.note.trim() === '') return null;
   return (
@@ -45,6 +52,12 @@ export function StoryFlag({
         <Button type='button' size='sm' variant='outline' disabled={busy} onClick={onFork}>
           Fork
         </Button>
+        {onCarry !== undefined && flag.checks?.includes('inventory') === true && (
+          <Button type='button' size='sm' variant='outline' disabled={busy} onClick={onCarry}>
+            <PackagePlus aria-hidden className='size-4' />
+            Add to inventory
+          </Button>
+        )}
         <Button type='button' size='sm' variant='ghost' disabled={busy} onClick={onDismiss}>
           Dismiss
         </Button>

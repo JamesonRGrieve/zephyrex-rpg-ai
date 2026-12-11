@@ -108,6 +108,25 @@ export async function storyCheck(chatId: string, lineId: string, round: number):
   return readStoryCheck(await response.json().catch(() => null));
 }
 
+/**
+ * The inventory check's other answer (the operator, 2026-12-11): what the line has its speaker bring out becomes
+ * theirs, one of the campaign's own kinds of item (POST /v1/story_check/carry). The kind's name when it was given;
+ * null when nothing matched, nothing was given, or no route answers.
+ */
+export async function carryFromLine(chatId: string, lineId: string, speakerName: string): Promise<string | null> {
+  const response = await fetch('/api/v1/story_check/carry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST') },
+    body: JSON.stringify({ story_carry: { chat_id: chatId, line_id: lineId, speaker_name: speakerName } }),
+  }).catch(() => null);
+  if (response === null || !response.ok) return null;
+  const body = Object(Reflect.get(Object(await response.json().catch(() => null)), 'story_carry')) as Record<
+    string,
+    unknown
+  >;
+  return body.applied === true && typeof body.name === 'string' && body.name !== '' ? body.name : null;
+}
+
 /** What a problem tells the model when the line is written again: every reason, one after another. */
 export function storyNote(problems: readonly StoryProblem[]): string {
   return problems.map((problem) => problem.reason).join(' ');
