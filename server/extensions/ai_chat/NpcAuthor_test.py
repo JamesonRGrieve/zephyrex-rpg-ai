@@ -133,7 +133,8 @@ def test_a_speaker_already_known_is_never_offered_as_someone_new() -> None:
     at = next(index for index, part in enumerate(parts) if part["quoted"])
     assert speaking_figures(parts, at, [{"name": "The Barkeep"}]) == []
     assert speaking_figures(parts, at, [{"name": "Marta", "unnamed_as": "a weathered barkeep"}]) == []
-    assert [one["role"] for one in speaking_figures(parts, at, [])] == ["barkeep"]
+    # Unknown, a subject whose second word may be its verb is offered both ways; the decision model picks.
+    assert [one["role"] for one in speaking_figures(parts, at, [])] == ["barkeep", "barkeep raises"]
 
 
 def test_a_quotation_in_another_paragraph_offers_no_one_from_this_one() -> None:
