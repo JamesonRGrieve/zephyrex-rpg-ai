@@ -56,6 +56,9 @@ class StoryCarryRequest(PlainModel):
     line_id: str
     #: Who the line's speaker is, as the page shows them: only the decider's question's wording.
     speaker_name: str = Field("", max_length=120)
+    #: The kind the inventory check named (its problem's item.id); given only while find_items still ranks it for
+    #: the line. Without it the decider chooses among them.
+    item_id: str = ""
 
 
 class StoryCarryEnvelope(PlainModel):
@@ -157,6 +160,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             STORY,
             applicable,
             clue_lines,
+            item_reason,
             round_rolls,
             story_questions,
             story_state,
@@ -361,6 +365,13 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             if answers is None:
                 return nothing
             found = story_verdicts(answers, keys, ctx)
+        for problem in found["problems"]:
+            # The thing they don't carry, named (the operator, 2026-12-11): a campaign kind of item the line means.
+            if problem["check"] == "inventory" and speaker_id and wiki:
+                kind = await self._line_item(chats, about, ctx, requester, wiki, ability, find_items)
+                if kind is not None:
+                    problem["reason"] = item_reason(ctx, str(kind["name"]))
+                    problem["item"] = {"id": str(kind["id"]), "name": str(kind["name"])}
 
         # What the records can follow, applied here (the GM's own campaign; a refusal leaves it unapplied).
         changes: dict[str, Any] = {}
@@ -504,12 +515,6 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             shown_text,
             wiki_campaign_for,
         )
-        from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
-            item_state,
-            kind_of,
-            kind_question,
-        )
-
         envelope = body if isinstance(body, StoryCarryEnvelope) else StoryCarryEnvelope.model_validate(body)
         asked = envelope.story_carry
         requester = str(self.requester.id)
@@ -530,17 +535,16 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         if str(line.chat_id) != asked.chat_id or not speaker_id or not wiki or find_items is None or give_item is None:
             return nothing
         ctx = {"line": shown_text(line), "speaker_id": speaker_id, "speaker_name": asked.speaker_name.strip() or "They"}
-        try:
-            kinds = await call_ability(find_items, self.model_registry, requester, wiki, str(ctx["line"]), 8)
-        except Exception as error:
-            logger.info(f"story carry: find_items answered {type(error).__name__}: {error}")
-            return nothing
-        rows = [one for one in (kinds or {}).get("items") or [] if isinstance(one, dict) and one.get("id")]
-        if not rows:
-            return nothing
+
+        async def ability(found: Any, *args: Any, **kwargs: Any) -> Any:
+            try:
+                return await call_ability(found, *args, **kwargs)
+            except Exception as error:
+                logger.info(f"story carry: {getattr(found, '__name__', found)} answered {type(error).__name__}: {error}")
+                return None
+
         about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
-        meant = await chats._decide("Item: kind", about, item_state(ctx), kind_question(ctx, rows))
-        kind = kind_of((meant or {}).get("kind"), rows)
+        kind = await self._line_item(chats, about, ctx, requester, wiki, ability, find_items, asked.item_id)
         if kind is None:
             return nothing
         try:
@@ -553,6 +557,34 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 name=str(kind.get("name") or ""), id=str(kind["id"]), applied=given is not None
             )
         )
+
+    async def _line_item(
+        self,
+        chats: Any,
+        about: Any,
+        ctx: dict[str, Any],
+        requester: str,
+        wiki: str,
+        ability: Any,
+        find_items: Any,
+        item_id: str = "",
+    ) -> dict[str, Any] | None:
+        """The campaign's kind of item a line means: find_items' ranking for the line (never one a model names), then
+        the one ``item_id`` names among them, or the decider's choice among them or none."""
+        from zephyrex.extensions.ai_chat.ItemFinds import (  # type: ignore[import-not-found]
+            item_state,
+            kind_of,
+            kind_question,
+        )
+
+        kinds = await ability(find_items, self.model_registry, requester, wiki, str(ctx["line"]), 8)
+        rows = [one for one in (kinds or {}).get("items") or [] if isinstance(one, dict) and one.get("id")]
+        if item_id:
+            return next((dict(one) for one in rows if str(one["id"]) == item_id), None)
+        if not rows:
+            return None
+        meant = await chats._decide("Item: kind", about, item_state(ctx), kind_question(ctx, rows))
+        return kind_of((meant or {}).get("kind"), rows)
 
     async def _found_item(
         self,

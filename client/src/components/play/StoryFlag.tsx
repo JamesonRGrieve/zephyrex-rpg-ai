@@ -4,7 +4,7 @@
  * the line gets wrong about the game, and the person's choice. Nothing is written again on its own: Rewrite tells the
  * line again in place (a further version of the same line), Fork tells it again beside it (a branch), Dismiss keeps it.
  * Where the line was right and the records short (the inventory check: someone brings out a thing the game doesn't have
- * them carry), Add to inventory makes it theirs instead (the operator, 2026-12-11).
+ * them carry, named as one of the campaign's items), Add to inventory makes it theirs instead (the operator, 2026-12-11).
  * Table information only: it never enters the story.
  */
 import { Flag, PackagePlus } from 'lucide-react';
@@ -14,8 +14,8 @@ import { Button } from 'zephyrex/ui/button';
 export interface StoryFlagValue {
   /** What the line gets wrong, in words (storyNote). */
   note: string;
-  /** The checks that found it (StoryProblem.check): "inventory" offers Add to inventory. */
-  checks?: readonly string[];
+  /** The thing the inventory check found they don't carry, named (the operator, 2026-12-11): Add to inventory gives it. */
+  item?: { id: string; name: string };
 }
 
 export function StoryFlag({
@@ -52,10 +52,10 @@ export function StoryFlag({
         <Button type='button' size='sm' variant='outline' disabled={busy} onClick={onFork}>
           Fork
         </Button>
-        {onCarry !== undefined && flag.checks?.includes('inventory') === true && (
+        {onCarry !== undefined && flag.item !== undefined && (
           <Button type='button' size='sm' variant='outline' disabled={busy} onClick={onCarry}>
             <PackagePlus aria-hidden className='size-4' />
-            Add to inventory
+            Add {flag.item.name} to inventory
           </Button>
         )}
         <Button type='button' size='sm' variant='ghost' disabled={busy} onClick={onDismiss}>

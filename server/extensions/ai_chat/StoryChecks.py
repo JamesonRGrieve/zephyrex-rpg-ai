@@ -111,8 +111,14 @@ def _fill(text: str, ctx: Mapping[str, Any]) -> str:
         "rolls": "; ".join(str(one) for one in ctx.get("rolls") or []),
         "tone": str(ctx.get("tone") or ""),
         "standing": ", ".join(_names(ctx.get("standing"))) or "no one",
+        "item": str(ctx.get("item") or "something"),
     }
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
+
+
+def item_reason(ctx: Mapping[str, Any], item: str) -> str:
+    """The inventory check's reason with the thing named (contract story_checks inventory.reason_item)."""
+    return _fill(str(CHECKS["inventory"]["reason_item"]), {**ctx, "item": item})
 
 
 def _source(ctx: Mapping[str, Any], name: str) -> list[Any]:

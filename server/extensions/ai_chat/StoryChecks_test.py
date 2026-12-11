@@ -10,6 +10,7 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     NONE,
     applicable,
     clue_lines,
+    item_reason,
     options_of,
     round_rolls,
     story_questions,
@@ -231,3 +232,8 @@ def test_a_line_ending_someone_the_vtt_has_standing_is_checked() -> None:
     assert "Granny Nettle on their feet" in asked["standing"]["instructions"]
     answer = {"standing": {"choice": "it ends one of them before the game has", "probability": 0.9}}
     assert [one["check"] for one in story_verdicts(answer, ["standing"], told)["problems"]] == ["standing"]
+
+
+def test_the_inventory_reason_names_the_thing_they_dont_carry() -> None:
+    # The operator, 2026-12-11: "It should also tell me what the item in question is" (Mira Kettle's notebook).
+    assert item_reason(_ctx(), "Book") == "Brakka uses Book, which they don't carry (they carry: Warhammer)."

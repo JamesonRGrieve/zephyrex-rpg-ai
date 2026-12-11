@@ -29,29 +29,30 @@ export const Flagged: Story = {
 };
 
 /**
- * Someone brings out a thing the game doesn't have them carry: the line may be right and the records short, so Add to
- * inventory is offered beside Rewrite and Fork (the operator, 2026-12-11; Inspector Mira Kettle's notebook).
+ * Someone brings out a thing the game doesn't have them carry, named: the line may be right and the records short, so
+ * Add to inventory is offered beside Rewrite and Fork (the operator, 2026-12-11; Inspector Mira Kettle's notebook).
  */
 export const NotCarried: Story = {
   args: {
     flag: {
-      note: 'Inspector Mira Kettle uses something they don’t carry (they carry: Dagger, Shortbow, Thieves’ Tools).',
-      checks: ['inventory'],
+      note: 'Inspector Mira Kettle uses Book, which they don’t carry (they carry: Dagger, Shortbow, Thieves’ Tools).',
+      item: { id: 'book', name: 'Book' },
     },
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Add to inventory' }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('uses Book');
+    await userEvent.click(canvas.getByRole('button', { name: 'Add Book to inventory' }));
     await expect(args.onCarry).toHaveBeenCalledOnce();
     await expect(canvas.getByRole('button', { name: 'Rewrite' })).toBeEnabled();
   },
 };
 
-/** Any other check's flag offers no Add to inventory. */
-export const OtherCheck: Story = {
-  args: { flag: { note: 'The line breaks the story’s tone.', checks: ['tone'] } },
+/** No item named (another check, or nothing in the campaign matches): nothing to add, so no Add to inventory. */
+export const NothingToAdd: Story = {
+  args: { flag: { note: 'Inspector Mira Kettle uses something they don’t carry (they carry: Dagger).' } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole('button', { name: 'Add to inventory' })).toBeNull();
+    await expect(within(canvasElement).queryByRole('button', { name: /to inventory/ })).toBeNull();
   },
 };
 

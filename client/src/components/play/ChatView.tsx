@@ -1939,11 +1939,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // rewrite"; the Missing Merchant forked twice on a check's own rewrite): the person picks Rewrite (in place),
         // Fork (beside it) or Dismiss.
         storyRewritten.current.add(line.id);
+        // The thing they don't carry, named by the inventory check (the operator, 2026-12-11): Add to inventory gives it.
+        const item = found.problems.find((problem) => problem.item !== undefined)?.item;
         setStoryFlags((current) =>
-          new Map(current).set(line.id, {
-            note: `${who}: ${storyNote(found.problems)}`,
-            checks: found.problems.map((problem) => problem.check),
-          }),
+          new Map(current).set(line.id, { note: `${who}: ${storyNote(found.problems)}`, ...(item === undefined ? {} : { item }) }),
         );
       }
     }
@@ -3614,12 +3613,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                         message.speaker_character_id === null
                           ? ''
                           : (castById.get(message.speaker_character_id)?.name ?? '');
+                      const item = storyFlags.get(message.id)?.item;
                       unflag(message.id);
-                      void carryFromLine(chat.id, message.id, who).then((name) => {
+                      void carryFromLine(chat.id, message.id, who, item?.id).then((name) => {
                         if (name === null)
                           notify(
                             'Nothing added',
-                            'None of the campaign’s items matches what the line brings out; add it from the sheet.',
+                            `${item?.name ?? 'The item'} could not be given; add it from the sheet.`,
                           );
                         else {
                           notify(`${who || 'They'} now carry ${name}`);

@@ -11,6 +11,8 @@ import { csrfHeaders } from '@zephyrex/auth/lib/session';
 export interface StoryProblem {
   check: string;
   reason: string;
+  /** The inventory check's thing they don't carry, as one of the campaign's kinds of item (Add to inventory gives it). */
+  item?: { id: string; name: string };
 }
 
 export interface StoryEvent {
@@ -57,7 +59,12 @@ export function readStoryCheck(answer: unknown): StoryCheck | null {
   const problems = (Array.isArray(body.problems) ? body.problems : []).flatMap((raw): StoryProblem[] => {
     const check = text(Reflect.get(Object(raw), 'check'));
     const reason = text(Reflect.get(Object(raw), 'reason'));
-    return check !== undefined && reason !== undefined ? [{ check, reason }] : [];
+    const item = Object(Reflect.get(Object(raw), 'item')) as Record<string, unknown>;
+    const named =
+      typeof item.id === 'string' && typeof item.name === 'string' && item.id !== '' && item.name !== ''
+        ? { item: { id: item.id, name: item.name } }
+        : {};
+    return check !== undefined && reason !== undefined ? [{ check, reason, ...named }] : [];
   });
   const events = (Array.isArray(body.events) ? body.events : []).flatMap((raw): StoryEvent[] => {
     const at = (key: string): unknown => Reflect.get(Object(raw), key);
@@ -113,11 +120,18 @@ export async function storyCheck(chatId: string, lineId: string, round: number):
  * theirs, one of the campaign's own kinds of item (POST /v1/story_check/carry). The kind's name when it was given;
  * null when nothing matched, nothing was given, or no route answers.
  */
-export async function carryFromLine(chatId: string, lineId: string, speakerName: string): Promise<string | null> {
+export async function carryFromLine(
+  chatId: string,
+  lineId: string,
+  speakerName: string,
+  itemId = '',
+): Promise<string | null> {
   const response = await fetch('/api/v1/story_check/carry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST') },
-    body: JSON.stringify({ story_carry: { chat_id: chatId, line_id: lineId, speaker_name: speakerName } }),
+    body: JSON.stringify({
+      story_carry: { chat_id: chatId, line_id: lineId, speaker_name: speakerName, item_id: itemId },
+    }),
   }).catch(() => null);
   if (response === null || !response.ok) return null;
   const body = Object(Reflect.get(Object(await response.json().catch(() => null)), 'story_carry')) as Record<
