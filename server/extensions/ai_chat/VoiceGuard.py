@@ -387,17 +387,36 @@ def replay_of(text: str, earlier: Sequence[str], told: Sequence[str] = ()) -> di
     return {"at": found[0][0], "span": found[0][1], "spans": [span for _at, span in found]}
 
 
+def _repeat_cut(text: str) -> int:
+    """Where a looping stream stops: the line break before a whole line that says one of the reply's own lines again,
+    word for word, once that line is complete; -1 while none does (scen177's goblin-ambush, 2026-12-11)."""
+    seen: set[str] = set()
+    start = 0
+    for end in (match.start() for match in re.finditer(r"\n", text)):
+        said = _bare(re.sub(r"[_*]", " ", text[start:end]))
+        if said and len(said.split(" ")) >= int(VOICE_GUARD["runaway"]["repeat_words"]):
+            if said in seen:
+                return max(start - 1, 0)
+            seen.add(said)
+        start = end + 1
+    return -1
+
+
 def paragraph_cut(text: str) -> int:
     """Where a runaway story stream stops: the blank line ending the runaway paragraphs-th paragraph, once
-    anything follows it, never mid-sentence; -1 while within the limit."""
+    anything follows it, or the break before a line the reply says again word for word, whichever comes first;
+    never mid-sentence; -1 while within the limit."""
     count = 0
+    cut = -1
     for gap in re.finditer(r"\n[ \t]*\n\s*", text):
         if not text[: gap.start()].strip():
             continue
         count += 1
         if count >= int(VOICE_GUARD["runaway"]["paragraphs"]) and gap.end() < len(text):
-            return gap.start()
-    return -1
+            cut = gap.start()
+            break
+    repeat = _repeat_cut(text)
+    return repeat if repeat >= 0 and (cut < 0 or repeat < cut) else cut
 
 
 def echo_of(text: str, line: str) -> bool:

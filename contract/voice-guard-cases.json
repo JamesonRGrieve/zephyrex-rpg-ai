@@ -838,6 +838,26 @@
       "name": "single line breaks are not paragraphs",
       "text": "Rain hammers the shutters.\nThe barkeep glares.\nBrakka laughs.\nMaelis frowns.\nThe fire pops.\nA dog barks.\nThe door bangs.",
       "cut": -1
+    },
+    {
+      "name": "a whole line said again word for word: cut at the break before it (scen177's goblin-ambush)",
+      "text": "Ilsa Moonbrook: Dexterity (medium). Rolled 16 (14 on the die) against 15: succeeds.\n_Ilsa Moonbrook: Dexterity (medium). Rolled 16 (14 on the die) against 15: succeeds._\nIlsa",
+      "cut": 83
+    },
+    {
+      "name": "a repeat not yet complete: no cut",
+      "text": "Ilsa Moonbrook: Dexterity (medium). Rolled 16 (14 on the die) against 15: succeeds.\nIlsa Moonbrook: Dexterity (med",
+      "cut": -1
+    },
+    {
+      "name": "a short line said again is no loop",
+      "text": "He nods.\nHe nods.\nThe fire pops.",
+      "cut": -1
+    },
+    {
+      "name": "the repeat comes before the sixth paragraph: the earlier stop wins",
+      "text": "Rain hammers the shutters.\n\nThe barkeep glares at you.\nThe barkeep glares at you.\n\nBrakka laughs.\n\nMaelis frowns.\n\nThe fire pops.\n\nA dog",
+      "cut": 54
     }
   ]
 }

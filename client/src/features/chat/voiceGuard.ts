@@ -416,10 +416,34 @@ export function replayOf(
  */
 export function paragraphCut(text: string): number {
   let count = 0;
+  let cut = -1;
   for (const gap of text.matchAll(/\n[ \t]*\n\s*/gu)) {
     if (text.slice(0, gap.index).trim() === '') continue;
     count += 1;
-    if (count >= VOICE_GUARD.runaway.paragraphs && gap.index + gap[0].length < text.length) return gap.index;
+    if (count >= VOICE_GUARD.runaway.paragraphs && gap.index + gap[0].length < text.length) {
+      cut = gap.index;
+      break;
+    }
+  }
+  const repeat = repeatCut(text);
+  return repeat >= 0 && (cut < 0 || repeat < cut) ? repeat : cut;
+}
+
+/**
+ * Where a looping stream stops (scen177's goblin-ambush, 2026-12-11: one roll line 880 times in one reply): the line
+ * break before a whole line that says one of the reply's own lines again, word for word, once that line is complete;
+ * -1 while none does.
+ */
+function repeatCut(text: string): number {
+  const seen = new Set<string>();
+  let start = 0;
+  for (const end of [...text.matchAll(/\n/gu)].map((match) => match.index)) {
+    const said = bare(text.slice(start, end).replace(/[_*]/gu, ' '));
+    if (said !== '' && said.split(' ').length >= VOICE_GUARD.runaway.repeat_words) {
+      if (seen.has(said)) return Math.max(start - 1, 0);
+      seen.add(said);
+    }
+    start = end + 1;
   }
   return -1;
 }

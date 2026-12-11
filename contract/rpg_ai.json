@@ -1408,9 +1408,10 @@
       "sprawled"
     ],
     "runaway": {
-      "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items.",
+      "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items. A stream that says one of its own lines again word for word (repeat_words words or more) is looping: it ends before the repeat, and the replay guard asks again (scen177 goblin-ambush, 2026-12-11: one roll line 880 times in one reply on cydonia).",
       "paragraphs": 5,
-      "max_items": 14
+      "max_items": 14,
+      "repeat_words": 3
     },
     "replay": {
       "$comment": "The operator, 2026-11-22 (\"Lots of repetition\"): the last window_chars of story, not a count of messages (short lines in between hid a replay); each paragraph with min_trigrams or more is a replay at threshold, and a quoted line of quote_words or more said word for word before is one too. All spans go in one regeneration (forbid.spans).",
