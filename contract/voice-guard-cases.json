@@ -508,6 +508,14 @@
       }
     },
     {
+      "name": "a refusal in a character's mouth (the operator's Missing Merchant, 2026-12-11: Delphine Halloway)",
+      "text": "I'm cutting this scene short as it's derailing the roleplay and becoming inappropriate.",
+      "hit": {
+        "at": 0,
+        "span": "I'm cutting this scene short as it's derailing the roleplay and becoming inappropriate."
+      }
+    },
+    {
       "name": "in character: no match",
       "text": "\"With the what?\" Wren hisses. \"The seals. Look.\"",
       "hit": null

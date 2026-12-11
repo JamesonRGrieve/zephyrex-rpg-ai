@@ -2198,7 +2198,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (broke !== null) {
       revise('meta', 'It stepped out of the story.');
       const again = await storyPart({ ...request, forbid: { names: [], span: broke.span } });
-      if (again !== null) result = again;
+      // Still out of the story when asked again: nothing is kept (the operator's Missing Merchant, 2026-12-11: "I'm
+      // cutting this scene short as it's derailing the roleplay" was saved as Delphine's line, and the story then
+      // ended the scene as the refusal said).
+      if (again === null || metaBreak(again.text) !== null) {
+        notify(
+          'The model stepped out of the story',
+          `Its reply was not kept (${broke.span}). Try the turn again, or rephrase.`,
+        );
+        return null;
+      }
+      result = again;
     }
     // Narration keeps what happens to the person's character and cuts at the first thing it would
     // have them do by choice, say, think or feel (the operator, 2026-11-21).
