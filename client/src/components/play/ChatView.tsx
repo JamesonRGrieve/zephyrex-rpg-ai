@@ -1942,7 +1942,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // The thing they don't carry, named by the inventory check (the operator, 2026-12-11): Add to inventory gives it.
         const item = found.problems.find((problem) => problem.item !== undefined)?.item;
         setStoryFlags((current) =>
-          new Map(current).set(line.id, { note: `${who}: ${storyNote(found.problems)}`, ...(item === undefined ? {} : { item }) }),
+          new Map(current).set(line.id, {
+            note: `${who}: ${storyNote(found.problems)}`,
+            ...(item === undefined ? {} : { item }),
+          }),
         );
       }
     }
@@ -3627,10 +3630,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                       unflag(message.id);
                       void carryFromLine(chat.id, message.id, who, item?.id).then((name) => {
                         if (name === null)
-                          notify(
-                            'Nothing added',
-                            `${item?.name ?? 'The item'} could not be given; add it from the sheet.`,
-                          );
+                          notify('Nothing added', `${item?.name ?? 'The item'} could not be given; add it from the sheet.`);
                         else {
                           notify(`${who || 'They'} now carry ${name}`);
                           void globalMutate((key) => typeof key === 'string' && /sheet|inventor|item/.test(key));

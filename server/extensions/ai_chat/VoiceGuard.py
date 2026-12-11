@@ -298,7 +298,9 @@ def seat_cut(text: str, seat: str) -> str:
     )
     # The seat acting inside a clause too (the operator's Missing Merchant, 2026-12-11: "The fog swallows the Halloway
     # house as you descend the front steps." walked the party out of the scene).
-    clause = re.compile(rf"\b(?:as|while|when|once|after|before|until)\s+(?:{alternatives})\s+([^\W\d_][\w']*)", re.IGNORECASE)
+    clause = re.compile(
+        rf"\b(?:as|while|when|once|after|before|until)\s+(?:{alternatives})\s+([^\W\d_][\w']*)", re.IGNORECASE
+    )
     for at, sentence in _sentences(text):
         hit = subject.match(sentence) or clause.search(sentence)
         if hit is None:

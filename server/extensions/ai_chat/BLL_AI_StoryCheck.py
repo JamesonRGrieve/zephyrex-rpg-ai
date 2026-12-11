@@ -515,6 +515,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             shown_text,
             wiki_campaign_for,
         )
+
         envelope = body if isinstance(body, StoryCarryEnvelope) else StoryCarryEnvelope.model_validate(body)
         asked = envelope.story_carry
         requester = str(self.requester.id)
@@ -540,7 +541,9 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             try:
                 return await call_ability(found, *args, **kwargs)
             except Exception as error:
-                logger.info(f"story carry: {getattr(found, '__name__', found)} answered {type(error).__name__}: {error}")
+                logger.info(
+                    f"story carry: {getattr(found, '__name__', found)} answered {type(error).__name__}: {error}"
+                )
                 return None
 
         about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
