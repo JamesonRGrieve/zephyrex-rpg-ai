@@ -170,7 +170,7 @@ def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
 
 def test_the_vtts_bare_hold_is_not_read_by_the_story_model() -> None:
     # scen186's hooded-stranger, 2026-12-12: with holds in its history, Brakka's blow was answered "The watchman holds."
-    from zephyrex.extensions.ai_chat.Prompt import _read  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.Prompt import _read
 
     assert not _read({"role": "system", "channel": "roll", "content": "Ysolde's Rivermen holds."})
     assert _read({"role": "system", "channel": "roll", "content": "Brakka Ironmantle attacks Tobin Reddle: hit."})
