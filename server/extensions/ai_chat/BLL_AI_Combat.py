@@ -103,6 +103,9 @@ class CombatTurn(PlainModel):
     choices: list[str] = Field(default_factory=list)
     #: The VTT's result: hit, roll, damage, target_hp, target_defeated, steps…
     result: dict[str, Any] | None = None
+    #: With "out of reach": whom the line aims at and with what ("The Quay Watchman, with the Shortsword"). The turn
+    #: stays theirs, for another action or a target in reach.
+    detail: str | None = None
 
 
 class CombatTurnEnvelope(PlainModel):
@@ -869,6 +872,12 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             if await self._at_the_fallen(requester, asked.encounter_id, line_text, options):
                 await passed()
                 return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the target is down"))
+            # Their line's weapon can't reach whom it aims at (the VTT's reach on the scene's grid; scen184's
+            # jump-the-watchman, 2026-12-12: a shortsword at a watchman across the room, "matches nothing" ten rounds
+            # running): said so, and the turn stays theirs for another action or a target in reach.
+            far = out_of_reach(answers, options, by_action, by_target)
+            if far is not None:
+                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="out of reach", detail=far))
             # Their line describes none of the options: the turn stays theirs, for them to say again.
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the line describes no action"))
         if pick is None:
@@ -927,6 +936,33 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             one for one in fighters if not one.get("is_defeated") and str(one["person_id"]) in targets and named(one)
         ]
         return bool(fallen) and not standing
+
+
+def out_of_reach(
+    answers: Mapping[str, Any] | None,
+    options: Mapping[str, Any],
+    by_action: Mapping[str, str],
+    by_target: Mapping[str, str],
+) -> str | None:
+    """Whom a person's line surely aims at, and with what, when that action can't reach them though they're in the
+    fight ("The Quay Watchman, with the Shortsword"); None otherwise. Sure: the decision's target at the line-target
+    certainty (contract decide_certainty "Combat: line target")."""
+    from zephyrex.extensions.ai_chat.CombatTurn import action_choice
+
+    chosen = action_choice(answers)
+    action_id = by_action.get(str(chosen)) if chosen else None
+    aimed = (answers or {}).get("target") or {}
+    target = by_target.get(str(aimed.get("choice"))) if aimed.get("choice") else None
+    sure = float(CONTRACT["decide_certainty"].get("Combat: line target", 0.0))
+    probability = aimed.get("probability")
+    if action_id is None or target is None or not isinstance(probability, (int, float)) or float(probability) < sure:
+        return None
+    action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
+    if action is None or not action.get("needs_target") or target in {str(one) for one in action.get("targets") or []}:
+        return None
+    if target not in {str(one.get("person_id")) for one in options.get("targets") or []}:
+        return None
+    return f"{aimed.get('choice')}, with the {chosen}"
 
 
 #: How many calm over-checks in a row each running fight has had, shared by every worker.

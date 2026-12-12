@@ -84,6 +84,8 @@ export interface CombatTurn {
   result: Record<string, unknown> | null;
   /** With "which target": whom the line's action can be aimed at, by name, foes first. */
   choices: string[];
+  /** With "out of reach": whom the line aims at and with what ("The Quay Watchman, with the Shortsword"). */
+  detail: string | null;
 }
 
 /** An AI-run combatant's turn, decided among the VTT's options and taken by the VTT; null on any failure. */
@@ -112,7 +114,9 @@ export async function combatTurn(
   const reason = Reflect.get(Object(answer), 'reason');
   const targets = Reflect.get(Object(answer), 'target_ids');
   const choices = Reflect.get(Object(answer), 'choices');
+  const detail = Reflect.get(Object(answer), 'detail');
   return {
+    detail: typeof detail === 'string' && detail !== '' ? detail : null,
     choices: Array.isArray(choices) ? choices.filter((one): one is string => typeof one === 'string') : [],
     acted: Reflect.get(Object(answer), 'acted') === true,
     targetIds: Array.isArray(targets) ? targets.filter((one): one is string => typeof one === 'string') : [],
@@ -187,7 +191,10 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
  * refused the turn), so the narration that answers it tells no blow landing (build94's suite, The Crypt of the Pale
  * Bishop: ten mace swings the VTT never rolled, each narrated as crushing the ghoul's skull).
  */
-export function unresolvedLine(actor: string): string {
+export function unresolvedLine(actor: string, outOfReach: string | null = null): string {
+  // Out of reach, said so (scen184's jump-the-watchman: a shortsword at a watchman across the room "matched nothing"
+  // ten rounds running).
+  if (outOfReach !== null) return `${actor} can't reach ${outOfReach.replace(', with the ', ' with the ')}: no blow is struck.`;
   return `${actor}'s attempt matches nothing the VTT can resolve in this fight: no blow is struck.`;
 }
 

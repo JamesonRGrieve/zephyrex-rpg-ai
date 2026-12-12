@@ -1681,13 +1681,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // The person's own turn: what their line describes, among the VTT's options, is what their character
         // does; the VTT rolls it (Parity's combat_turn with line_id), and the turn passes on.
         // The roll line for a turn the VTT resolved nothing for, as the narration's latest line.
-        const unresolved = async (name: string): Promise<ChatMessage> => {
+        const unresolved = async (name: string, outOfReach: string | null = null): Promise<ChatMessage> => {
           const said = await append({
             chat_id: chat.id,
             parent_id: parent.id,
             role: 'system',
             channel: 'roll',
-            swipes: [unresolvedLine(name)],
+            swipes: [unresolvedLine(name, outOfReach)],
           });
           setLeafId(said.id);
           return said;
@@ -1753,12 +1753,20 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const after = await during('Checking the fight', combatCheck(chat.id, parent.id, calm));
           if (after?.reason === 'over') return parent;
           encounter = (await currentEncounter(campaignId)) ?? encounter;
-        } else if (own !== null && (own.reason === 'the line describes no action' || own.reason === 'which target')) {
-          notify('What does your character do?', 'Your line names none of the actions open to you in this fight.');
+        } else if (
+          own !== null &&
+          (own.reason === 'the line describes no action' || own.reason === 'which target' || own.reason === 'out of reach')
+        ) {
+          notify(
+            'What does your character do?',
+            own.reason === 'out of reach' && own.detail !== null
+              ? `Out of reach: ${own.detail}. Choose another action or a target in reach.`
+              : 'Your line names none of the actions open to you in this fight.',
+          );
           // The story still answers the line (live run, 2026-11-24: a fight with no legal target ended the round
           // without a word); the narrator tells what happens, the VTT's order waits for a real action. A roll line
           // says nothing was resolved, so the narration never lands the blow itself (unresolvedLine).
-          const missed = await unresolved(now.name);
+          const missed = await unresolved(now.name, own.reason === 'out of reach' ? own.detail : null);
           const answered = (await narrateAfter(missed.id)) ?? parent;
           // And the fight is checked: one with no foe left standing is over (run105e's the-tavern-start-pell,
           // 2026-12-08: the rivermen were down, and nine more lines each matched nothing in a fight never checked).

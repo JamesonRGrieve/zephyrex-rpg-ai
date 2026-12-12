@@ -14,6 +14,8 @@ export interface SavedLine {
   /** Whose line it is (a character line's speaker), null for the narrator's. */
   speaker: string | null;
   text: string;
+  /** ic, ooc, roll…: a roll line is the VTT's own ("Delia Marsh holds."), never the story's. */
+  channel?: string | null;
 }
 
 export interface StoryFault {
@@ -49,6 +51,8 @@ export function storyFaults(
   const names = [...new Set(cast.filter((name) => name.trim() !== ''))].sort((a, b) => b.length - a.length);
   for (const line of lines) {
     if (line.role !== 'narrator' && line.role !== 'character') continue;
+    // The VTT's lines are the rules', not the story's (scen184: "Tobin Reddle holds." counted as a stray word).
+    if ((line.channel ?? 'ic') !== 'ic') continue;
     const add = (fault: StoryFault['fault']) => faults.push({ id: line.id, fault, text: line.text });
     // The barkeep's "Evening. What'll it be?" left in the narrator's line (2026-12-11): speech is always someone's.
     if (line.role === 'narrator' && SPEECH.test(line.text)) add('speech in the narration');

@@ -37,6 +37,10 @@ describe('storyFaults', () => {
     expect(faultsOf([line('a', 'narrator', null, said)], [said])).toEqual(['a: a line said again']);
   });
 
+  it('leaves the VTT’s own roll lines out', () => {
+    expect(faultsOf([{ ...line('a', 'narrator', 'Tobin Reddle', 'Tobin Reddle holds.'), channel: 'roll' }])).toEqual([]);
+  });
+
   it('leaves the seat’s own line, said again, to the player', () => {
     const said = 'Quentin Ashford attacks the watchman with his shortsword';
     expect(faultsOf([line('a', 'character', 'Quentin Ashford', said)], [said])).toEqual([]);

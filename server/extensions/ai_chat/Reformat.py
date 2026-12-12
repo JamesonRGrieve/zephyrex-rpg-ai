@@ -69,6 +69,18 @@ def prose_parts(prose: str) -> list[dict[str, Any]]:
     return parts
 
 
+def without_name_scraps(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) -> list[dict[str, Any]]:
+    """The parts less any that is only someone's name, as a sentence of its own ("Brakka Ironmantle."): a label's
+    remnant, never a line (scen184, 2026-12-12: a voice's "Brakka Ironmantle. Brakka Ironmantle, raises her warhammer"
+    saved "Brakka Ironmantle Ironmantle." as her action)."""
+    known = {name.strip().lower() for name in names if name.strip()}
+    return [
+        dict(part)
+        for part in parts
+        if part["quoted"] or re.sub(r"[\s.:,;!\u2026-]+$", "", str(part["text"])).strip().lower() not in known
+    ]
+
+
 def reformat_schema_labels(names: Sequence[str]) -> dict[str, Any]:
     """The schema for labels: one per numbered part, its kind, and a speaker and target from the people present."""
     who: dict[str, Any] = {"type": ["string", "null"], "enum": [*dict.fromkeys(names), None]}
@@ -113,7 +125,9 @@ def reformat_request(
         .replace("{{names}}", listed)
         .replace("{{unlisted}}", str(REFORMAT["unlisted"]))
     )
-    numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(prose_parts(prose), start=1))
+    # The parts as the labels number them: a name alone as a sentence is no part (without_name_scraps).
+    parts = without_name_scraps(prose_parts(prose), names)
+    numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(parts, start=1))
     return {
         "model": model,
         "messages": [
@@ -226,7 +240,7 @@ def labels_from_answers(
 def _labelled_items(labels: Sequence[Any], prose: str, names: Sequence[str]) -> list[dict[str, Any]] | None:
     """The labels laid over the prose's own parts: each part's words as written (speech without its marks), narration
     of one paragraph joined, a speech tag ("she says") dropped; a part the model left unlabelled is narration."""
-    parts = prose_parts(prose)
+    parts = without_name_scraps(prose_parts(prose), names)
     if not parts:
         return None
     present = {name.casefold() for name in names}

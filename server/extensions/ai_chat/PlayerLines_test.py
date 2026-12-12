@@ -123,6 +123,23 @@ def test_a_role_label_over_its_own_line_is_dropped() -> None:
     assert story_reply(kept) == kept
 
 
+
+def test_a_role_label_inline_before_its_own_sentence_is_dropped() -> None:
+    # scen184, 2026-12-12: "The watchman. The watchman, is making his rounds along the quay." in every narration.
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    told = "The watchman. The watchman, is making his rounds along the quay. He doesn't look up."
+    assert story_reply(told) == "The watchman is making his rounds along the quay. He doesn't look up."
+    after = "Rain hammers the shutters. The woman in grey. The woman in grey, pushes a coin purse across the table."
+    assert story_reply(after) == "Rain hammers the shutters. The woman in grey pushes a coin purse across the table."
+    assert story_reply("Mags Thornbury. Mags Thornbury's cudgel comes down.") == "Mags Thornbury's cudgel comes down."
+    mates = "The half-orc's two mates. The half-orc's two mates, have been watching from the bar."
+    assert story_reply(mates) == "The half-orc's two mates have been watching from the bar."
+    # A sentence said again stays.
+    kept = "Rain falls. Rain falls harder. He sighed. He sighed again."
+    assert story_reply(kept) == kept
+
+
 def test_a_bare_speech_header_is_dropped() -> None:
     # run98's Tavern Start, brakka-narrative: empty "Name (to whom):" lines saved as speech bubbles before the line.
     from zephyrex.extensions.ai_chat.PlayerLines import story_reply

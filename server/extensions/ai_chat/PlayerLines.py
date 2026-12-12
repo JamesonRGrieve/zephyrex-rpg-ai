@@ -448,7 +448,27 @@ def without_echoed_labels(text: str) -> str:
         ):
             continue
         kept.append(line)
-    return "\n".join(kept).strip("\n")
+    return "\n".join(_INLINE_ECHO.sub(_unechoed, line) for line in kept).strip("\n")
+
+
+# A label as a sentence of its own, opening a line or after a sentence, then the same words again: "The watchman. The
+# watchman, is making his rounds" (scen184, 2026-12-12: every narration of the run, from its first).
+_INLINE_ECHO = re.compile(
+    r"(^|(?<=[.!?\u2026]\s))([A-Z][^.!?\n\"\u201c\u201d:;()]{1,60}?)\.[ \t]+\2(,[ \t]*|[ \t]+|(?=['\u2019]s\b))"
+)
+
+
+def _unechoed(found: re.Match[str]) -> str:
+    """The label's words once, when they're a label: a sentence of its own ("Rain falls. Rain falls harder.") stays."""
+    words = found.group(2).split()
+    sentence = words[0].casefold() in {"i", "you", "he", "she", "it", "we", "they"} or any(
+        re.fullmatch(r"[a-z]+(?:s|ed)", word) and not word.endswith("'s") for word in words[1:]
+    )
+    # The comma after the words again is the label's mark ("The half-orc's two mates. The half-orc's two mates, have
+    # been watching"): a sentence said again never takes one.
+    if sentence and not found.group(3).startswith(","):
+        return found.group(0)
+    return found.group(1) + found.group(2) + (" " if found.group(3) else "")
 
 
 #: A model's note to itself or the table, not a line of the story: after an optional speaker header ("Ysolde's

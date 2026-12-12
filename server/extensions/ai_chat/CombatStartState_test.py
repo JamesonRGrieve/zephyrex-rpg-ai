@@ -211,3 +211,26 @@ def test_a_seat_line_at_only_the_fallen_is_a_held_turn(monkeypatch: Any) -> None
     both = "Attacks the watchman, then Mags Thornbury"
     assert asyncio.run(turn._at_the_fallen("gm", "enc", both, targets)) is False
     assert asyncio.run(turn._at_the_fallen("gm", "enc", "Looks around the quay", targets)) is False
+
+
+def test_a_line_whose_weapon_cant_reach_its_target_says_so() -> None:
+    # scen184's jump-the-watchman, 2026-12-12: a shortsword at a watchman across the room "matched nothing" ten rounds.
+    answers = {
+        "action": {"choice": "Shortsword", "probability": 0.84},
+        "target": {"choice": "The Quay Watchman", "probability": 0.87},
+    }
+    options = {
+        "actions": [
+            {"id": "sword", "needs_target": True, "targets": ["brannoc"]},
+            {"id": "bow", "needs_target": True, "targets": ["brannoc", "watch"]},
+        ],
+        "targets": [{"person_id": "watch", "name": "The Quay Watchman"}, {"person_id": "brannoc", "name": "Brannoc"}],
+    }
+    by_action = {"Shortsword": "sword", "Shortbow": "bow"}
+    by_target = {"The Quay Watchman": "watch", "Brannoc": "brannoc"}
+    far = BLL_AI_Combat.out_of_reach(answers, options, by_action, by_target)
+    assert far == "The Quay Watchman, with the Shortsword"
+    bow = {**answers, "action": {"choice": "Shortbow", "probability": 0.9}}
+    assert BLL_AI_Combat.out_of_reach(bow, options, by_action, by_target) is None
+    unsure = {**answers, "target": {"choice": "The Quay Watchman", "probability": 0.2}}
+    assert BLL_AI_Combat.out_of_reach(unsure, options, by_action, by_target) is None

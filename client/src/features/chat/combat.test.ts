@@ -36,6 +36,9 @@ describe('combat', () => {
     expect(unresolvedLine('Wren Ashfield')).toBe(
       "Wren Ashfield's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",
     );
+    expect(unresolvedLine('Fennick Quill', 'The Quay Watchman, with the Shortsword')).toBe(
+      "Fennick Quill can't reach The Quay Watchman with the Shortsword: no blow is struck.",
+    );
   });
 
   it("says a waiting line's move hasn't happened yet", () => {

@@ -14,6 +14,7 @@ from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-fo
     reformat_request,
     reformat_schema,
     speech_tag,
+    without_name_scraps,
 )
 from zephyrex.extensions.ai_chat.Structured import structured_runs  # type: ignore[import-not-found]
 
@@ -584,3 +585,13 @@ def test_whom_its_said_to_is_no_part_of_a_tags_length() -> None:
     parts = prose_parts('The thin dice man (to Fennick Quill): "You\'ve made a mistake."')
     assert [part["quoted"] for part in parts] == [False, True]
     assert speech_tag(parts, 0)
+
+
+def test_a_name_alone_as_a_sentence_is_no_part() -> None:
+    """scen184, 2026-12-12: "Brakka Ironmantle. Brakka Ironmantle, raises her warhammer" saved "Brakka Ironmantle
+    Ironmantle." as her action."""
+    parts = prose_parts("Brakka Ironmantle. Brakka Ironmantle, raises her warhammer and swings at his head.")
+    kept = without_name_scraps(parts, ["Brakka Ironmantle", "Brannoc Two-Fists"])
+    assert [part["text"] for part in kept] == ["Brakka Ironmantle, raises her warhammer and swings at his head."]
+    said = prose_parts('"Brakka Ironmantle."')
+    assert without_name_scraps(said, ["Brakka Ironmantle"]) == said

@@ -814,6 +814,7 @@ for (const [slug, script] of scripts) {
           speaker_character_id: string | null;
           swipes: string[];
           swipe_index: number | null;
+          channel: string | null;
         }[];
       }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
       // Read again each turn: someone the story brought in (the barkeep) is a person of the campaign from then on.
@@ -833,6 +834,7 @@ for (const [slug, script] of scripts) {
             role: row.role,
             speaker: row.speaker_character_id === null ? null : (nameOf.get(row.speaker_character_id) ?? null),
             text: textOf(row),
+            channel: row.channel,
           })),
         seatName,
         castNow.persons.map((one) => one.name),

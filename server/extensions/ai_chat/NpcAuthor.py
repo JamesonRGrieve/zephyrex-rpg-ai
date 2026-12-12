@@ -194,6 +194,11 @@ def credited_speaker(
             return person, None
     # A name the tag gives ("Old Hesk:") is theirs as written; a description ("the thin dice man") is a figure.
     if re.match(r"^(?:the|a|an)\s", phrase, re.IGNORECASE) is None:
+        # Only a name as names are written, each word capitalised ("Old Hesk", "Maud of the Weir"): "Then she says:"
+        # names no one.
+        joining = {"of", "the", "de", "van", "von", "du", "la"}
+        if any(not (word[:1].isupper() or word in joining) for word in phrase.split()):
+            return None, None
         return None, {"phrase": phrase, "name": phrase, "role": phrase.lower()}
     return None, _figure(phrase)
 

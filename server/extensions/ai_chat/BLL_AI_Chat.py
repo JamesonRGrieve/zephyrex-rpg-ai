@@ -193,6 +193,7 @@ from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-fo
     reformat_items,
     reformat_request,
     rendered_runs,
+    without_name_scraps,
 )
 from zephyrex.extensions.ai_chat.Regex import compile_find  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Remembering import forget_chat, memories_for  # type: ignore[import-not-found]
@@ -5394,7 +5395,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             started = time.monotonic()
             content: str | None
             if deciding:
-                parts = prose_parts(prose)
+                parts = without_name_scraps(prose_parts(prose), names)
                 state, label_asked = label_questions(parts, names)
                 # A few parts per call, the calls side by side (Self Hosted AI, 2026-12-04: one call per reply made the
                 # decision tier's p95 4.7 s and kept it on one GPU; split, they spread over both): each call reads the
@@ -5520,7 +5521,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         unsaid = {unlisted, str(REFORMAT["decide"]["no_one"]), None}
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         asked_of = [at for at, part in enumerate(parts, start=1) if part["quoted"]]
-        if wiki is None or all((answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid for at in asked_of):
+
+        def tag_of(at: int) -> Mapping[str, Any] | None:
+            """The speech tag just before the quotation numbered ``at``, in its paragraph ("The barrel-armed landlady
+            (to Fennick Quill):"), or None."""
+            tag = parts[at - 2] if at >= 2 else None
+            if tag is None or tag["quoted"] or tag["paragraph"] != parts[at - 1]["paragraph"]:
+                return None
+            return tag if credited_speaker(str(tag["text"]), []) != (None, None) else None
+
+        tagged = {at for at in asked_of if tag_of(at) is not None}
+        if wiki is None or (
+            not tagged and all((answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid for at in asked_of)
+        ):
             return answers
         world = context["world"]
         places = [
@@ -5564,12 +5577,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             return name
 
         for at, part in enumerate(parts, start=1):
-            if not part["quoted"] or (answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid:
+            if not part["quoted"]:
                 continue
-            # A tag naming who says it ("The thin dice man (to Fennick Quill):") settles it, no model asked: the person
-            # it names, by name or by how the party sees them, else the figure it describes made someone new.
-            tag = parts[at - 2] if at >= 2 else None
-            if tag is not None and not tag["quoted"] and tag["paragraph"] == part["paragraph"]:
+            # A tag naming who says it ("The thin dice man (to Fennick Quill):") settles it, whatever the model answered
+            # (scen184, 2026-12-12: "The barrel-armed landlady (to Fennick Quill): ..." was given to Fennick Quill, the
+            # seat, at 0.50, and saved as the narrator's): the person it names, by name or by how the party sees them,
+            # else the figure it describes made someone new.
+            tag = tag_of(at)
+            if tag is None and (answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid:
+                continue
+            if tag is not None:
                 person, described = credited_speaker(str(tag["text"]), known)
                 if person is not None:
                     name = str(person["name"])
