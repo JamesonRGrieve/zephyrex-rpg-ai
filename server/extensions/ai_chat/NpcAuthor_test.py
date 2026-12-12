@@ -145,8 +145,8 @@ def test_a_quotation_in_another_paragraph_offers_no_one_from_this_one() -> None:
 
 
 def test_a_tag_names_who_says_the_quotation() -> None:
-    """scen183, 2026-12-11: the narrator's "The thin dice man (to Fennick Quill): ..." and "The barrel-armed landlady (to
-    everyone): ..." were saved as its own lines."""
+    """scen183, 2026-12-11: the narrator's "The thin dice man (to Fennick Quill): ..." and "The barrel-armed landlady
+    (to everyone): ..." were saved as its own lines."""
     people = [
         {"id": "mags", "name": "Mags Thornbury", "unnamed_as": "the barrel-armed landlady"},
         {"id": "bran", "name": "Brannoc Two-Fists", "unnamed_as": "a half-orc dockhand"},

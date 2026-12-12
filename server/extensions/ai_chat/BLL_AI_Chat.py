@@ -5580,9 +5580,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     answers[f"speaker_{at}"] = {"choice": name, "probability": 1.0}
                     continue
                 if described is not None:
-                    name = made.get(described["role"]) or await newcomer(described, part)
-                    if name is not None:
-                        answers[f"speaker_{at}"] = {"choice": name, "probability": 1.0}
+                    credited = made.get(described["role"]) or await newcomer(described, part)
+                    if credited is not None:
+                        answers[f"speaker_{at}"] = {"choice": credited, "probability": 1.0}
                     continue
             if (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
                 continue
@@ -5609,9 +5609,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # Making a person is a large action: only on a confident pick (contract decide_certainty npc_needed).
             if figure is None or not certain(chosen, "npc_needed"):
                 continue
-            name = await newcomer(figure, part)
-            if name is not None:
-                answers[f"speaker_{at}"] = {"choice": name, "probability": chosen.get("probability")}
+            authored = await newcomer(figure, part)
+            if authored is not None:
+                answers[f"speaker_{at}"] = {"choice": authored, "probability": chosen.get("probability")}
         return answers
 
     async def _scene_moves(

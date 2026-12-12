@@ -862,9 +862,10 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             whom = aim_choices(answers, options, by_action)
             if len(whom) > 1:
                 return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="which target", choices=whom))
-            # Their line strikes at someone already down (scen183's jump-the-watchman, 2026-12-11: "attacks the watchman
-            # with his shortsword" at a watchman out of the fight, ten times; the turn stayed the seat's, the round never
-            # moved, and the fight never ended): the blow has no one to land on, so they hold and the order moves on.
+            # Their line strikes at someone already down (scen183's jump-the-watchman, 2026-12-11: "attacks the
+            # watchman with his shortsword" at a watchman out of the fight, ten times; the turn stayed the seat's, the
+            # round never moved, and the fight never ended): the blow has no one to land on, so they hold and the order
+            # moves on.
             if await self._at_the_fallen(requester, asked.encounter_id, line_text, options):
                 await passed()
                 return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the target is down"))
@@ -891,7 +892,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         name, alias, how the party sees them, or their name's last word ("the watchman" for The Quay Watchman), and
         none of the standing ones it could still strike."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-        from zephyrex.extensions.ai_chat.MapStep import _named  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.MapStep import _named
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id
 
         order_of = loaded_ability(self.model_registry, "rpg_combat", "encounter_order")
@@ -918,7 +919,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 *([entity["unnamed_as"]] if entity.get("unnamed_as") else []),
                 *last,
             ]
-            return _named(line, {"name": name, "aliases": aliases, "kind": entity.get("kind")})
+            return bool(_named(line, {"name": name, "aliases": aliases, "kind": entity.get("kind")}))
 
         targets = {str(one.get("person_id")) for one in options.get("targets") or []}
         fallen = [one for one in fighters if one.get("is_defeated") and named(one)]
