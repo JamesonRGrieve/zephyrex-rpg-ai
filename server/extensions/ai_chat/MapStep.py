@@ -7,6 +7,7 @@ The twin of client/src/features/world/mapStep.ts, held to contract/map-step-case
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -126,7 +127,7 @@ def names_place(text: str, place: str) -> bool:
     small = {"the", "a", "an", "of", "at", "in", "on", "to", "and", "by"}
     spans = [" ".join(words)] + [
         f"{first} {second}"
-        for first, second in zip(words, words[1:], strict=False)
+        for first, second in itertools.pairwise(words)
         if first not in small and second not in small
     ]
     return any(re.search(rf"\b{re.escape(span)}\b", told) for span in spans)
