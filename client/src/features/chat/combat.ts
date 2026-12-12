@@ -135,7 +135,8 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
     const feet = Reflect.get(moved, 'feet');
     const far = typeof feet === 'number' && feet > 0 ? ` ${feet} ft` : '';
     const who = targets.join(', ') || 'the target';
-    if (Reflect.get(moved, 'dashed') === true) return `${actor} dashes${far} toward ${who}, not yet in reach: no blow is struck.`;
+    if (Reflect.get(moved, 'dashed') === true)
+      return `${actor} dashes${far} toward ${who}, not yet in reach: no blow is struck.`;
     const rest: Record<string, unknown> = { ...result };
     delete rest.moved;
     return far === '' ? combatLine(actor, targets, rest) : `${actor} closes${far}. ${combatLine(actor, targets, rest)}`;
