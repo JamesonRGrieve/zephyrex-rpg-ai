@@ -20,6 +20,10 @@ VOICE: dict[str, Any] = CONTRACT["table"]["voice"]
 _LABEL = re.compile(r"^\s*([A-Z][\w'\u2019.-]*(?: [A-Z][\w'\u2019.-]*){0,4})\s*:\s+\S")
 
 
+# A quotation of two words or more, and what follows it in its line (up to 40 characters).
+_QUOTE_AFTER = re.compile(r"[\"\u201c][^\"\u201c\u201d\n]*\s[^\"\u201c\u201d\n]*[\"\u201d]([^\"\u201c\n]{0,40})")
+
+
 def _answer(text: str) -> str:
     from zephyrex.extensions.ai_chat.Prompt import story_text  # type: ignore[import-not-found]
 
@@ -28,7 +32,8 @@ def _answer(text: str) -> str:
 
 def table_voice_problem(text: str) -> dict[str, Any] | None:
     """``{kind: "npc", name}`` when the answer opens as a character (a ``Name:`` label other than the GM's
-    own), ``{kind: "assistant", name: None}`` when it opens as an assistant, else None."""
+    own), ``{kind: "assistant", name: None}`` when it opens as an assistant, ``{kind: "story", name: None}`` when it
+    tells the story with someone in it speaking, else None."""
     answer = _answer(text)
     first = next((line for line in answer.split("\n") if line.strip()), "")
     label = _LABEL.match(first)
@@ -38,6 +43,12 @@ def table_voice_problem(text: str) -> dict[str, Any] | None:
     opening = first.strip().lower()
     if any(opening.startswith(str(word)) for word in VOICE["assistant_openings"]):
         return {"kind": "assistant", "name": None}
+    # Someone in the story speaking (contract table.voice.$told): a quotation of two words or more with a speech verb
+    # just after it ("Four hours, maybe five," he says).
+    verbs = "|".join(re.escape(str(verb)) for verb in VOICE["told_verbs"])
+    for quoted in _QUOTE_AFTER.finditer(answer):
+        if re.search(rf"\b(?:{verbs})\b", quoted.group(1), re.IGNORECASE):
+            return {"kind": "story", "name": None}
     return None
 
 
@@ -45,6 +56,8 @@ def table_voice_note(problem: Mapping[str, Any]) -> str:
     """What the retry is told: the wrong voice, by name when it was a character."""
     if problem.get("kind") == "npc":
         return str(VOICE["npc_note"]).replace("{{name}}", str(problem.get("name") or "someone"))
+    if problem.get("kind") == "story":
+        return str(VOICE["told_note"])
     return str(VOICE["assistant_note"])
 
 

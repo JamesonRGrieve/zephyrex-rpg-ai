@@ -30,3 +30,4 @@ def test_story_voice(case: dict[str, Any]) -> None:
 def test_the_retry_names_the_wrong_voice() -> None:
     assert "Sergeant Horvec" in table_voice_note({"kind": "npc", "name": "Sergeant Horvec"})
     assert "assistant" in table_voice_note({"kind": "assistant", "name": None})
+    assert "story" in table_voice_note({"kind": "story", "name": None})

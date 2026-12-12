@@ -167,6 +167,37 @@ def speaking_figures(
     return found
 
 
+# A tag that names who says the quotation after it: "The thin dice man (to Fennick Quill):", "Mags:".
+_CREDIT_TAG = re.compile(r"^\s*([^():\"\u201c]{1,60}?)\s*(?:\([^)]*\))?\s*:\s*$")
+
+
+def credited_speaker(
+    tag: str, people: Sequence[Mapping[str, Any]]
+) -> tuple[Mapping[str, Any] | None, dict[str, str] | None]:
+    """Who a speech tag names (scen183, 2026-12-11: "The thin dice man (to Fennick Quill): ..." and "The barrel-armed
+    landlady (to everyone): ..." were saved as the narrator's): a person of ``people`` by name, or by every word of how
+    the party sees them (Mags Thornbury, "the barrel-armed landlady"), else the figure it describes ({phrase, name,
+    role}) to be made someone new; (None, None) when it is no tag."""
+    found = _CREDIT_TAG.match(tag)
+    if found is None:
+        return None, None
+    phrase = found.group(1).strip()
+    words = set(re.findall(r"[\w']+", _bare(phrase)))
+    if not words:
+        return None, None
+    for person in people:
+        if _bare(str(person.get("name") or "")) == _bare(phrase):
+            return person, None
+    for person in people:
+        seen = set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
+        if words <= seen:
+            return person, None
+    # A name the tag gives ("Old Hesk:") is theirs as written; a description ("the thin dice man") is a figure.
+    if re.match(r"^(?:the|a|an)\s", phrase, re.IGNORECASE) is None:
+        return None, {"phrase": phrase, "name": phrase, "role": phrase.lower()}
+    return None, _figure(phrase)
+
+
 def npc_writing(text: str) -> dict[str, str]:
     """The summary model's answer as the new person's fields (summary, description, personality, motive,
     voice, unnamed_as, gender), each "" where it said nothing; a plain answer is the summary."""

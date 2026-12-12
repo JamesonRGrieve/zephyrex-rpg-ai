@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
     NPC_AUTHOR,
     attackers,
+    credited_speaker,
     known_people,
     npc_figures,
     npc_writing,
@@ -141,3 +142,20 @@ def test_a_quotation_in_another_paragraph_offers_no_one_from_this_one() -> None:
     parts = prose_parts('The old fisherman mends his net.\n\n"Fine weather," someone mutters.')
     at = next(index for index, part in enumerate(parts) if part["quoted"])
     assert speaking_figures(parts, at, []) == []
+
+
+def test_a_tag_names_who_says_the_quotation() -> None:
+    """scen183, 2026-12-11: the narrator's "The thin dice man (to Fennick Quill): ..." and "The barrel-armed landlady (to
+    everyone): ..." were saved as its own lines."""
+    people = [
+        {"id": "mags", "name": "Mags Thornbury", "unnamed_as": "the barrel-armed landlady"},
+        {"id": "bran", "name": "Brannoc Two-Fists", "unnamed_as": "a half-orc dockhand"},
+    ]
+    person, figure = credited_speaker("The barrel-armed landlady (to everyone):", people)
+    assert person is not None and person["id"] == "mags" and figure is None
+    person, figure = credited_speaker("Brannoc Two-Fists:", people)
+    assert person is not None and person["id"] == "bran"
+    person, figure = credited_speaker("The thin dice man (to Fennick Quill):", people)
+    assert person is None
+    assert figure == {"phrase": "the thin dice man", "name": "The Thin Dice Man", "role": "thin dice man"}
+    assert credited_speaker("The rain hammers the shutters.", people) == (None, None)

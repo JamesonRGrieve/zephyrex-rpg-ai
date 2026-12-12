@@ -139,6 +139,7 @@ from zephyrex.extensions.ai_chat.NativeApis import (  # type: ignore[import-not-
 )
 from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
     NPC_AUTHOR,
+    credited_speaker,
     known_people,
     npc_entry,
     npc_figures,
@@ -5514,9 +5515,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ensure_person, the same one if the name is there), joins the cast, is put on the scene beside the seat, and is
         added to ``people`` and ``names`` so the labels credit them."""
         unlisted = str(REFORMAT["unlisted"])
+        # A quotation given to no one is someone's too (scen183, 2026-12-11: the thin dice man's credited line was
+        # labelled "no one" and saved as the narrator's).
+        unsaid = {unlisted, str(REFORMAT["decide"]["no_one"]), None}
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
         asked_of = [at for at, part in enumerate(parts, start=1) if part["quoted"]]
-        if wiki is None or all((answers.get(f"speaker_{at}") or {}).get("choice") != unlisted for at in asked_of):
+        if wiki is None or all((answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid for at in asked_of):
             return answers
         world = context["world"]
         places = [
@@ -5537,8 +5541,49 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         chats = self._manager(ChatManager)
         made: dict[str, str] = {}
         answers = dict(answers)
+        async def newcomer(figure: Mapping[str, str], part: Mapping[str, Any]) -> str | None:
+            """The figure made a person of the campaign (the same one if the name is there), in the cast and on the
+            scene beside the seat, and added to those the labels may credit: their name, or None if refused."""
+            description = " ".join(
+                str(one["text"]) for one in parts if one["paragraph"] == part["paragraph"] and not one["quoted"]
+            )
+            person = await ensure_person(self.model_registry, requester, wiki, figure["name"], description)
+            if person is None:
+                return None
+            person_id, name = str(person["id"]), str(person.get("name") or figure["name"])
+            cast = list(chats.get(id=chat.id).character_ids or [])
+            if person_id not in cast:
+                chats.update(chat.id, character_ids=[*cast, person_id])
+            await place_in_scene(self.model_registry, requester, wiki, person_id, context.get("playing_id"))
+            people.append({"id": person_id, "name": name})
+            known.append({"id": person_id, "name": name})
+            if name not in names:
+                names.append(name)
+            made[figure["role"]] = name
+            return name
+
         for at, part in enumerate(parts, start=1):
-            if not part["quoted"] or (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
+            if not part["quoted"] or (answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid:
+                continue
+            # A tag naming who says it ("The thin dice man (to Fennick Quill):") settles it, no model asked: the person
+            # it names, by name or by how the party sees them, else the figure it describes made someone new.
+            tag = parts[at - 2] if at >= 2 else None
+            if tag is not None and not tag["quoted"] and tag["paragraph"] == part["paragraph"]:
+                person, described = credited_speaker(str(tag["text"]), known)
+                if person is not None:
+                    name = str(person["name"])
+                    if all(str(one["id"]) != str(person["id"]) for one in people):
+                        people.append({"id": str(person["id"]), "name": name})
+                    if name not in names:
+                        names.append(name)
+                    answers[f"speaker_{at}"] = {"choice": name, "probability": 1.0}
+                    continue
+                if described is not None:
+                    name = made.get(described["role"]) or await newcomer(described, part)
+                    if name is not None:
+                        answers[f"speaker_{at}"] = {"choice": name, "probability": 1.0}
+                    continue
+            if (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
                 continue
             figures = speaking_figures(parts, at - 1, known, places)
             again = next((made[one["role"]] for one in figures if one["role"] in made), None)
@@ -5563,23 +5608,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # Making a person is a large action: only on a confident pick (contract decide_certainty npc_needed).
             if figure is None or not certain(chosen, "npc_needed"):
                 continue
-            description = " ".join(
-                str(one["text"]) for one in parts if one["paragraph"] == part["paragraph"] and not one["quoted"]
-            )
-            person = await ensure_person(self.model_registry, requester, wiki, figure["name"], description)
-            if person is None:
-                continue
-            person_id, name = str(person["id"]), str(person.get("name") or figure["name"])
-            cast = list(chats.get(id=chat.id).character_ids or [])
-            if person_id not in cast:
-                chats.update(chat.id, character_ids=[*cast, person_id])
-            await place_in_scene(self.model_registry, requester, wiki, person_id, context.get("playing_id"))
-            people.append({"id": person_id, "name": name})
-            known.append({"id": person_id, "name": name})
-            if name not in names:
-                names.append(name)
-            made[figure["role"]] = name
-            answers[f"speaker_{at}"] = {"choice": name, "probability": chosen.get("probability")}
+            name = await newcomer(figure, part)
+            if name is not None:
+                answers[f"speaker_{at}"] = {"choice": name, "probability": chosen.get("probability")}
         return answers
 
     async def _scene_moves(

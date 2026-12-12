@@ -106,6 +106,10 @@ export function shownText(text: string, cast: readonly NamedPerson[]): string {
       if (lead !== undefined && trail !== undefined && describes(text.slice(Math.max(0, start - 40), start), described))
         return '';
       const before = text.slice(0, at).replace(/[\s"“(*_]+$/u, '');
+      // After a possessive the owner already says whose, so the description's article goes (scen183: "Ysolde Varrin's
+      // the wet-cloaked rivermen"). Naming.py's twin.
+      if (/['\u2019]s$/u.test(before) && text.slice(before.length, at).trim() === '')
+        return `${lead ?? ''}${described.replace(/^(?:the|a|an)\s+/iu, '')}${trail ?? ''}`;
       const told = before === '' || '.!?:\n'.includes(before.slice(-1)) ? caption(described) : described;
       return `${lead ?? ''}${told}${trail ?? ''}`;
     },

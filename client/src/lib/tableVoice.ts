@@ -10,11 +10,13 @@ import { REASONING, TABLE } from '~/contract';
 import { splitReasoning } from '~/features/prompt/assemble';
 
 export interface TableVoiceProblem {
-  kind: 'npc' | 'assistant';
+  kind: 'npc' | 'assistant' | 'story';
   name: string | null;
 }
 
 const LABEL = /^\s*([A-Z][\w'’.-]*(?: [A-Z][\w'’.-]*){0,4})\s*:\s+\S/u;
+// A quotation of two words or more, and what follows it in its line (up to 40 characters). TableVoice.py's twin.
+const QUOTE_AFTER = /["\u201c][^"\u201c\u201d\n]*\s[^"\u201c\u201d\n]*["\u201d]([^"\u201c\n]{0,40})/gu;
 
 /** The answer's problem: opening as a character (a `Name:` label other than the GM's own) or as an assistant. */
 export function tableVoiceProblem(text: string): TableVoiceProblem | null {
@@ -26,14 +28,22 @@ export function tableVoiceProblem(text: string): TableVoiceProblem | null {
   if (label?.[1] !== undefined && !allowed.has(label[1].toLowerCase())) return { kind: 'npc', name: label[1] };
   const opening = first.trim().toLowerCase();
   if (TABLE.voice.assistant_openings.some((word) => opening.startsWith(word))) return { kind: 'assistant', name: null };
+  // Someone in the story speaking (contract table.voice.$told): a quotation with a speech verb just after it.
+  const verbs = new RegExp(`\\b(?:${TABLE.voice.told_verbs.map(escaped).join('|')})\\b`, 'iu');
+  for (const quoted of answer.matchAll(QUOTE_AFTER)) {
+    if (verbs.test(quoted[1] ?? '')) return { kind: 'story', name: null };
+  }
   return null;
+}
+
+function escaped(word: string): string {
+  return word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 }
 
 /** What the retry is told: the wrong voice, by name when it was a character. */
 export function tableVoiceNote(problem: TableVoiceProblem): string {
-  return problem.kind === 'npc'
-    ? TABLE.voice.npc_note.replaceAll('{{name}}', problem.name ?? 'someone')
-    : TABLE.voice.assistant_note;
+  if (problem.kind === 'npc') return TABLE.voice.npc_note.replaceAll('{{name}}', problem.name ?? 'someone');
+  return problem.kind === 'story' ? TABLE.voice.told_note : TABLE.voice.assistant_note;
 }
 
 /**

@@ -179,3 +179,35 @@ def test_a_fight_the_vtt_says_is_over_by_its_sides_is_ended_with_nothing_read(mo
     standing = {**sides, "over_by_sides": False, "over_reason": None}
     assert asyncio.run(combat._over(asked, SimpleNamespace(id="chat"), "gm", "enc-sides", standing)) is False
     assert ended == ["enc-sides"]
+
+
+def test_a_seat_line_at_only_the_fallen_is_a_held_turn(monkeypatch: Any) -> None:
+    # scen183's jump-the-watchman, 2026-12-11: "attacks the watchman with his shortsword" at The Quay Watchman, out of
+    # the fight, ten times over; the turn stayed the seat's and the fight never ended.
+    import asyncio
+
+    order = {
+        "combatants": [
+            {"person_id": "watch", "name": "The Quay Watchman", "is_defeated": True},
+            {"person_id": "mags", "name": "Mags Thornbury", "is_defeated": False},
+        ]
+    }
+
+    async def read(*_args: Any) -> dict[str, Any]:
+        return order
+
+    monkeypatch.setattr("zephyrex.extensions.AbstractExtensionProvider.loaded_ability", lambda *_: object())
+    monkeypatch.setattr(BLL_AI_Combat, "_called", lambda _ability, *args: read(*args))
+    monkeypatch.setattr(
+        "zephyrex.extensions.ai_chat.WikiReads.world_entities_by_id",
+        lambda *_: [{"id": "mags", "name": "Mags Thornbury", "unnamed_as": "the barrel-armed landlady"}],
+    )
+    turn = BLL_AI_Combat.CombatTurnManager.__new__(BLL_AI_Combat.CombatTurnManager)
+    turn.model_registry = None
+    targets = {"targets": [{"person_id": "mags", "name": "Mags Thornbury", "hostile": True}]}
+    fallen = asyncio.run(turn._at_the_fallen("gm", "enc", "Attacks the watchman with his shortsword", targets))
+    assert fallen is True
+    # One still standing that the line names is struck at, not held.
+    both = "Attacks the watchman, then Mags Thornbury"
+    assert asyncio.run(turn._at_the_fallen("gm", "enc", both, targets)) is False
+    assert asyncio.run(turn._at_the_fallen("gm", "enc", "Looks around the quay", targets)) is False

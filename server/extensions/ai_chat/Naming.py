@@ -116,6 +116,11 @@ def shown_text(text: str, cast: Sequence[Mapping[str, Any]]) -> str:
         if lead and trail and _describes(text[max(0, match.start() - 40) : match.start()], described):
             return ""
         before = re.sub(r"[\s\"“(*_]+$", "", text[:at])
+        # After a possessive the owner already says whose, so the description's article goes (scen183's
+        # jump-the-watchman, 2026-12-11: "Ysolde Varrin's Rivermen" was shown as "Ysolde Varrin's the wet-cloaked
+        # rivermen").
+        if re.search(r"['\u2019]s$", before) and text[len(before) : at].strip() == "":
+            return lead + re.sub(r"^(?:the|a|an)\s+", "", described, flags=re.IGNORECASE) + trail
         return lead + (caption(described) if before == "" or before[-1] in ".!?:\n" else described) + trail
 
     return pattern.sub(swap, text)

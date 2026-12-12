@@ -37,6 +37,11 @@ describe('storyFaults', () => {
     expect(faultsOf([line('a', 'narrator', null, said)], [said])).toEqual(['a: a line said again']);
   });
 
+  it('leaves the seat’s own line, said again, to the player', () => {
+    const said = 'Quentin Ashford attacks the watchman with his shortsword';
+    expect(faultsOf([line('a', 'character', 'Quentin Ashford', said)], [said])).toEqual([]);
+  });
+
   it('finds the narrator walking the seat out of the scene', () => {
     const said = 'The fog swallows the Halloway house as you descend the front steps.';
     expect(faultsOf([line('a', 'narrator', null, said)])).toEqual(['a: the narrator acts for the seat']);

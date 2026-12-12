@@ -172,7 +172,10 @@ def speech_tag(parts: Sequence[Mapping[str, Any]], index: int) -> bool:
     its own paragraph ("The barrel-armed landlady: "She saves me…""), the speaker named and the speech to follow.
     Run101's maelis (chat 8ba28ee9, 2026-12-05): that colon line was kept as the GM's own line before Mags's speech."""
     part = parts[index]
-    if part["quoted"] or len(str(part["text"]).split()) > int(REFORMAT["decide"]["tag_max_words"]):
+    # Whom it's said to is no part of the tag's length (scen183, 2026-12-11: "The thin dice man (to Fennick Quill):" was
+    # read as speech of its own, and the line after it saved as the narrator's).
+    said = re.sub(r"\([^)]*\)", " ", str(part["text"]))
+    if part["quoted"] or len(said.split()) > int(REFORMAT["decide"]["tag_max_words"]):
         return False
     after = parts[index + 1] if index + 1 < len(parts) else None
     if (

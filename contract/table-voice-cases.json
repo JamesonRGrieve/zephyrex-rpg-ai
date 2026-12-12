@@ -44,6 +44,19 @@
         "kind": "assistant",
         "name": null
       }
+    },
+    {
+      "name": "the story told in the answer (scen183's ooc-dawn, 2026-12-11)",
+      "answer": "The innkeeper's eyes flick up to the window. He glances at the water clock on the mantel. \"Four hours, maybe five,\" he says, wiping his hands on his apron.",
+      "problem": {
+        "kind": "story",
+        "name": null
+      }
+    },
+    {
+      "name": "a recap quoting what someone said earlier is the GM's own voice",
+      "answer": "Ysolde told you \"meet me at the Customs House at dawn\" before she left. The dawn bell is about four hours off.",
+      "problem": null
     }
   ],
   "story_cases": [

@@ -9,9 +9,11 @@ from typing import Any
 from zephyrex.extensions.ai_chat.Reformat import (  # type: ignore[import-not-found]
     faithful,
     grounded,
+    prose_parts,
     reformat_items,
     reformat_request,
     reformat_schema,
+    speech_tag,
 )
 from zephyrex.extensions.ai_chat.Structured import structured_runs  # type: ignore[import-not-found]
 
@@ -575,3 +577,10 @@ def test_emphasis_inside_a_quotation_stays_the_speakers_words() -> None:
     told = marks_apart('*She sighs.* "Bad cop doesn\'t mean *useless* cop."', people, "m")
     assert told.split("\n") == ["She sighs.", '"Bad cop doesn\'t mean useless cop."']
     assert "Inspector Mira Kettle useless" not in told
+
+
+def test_whom_its_said_to_is_no_part_of_a_tags_length() -> None:
+    """scen183, 2026-12-11: "The thin dice man (to Fennick Quill):" was read as speech of its own."""
+    parts = prose_parts('The thin dice man (to Fennick Quill): "You\'ve made a mistake."')
+    assert [part["quoted"] for part in parts] == [False, True]
+    assert speech_tag(parts, 0)

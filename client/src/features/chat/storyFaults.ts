@@ -71,8 +71,9 @@ export function storyFaults(
     // "I'm cutting this scene short as it's derailing the roleplay" in Delphine's mouth (2026-12-11).
     if (metaBreak(line.text) !== null) add('out of the story');
     // The same line again, word for word (the Ilsa loop, 2026-12-11; run104's retold narration).
+    // The seat's own line is the player's to repeat (scen183's jump-the-watchman: the same attack, round after round).
     const said = line.text.trim();
-    if (said.length > 20 && seen.has(said)) add('a line said again');
+    if (said.length > 20 && seen.has(said) && (seat === null || line.speaker !== seat)) add('a line said again');
     seen.add(said);
     // "The fog swallows the Halloway house as you descend the front steps." (2026-12-11).
     if (line.role === 'narrator' && seat !== null && seatCut(line.text, seat) !== line.text)

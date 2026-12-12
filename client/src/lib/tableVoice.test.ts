@@ -14,5 +14,6 @@ describe('tableVoiceProblem (contract/table-voice-cases.json)', () => {
   it('names the wrong voice in the retry', () => {
     expect(tableVoiceNote({ kind: 'npc', name: 'Sergeant Horvec' })).toContain('Sergeant Horvec');
     expect(tableVoiceNote({ kind: 'assistant', name: null })).toContain('assistant');
+    expect(tableVoiceNote({ kind: 'story', name: null })).toContain('story');
   });
 });
