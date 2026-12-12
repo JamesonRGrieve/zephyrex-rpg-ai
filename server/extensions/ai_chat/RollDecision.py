@@ -85,6 +85,19 @@ def roll_questions(
     return questions, picks
 
 
+def kind_tests(roll: Mapping[str, Any], kind: str) -> dict[str, Any]:
+    """The test question asked among only the tests the gate's kind is made with (contract decide_roll.kind_tests;
+    scen187, 2026-12-12: a strongroom lock the gate read at 0.98 rolled Stealth among every test). Only the system's own
+    tests: a kind none of whose tests the system has keeps the question as it was."""
+    fits = list(DECIDE_ROLL["kind_tests"].get(kind) or [])
+    criteria = roll["criteria"]
+    if isinstance(criteria, Mapping):
+        narrowed: Any = {name: criteria[name] for name in fits if name in criteria}
+    else:
+        narrowed = [name for name in fits if name in list(criteria)]
+    return {**roll, "criteria": narrowed} if narrowed else dict(roll)
+
+
 def roll_pick(
     answers: Mapping[str, Any] | None,
     picks: Mapping[str, Mapping[str, str]],

@@ -127,3 +127,23 @@ def test_every_kind_is_a_rule_or_an_everyday_one_and_only_the_rules_roll() -> No
         answers = {"gate": {"choice": kind, "probability": 0.9}, "roll": {"choice": "Perception"}}
         rolled = (roll_pick(answers, picks, OPTIONS) or {}).get("kind") == "test"
         assert rolled == (kind not in ordinary), kind
+
+
+def test_the_test_is_asked_among_those_the_kind_is_made_with() -> None:
+    # scen187, 2026-12-12: a strongroom lock the gate read at 0.98 rolled Stealth among every test.
+    from zephyrex.extensions.ai_chat.RollDecision import kind_tests
+
+    options = {
+        "characteristics": [{"name": "Dexterity", "slug": "dex"}, {"name": "Wisdom", "slug": "wis"}],
+        "skills": [{"name": "Stealth", "slug": "stealth"}, {"name": "Investigation", "slug": "investigation"}],
+        "difficulties": [{"slug": "medium"}],
+    }
+    questions, _picks = roll_questions(options, "mechanical", "Fennick Quill")
+    lock = kind_tests(questions["roll"], "picking or forcing a lock")
+    assert list(lock["criteria"]) == ["Dexterity", "Investigation"]
+    assert lock["instructions"] == questions["roll"]["instructions"]
+    # A kind the system has none of the tests for is asked over all of them, as before.
+    assert list(kind_tests(questions["roll"], "performing for a crowd")["criteria"]) == list(
+        questions["roll"]["criteria"]
+    )
+    assert list(kind_tests(questions["roll"], "no such kind")["criteria"]) == list(questions["roll"]["criteria"])

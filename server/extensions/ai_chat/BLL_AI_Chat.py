@@ -120,7 +120,11 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.Naming import described_people, seen_by_description  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import (  # type: ignore[import-not-found]
+    described_people,
+    seen_by_description,
+)
+from zephyrex.extensions.ai_chat.Naming import shown_text as sighted_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
     NARRATOR_STYLE,
     may_narrate,
@@ -204,6 +208,7 @@ from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-no
     advantage_question,
     is_attempt,
     is_speech,
+    kind_tests,
     roll_pick,
     roll_questions,
 )
@@ -514,6 +519,20 @@ def told_lines(context: Mapping[str, Any]) -> list[str]:
     people = [*([persona] if persona else []), *(context.get("cast") or [])]
     lines = [str(one_line(str(person.get("description") or ""))) for person in people]
     return [line for line in [*rolls, *lines] if line.strip()]
+
+
+def as_seen(context: Mapping[str, Any], lines: Sequence[str]) -> list[str]:
+    """The story's lines, and each again as the narrator was shown it, a stranger by how they look (Naming.shown_text):
+    what a reply retells is matched in the words it saw (scen187's combat-tray, 2026-12-12: "The half-orc dockhand's
+    eyes roll back in his head." retold three rounds running, unmatched against the stored "Brannoc Two-Fists's ...")."""
+    naming = list(context.get("naming") or [])
+    if not naming:
+        return list(lines)
+    out: list[str] = []
+    for line in lines:
+        shown = str(sighted_text(line, naming))
+        out.extend([line, shown] if shown != line else [line])
+    return out
 
 
 class ChatChecks(PlainModel):
@@ -4925,6 +4944,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             answers = await self._decide("needs_roll", asked, turn_only, {"gate": questions["gate"]})
             # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
             if (answers or {}).get("gate") and roll_pick(answers, picks, options, mode) is None:
+                # Which test, among those the kind is made with (RollDecision.kind_tests).
+                kind = str(((answers or {}).get("gate") or {}).get("choice") or "")
+                rest = {**rest, "roll": kind_tests(rest["roll"], kind)} if "roll" in rest else rest
                 answers = {**(answers or {}), **((await self._decide("needs_roll", asked, state, rest)) or {})}
         else:
             answers = await self._decide("needs_roll", asked, state, questions)
@@ -5559,7 +5581,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             items = grounded(items, prose, described, seat_name)
             # Nothing retold, as in a structured turn (_save_structured's fresh_items): build96's Tavern Start saved the
             # narrator re-telling Fennick's own lines and the opening's beats word for word.
-            items = fresh_items(items, [str(turn["content"]) for turn in story_turns], told_lines(context))
+            items = fresh_items(
+                items, as_seen(context, [str(turn["content"]) for turn in story_turns]), told_lines(context)
+            )
             if not items:
                 return {"reformatted": False, "reason": RETOLD, "runs": [], "cut": False}
             result = structured_runs(items, people, seat_name)
@@ -6535,7 +6559,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
         within = partial_items(items.text)[: int(VOICE_GUARD["runaway"]["max_items"])]
-        result = structured_runs(fresh_items(within, earlier, told_lines(context)), people, seat_name, latest)
+        result = structured_runs(
+            fresh_items(within, as_seen(context, earlier), told_lines(context)), people, seat_name, latest
+        )
         if asked.mode != "narrate":
             # A voice writes for itself alone (the operator: no character writes for the others).
             result = {**result, "runs": [run for run in result["runs"] if run["speaker_id"] == context["speaker_id"]]}
