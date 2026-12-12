@@ -1241,20 +1241,53 @@
     "$kind_tests": "Which of the system's tests each gate kind is asked among, once the gate says it rolls (scen187, 2026-12-12: the gate read a strongroom lock at 0.98 and a lockbox's trap search as a lock, then the test question, over every test, picked Stealth for both). Only the system's own tests are asked; a kind none of whose tests the system has is asked over all of them, as before.",
     "kind_tests": {
       "sneaking or hiding": ["Stealth", "Dexterity"],
-      "picking or forcing a lock": ["Dexterity", "Sleight of Hand", "Investigation", "Strength", "Athletics"],
-      "searching for something hidden": ["Investigation", "Perception", "Intelligence", "Wisdom"],
+      "picking or forcing a lock": [
+        "Dexterity",
+        "Sleight of Hand",
+        "Investigation",
+        "Strength",
+        "Athletics"
+      ],
+      "searching for something hidden": [
+        "Investigation",
+        "Perception",
+        "Intelligence",
+        "Wisdom"
+      ],
       "watching or listening unseen": ["Perception", "Stealth", "Wisdom"],
       "following tracks": ["Survival", "Perception", "Wisdom"],
-      "a hard climb, jump, swim, trip or shove": ["Athletics", "Acrobatics", "Strength", "Dexterity"],
+      "a hard climb, jump, swim, trip or shove": [
+        "Athletics",
+        "Acrobatics",
+        "Strength",
+        "Dexterity"
+      ],
       "reading someone's motives": ["Insight", "Wisdom"],
-      "asking for something free or a favour": ["Persuasion", "Deception", "Charisma"],
-      "talking someone out of a fight": ["Persuasion", "Intimidation", "Charisma"],
-      "talking past a guard or gatekeeper": ["Persuasion", "Deception", "Intimidation", "Charisma"],
+      "asking for something free or a favour": [
+        "Persuasion",
+        "Deception",
+        "Charisma"
+      ],
+      "talking someone out of a fight": [
+        "Persuasion",
+        "Intimidation",
+        "Charisma"
+      ],
+      "talking past a guard or gatekeeper": [
+        "Persuasion",
+        "Deception",
+        "Intimidation",
+        "Charisma"
+      ],
       "lying or bluffing": ["Deception", "Charisma"],
       "threatening": ["Intimidation", "Charisma"],
       "slipping something unseen": ["Sleight of Hand", "Dexterity"],
       "a feat of strength": ["Athletics", "Strength"],
-      "persuading someone who may refuse": ["Persuasion", "Deception", "Charisma"],
+      "persuading someone who may refuse": [
+        "Persuasion",
+        "Deception",
+        "Charisma"
+      ],
       "performing for a crowd": ["Performance", "Charisma"]
     },
     "narrative_roll_kinds": [
@@ -2061,7 +2094,13 @@
     "$comment": "What a roll is for and what each way it falls brings, said before the dice (the operator's Missing Merchant feedback, 2026-12-11: \"We have no idea what they're rolling for. What's the goal?\" and \"The outcomes must be stated before the roll, then acted on. Failure and success thresholds including crit fail and nat 20.\"). The summary model writes the goal and the four outcomes from the story; the threshold is the VTT's DC and the natural 1 and 20 are the die's, never a model's. The roll line then names the outcome that came, and the narrator tells it (roll_told). features/chat/rollStakes.ts, ai_chat/RollStakes.py.",
     "prompt": "{{name}} is about to make a {{label}} roll. From the story below and {{name}}'s latest line, say what the roll decides. Answer with JSON only: {\"goal\": what {{name}} is trying to do, a short phrase starting with a verb (\"talk the barkeep out of calling the watch\"), \"success\": what happens if it succeeds, \"failure\": what happens if it fails, \"critical_failure\": what a natural 1 brings, worse than a failure, \"critical_success\": what a natural 20 brings, better than a success}. Each outcome one short sentence in the present tense, about the story's people and places only. Never decide the roll, never name a number or a rule, and never write what {{name}} says or feels.",
     "window_lines": 24,
-    "keys": ["goal", "success", "failure", "critical_failure", "critical_success"]
+    "keys": [
+      "goal",
+      "success",
+      "failure",
+      "critical_failure",
+      "critical_success"
+    ]
   },
   "freeform": {
     "$comment": "A freeform character, developed during play (the operator, 2026-11-22: \"a 'Freeform Character' that lets the character be developed during play (narrative mode only)\"): the GM fills in the seat's person from what the story has established, never a backstory of its own, after a session ends and when the client asks (every few rounds). A person is freeform when the wiki marks them so (freeform, or a Freeform tag), or by the summary the start screen gives them.",

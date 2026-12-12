@@ -2449,9 +2449,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // What the roll is for and what each way it falls brings, said before the dice (the operator's Missing Merchant
         // feedback, 2026-12-11: "The outcomes must be stated before the roll, then acted on"): the goal and outcomes
         // the summary model's, the DC the VTT's. Without them the roll is told as before.
-        const stakes = roll.kind === 'test' ? await during('Setting the stakes', rollStakes(chat.id, line.id, actor, roll.label)) : null;
+        const stakes =
+          roll.kind === 'test' ? await during('Setting the stakes', rollStakes(chat.id, line.id, actor, roll.label)) : null;
         if (superseded()) return false;
-        const threshold = stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
+        const threshold =
+          stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
         let rollParent = line.id;
         if (stakes !== null && threshold !== null) {
           const said = await append({
@@ -2609,9 +2611,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const who = castById.get(member)?.name ?? 'The character';
           let text: string;
           // The stakes before the dice here too (the operator's Missing Merchant feedback, 2026-12-11).
-          const stakes = roll.kind === 'test' ? await during('Setting the stakes', rollStakes(chat.id, parent.id, member, roll.label)) : null;
+          const stakes =
+            roll.kind === 'test'
+              ? await during('Setting the stakes', rollStakes(chat.id, parent.id, member, roll.label))
+              : null;
           if (superseded()) return;
-          const threshold = stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
+          const threshold =
+            stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
           if (stakes !== null && threshold !== null) {
             const said = await append({
               chat_id: chat.id,

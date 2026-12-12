@@ -440,12 +440,16 @@ def echo_of(text: str, line: str) -> bool:
     return echoes(text, [line], float(CONTRACT["structured"]["echo_overlap"]))
 
 
-_ROLL_LABEL = r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(?: \([a-z ]+\))?(?:, with (?:advantage|disadvantage))?\."
+_ROLL_LABEL = (
+    r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(?: \([a-z ]+\))?(?:, with (?:advantage|disadvantage))?\."
+)
 _ROLL_RESULT = r"Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\."
 # The stakes said before the dice (features/chat/rollStakes.ts stakesLine).
 _STAKES = r"[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*"
 # A label alone only with its difficulty: "Bram: Fine." is a line of the story.
-_ROLL_LABEL_ALONE = r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."
+_ROLL_LABEL_ALONE = (
+    r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."
+)
 _ROLL_ECHO = re.compile(
     rf"\s*(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES})(?: As stated: [^\n]*)?\s*"
 )

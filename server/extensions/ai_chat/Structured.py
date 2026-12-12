@@ -233,7 +233,12 @@ def structured_runs(
         whole = str(item["text"]).strip()
         # A beat that only echoes the person's own latest line is no answer to it.
         # Nor one that repeats the prompt's own instructions (VoiceGuard.instruction_echo).
-        if not whole or instruction_echo(whole) or roll_echo(whole) or (kind != "say" and latest and echo_of(whole, latest)):
+        if (
+            not whole
+            or instruction_echo(whole)
+            or roll_echo(whole)
+            or (kind != "say" and latest and echo_of(whole, latest))
+        ):
             continue
         said = None if kind == "narrate" else (str(item["fields"].get("speaker") or "").strip() or None)
         if said is not None and seat_name and _same(said, seat_name):

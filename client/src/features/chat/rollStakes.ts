@@ -65,10 +65,9 @@ export async function rollStakes(
 
 /** The VTT's threshold for a test of `personId` at `difficulty` (the pack's default when null). */
 export async function testThreshold(personId: string, difficulty: string | null): Promise<Threshold> {
-  const options = Object(Reflect.get(Object(await post('/v1/dice/test-options', { options: { person_id: personId } })), 'options')) as Record<
-    string,
-    unknown
-  >;
+  const options = Object(
+    Reflect.get(Object(await post('/v1/dice/test-options', { options: { person_id: personId } })), 'options'),
+  ) as Record<string, unknown>;
   const wanted = difficulty ?? text(options.default_difficulty);
   const levels = Array.isArray(options.difficulties) ? (options.difficulties as Record<string, unknown>[]) : [];
   const level = levels.find((one) => one.slug === wanted);

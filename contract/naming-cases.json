@@ -241,7 +241,11 @@
     "cast": [
       { "name": "The Barkeep", "unnamed_as": "a stranger", "known": false },
       { "name": "Maren Thole", "unnamed_as": "a stranger", "known": false },
-      { "name": "The Boy's Father", "unnamed_as": "a farmer pushing a handcart", "known": false }
+      {
+        "name": "The Boy's Father",
+        "unnamed_as": "a farmer pushing a handcart",
+        "known": false
+      }
     ],
     "shown": [
       ["The Barkeep", "The Barkeep"],

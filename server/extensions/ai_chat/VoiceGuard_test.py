@@ -120,5 +120,5 @@ def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:
     from zephyrex.extensions.ai_chat.VoiceGuard import roll_echo
 
     assert not roll_echo("The dice rattle across the table and the barkeep laughs.")
-    assert not roll_echo("Mira Kettle: \"We rolled into town at dawn.\"")
+    assert not roll_echo('Mira Kettle: "We rolled into town at dawn."')
     assert not roll_echo("Bram Holloway: Fine.")
