@@ -25,6 +25,11 @@ def test_parsing_lines(case: dict[str, Any]) -> None:
     assert parse_player_lines(case["text"], CASES["people"]) == case["items"]
 
 
+def test_a_heading_in_how_the_party_sees_someone_unnamed_is_theirs() -> None:
+    alias = CASES["alias_parse_case"]
+    assert parse_player_lines(alias["text"], alias["people"]) == alias["items"]
+
+
 def test_formatting_what_it_parses() -> None:
     assert format_player_lines(CASES["format_case"]["items"], CASES["people"]) == CASES["format_case"]["text"]
     owned = CASES["possessive_format_case"]

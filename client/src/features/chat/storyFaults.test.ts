@@ -37,6 +37,11 @@ describe('storyFaults', () => {
     expect(faultsOf([line('a', 'narrator', null, said)], [said])).toEqual(['a: a line said again']);
   });
 
+  it('leaves a scene banner shown again on a return to the scene (scen189, 2026-12-12)', () => {
+    const banner = '[location: The Leaning Lantern | Harrowgate]';
+    expect(faultsOf([line('a', 'narrator', null, banner)], [banner])).toEqual([]);
+  });
+
   it('leaves the VTT’s own roll lines out', () => {
     expect(faultsOf([{ ...line('a', 'narrator', 'Tobin Reddle', 'Tobin Reddle holds.'), channel: 'roll' }])).toEqual([]);
   });

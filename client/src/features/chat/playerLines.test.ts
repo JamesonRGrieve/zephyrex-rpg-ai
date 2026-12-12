@@ -18,6 +18,10 @@ describe('the structured lines cases both twins run', () => {
   it.each(cases.parse_cases)('$name', ({ text, items }) => {
     expect(parsePlayerLines(text, cases.people)).toEqual(items);
   });
+  it('reads a heading in how the party sees someone unnamed as theirs', () => {
+    const alias = cases.alias_parse_case;
+    expect(parsePlayerLines(alias.text, alias.people)).toEqual(alias.items);
+  });
   it('formats what it parses', () => {
     expect(formatPlayerLines(cases.format_case.items as PlayerLine[], cases.people)).toBe(cases.format_case.text);
     const owned = cases.possessive_format_case;

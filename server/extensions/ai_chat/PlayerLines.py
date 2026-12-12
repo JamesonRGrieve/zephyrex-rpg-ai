@@ -20,7 +20,8 @@ PLAYER_LINES: dict[str, Any] = CONTRACT["player_lines"]
 
 
 def _forms(people: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
-    """Each person's name forms, longest first: the full name, and a first name unique among them."""
+    """Each person's name forms, longest first: the full name, each alias whole (how the party sees them unnamed:
+    Naming.described_people), and a first name unique among them."""
     firsts: dict[str, int] = {}
     for person in people:
         first = (str(person["name"]).strip().split() or [""])[0].lower()
@@ -31,6 +32,10 @@ def _forms(people: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
         if not full:
             continue
         found.append((full, str(person["id"])))
+        # scen189, 2026-12-12: "The thin dice man (to everyone): ..." in Mags's reply, Tobin Reddle's line, saved as the
+        # narrator's.
+        aliases = [str(alias).strip() for alias in person.get("aliases") or []]
+        found.extend((alias, str(person["id"])) for alias in aliases if alias)
         first = full.split()[0]
         if (
             first != full

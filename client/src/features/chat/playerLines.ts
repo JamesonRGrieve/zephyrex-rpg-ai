@@ -23,9 +23,10 @@ export interface PlayerLine {
   text: string;
 }
 
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; aliases?: readonly string[] };
 
-/** Each person's name forms, longest first: the full name, and a first name unique among them. */
+/** Each person's name forms, longest first: the full name, each alias whole (how the party sees them unnamed:
+ * Naming.described_people), and a first name unique among them. */
 function forms(people: readonly Person[]): { form: string; id: string }[] {
   const firsts = new Map<string, number>();
   for (const person of people) {
@@ -37,6 +38,11 @@ function forms(people: readonly Person[]): { form: string; id: string }[] {
     const full = person.name.trim();
     if (full === '') continue;
     found.push({ form: full, id: person.id });
+    // scen189, 2026-12-12: "The thin dice man (to everyone): ..." in Mags's reply, Tobin Reddle's line, saved as the
+    // narrator's.
+    for (const alias of person.aliases ?? []) {
+      if (alias.trim() !== '') found.push({ form: alias.trim(), id: person.id });
+    }
     const first = full.split(/\s+/)[0] ?? '';
     if (
       first !== full &&

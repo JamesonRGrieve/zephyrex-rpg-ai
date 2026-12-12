@@ -344,7 +344,16 @@ async function judge(
       continue;
     }
     if (purpose === 'map_step') {
-      const call = of('map_step').find((one) => seatId !== null && one.questions.some((q) => q.key === seatId)) ?? null;
+      // The turn's own call: the one asked over this turn's words, else the first of the seat's (scen189, 2026-12-12:
+      // to-the-customs-house's move, decided after its turn closed, was judged as creep-past-the-watchman's).
+      const seats = of('map_step').filter((one) => seatId !== null && one.questions.some((q) => q.key === seatId));
+      const own = (one: Call) =>
+        turn.items.some((item) => {
+          const words = item.text.trim().slice(0, 60);
+          const texts = [one.state, ...one.questions.map((q) => q.instructions ?? '')];
+          return words !== '' && texts.some((text) => text.includes(words));
+        });
+      const call = seats.find(own) ?? seats[0] ?? null;
       if (call === null || seatId === null) {
         verdicts.push({
           purpose,
@@ -358,7 +367,15 @@ async function judge(
         });
         continue;
       }
-      const { got, margin } = answerOf(call, seatId, expected);
+      const raw = answerOf(call, seatId, expected);
+      // A move below decide_certainty "map_step: move" is a stay, as the app does (scen189, 2026-12-12: read-ysolde's
+      // "Harrowgate Customs House" at 0.62 was scored a move while the seat stayed at the Lantern).
+      const sureness = call.answers[seatId]?.probability;
+      const unsure =
+        !raw.got.startsWith('Stay') &&
+        typeof sureness === 'number' &&
+        sureness < RPG_CONTRACT.decide_certainty['map_step: move'];
+      const { got, margin } = unsure ? { got: `Stay (${raw.got} at ${sureness.toFixed(2)})`, margin: raw.margin } : raw;
       // Already there is there: "Stay at Tinmouth" when the turn goes to Tinmouth.
       const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected || got.startsWith(`Stay at ${expected}`);
       verdicts.push({
