@@ -124,7 +124,7 @@ from zephyrex.extensions.ai_chat.Naming import (  # type: ignore[import-not-foun
     described_people,
     seen_by_description,
 )
-from zephyrex.extensions.ai_chat.Naming import shown_text as sighted_text  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.Naming import shown_text as sighted_text
 from zephyrex.extensions.ai_chat.NarratorStyle import (  # type: ignore[import-not-found]
     NARRATOR_STYLE,
     may_narrate,
@@ -522,9 +522,10 @@ def told_lines(context: Mapping[str, Any]) -> list[str]:
 
 
 def as_seen(context: Mapping[str, Any], lines: Sequence[str]) -> list[str]:
-    """The story's lines, and each again as the narrator was shown it, a stranger by how they look (Naming.shown_text):
-    what a reply retells is matched in the words it saw (scen187's combat-tray, 2026-12-12: "The half-orc dockhand's
-    eyes roll back in his head." retold three rounds running, unmatched against the stored "Brannoc Two-Fists's ...")."""
+    """The story's lines, and each again as the narrator was shown it, a stranger by how they look
+    (Naming.shown_text): what a reply retells is matched in the words it saw (scen187's combat-tray, 2026-12-12: "The
+    half-orc dockhand's eyes roll back in his head." retold three rounds running, unmatched against the stored "Brannoc
+    Two-Fists's ...")."""
     naming = list(context.get("naming") or [])
     if not naming:
         return list(lines)
@@ -3432,8 +3433,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
         entities = await asyncio.to_thread(persons_for, self.model_registry, str(self.requester.id), wiki, wanted)
         persona = seat_person(entities, playing_id)
-        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant, 2026-12-12:
-        # "Narrator: Quentin Ashford (to everyone): "Well?"" read as narration given, and the story stalled on one line).
+        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant,
+        # 2026-12-12: "Narrator: Quentin Ashford (to everyone): ..." read as narration given, and the story stalled).
         persona = {**persona, "id": str(playing_id)} if persona is not None and playing_id is not None else persona
         cast = {character["id"]: character for character in world_cast(entities, chat.character_ids or [])}
         if all(message.id != body.leaf_id for message in messages):
@@ -3587,8 +3588,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # Who the person speaks as: the wiki person the seat holds (the composed suite); no persona store.
         # The person they play leaves the cast the AI plays; replies read the current session.
         persona = seat_person(entities, playing_id)
-        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant, 2026-12-12:
-        # "Narrator: Quentin Ashford (to everyone): "Well?"" read as narration given, and the story stalled on one line).
+        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant,
+        # 2026-12-12: "Narrator: Quentin Ashford (to everyone): ..." read as narration given, and the story stalled).
         persona = {**persona, "id": str(playing_id)} if persona is not None and playing_id is not None else persona
         if playing_id is not None:
             kept = set(ai_cast([character["id"] for character in cast], playing_id))

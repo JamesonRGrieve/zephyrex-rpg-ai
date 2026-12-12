@@ -36,7 +36,7 @@ def test_a_freeform_character_is_known_by_its_tag() -> None:
 def test_a_retold_line_is_matched_in_the_words_the_narrator_saw() -> None:
     # scen187's combat-tray, 2026-12-12: "The half-orc dockhand's eyes roll back in his head." retold three rounds
     # running, unmatched against the stored "Brannoc Two-Fists's eyes roll back in his head.".
-    from zephyrex.extensions.ai_chat.BLL_AI_Chat import as_seen  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import as_seen
     from zephyrex.extensions.ai_chat.Structured import fresh_items  # type: ignore[import-not-found]
 
     naming = [{"name": "Brannoc Two-Fists", "unnamed_as": "the half-orc dockhand", "known": False}]

@@ -43,8 +43,8 @@ def descriptions(cast: Sequence[Mapping[str, Any]]) -> dict[str, str]:
         name = str(person.get("name") or "").strip().lower()
         if person.get("known") or not described or not name or name in out:
             continue
-        # The wiki's "a stranger" says nothing: a name that is itself a description ("The Barkeep") is shown as itself
-        # (the operator's Missing Merchant, 2026-12-11: "Called both the barkeep and the arrogant stranger 'a stranger'").
+        # The wiki's "a stranger" says nothing: a name that is itself a description ("The Barkeep") is shown as
+        # itself (the operator's Missing Merchant, 2026-12-11: both the barkeep and a stranger read as "a stranger").
         if described.lower() == CONTRACT["naming"]["nothing_known"] and name.split(" ")[0] in _ARTICLES:
             continue
         counts[described.lower()] = counts.get(described.lower(), 0) + 1
