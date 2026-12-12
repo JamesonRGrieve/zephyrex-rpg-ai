@@ -140,3 +140,21 @@ def test_a_cast_description_behind_a_name_label_is_a_replay() -> None:
     )
     assert replay_of(leaked, [], told) is not None
     assert replay_of("The rivermen step out of the alley, cudgels raised.", [], told) is None
+
+
+def test_a_voice_reply_ends_where_it_speaks_or_acts_as_the_seat() -> None:
+    # scen191, 2026-12-12: the watchman's and Maelis's turns came back as Fennick's lines and were saved as theirs.
+    from zephyrex.extensions.ai_chat.VoiceGuard import voice_seat_cut
+
+    reply = (
+        "The Quay Watchman's boots ring on the wet stone.\n"
+        'Fennick Quill (to everyone): "I can pick the office lock."\n'
+        "The watchman moves on."
+    )
+    assert voice_seat_cut(reply, "Fennick Quill") == "The Quay Watchman's boots ring on the wet stone."
+    assert voice_seat_cut("Fennick Quill retrieves his lockpicks.", "Fennick Quill") == ""
+    kept = 'Mags (to Fennick Quill): "Fennick Quill, look at this."\nFennick Quill\'s coat drips.'
+    assert voice_seat_cut(kept, "Fennick Quill") == kept
+    assert voice_seat_cut(reply, "") == reply
+    told = 'Magistrate Corwin Aldous (to everyone): "Fennick Quill works the picks with practiced precision."'
+    assert voice_seat_cut(told, "Fennick Quill") == ""

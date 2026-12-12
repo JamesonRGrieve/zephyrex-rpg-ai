@@ -269,6 +269,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     paragraph_cut,
     plain_dashes,
     seat_cut,
+    voice_seat_cut,
     without_instruction_lines,
 )
 from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
@@ -4948,6 +4949,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # it drew plain turns toward a roll; AUC 0.92 on the turn).
             turn_only = turn_state([{"name": actor, "text": acted["content"]}])
             answers = await self._decide("needs_roll", asked, turn_only, {"gate": questions["gate"]})
+            # A turn of words and deeds read as ordinary is read again on its deeds alone: the words outweigh them
+            # (scen190 and scen191's combat-trip, 3/3: "Brakka, he's all yours!" then knocking the half-orc's mate
+            # off his feet was read as talking). A roll either reading finds is made.
+            lines = [line for line in str(acted["content"]).split("\n") if line.strip()]
+            done = [line for line in lines if not is_speech(line)]
+            if done and len(done) < len(lines) and (roll_pick(answers, picks, options, mode) or {}).get("kind") == "none":
+                deeds = turn_state([{"name": actor, "text": "\n".join(done)}])
+                again = await self._decide("needs_roll", asked, deeds, {"gate": questions["gate"]})
+                if (again or {}).get("gate") and roll_pick(again, picks, options, mode) is None:
+                    answers = again
             # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
             if (answers or {}).get("gate") and roll_pick(answers, picks, options, mode) is None:
                 # Which test, among those the kind is made with (RollDecision.kind_tests).
@@ -4959,7 +4970,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # (scen190, 2026-12-12: "picks the lockbox's own little lock" was asked over every test and rolled
             # Stealth). The kind is read off the turn alone, as the gate's; only a test question is narrowed by it.
             if "roll" in questions:
-                turn_only = turn_state([{"name": actor, "text": acted["content"]}])
+                # The attempt is in what they do: its spoken lines are left out of the kind's reading (scen191,
+                # 2026-12-12: "picks the lockbox's lock" beside "Corin, look over my shoulder" read as talking).
+                done = [line for line in str(acted["content"]).split("\n") if line.strip() and not is_speech(line)]
+                turn_only = turn_state([{"name": actor, "text": "\n".join(done) or acted["content"]}])
                 gate = {
                     "type": "choice",
                     "instructions": str(DECIDE_ROLL["gate_question"]).replace("{{actor}}", actor),
@@ -6626,6 +6640,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # label (the build80 suite, chat dc2c5286: "Narrator: The half-orc's roar..." saved with it).
         reply = without_instruction_lines(story_reply(reply))
         kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
+        # A voice's reply ends where it would speak or act as the seat (VoiceGuard.voice_seat_cut; scen191).
+        if not narrating and seat_name:
+            kept = voice_seat_cut(kept, seat_name).strip()
         if not kept:
             return None
         whole = plain_dashes(f"<think>{thinking}</think>{kept}" if thinking else kept)

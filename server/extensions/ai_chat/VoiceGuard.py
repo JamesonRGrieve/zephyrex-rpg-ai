@@ -283,6 +283,29 @@ def plain_dashes(text: str) -> str:
     return re.sub(r"[ \t]*(?:—|--)[ \t]*", ", ", text)
 
 
+def voice_seat_cut(text: str, seat: str) -> str:
+    """Someone else's reply up to the first line that is the seat's: a line headed with the seat's name ("Fennick Quill
+    (to everyone): ...", "Fennick Quill: ...") or one that opens on what the seat does ("Fennick Quill retrieves his
+    lockpicks"), or a line in another's name whose quotation does. scen191, 2026-12-12: the watchman's, Maelis's and the Magistrate's turns came back as Fennick's lines
+    and were saved as theirs, and the watchman rolled to pick the office lock. A line spoken to the seat ("Fennick
+    Quill, look") and one about what is theirs ("Fennick Quill's hands") are not the seat's."""
+    if not seat.strip():
+        return text
+    name = re.escape(seat.strip())
+    # Or a line in another's name whose words only tell what the seat does (the Magistrate's "Fennick Quill works the
+    # picks with practiced precision").
+    own = re.compile(
+        rf"^\s*[\"'\u201c]?{name}(?:\s*\([^)\n]*\))?\s*:|^\s*[\"'\u201c]?{name}\s+[a-z]"
+        rf"|^[^:\"\n]{{1,80}}?:\s*[\"\u201c]{name}\s+[a-z]"
+    )
+    kept: list[str] = []
+    for line in text.split("\n"):
+        if own.match(line):
+            break
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def seat_cut(text: str, seat: str) -> str:
     """A narration cut before its first sentence that acts or speaks for the person's seat: one whose subject is the
     seat (its name, its first name, or "you") followed by a verb other than one of perceiving, at its start or after
