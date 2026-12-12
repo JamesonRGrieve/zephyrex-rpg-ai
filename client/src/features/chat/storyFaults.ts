@@ -95,8 +95,7 @@ export function storyFaults(
     const said = line.text.trim();
     // A scene's banner is shown again whenever the VTT returns to that scene (scen189's back-to-the-lantern, 2026-12-12).
     const banner = /^\[location:[^\]]*\]$/iu.test(said);
-    if (said.length > 20 && !banner && seen.has(said) && (seat === null || line.speaker !== seat))
-      add('a line said again');
+    if (said.length > 20 && !banner && seen.has(said) && (seat === null || line.speaker !== seat)) add('a line said again');
     seen.add(said);
     // "The fog swallows the Halloway house as you descend the front steps." (2026-12-11).
     if (line.role === 'narrator' && seat !== null && seatCut(line.text, seat) !== line.text)
