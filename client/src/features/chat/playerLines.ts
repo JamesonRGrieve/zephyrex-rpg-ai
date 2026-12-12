@@ -23,7 +23,7 @@ export interface PlayerLine {
   text: string;
 }
 
-type Person = { id: string; name: string; aliases?: readonly string[] };
+type Person = { id: string; name: string; aliases?: readonly string[] | null };
 
 /** Each person's name forms, longest first: the full name, each alias whole (how the party sees them unnamed:
  * Naming.described_people), and a first name unique among them. */
