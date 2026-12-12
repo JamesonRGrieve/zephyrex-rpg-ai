@@ -886,7 +886,6 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             )
         )
 
-
     async def _at_the_fallen(self, requester: str, encounter_id: str, line: str, options: Mapping[str, Any]) -> bool:
         """Whether a line names only fighters already out of the fight (the VTT's encounter_order, is_defeated): by
         name, alias, how the party sees them, or their name's last word ("the watchman" for The Quay Watchman), and
@@ -902,7 +901,9 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             order = await _called(order_of, requester, encounter_id)
         except HTTPException:
             return False
-        fighters = [one for one in (order or {}).get("combatants") or [] if isinstance(one, dict) and one.get("person_id")]
+        fighters = [
+            one for one in (order or {}).get("combatants") or [] if isinstance(one, dict) and one.get("person_id")
+        ]
         found = await asyncio.to_thread(
             world_entities_by_id, self.model_registry, requester, [str(one["person_id"]) for one in fighters]
         )
@@ -912,12 +913,18 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             entity = about.get(str(fighter["person_id"])) or {}
             name = str(fighter.get("name") or entity.get("name") or "")
             last = name.split()[-1:] if name else []
-            aliases = [*(entity.get("aliases") or []), *([entity["unnamed_as"]] if entity.get("unnamed_as") else []), *last]
+            aliases = [
+                *(entity.get("aliases") or []),
+                *([entity["unnamed_as"]] if entity.get("unnamed_as") else []),
+                *last,
+            ]
             return _named(line, {"name": name, "aliases": aliases, "kind": entity.get("kind")})
 
         targets = {str(one.get("person_id")) for one in options.get("targets") or []}
         fallen = [one for one in fighters if one.get("is_defeated") and named(one)]
-        standing = [one for one in fighters if not one.get("is_defeated") and str(one["person_id"]) in targets and named(one)]
+        standing = [
+            one for one in fighters if not one.get("is_defeated") and str(one["person_id"]) in targets and named(one)
+        ]
         return bool(fallen) and not standing
 
 

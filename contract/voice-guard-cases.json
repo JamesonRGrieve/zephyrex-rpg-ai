@@ -502,7 +502,10 @@
     {
       "name": "scen183's jump-the-watchman: the VTT's refusal said in the story (a voice repeated why no blow was struck)",
       "text": "The watchman is already unconscious with 0 HP and is not a valid target for attack. The rain keeps falling.",
-      "hit": {"at": 0, "span": "The watchman is already unconscious with 0 HP and is not a valid target for attack."}
+      "hit": {
+        "at": 0,
+        "span": "The watchman is already unconscious with 0 HP and is not a valid target for attack."
+      }
     },
     {
       "name": "the play-test's break: an apology for being cut off",

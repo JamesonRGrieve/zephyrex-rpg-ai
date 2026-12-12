@@ -603,7 +603,20 @@
       "npc_note": "You answered as {{name}}, a character in the story. Answer as the GM, in your own voice, never as anyone in the story.",
       "assistant_note": "You answered as an assistant. Answer as the GM running this game, plainly, never as an assistant (no \"Understood\", no offers to help).",
       "$told": "A story told in the answer (scen183's ooc-dawn, 2026-12-11: \"how many hours until the dawn bell?\" was answered as the innkeeper glancing at the water clock and saying \"Four hours, maybe five,\"): a quotation with a speech verb just after it is someone in the story speaking, never the GM's own voice.",
-      "told_verbs": ["says", "asks", "mutters", "replies", "answers", "whispers", "calls", "grunts", "adds", "murmurs", "growls", "snaps"],
+      "told_verbs": [
+        "says",
+        "asks",
+        "mutters",
+        "replies",
+        "answers",
+        "whispers",
+        "calls",
+        "grunts",
+        "adds",
+        "murmurs",
+        "growls",
+        "snaps"
+      ],
       "told_note": "You told it as the story, with someone in it speaking. Answer as the GM, plainly, in your own voice: never continue the story here.",
       "retry_prompt": "Your last answer was wrong: {{note}}",
       "agent_openings": [

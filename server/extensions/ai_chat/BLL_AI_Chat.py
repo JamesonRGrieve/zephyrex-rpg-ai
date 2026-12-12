@@ -5541,6 +5541,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         chats = self._manager(ChatManager)
         made: dict[str, str] = {}
         answers = dict(answers)
+
         async def newcomer(figure: Mapping[str, str], part: Mapping[str, Any]) -> str | None:
             """The figure made a person of the campaign (the same one if the name is there), in the cast and on the
             scene beside the seat, and added to those the labels may credit: their name, or None if refused."""

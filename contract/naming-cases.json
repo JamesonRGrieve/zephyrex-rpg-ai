@@ -46,8 +46,16 @@
       "unnamed_as": "the hooded woman",
       "known": false
     },
-    { "name": "Ysolde Varrin", "unnamed_as": "the hooded woman in grey", "known": true },
-    { "name": "Ysolde's Rivermen", "unnamed_as": "the wet-cloaked rivermen", "known": false }
+    {
+      "name": "Ysolde Varrin",
+      "unnamed_as": "the hooded woman in grey",
+      "known": true
+    },
+    {
+      "name": "Ysolde's Rivermen",
+      "unnamed_as": "the wet-cloaked rivermen",
+      "known": false
+    }
   ],
   "shown": [
     ["Delphine Halloway", "the hooded woman"],
@@ -109,7 +117,10 @@
       "Bram Holloway shoves past, and Delphine Halloway, cloaked, turns away.",
       "Bram Holloway shoves past, and the hooded woman, cloaked, turns away."
     ],
-    ["Ysolde Varrin's Rivermen watches you carefully.", "Ysolde Varrin's wet-cloaked rivermen watches you carefully."]
+    [
+      "Ysolde Varrin's Rivermen watches you carefully.",
+      "Ysolde Varrin's wet-cloaked rivermen watches you carefully."
+    ]
   ],
   "people": [
     {
