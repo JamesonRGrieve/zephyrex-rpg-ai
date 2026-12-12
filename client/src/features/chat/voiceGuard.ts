@@ -299,7 +299,7 @@ export function plainDashes(text: string): string {
 }
 
 /**
- * A narration cut before its first sentence that acts for the person's seat (the operator: "an entire
+ * A narration cut before its first sentence that acts or speaks for the person's seat (the operator: "an entire
  * novel including both acting and speaking for my character"), no model call: a sentence whose subject
  * is the seat (its name, its first name, or "you") followed by a verb other than one of perceiving
  * ("You see…" stays). The text before it is kept.
@@ -317,7 +317,13 @@ export function seatCut(text: string, seat: string): string {
     `\\b(?:as|while|when|once|after|before|until)\\s+(?:${names.map(escaped).join('|')})\\s+(\\p{Ll}[\\p{L}']*)`,
     'iu',
   );
+  // The seat's own speech, tagged as the cast's is ("Fennick Quill (to everyone): ...", scen185's Tavern Start).
+  const tagged = new RegExp(
+    `^(?:${PLAYER_LINES.narrator}:\\s*)?(?:${names.map(escaped).join('|')})\\s*(?:\\([^)]*\\))?\\s*:`,
+    'iu',
+  );
   for (const sentence of sentences(text)) {
+    if (tagged.test(sentence.text)) return text.slice(0, sentence.at).trimEnd();
     const opening = subject.exec(sentence.text);
     const hit = opening ?? clause.exec(sentence.text);
     if (hit === null) continue;

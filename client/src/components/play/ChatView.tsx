@@ -1815,7 +1815,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               ],
             });
             setLeafId(rolled.id);
-            parent = (await narrateAfter(rolled.id)) ?? rolled;
+            // A hold has nothing to tell: its roll line stands alone (scen185's Tavern Start, 2026-12-12: each AI hold
+            // was narrated, and with nothing happening the story model wrote the roll line back, "Ysolde's Rivermen
+            // holds." saved as their line, 78 of 82 faults). Only what the VTT did is narrated.
+            parent = taken.acted ? ((await narrateAfter(rolled.id)) ?? rolled) : rolled;
             // A fight its own telling ends (build96's Tavern Start: "The half-orc and his mates have disappeared into
             // the night", then Brannoc's next turn struck Fennick) is over: combat_check reads that narration, and the
             // VTT ends the encounter, before anyone takes another turn in it.

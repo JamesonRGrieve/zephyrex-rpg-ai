@@ -139,6 +139,7 @@ from zephyrex.extensions.ai_chat.NativeApis import (  # type: ignore[import-not-
 )
 from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
     NPC_AUTHOR,
+    beat_tag,
     credited_speaker,
     known_people,
     npc_entry,
@@ -5528,7 +5529,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             tag = parts[at - 2] if at >= 2 else None
             if tag is None or tag["quoted"] or tag["paragraph"] != parts[at - 1]["paragraph"]:
                 return None
-            return tag if credited_speaker(str(tag["text"]), []) != (None, None) else None
+            if credited_speaker(str(tag["text"]), []) != (None, None):
+                return tag
+            # No tag, but an action beat before it in its paragraph ("The woman in grey leans back. "The Customs House
+            # has three doors..."", scen185, 2026-12-12, saved as the narrator's): the beat's subject is the speaker.
+            beats: list[str] = []
+            for one in reversed(parts[: at - 1]):
+                if one["quoted"] or one["paragraph"] != parts[at - 1]["paragraph"]:
+                    break
+                beats.append(str(one["text"]))
+            made_tag = beat_tag(beats)
+            if made_tag is None or credited_speaker(made_tag, []) == (None, None):
+                return None
+            return {**tag, "text": made_tag, "beat": True}
 
         tagged = {at for at in asked_of if tag_of(at) is not None}
         if wiki is None or (
@@ -5584,7 +5597,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # seat, at 0.50, and saved as the narrator's): the person it names, by name or by how the party sees them,
             # else the figure it describes made someone new.
             tag = tag_of(at)
-            if tag is None and (answers.get(f"speaker_{at}") or {}).get("choice") not in unsaid:
+            said_by = (answers.get(f"speaker_{at}") or {}).get("choice")
+            # A beat only settles a quotation the model gave to no one: a tag after it ('"Get out," Mags says.') may
+            # name another.
+            if (tag is None or tag.get("beat")) and said_by not in unsaid:
                 continue
             if tag is not None:
                 person, described = credited_speaker(str(tag["text"]), known)
@@ -5596,12 +5612,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         names.append(name)
                     answers[f"speaker_{at}"] = {"choice": name, "probability": 1.0}
                     continue
-                if described is not None:
+                if described is not None and not tag.get("beat"):
                     credited = made.get(described["role"]) or await newcomer(described, part)
                     if credited is not None:
                         answers[f"speaker_{at}"] = {"choice": credited, "probability": 1.0}
                     continue
-            if (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
+            # A beat describing someone new ("The woman in grey leans back.") is asked like someone not listed: the
+            # beat says who acts, not that they speak ("The door creaks. "Who's there?"" makes no one of the door).
+            beat = tag is not None and bool(tag.get("beat"))
+            if not beat and (answers.get(f"speaker_{at}") or {}).get("choice") != unlisted:
                 continue
             figures = speaking_figures(parts, at - 1, known, places)
             again = next((made[one["role"]] for one in figures if one["role"] in made), None)

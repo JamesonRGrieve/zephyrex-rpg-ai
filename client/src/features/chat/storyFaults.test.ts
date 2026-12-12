@@ -66,4 +66,15 @@ describe('storyFaults', () => {
       ]),
     ).toEqual([]);
   });
+  it("leaves a label in quotes out of the narration's speech", () => {
+    const ledger =
+      'The ledger details seizures. All marked "unpaid debts" or "smuggling suspicion" or "illegal goods." Delia\'s name appears.';
+    const lines = [
+      { id: 'a', role: 'narrator', speaker: null, text: ledger },
+      { id: 'b', role: 'narrator', speaker: null, text: 'The half-orc blinks. "You... what?"' },
+    ];
+    expect(storyFaults(lines, 'Fennick Quill', []).map((one) => [one.id, one.fault])).toEqual([
+      ['b', 'speech in the narration'],
+    ]);
+  });
 });

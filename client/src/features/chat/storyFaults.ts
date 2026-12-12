@@ -33,8 +33,11 @@ export interface StoryFault {
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** A quotation of two words or more: someone speaking. */
-const SPEECH = /["“][^"“”]*\s[^"“”]*["”]/u;
+/**
+ * A quotation of two words or more that opens a sentence (a capital) or asks or cries out: someone speaking. A label in
+ * quotes within a sentence ("All marked "unpaid debts" or "illegal goods."", scen185's ledger) is no one's speech.
+ */
+const SPEECH = /["“](?:\p{Lu}[^"“”]*\s[^"“”]*|[^"“”]*\s[^"“”]*[?!…][^"“”]*)["”]/u;
 
 /**
  * Each fault in a turn's ``lines`` (``earlier``: the story's lines before it, for repeats). ``seat`` is the person's

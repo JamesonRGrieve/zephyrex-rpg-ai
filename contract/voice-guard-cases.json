@@ -563,6 +563,12 @@
   ],
   "seat_cut_cases": [
     {
+      "name": "the seat's own speech tag ends the narration before it (scen185's Tavern Start, 2026-12-12)",
+      "seat": "Fennick Quill",
+      "text": "The landlady nods. Fennick Quill (to everyone): \"Locked things are my specialty.\"",
+      "cut": "The landlady nods."
+    },
+    {
       "name": "the seat acting in a clause ends the narration before it (the operator's Missing Merchant, 2026-12-11)",
       "seat": "Ansel Brook",
       "text": "Delphine looks away. The fog swallows the Halloway house as you descend the front steps.",

@@ -203,6 +203,27 @@ def credited_speaker(
     return None, _figure(phrase)
 
 
+#: An action beat's subject: someone described, then what they do ("The half-orc blinks.", "The woman in grey leans
+#: back."): the description, up to five words, before a verb in the present.
+_BEAT = re.compile(r"^\s*((?:the|a|an)\s+(?:[\w'-]+\s+){0,4}?[\w'-]+)\s+(?:[a-z]+s|is|has)\b", re.IGNORECASE)
+#: A beat that goes on with whoever was just described ("His fist lowers halfway.", "She pauses.").
+_PRONOUN_BEAT = re.compile(r"^\s*(?:he|she|they|his|her|their|its|it)\b", re.IGNORECASE)
+
+
+def beat_tag(beats: Sequence[str]) -> str | None:
+    """The speech tag an action beat makes for the quotation after it, read back from the quotation through its
+    paragraph's plain sentences (``beats``, nearest first): the first that describes someone doing something, past any
+    that go on with a pronoun ("The half-orc blinks. His fist lowers halfway. "You... what?"" is the half-orc's, scen185,
+    2026-12-12, saved as the narrator's), as a tag ("The half-orc:"); None at any other sentence."""
+    for beat in beats:
+        found = _BEAT.match(beat)
+        if found is not None:
+            return f"{found.group(1)}:"
+        if _PRONOUN_BEAT.match(beat) is None:
+            return None
+    return None
+
+
 def npc_writing(text: str) -> dict[str, str]:
     """The summary model's answer as the new person's fields (summary, description, personality, motive,
     voice, unnamed_as, gender), each "" where it said nothing; a plain answer is the summary."""

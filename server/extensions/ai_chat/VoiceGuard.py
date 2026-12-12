@@ -284,9 +284,9 @@ def plain_dashes(text: str) -> str:
 
 
 def seat_cut(text: str, seat: str) -> str:
-    """A narration cut before its first sentence that acts for the person's seat: one whose subject is the
+    """A narration cut before its first sentence that acts or speaks for the person's seat: one whose subject is the
     seat (its name, its first name, or "you") followed by a verb other than one of perceiving, at its start or after
-    as, while, when, once, after, before or until."""
+    as, while, when, once, after, before or until; or one that opens with the seat's speech tag ("Fennick Quill:")."""
     if not seat.strip():
         return text
     names = sorted([*_forms(seat), "you"], key=lambda name: -len(name))
@@ -301,7 +301,12 @@ def seat_cut(text: str, seat: str) -> str:
     clause = re.compile(
         rf"\b(?:as|while|when|once|after|before|until)\s+(?:{alternatives})\s+([^\W\d_][\w']*)", re.IGNORECASE
     )
+    # The seat's own speech, tagged as the cast's is ("Fennick Quill (to everyone): "Locked things are my specialty."",
+    # scen185's Tavern Start, 2026-12-12): the narrator speaking for them.
+    tagged = re.compile(rf"(?:{narrator}:\s*)?(?:{alternatives})\s*(?:\([^)]*\))?\s*:", re.IGNORECASE)
     for at, sentence in _sentences(text):
+        if tagged.match(sentence):
+            return text[:at].rstrip()
         opening = subject.match(sentence)
         hit = opening or clause.search(sentence)
         if hit is None:

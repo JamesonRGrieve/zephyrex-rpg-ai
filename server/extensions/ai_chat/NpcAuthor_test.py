@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-found]
     NPC_AUTHOR,
     attackers,
+    beat_tag,
     credited_speaker,
     known_people,
     npc_figures,
@@ -164,3 +165,16 @@ def test_a_tag_names_who_says_the_quotation() -> None:
         None,
         {"phrase": "Old Hesk", "name": "Old Hesk", "role": "old hesk"},
     )
+
+
+def test_an_action_beat_before_a_quotation_tags_its_speaker() -> None:
+    # scen185, 2026-12-12: "The half-orc blinks. His fist lowers halfway. "You... what?"" and "The woman in grey leans
+    # back. "The Customs House has three doors..."" were saved as the narrator's.
+    assert beat_tag(["His fist lowers halfway.", "The half-orc blinks."]) == "The half-orc:"
+    assert beat_tag(["The woman in grey leans back."]) == "The woman in grey:"
+    brannoc = {"id": "b", "name": "Brannoc Two-Fists", "unnamed_as": "the half-orc dockhand"}
+    assert credited_speaker("The half-orc:", [brannoc]) == (brannoc, None)
+    # Any other sentence between ends it: the quotation's speaker isn't the beat's.
+    assert beat_tag(["Rain hammers the shutters.", "The half-orc blinks."]) is None
+    assert beat_tag(["She pauses."]) is None
+    assert beat_tag([]) is None
