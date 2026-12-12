@@ -883,8 +883,16 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         if pick is None:
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
+        # A target a move away is approached first: the VTT moves them, then strikes or dashes (d0200cf).
+        moving = {"approach": True} if pick.get("approach") else {}
         result = await called(
-            act, requester, asked.encounter_id, asked.person_id, pick["action_id"], target_ids=pick["target_ids"]
+            act,
+            requester,
+            asked.encounter_id,
+            asked.person_id,
+            pick["action_id"],
+            target_ids=pick["target_ids"],
+            **moving,
         )
         await passed()
         return CombatTurnEnvelope(
@@ -947,7 +955,7 @@ def out_of_reach(
     """Whom a person's line surely aims at, and with what, when that action can't reach them though they're in the
     fight ("The Quay Watchman, with the Shortsword"); None otherwise. Sure: the decision's target at the line-target
     certainty (contract decide_certainty "Combat: line target")."""
-    from zephyrex.extensions.ai_chat.CombatTurn import action_choice
+    from zephyrex.extensions.ai_chat.CombatTurn import action_choice, aimable
 
     chosen = action_choice(answers)
     action_id = by_action.get(str(chosen)) if chosen else None
@@ -958,7 +966,7 @@ def out_of_reach(
     if action_id is None or target is None or not isinstance(probability, (int, float)) or float(probability) < sure:
         return None
     action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
-    if action is None or not action.get("needs_target") or target in {str(one) for one in action.get("targets") or []}:
+    if action is None or not action.get("needs_target") or target in aimable(action):
         return None
     if target not in {str(one.get("person_id")) for one in options.get("targets") or []}:
         return None

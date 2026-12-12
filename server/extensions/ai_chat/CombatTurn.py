@@ -38,8 +38,9 @@ def combat_questions(
     # Reach checked (Zephyrex VTT ba2f55d): an action that needs a target and reaches no one is no legal choice, and
     # the decider chooses only from those (a melee weapon with no one adjacent, a spell with no one in range). Actions
     # without a target (Dash), and every action while reach is unchecked, stay as the VTT offers them.
+    # A melee attack at someone a move brings within reach (Zephyrex VTT d0200cf's approach_targets) is as legal.
     if options.get("reach") == "checked":
-        actions = [one for one in actions if not one.get("needs_target") or one.get("targets")]
+        actions = [one for one in actions if not one.get("needs_target") or aimable(one)]
     if not actions:
         return {}, {}, {}
     hold = str(COMBAT["hold"])
@@ -60,7 +61,7 @@ def combat_questions(
             },
         }
     }
-    reachable = {str(target) for one in actions for target in one.get("targets") or []}
+    reachable = {target for one in actions for target in aimable(one)}
     targets = [one for one in options.get("targets") or [] if str(one.get("person_id")) in reachable]
     # The hostile first: a combatant aims at its enemies unless the story says otherwise.
     targets.sort(key=lambda one: not one.get("hostile"))
@@ -221,6 +222,12 @@ def line_target(
     return leaders[0] if best > 0 and len(leaders) == 1 else None
 
 
+def aimable(action: Mapping[str, Any]) -> set[str]:
+    """Whom an action can be aimed at this turn: those in reach, and those a move first brings within it (the VTT's
+    approach_targets, melee attacks only)."""
+    return {str(one) for one in [*(action.get("targets") or []), *(action.get("approach_targets") or [])]}
+
+
 def action_choice(answers: Mapping[str, Any] | None) -> Any:
     """The action an answer picks: an action whenever the actions together outweigh holding, that action the likeliest
     of them; else hold. A turn's choices split one wish to strike across each weapon, so holding often led alone with a
@@ -267,7 +274,7 @@ def combat_pick(
     aimed = ((answers or {}).get("target") or {}).get("choice")
     target = by_target.get(str(aimed)) if aimed else None
     # The person's own line names its target: that one, whatever the decision model chose.
-    allowed = {str(one) for one in action.get("targets") or []}
+    allowed = aimable(action)
     reachable = [one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed]
     named = line_target(line, reachable, about or {}, actor) if line else None
     if named is None and line and action.get("kind") == "attack":
@@ -286,8 +293,13 @@ def combat_pick(
         probability = ((answers or {}).get("target") or {}).get("probability")
         if isinstance(probability, (int, float)) and float(probability) < sure:
             return None
-    if target is None or target not in {str(one) for one in action.get("targets") or []}:
+    if target is None or target not in allowed:
         return None
+    # Out of reach but a move away: the VTT moves them first, then strikes or dashes (Zephyrex VTT d0200cf; scen184's
+    # jump-the-watchman: a shortsword at a watchman across the room "matched nothing" ten rounds running).
+    taken: dict[str, Any] = {"action_id": action_id, "target_ids": [target]}
+    if target not in {str(one) for one in action.get("targets") or []}:
+        taken["approach"] = True
     aimed_at: Mapping[str, Any] = next(
         (one for one in options.get("targets") or [] if str(one.get("person_id")) == target), {}
     )
@@ -302,7 +314,7 @@ def combat_pick(
         # the magistrate whose summary mentions his boatmen).
         whole = str(aimed_at.get("name") or "")
         if _POSSESSIVE.search(whole) and re.search(rf"(?<!\w){re.escape(whole)}(?!\w)", line, re.IGNORECASE):
-            return {"action_id": action_id, "target_ids": [target]}
+            return taken
         # A target's whole name as an owner goes whole ("at Magistrate Corwin Aldous's boat" leaves no "Magistrate
         # Corwin" behind to name him), then any other owner.
         plain = line
@@ -313,7 +325,7 @@ def combat_pick(
         plain = _POSSESSIVE.sub(" ", plain)
         if line_target(plain, reachable, about or {}, actor) != target and not _named_in(plain, whole):
             return None
-    return {"action_id": action_id, "target_ids": [target]}
+    return taken
 
 
 def aim_choices(
@@ -326,7 +338,7 @@ def aim_choices(
     action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
     if action is None or not action.get("needs_target"):
         return []
-    allowed = {str(one) for one in action.get("targets") or []}
+    allowed = aimable(action)
     reachable = [
         one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed and one.get("name")
     ]

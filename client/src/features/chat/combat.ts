@@ -128,6 +128,18 @@ export async function combatTurn(
 /** The VTT's result as a roll line: who did it, to whom, the roll, the hit and the damage. */
 export function combatLine(actor: string, targets: readonly string[], result: Record<string, unknown> | null): string {
   if (result === null) return `${actor} holds.`;
+  // Moved toward the target first (Zephyrex VTT d0200cf's approach): too far, a Dash and no blow; else the move, then
+  // the blow as any other (scen184's jump-the-watchman: a shortsword at a watchman across the room).
+  const moved = result.moved;
+  if (moved !== null && typeof moved === 'object') {
+    const feet = Reflect.get(moved, 'feet');
+    const far = typeof feet === 'number' && feet > 0 ? ` ${feet} ft` : '';
+    const who = targets.join(', ') || 'the target';
+    if (Reflect.get(moved, 'dashed') === true) return `${actor} dashes${far} toward ${who}, not yet in reach: no blow is struck.`;
+    const rest: Record<string, unknown> = { ...result };
+    delete rest.moved;
+    return far === '' ? combatLine(actor, targets, rest) : `${actor} closes${far}. ${combatLine(actor, targets, rest)}`;
+  }
   // A healing spell (the VTT's slots, 12e8acb): what it restored, never a hit or a miss.
   if (typeof result.healed === 'number') {
     const who = targets.join(', ') || 'themselves';

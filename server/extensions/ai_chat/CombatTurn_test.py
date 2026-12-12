@@ -701,6 +701,43 @@ def test_an_action_that_reaches_no_one_is_not_offered_when_reach_is_checked() ->
     assert list(by_action) == ["Longsword", "Fire Bolt", "Shortbow", "Dash"]
 
 
+def test_a_melee_attack_at_someone_a_move_away_approaches_them() -> None:
+    # Zephyrex VTT d0200cf: approach_targets are those a melee attack reaches by moving first (scen184's
+    # jump-the-watchman: a shortsword at a watchman across the room "matched nothing" ten rounds running).
+    options = {
+        "turn": True,
+        "action_available": True,
+        "reach": "checked",
+        "actions": [
+            {
+                "id": "a-sword",
+                "name": "Shortsword",
+                "kind": "attack",
+                "needs_target": True,
+                "targets": [],
+                "approach_targets": ["p-watch"],
+            },
+            {"id": "a-bow", "name": "Shortbow", "kind": "attack", "needs_target": True, "targets": ["p-watch"]},
+        ],
+        "targets": [{"person_id": "p-watch", "name": "The Quay Watchman", "hostile": True}],
+    }
+    _questions, by_action, by_target = combat_questions(options, "Fennick Quill", "", by_line=True)
+    assert list(by_action) == ["Shortsword", "Shortbow"]
+    assert by_target == {"The Quay Watchman": "p-watch"}
+    answers = {
+        "action": {"choice": "Shortsword", "probability": 0.99},
+        "target": {"choice": "The Quay Watchman", "probability": 0.87},
+    }
+    line = "Fennick Quill attacks the watchman with his shortsword."
+    picked = combat_pick(answers, options, by_action, by_target, line, {}, "Fennick Quill")
+    assert picked == {"action_id": "a-sword", "target_ids": ["p-watch"], "approach": True}
+    bow = {**answers, "action": {"choice": "Shortbow", "probability": 0.99}}
+    assert combat_pick(bow, options, by_action, by_target, line, {}, "Fennick Quill") == {
+        "action_id": "a-bow",
+        "target_ids": ["p-watch"],
+    }
+
+
 def test_a_combatant_changes_side_mid_fight_only_on_a_confident_read() -> None:
     """scen106's pell: the rivermen "hesitate", read neutral at 0.41, ended the fight with no one down."""
     named = [

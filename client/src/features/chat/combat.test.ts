@@ -32,6 +32,17 @@ describe('combat', () => {
     expect(combatLine('Drowned Thing', [], null)).toBe('Drowned Thing holds.');
   });
 
+  it('tells a move toward the target before the blow, or the dash that falls short', () => {
+    const dashed = { name: 'Dash', hit: false, damage: 0, roll: 0, moved: { feet: 60, dashed: true, reached: false } };
+    expect(combatLine('Fennick Quill', ['The Quay Watchman'], dashed)).toBe(
+      'Fennick Quill dashes 60 ft toward The Quay Watchman, not yet in reach: no blow is struck.',
+    );
+    const closed = { hit: true, roll: 15, damage: 5, target_hp: 6, moved: { feet: 20, dashed: false, reached: true } };
+    expect(combatLine('Fennick Quill', ['The Quay Watchman'], closed)).toBe(
+      'Fennick Quill closes 20 ft. Fennick Quill attacks The Quay Watchman (rolled 15): hit, 5 damage; 6 HP left.',
+    );
+  });
+
   it('says a turn the VTT resolved nothing for struck no blow', () => {
     expect(unresolvedLine('Wren Ashfield')).toBe(
       "Wren Ashfield's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",

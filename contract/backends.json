@@ -430,9 +430,10 @@
           "encounter_id",
           "person_id",
           "action_id",
-          "target_ids"
+          "target_ids",
+          "approach"
         ],
-        "returns": "{hit, roll, total, damage, target_hp, target_defeated}",
+        "returns": "{hit, roll, total, damage, target_hp, target_defeated, moved: {feet, dashed, reached} | absent}",
         "required": true,
         "reads": [
           "hit",
@@ -440,7 +441,8 @@
           "total",
           "damage",
           "target_hp",
-          "target_defeated"
+          "target_defeated",
+          "moved"
         ],
         "for": "an action resolved by the backend's own rolls"
       },
