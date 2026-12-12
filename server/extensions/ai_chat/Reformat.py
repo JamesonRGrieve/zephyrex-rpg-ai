@@ -462,7 +462,9 @@ def _aimed(
     # A pronoun the actor's own could be ("folds her hands") never aims it.
     own = pronoun_of(speaker) if speaker is not None else None
     words_of = CONTRACT["action_lines"]["pronoun_words"]
-    objects = set(words_of.get(fits, [])) - {fits} if fits and fits != own else set()
+    # Nor a possessive, which marks what someone holds, never whom the action is at (scen188, 2026-12-12: "attacks the
+    # watchman with his shortsword" saved "(at Brakka Ironmantle)", and the attack struck an ally).
+    objects = set(words_of.get(fits, [])) - {fits, "his"} if fits and fits != own else set()
     return str(target["name"]) if _names_in(text, target) or words & objects else None
 
 

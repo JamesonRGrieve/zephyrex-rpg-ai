@@ -595,3 +595,14 @@ def test_a_name_alone_as_a_sentence_is_no_part() -> None:
     assert [part["text"] for part in kept] == ["Brakka Ironmantle, raises her warhammer and swings at his head."]
     said = prose_parts('"Brakka Ironmantle."')
     assert without_name_scraps(said, ["Brakka Ironmantle"]) == said
+
+
+def test_a_possessive_never_aims_an_action() -> None:
+    # scen188, 2026-12-12: "attacks the watchman with his shortsword" saved "(at Brakka Ironmantle)".
+    prose = "Fennick Quill attacks the watchman with his shortsword"
+    people = [{"id": "fq", "name": "Fennick Quill"}, {"id": "bi", "name": "Brakka Ironmantle", "pronoun": "he"}]
+    items = [_aimed_item("do", "Fennick Quill", "Brakka Ironmantle", "attacks the watchman with his shortsword")]
+    assert grounded(items, prose, people, None)[0]["fields"]["target"] is None
+    shoves = [_aimed_item("do", "Fennick Quill", "Brakka Ironmantle", "shoves him aside")]
+    aimed = grounded(shoves, "Fennick Quill shoves him aside", people, None)
+    assert aimed[0]["fields"]["target"] == "Brakka Ironmantle"

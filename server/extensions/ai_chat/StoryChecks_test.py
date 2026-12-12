@@ -228,6 +228,8 @@ def test_a_line_ending_someone_the_vtt_has_standing_is_checked() -> None:
     assert "standing" not in applicable({**told, "standing": []})
     assert "standing" not in applicable({**told, "line": "The blade bites into her shoulder."})
     assert "standing" not in applicable({**told, "role": "person"})
+    # scen188, 2026-12-12: a miss, then the Quay Watchman "lies still, unconscious" at full hit points.
+    assert "standing" in applicable({**told, "line": "The Quay Watchman lies still, unconscious."})
     asked = story_questions(["standing"], told)
     assert "Granny Nettle on their feet" in asked["standing"]["instructions"]
     answer = {"standing": {"choice": "it ends one of them before the game has", "probability": 0.9}}

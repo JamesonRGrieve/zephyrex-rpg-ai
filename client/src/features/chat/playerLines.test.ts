@@ -113,6 +113,9 @@ describe('withoutMetaNotes (PlayerLines.without_meta_notes)', () => {
     ].join('\n');
     expect(withoutMetaNotes(reply)).toBe("The riverman's cudgel cracks against the constable's shoulder.");
   });
+  it('drops a line asking for a roll the VTT already made (scen188, 2026-12-12)', () => {
+    expect(withoutMetaNotes('The blade bites deep.\nI need to roll for this attack.')).toBe('The blade bites deep.');
+  });
   it('keeps speech under a name, whatever its words', () => {
     const spoken = 'Brakka Ironmantle: "I\'ll continue on my own, then."\nMags Thornbury: Let me know when you\'re paid up.';
     expect(withoutMetaNotes(spoken)).toBe(spoken);

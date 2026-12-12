@@ -228,3 +228,10 @@ def test_a_speaker_heading_run_on_starts_its_own_line() -> None:
     assert heads_on_own_lines('Mags (to everyone): "Out." She points at the door.') == (
         'Mags (to everyone): "Out." She points at the door.'
     )
+
+
+def test_a_line_asking_for_a_roll_never_enters_the_story() -> None:
+    # scen188, 2026-12-12: "I need to roll for this attack." saved as the narrator's line after the VTT had rolled it.
+    from zephyrex.extensions.ai_chat.PlayerLines import without_meta_notes
+
+    assert without_meta_notes("The blade bites deep.\nI need to roll for this attack.") == "The blade bites deep."
