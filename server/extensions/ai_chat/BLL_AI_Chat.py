@@ -4955,6 +4955,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 rest = {**rest, "roll": kind_tests(rest["roll"], kind)} if "roll" in rest else rest
                 answers = {**(answers or {}), **((await self._decide("needs_roll", asked, state, rest)) or {})}
         else:
+            # A stated attempt rolls whatever the kind, but its test is still asked among those its kind is made with
+            # (scen190, 2026-12-12: "picks the lockbox's own little lock" was asked over every test and rolled
+            # Stealth). The kind is read off the turn alone, as the gate's; only a test question is narrowed by it.
+            if "roll" in questions:
+                turn_only = turn_state([{"name": actor, "text": acted["content"]}])
+                gate = {
+                    "type": "choice",
+                    "instructions": str(DECIDE_ROLL["gate_question"]).replace("{{actor}}", actor),
+                    "criteria": dict(DECIDE_ROLL["gate_kinds"]),
+                }
+                read = await self._decide("needs_roll: kind", asked, turn_only, {"gate": gate})
+                kind = str(((read or {}).get("gate") or {}).get("choice") or "")
+                questions = {**questions, "roll": kind_tests(questions["roll"], kind)}
             answers = await self._decide("needs_roll", asked, state, questions)
         pick = roll_pick(answers, picks, options, mode)
         if pick is None:
@@ -5258,7 +5271,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             questions,
         )
         # A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move").
-        answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]))
+        answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]), questions)
         names = {location["id"]: location["name"] for location in locations}
         moves = []
         for move in tick_moves(answers, picks, fallbacks, persons):

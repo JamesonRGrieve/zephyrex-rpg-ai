@@ -192,6 +192,17 @@ def credited_speaker(
         seen = set(re.findall(r"[\w']+", f"{person.get('name') or ''} {person.get('unnamed_as') or ''}".lower()))
         if words <= seen:
             return person, None
+    # A tag that opens with how someone is named or seen and goes on to what they do is theirs (scen190, 2026-12-12:
+    # "The barrel-armed landlady pauses, then adds:" was made a new person, "The Barrel-armed Landlady Pauses, Then
+    # Adds", who joined the fight).
+    told = _bare(phrase)
+    for person in people:
+        for known in (str(person.get("name") or ""), str(person.get("unnamed_as") or "")):
+            if _bare(known) and re.match(rf"{re.escape(_bare(known))}\b[\s,]", told):
+                return person, None
+    # A description is a few words and no clause: "pauses, then adds" is no one's name.
+    if "," in phrase or len(told.split()) > 4:
+        return None, None
     # A name the tag gives ("Old Hesk:") is theirs as written; a description ("the thin dice man") is a figure.
     if re.match(r"^(?:the|a|an)\s", phrase, re.IGNORECASE) is None:
         # Only a name as names are written, each word capitalised ("Old Hesk", "Maud of the Weir"): "Then she says:"

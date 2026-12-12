@@ -107,6 +107,8 @@ def test_a_line_that_only_repeats_the_group_nudge_is_dropped() -> None:
         "Quentin Ashford tries to pass it off as a joke: Deception (medium), DC 15. Success (15 or more): She laughs."
         " Failure: She calls the watch. A natural 1: She throws him out. A natural 20: She stands him a drink.",
         "Bram: Athletics (hard), with advantage. Rolled 22 (20 on the die) against 20: succeeds, a natural 20.",
+        "The Quay Watchman holds. Fennick Quill has not acted yet this round.",
+        "Fennick Quill has not acted yet this round.",
     ],
 )
 def test_a_beat_that_only_repeats_a_roll_line_is_a_roll_echo(line: str) -> None:
@@ -122,6 +124,7 @@ def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:
     assert not roll_echo("The dice rattle across the table and the barkeep laughs.")
     assert not roll_echo('Mira Kettle: "We rolled into town at dawn."')
     assert not roll_echo("Bram Holloway: Fine.")
+    assert not roll_echo("The line holds.")
 
 
 def test_a_cast_description_behind_a_name_label_is_a_replay() -> None:

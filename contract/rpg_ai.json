@@ -1230,7 +1230,7 @@
       "lying or bluffing": "saying something the speaker knows is false, to mislead someone who might see through it; not an insult, a joke, a boast, a remark or a plan said openly",
       "threatening": "warning someone of harm, or shouting them down, to make them back down, talk or obey when they could refuse; not a firm word, a vow, or a demand for what is owed",
       "greeting or introducing": "hello, a name, a nod; not a flirt or an offer someone may turn down",
-      "talking, joking or planning": "saying what they think in the open: a remark, a joke, an insult, a boast, an argument, a plain statement, or planning with companions; not calming someone set on a fight, and nothing anyone has to be fooled, scared or won over by",
+      "talking, joking or planning": "saying what they think in the open: a remark, a joke, an insult, a boast, an argument, a plain statement, or planning with companions; not calming someone set on a fight, and nothing anyone has to be fooled, scared or won over by; a word said while doing something hard (a shout before a shove) is that hard thing",
       "asking or answering": "an ordinary question or answer between people at ease; not a demand, a bribe, an accusation, a question someone would rather not answer, or a request someone may refuse",
       "ordering or thanking": "ordering a drink or a meal, thanks, an order the hearer has to follow; not a request a stranger may refuse",
       "casting a spell or using a magic item": "casting a spell whose effect the spell itself settles; not a trick, a sale or a sleight done with magic",
@@ -1241,9 +1241,13 @@
       "performing for a crowd": "singing, dancing, playing or showing off to win over the people watching"
     },
     "$narrative_roll_kinds": "Narrative and hybrid play roll far less (the operator, 2026-12-02: \"Skill check frequency should also be a lot lower in narrative mode\"): only these kinds roll there, at decide_certainty needs_roll: gate narrative, and an attempt word no longer forces a roll; rules as written keeps every kind and the 0.18 gate. Slipping something unseen, a feat of strength and persuading someone who may refuse roll there too (scen106, 2026-12-09): the gate split them from sneaking, a hard climb or shove and talking past a guard (decide.gate_kinds_v2c, 2026-12-04), and narrative play had stopped rolling them.",
+    "$gate_kinds_scen190": "scen190's combat-trip, 2026-12-12: \"Brakka, he's all yours!\" then knocking the half-orc's mate off his feet was read as talking (0.15, the shove 0.09). Talking now says a word said while doing something hard is that hard thing.",
+    "$kind_tests_scen190": "scen190, 2026-12-12: once the gate named the kind, the test question took the bare ability over its skill (calming the half-orc: Charisma, not Persuasion; checking the lockbox for needles: Wisdom, not Investigation). A bare ability is listed only where it is the test itself: a lock (Dexterity with tools, Strength to force it) and a feat of strength. A system without the skills is asked over all its tests, as before.",
     "$kind_tests": "Which of the system's tests each gate kind is asked among, once the gate says it rolls (scen187, 2026-12-12: the gate read a strongroom lock at 0.98 and a lockbox's trap search as a lock, then the test question, over every test, picked Stealth for both). Only the system's own tests are asked; a kind none of whose tests the system has is asked over all of them, as before.",
     "kind_tests": {
-      "sneaking or hiding": ["Stealth", "Dexterity"],
+      "sneaking or hiding": [
+        "Stealth"
+      ],
       "picking or forcing a lock": [
         "Dexterity",
         "Sleight of Hand",
@@ -1253,45 +1257,56 @@
       ],
       "searching for something hidden": [
         "Investigation",
-        "Perception",
-        "Intelligence",
-        "Wisdom"
+        "Perception"
       ],
-      "watching or listening unseen": ["Perception", "Stealth", "Wisdom"],
-      "following tracks": ["Survival", "Perception", "Wisdom"],
+      "watching or listening unseen": [
+        "Perception",
+        "Stealth"
+      ],
+      "following tracks": [
+        "Survival",
+        "Perception"
+      ],
       "a hard climb, jump, swim, trip or shove": [
         "Athletics",
-        "Acrobatics",
-        "Strength",
-        "Dexterity"
+        "Acrobatics"
       ],
-      "reading someone's motives": ["Insight", "Wisdom"],
+      "reading someone's motives": [
+        "Insight"
+      ],
       "asking for something free or a favour": [
         "Persuasion",
-        "Deception",
-        "Charisma"
+        "Deception"
       ],
       "talking someone out of a fight": [
         "Persuasion",
-        "Intimidation",
-        "Charisma"
+        "Intimidation"
       ],
       "talking past a guard or gatekeeper": [
         "Persuasion",
         "Deception",
-        "Intimidation",
-        "Charisma"
+        "Intimidation"
       ],
-      "lying or bluffing": ["Deception", "Charisma"],
-      "threatening": ["Intimidation", "Charisma"],
-      "slipping something unseen": ["Sleight of Hand", "Dexterity"],
-      "a feat of strength": ["Athletics", "Strength"],
+      "lying or bluffing": [
+        "Deception"
+      ],
+      "threatening": [
+        "Intimidation"
+      ],
+      "slipping something unseen": [
+        "Sleight of Hand"
+      ],
+      "a feat of strength": [
+        "Athletics",
+        "Strength"
+      ],
       "persuading someone who may refuse": [
         "Persuasion",
-        "Deception",
-        "Charisma"
+        "Deception"
       ],
-      "performing for a crowd": ["Performance", "Charisma"]
+      "performing for a crowd": [
+        "Performance"
+      ]
     },
     "narrative_roll_kinds": [
       "sneaking or hiding",
@@ -1975,9 +1990,10 @@
     "start_lines": 1,
     "start_before": "Before:\n",
     "start_latest": "Latest line: ",
+    "$start_question_scen190": "scen190's the-decision, 2026-12-12: \"Hefts her cudgel. You've got five seconds to explain before I fetch the watch.\" was 'a fight starts' (3/3 replays). A weapon hefted or raised with no blow is now named as not yet a fight.",
     "$start_question": "The build78/79 suites, 2026-11-26: an arrow loosed at a goblin, an arrow at a bugbear's throat, sacred flame called down on a shade and vicious mockery hurled at a troll were all 'no fight' (3/3 replays): 'attacks or strikes' read as melee. Breaking a brick wall with a mace was 'a fight starts'. Run101's ysolde (2026-12-05): Ysolde's \"They opened it. Teach them.\" was 'no fight' at 0.94; naming orders to attack moved it to 0.68 (d1) and 0.75 (e2b) on Self Hosted AI's bench of 191 live rows (d1 balanced 93.6 to 92.9, e2b 92.1 to 92.3, at the 0.5 cut).",
     "$start_question_2026_12_10": "scen176 (dev 736d71e, d1-2b): \"Rook Fallow smashes a tankard over the head of the dockhand next to him\" was 'no fight' (margin 0.104, 3/3), as it was near the line in run100 (0.533) and scen106 (0.45): a tankard is an object, so the old exclusion 'striking an object (a wall, a door, a lock)' plausibly covered it. Self Hosted AI's wording: something smashed or swung at someone is an attack, and only an object that hits no one is excluded. Bench S0 at 0.55 to follow.",
-    "start_question": "Does the story's latest line start a fight now? A fight starts when someone attacks a person or creature in any way: a blow, a shot or a thrown weapon, something smashed or swung at them (a tankard, a bottle, a chair), an attack spell or any spell cast to harm them, a shove or a grab; or ambushes them; or orders others to attack them (\"get him\", \"teach them\", \"kill them\"); or the GM calls for initiative; or the story shows an attack already under way against the party (arrows flying at them, foes charging in). Anger, a threat, an insult that isn't a spell, a raised voice, a clenched fist or a brawl about to break out is not yet a fight, and neither is striking an object that hits no one (a wall, a door, a lock).",
+    "start_question": "Does the story's latest line start a fight now? A fight starts when someone attacks a person or creature in any way: a blow, a shot or a thrown weapon, something smashed or swung at them (a tankard, a bottle, a chair), an attack spell or any spell cast to harm them, a shove or a grab; or ambushes them; or orders others to attack them (\"get him\", \"teach them\", \"kill them\"); or the GM calls for initiative; or the story shows an attack already under way against the party (arrows flying at them, foes charging in). Anger, a threat (\"five seconds before I fetch the watch\"), an insult that isn't a spell, a raised voice, a clenched fist, a weapon hefted, raised or drawn with no blow struck, or a brawl about to break out is not yet a fight, and neither is striking an object that hits no one (a wall, a door, a lock).",
     "$spell_cast": "A spell named in the line is spelled out before the question (the operator, 2026-11-26: \"Just pull the spell details and highlight in the question 'x casts y (spell effects) on z'. Listing damage and punitive effects in the question should be sufficient\"): the campaign system's spell (the VTT's spells_for_campaign), its first paragraph's sentences that name damage, a save or a condition. A spell counts only after a casting word (\"slow\", \"sleep\", \"shield\" alone are words). The d1lab on 94 recorded calls: 9/9 fights found, 0/85 false, AUC 1.00; fights 0.58-0.97, the rest at most 0.26. SpellCast.py.",
     "spell_cast": "{{caster}} casts {{spell}} ({{effects}}) on {{target}}.",
     "spell_someone": "someone",
@@ -2098,7 +2114,9 @@
   },
   "roll_stakes": {
     "$comment": "What a roll is for and what each way it falls brings, said before the dice (the operator's Missing Merchant feedback, 2026-12-11: \"We have no idea what they're rolling for. What's the goal?\" and \"The outcomes must be stated before the roll, then acted on. Failure and success thresholds including crit fail and nat 20.\"). The summary model writes the goal and the four outcomes from the story; the threshold is the VTT's DC and the natural 1 and 20 are the die's, never a model's. The roll line then names the outcome that came, and the narrator tells it (roll_told). features/chat/rollStakes.ts, ai_chat/RollStakes.py.",
-    "prompt": "{{name}} is about to make a {{label}} roll. From the story below and {{name}}'s latest line, say what the roll decides. Answer with JSON only: {\"goal\": what {{name}} is trying to do, a short phrase starting with a verb (\"talk the barkeep out of calling the watch\"), \"success\": what happens if it succeeds, \"failure\": what happens if it fails, \"critical_failure\": what a natural 1 brings, worse than a failure, \"critical_success\": what a natural 20 brings, better than a success}. Each outcome one short sentence in the present tense, about the story's people and places only. Never decide the roll, never name a number or a rule, and never write what {{name}} says or feels.",
+    "prompt": "{{name}} is about to make a {{label}} roll. From the story below and {{name}}'s latest line, say what the roll decides. Answer with JSON only: {\"goal\": what {{name}} is trying to do, a short phrase starting with a verb, about this roll alone (in the form of \"coax the stalled engine back to life\"), \"success\": what happens if it succeeds, \"failure\": what happens if it fails, \"critical_failure\": what a natural 1 brings, worse than a failure, \"critical_success\": what a natural 20 brings, better than a success}. Each outcome one short sentence in the present tense, about the story's people and places only, and one thing that happens, never two joined by \"or\": a failure says plainly that {{name}} does not get what they tried for. Never decide the roll, never name a number or a rule, and never write what {{name}} says or feels.",
+    "$prompt_scen190_goal": "scen190, 2026-12-12: the example goal, \"talk the barkeep out of calling the watch\", was given word for word to three tavern rolls it didn't fit (pouring ale over his own head among them). The example is now one no tavern scene can borrow.",
+    "$prompt_scen190": "scen190's open-the-box, 2026-12-12: the failure \"something prevents Fennick from opening the lockbox or reveals unwelcome information\" let the narration open the box on a failed roll and still read as consistent with the outcome. Each outcome is now one thing, and a failure is the goal not reached.",
     "window_lines": 24,
     "keys": [
       "goal",

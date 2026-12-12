@@ -7,8 +7,10 @@ import type { DecideAnswer } from '~/features/decide/decide';
 import { groupHeads, lineLeaves, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace, sureMoves } from './mapStep';
 
 describe('the map step cases both twins run', () => {
-  it.each(cases.sure_cases)('$name', ({ answers, level, sure }) => {
-    expect(sureMoves(answers as unknown as Record<string, DecideAnswer>, cases.picks, level)).toEqual(sure);
+  it.each(cases.sure_cases)('$name', (one) => {
+    const { answers, level, sure } = one;
+    const questions = 'questions' in one ? (one.questions as Record<string, { instructions: string }>) : {};
+    expect(sureMoves(answers as unknown as Record<string, DecideAnswer>, cases.picks, level, questions)).toEqual(sure);
   });
   it('finds who moved: do lines with a movement word, never speech or narration', () => {
     expect(movers(cases.items as PlayerLine[])).toEqual(cases.movers);

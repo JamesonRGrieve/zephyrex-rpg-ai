@@ -233,20 +233,44 @@ export function sceneChanges(
   return changes;
 }
 
+const placeWords = (text: string): string[] => text.toLowerCase().match(/[a-z0-9']+/gu) ?? [];
+
+/**
+ * Whether a line names a place: its whole name, or two of its words together ("the Customs House" for "Harrowgate
+ * Customs House"), case aside. MapStep.names_place.
+ */
+export function namesPlace(text: string, place: string): boolean {
+  const told = ` ${placeWords(text).join(' ')} `;
+  const words = placeWords(place);
+  if (words.length === 0 || words[0] === 'stay') return false;
+  // Small words make no span: "of the" names no place.
+  const small = new Set(['the', 'a', 'an', 'of', 'at', 'in', 'on', 'to', 'and', 'by']);
+  const pairs = words.slice(0, -1).map((word, at) => [word, words[at + 1]] as const);
+  const spans = [
+    words.join(' '),
+    ...pairs.filter(([first, second]) => !small.has(first) && !small.has(second)).map((pair) => pair.join(' ')),
+  ];
+  return spans.some((span) => told.includes(` ${span} `));
+}
+
 /**
  * The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
  * stay, as the server's sure_moves (scen106: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37
- * of three). Answers to anything but a mover's question pass as they are.
+ * of three), unless the mover's own line names the place chosen (scen190: "goes the three streets down to the Customs
+ * House on the quay" chose the Customs House at 0.56, and stayed). Answers to anything but a mover's question pass.
  */
 export function sureMoves(
   answers: Readonly<Record<string, DecideAnswer | null>> | null,
   picks: Readonly<Record<string, Readonly<Record<string, string>>>>,
   level: number,
+  questions: Readonly<Record<string, { instructions?: string }>> = {},
 ): Record<string, DecideAnswer | null> {
   const sure: Record<string, DecideAnswer | null> = {};
   for (const [key, one] of Object.entries(answers ?? {})) {
     const probability = one !== null && 'probability' in one ? one.probability : undefined;
-    if (key in picks && typeof probability === 'number' && probability < level) continue;
+    const choice = one !== null && 'choice' in one ? one.choice : '';
+    const asked = key in questions ? (questions[key].instructions ?? '') : '';
+    if (key in picks && typeof probability === 'number' && probability < level && !namesPlace(asked, choice)) continue;
     sure[key] = one;
   }
   return sure;

@@ -2013,9 +2013,9 @@ class TestGenerate:
         asked = {"needs_roll": {"chat_id": chat["id"], "leaf_id": line["id"], "character_id": kord["id"]}}
         answer = server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user))
         assert answer.status_code == 200, answer.text
-        # The attempt reached the decision model with the system's test to choose.
+        # The attempt reached the decision model with the system's test to choose (after its kind, scen190).
         decided = [sent for sent in RECEIVED if sent["path"].endswith("/chat/completions")]
-        assert decided and "Dexterity" in json.dumps(decided[0]["body"])
+        assert decided and any("Dexterity" in json.dumps(sent["body"]) for sent in decided)
 
     def test_a_line_meeting_someone_new_asks_whether_to_author_them(self, server: TestClient, model_url: str) -> None:
         # The operator, 2026-11-22: "when I walk up to the barkeeper, since an npc for that doesn't exist, it

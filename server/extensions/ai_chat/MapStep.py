@@ -115,17 +115,41 @@ def map_questions(
     return questions, picks, fallbacks
 
 
+def names_place(text: str, place: str) -> bool:
+    """Whether a line names a place: its whole name, or two of its words together ("the Customs House" for "Harrowgate
+    Customs House"), case aside."""
+    told = " ".join(re.findall(r"[a-z0-9']+", text.lower()))
+    words = re.findall(r"[a-z0-9']+", place.lower())
+    if not words or words[0] == "stay":
+        return False
+    # Small words make no span: "of the" names no place.
+    small = {"the", "a", "an", "of", "at", "in", "on", "to", "and", "by"}
+    spans = [" ".join(words)] + [
+        f"{first} {second}"
+        for first, second in zip(words, words[1:], strict=False)
+        if first not in small and second not in small
+    ]
+    return any(re.search(rf"\b{re.escape(span)}\b", told) for span in spans)
+
+
 def sure_moves(
-    answers: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]], level: float
+    answers: Mapping[str, Any] | None,
+    picks: Mapping[str, Mapping[str, str]],
+    level: float,
+    questions: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
     stay (scen106, 2026-12-09: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37 of three, the
-    doors locked). Answers to anything but a mover's question pass as they are."""
+    doors locked), unless the mover's own line names the place chosen (scen190, 2026-12-12: "goes the three streets
+    down to the Customs House on the quay" chose the Customs House at 0.56 beside the town around it, and stayed).
+    Answers to anything but a mover's question pass as they are."""
     sure: dict[str, Any] = {}
     for key, one in (answers or {}).items():
         probability = one.get("probability") if isinstance(one, Mapping) else None
         if key in picks and isinstance(probability, (int, float)) and float(probability) < level:
-            continue
+            asked = str(((questions or {}).get(key) or {}).get("instructions") or "")
+            if not names_place(asked, str(one.get("choice") or "")):
+                continue
         sure[key] = one
     return sure
 

@@ -386,6 +386,27 @@
           "choice": "Galley"
         }
       }
+    },
+    {
+      "name": "an unsure move stands when the mover's own line names the place (scen190, 2026-12-12: the Customs House at 0.56)",
+      "answers": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.56
+        }
+      },
+      "questions": {
+        "wren": {
+          "instructions": "After this, where is Wren? goes three decks down to the galley for a drink. Pick the place the story now puts them, or stay."
+        }
+      },
+      "level": 0.65,
+      "sure": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.56
+        }
+      }
     }
   ],
   "carry_items": [

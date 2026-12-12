@@ -232,4 +232,4 @@ def test_each_place_offered_is_said_with_what_the_world_says_of_it() -> None:
 def test_a_mover_goes_only_on_a_confident_call(case: dict[str, Any]) -> None:
     from zephyrex.extensions.ai_chat.MapStep import sure_moves
 
-    assert sure_moves(case["answers"], CASES["picks"], case["level"]) == case["sure"]
+    assert sure_moves(case["answers"], CASES["picks"], case["level"], case.get("questions")) == case["sure"]

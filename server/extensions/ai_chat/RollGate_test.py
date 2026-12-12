@@ -142,6 +142,8 @@ def test_the_test_is_asked_among_those_the_kind_is_made_with() -> None:
     lock = kind_tests(questions["roll"], "picking or forcing a lock")
     assert list(lock["criteria"]) == ["Dexterity", "Investigation"]
     assert lock["instructions"] == questions["roll"]["instructions"]
+    # A skill over its bare ability (scen190, 2026-12-12: the lockbox's needle check rolled Wisdom, not Investigation).
+    assert list(kind_tests(questions["roll"], "searching for something hidden")["criteria"]) == ["Investigation"]
     # A kind the system has none of the tests for is asked over all of them, as before.
     assert list(kind_tests(questions["roll"], "performing for a crowd")["criteria"]) == list(
         questions["roll"]["criteria"]

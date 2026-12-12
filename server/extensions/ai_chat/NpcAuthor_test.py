@@ -161,6 +161,10 @@ def test_a_tag_names_who_says_the_quotation() -> None:
     assert figure == {"phrase": "the thin dice man", "name": "The Thin Dice Man", "role": "thin dice man"}
     assert credited_speaker("The rain hammers the shutters.", people) == (None, None)
     assert credited_speaker("Then she says:", people) == (None, None)
+    # scen190, 2026-12-12: a tag that goes on to what she does is hers, never a new person.
+    person, figure = credited_speaker("The barrel-armed landlady pauses, then adds:", people)
+    assert person is not None and person["id"] == "mags" and figure is None
+    assert credited_speaker("The stranger pauses, then adds:", people) == (None, None)
     assert credited_speaker("Old Hesk:", people) == (
         None,
         {"phrase": "Old Hesk", "name": "Old Hesk", "role": "old hesk"},

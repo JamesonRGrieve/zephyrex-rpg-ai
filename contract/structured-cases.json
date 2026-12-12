@@ -424,6 +424,62 @@
         }
       ],
       "cut": false
+    },
+    {
+      "name": "another's action that is the seat's own is cut there (scen190's crude-at-the-bar, 2026-12-12)",
+      "latest": "",
+      "items": [
+        {
+          "fields": {
+            "kind": "say",
+            "speaker": "The Barkeep",
+            "target": "",
+            "manner": "speak"
+          },
+          "has_text": true,
+          "text": "Get. Off. My. Bar.",
+          "closed": true
+        },
+        {
+          "fields": {
+            "kind": "do",
+            "speaker": "The Barkeep",
+            "target": "",
+            "manner": null
+          },
+          "has_text": true,
+          "text": "Fennick Quill slides off the bar with both hands raised.",
+          "closed": true
+        },
+        {
+          "fields": {
+            "kind": "do",
+            "speaker": "The Barkeep",
+            "target": "",
+            "manner": null
+          },
+          "has_text": true,
+          "text": "Fennick Quill's coat drips onto her clean towels.",
+          "closed": true
+        }
+      ],
+      "runs": [
+        {
+          "speaker_id": "bar",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "bar",
+              "kind": "say",
+              "manner": "speak",
+              "target_id": null,
+              "target_name": null,
+              "text": "Get. Off. My. Bar."
+            }
+          ]
+        }
+      ],
+      "cut": true
     }
   ],
   "described_case": {

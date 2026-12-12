@@ -243,6 +243,11 @@ def structured_runs(
         said = None if kind == "narrate" else (str(item["fields"].get("speaker") or "").strip() or None)
         if said is not None and seat_name and _same(said, seat_name):
             return {"runs": runs, "cut": True}
+        # Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
+        # landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The
+        # seat's name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
+        if said is not None and seat_name and re.match(rf"\s*[\"'\u201c]?{re.escape(seat_name)}\s+[a-z]", whole):
+            return {"runs": runs, "cut": True}
         # Narration keeps what happens to the seat and ends at what it would have them do (seat_cut).
         text = seat_cut(whole, seat_name).strip() if said is None and seat_name else whole
         if not text:

@@ -251,6 +251,11 @@ export function structuredRuns(
     if (whole === '' || instructionEcho(whole) || (kind !== 'say' && latest !== '' && echoOf(whole, latest))) continue;
     const said = kind === 'narrate' ? null : (item.fields.speaker ?? '').trim() || null;
     if (said !== null && seatName !== '' && same(said, seatName)) return { runs, cut: true };
+    // Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
+    // landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The seat's
+    // name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
+    const ownName = new RegExp(`^\\s*["'“]?${seatName.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}\\s+[a-z]`, 'u');
+    if (said !== null && seatName !== '' && ownName.test(whole)) return { runs, cut: true };
     // Narration keeps what happens to the seat and ends at what it would have them do (seatCut).
     const text = said === null && seatName !== '' ? seatCut(whole, seatName).trim() : whole;
     const seatCutHere = text !== whole;

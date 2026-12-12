@@ -25,6 +25,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { api } from './support/seed';
 import { queue } from './support/turn';
 import { storyFaults } from '../src/features/chat/storyFaults';
+import { namesPlace } from '../src/features/world/mapStep';
 import RPG_CONTRACT from '../../contract/rpg_ai.json';
 
 const SESSION = process.env.PROD_SESSION ?? '';
@@ -294,7 +295,13 @@ async function judge(
         seatName === null ||
         one.questions.some((q) => {
           const asked = q.instructions ?? '';
-          return asked.includes(`what ${seatName} `) || asked.includes(`${seatName}'s line`);
+          // A stated attempt is asked its test straight ("<seat> is attempting ..."): scen190's open-the-box was read
+          // as never asked.
+          return (
+            asked.includes(`what ${seatName} `) ||
+            asked.includes(`${seatName}'s line`) ||
+            asked.includes(`${seatName} is attempting`)
+          );
         });
       const mine = rolls.filter(ofSeat);
       let gateAt = -1;
@@ -371,10 +378,13 @@ async function judge(
       // A move below decide_certainty "map_step: move" is a stay, as the app does (scen189, 2026-12-12: read-ysolde's
       // "Harrowgate Customs House" at 0.62 was scored a move while the seat stayed at the Lantern).
       const sureness = call.answers[seatId]?.probability;
+      // Unless the mover's own line names the place (MapStep.names_place; scen190's to-the-customs-house).
+      const asked = call.questions.find((q) => q.key === seatId)?.instructions ?? '';
       const unsure =
         !raw.got.startsWith('Stay') &&
         typeof sureness === 'number' &&
-        sureness < RPG_CONTRACT.decide_certainty['map_step: move'];
+        sureness < RPG_CONTRACT.decide_certainty['map_step: move'] &&
+        !namesPlace(asked, raw.got);
       const { got, margin } = unsure ? { got: `Stay (${raw.got} at ${sureness.toFixed(2)})`, margin: raw.margin } : raw;
       // Already there is there: "Stay at Tinmouth" when the turn goes to Tinmouth.
       const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected || got.startsWith(`Stay at ${expected}`);

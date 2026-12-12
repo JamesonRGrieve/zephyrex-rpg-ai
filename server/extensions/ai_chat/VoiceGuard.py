@@ -454,8 +454,12 @@ _STAKES = r"[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^
 _ROLL_LABEL_ALONE = (
     r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."
 )
+# The combat round's own line (features/chat/combat.ts: "X holds." and waitingLine), which scen190's watchman said as
+# his own line, 2026-12-12: "The Quay Watchman holds. Fennick Quill has not acted yet this round."
+_ROUND = r"(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\."
 _ROLL_ECHO = re.compile(
-    rf"\s*(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES})(?: As stated: [^\n]*)?\s*"
+    rf"\s*(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}|{_ROUND})"
+    rf"(?: As stated: [^\n]*)?\s*"
 )
 
 
