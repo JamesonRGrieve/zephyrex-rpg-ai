@@ -389,6 +389,13 @@
         "reads": [],
         "for": "a half-made fight undone"
       },
+      "encounter_order": {
+        "args": ["requester_id", "encounter_id"],
+        "returns": "order",
+        "required": false,
+        "reads": ["combatants"],
+        "for": "a seat's blow at someone already out of the fight"
+      },
       "set_disposition": {
         "args": [
           "requester_id",
