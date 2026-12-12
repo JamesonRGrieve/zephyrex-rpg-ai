@@ -213,8 +213,8 @@ _PRONOUN_BEAT = re.compile(r"^\s*(?:he|she|they|his|her|their|its|it)\b", re.IGN
 def beat_tag(beats: Sequence[str]) -> str | None:
     """The speech tag an action beat makes for the quotation after it, read back from the quotation through its
     paragraph's plain sentences (``beats``, nearest first): the first that describes someone doing something, past any
-    that go on with a pronoun ("The half-orc blinks. His fist lowers halfway. "You... what?"" is the half-orc's, scen185,
-    2026-12-12, saved as the narrator's), as a tag ("The half-orc:"); None at any other sentence."""
+    that go on with a pronoun, as a tag ("The half-orc:"); None at any other sentence. "The half-orc blinks. His fist
+    lowers halfway. "You... what?"" is the half-orc's (scen185, 2026-12-12, saved as the narrator's)."""
     for beat in beats:
         found = _BEAT.match(beat)
         if found is not None:
