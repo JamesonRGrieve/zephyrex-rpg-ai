@@ -77,4 +77,19 @@ describe('storyFaults', () => {
       ['b', 'speech in the narration'],
     ]);
   });
+  it('takes one verb as an action, never a copied hold or a name scrap', () => {
+    const cast = ['Saffi Lark', 'The Quay Watchman', 'Brakka Ironmantle'];
+    const lines = [
+      { id: 'a', role: 'character', speaker: 'Saffi Lark', text: 'Saffi Lark giggles.' },
+      { id: 'b', role: 'character', speaker: 'The Quay Watchman', text: 'The Quay Watchman holds.' },
+      { id: 'c', role: 'character', speaker: 'Brakka Ironmantle', text: 'Brakka Ironmantle Ironmantle.' },
+    ];
+    expect(storyFaults(lines, 'Fennick Quill', cast).map((one) => one.id)).toEqual(['b', 'c']);
+  });
+  it('takes words read from a paper as no one speaking', () => {
+    const will =
+      'A paper inside the box is folded into thirds. "I bequeath to my daughter Ysolde Varrin all my goods, lands, and the heron seal..." The second part is a letter.';
+    const lines = [{ id: 'a', role: 'narrator', speaker: null, text: will }];
+    expect(storyFaults(lines, 'Fennick Quill', [])).toEqual([]);
+  });
 });

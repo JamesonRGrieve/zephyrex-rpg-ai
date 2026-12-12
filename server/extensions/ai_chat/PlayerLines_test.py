@@ -188,3 +188,18 @@ def test_a_reply_line_in_an_assistants_voice_never_enters_the_story() -> None:
     # Speech under a name is the speaker's own, whatever its words.
     spoken = "Brakka Ironmantle: \"I'll continue on my own, then.\"\nMags Thornbury: Let me know when you're paid up."
     assert story_reply(spoken) == spoken
+
+
+def test_italics_around_a_tag_or_a_sentence_come_off() -> None:
+    from zephyrex.extensions.ai_chat.PlayerLines import story_reply
+
+    # scen186's party-introductions, 2026-12-12: the italic tag was no tag, and her name was saved as her action.
+    told = (
+        '_Brakka Ironmantle (to Fennick Quill):_ "Brakka Ironmantle." _She glances at the half-orc dockhand._'
+        ' "And I\'m not."'
+    )
+    assert story_reply(told) == (
+        'Brakka Ironmantle (to Fennick Quill): "Brakka Ironmantle." She glances at the half-orc dockhand.'
+        ' "And I\'m not."'
+    )
+    assert story_reply("She will _never_ pay.") == "She will _never_ pay."

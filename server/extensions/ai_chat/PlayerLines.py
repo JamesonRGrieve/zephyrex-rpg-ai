@@ -415,6 +415,18 @@ def without_roleplay_asterisks(text: str) -> str:
     return "\n".join(_unstarred(line) for line in text.split("\n"))
 
 
+#: An underscore pair around a speech tag or a whole sentence: the span ends in a colon or a sentence's end.
+_ITALIC_SPAN = re.compile(r"(?<![\w_])_([^_\n]+?[.!?:\u2026])_(?![\w_])")
+
+
+def without_italic_spans(text: str) -> str:
+    """A reply without italics around its tags and sentences (scen186's party-introductions, 2026-12-12:
+    "_Brakka Ironmantle (to Fennick Quill):_ "Brakka Ironmantle." _She glances at the half-orc dockhand._" was no
+    tag, so the tag was saved as her action and her name as "Brakka Ironmantle Ironmantle."): the story's lines are
+    tagged by kind, never by markup. Emphasis on a word ("_never_") stays."""
+    return _ITALIC_SPAN.sub(r"\1", text)
+
+
 def _label_of(line: str) -> str:
     """A line's words without markup and the colon or full stop after them ("**The barrel-armed landlady.**")."""
     return re.sub(r"[\s:.]+$", "", line.strip().strip("*_").strip()).strip("*_").strip()
@@ -506,14 +518,17 @@ def without_meta_notes(text: str) -> str:
 
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
-    the opening's company line, no bare speech header, no roleplay asterisks around a line, no role label over a line
+    the opening's company line, no bare speech header, no roleplay asterisks around a line or italics around a tag or a
+    sentence, no role label over a line
     that names them again, no model's out-of-character note."""
     return without_empty_speech(
         without_company_line(
             without_narrator_label(
                 without_echoed_labels(
                     without_headings(
-                        without_fences(without_banners(without_meta_notes(without_roleplay_asterisks(text))))
+                        without_fences(
+                            without_banners(without_meta_notes(without_roleplay_asterisks(without_italic_spans(text))))
+                        )
                     )
                 )
             )

@@ -37,7 +37,15 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * A quotation of two words or more that opens a sentence (a capital) or asks or cries out: someone speaking. A label in
  * quotes within a sentence ("All marked "unpaid debts" or "illegal goods."", scen185's ledger) is no one's speech.
  */
-const SPEECH = /["“](?:\p{Lu}[^"“”]*\s[^"“”]*|[^"“”]*\s[^"“”]*[?!…][^"“”]*)["”]/u;
+const SPEECH = /["“](?:\p{Lu}[^"“”]*\s[^"“”]*|[^"“”]*\s[^"“”]*[?!…][^"“”]*)["”]/gu;
+
+/** Something written, in the sentence before a quotation: what follows is read, not said (scen186's will in the box). */
+const WRITTEN =
+  /\b(?:paper|papers|letter|page|pages|ledger|inscription|scroll|parchment|deed|reads|written|writes|wrote|inked)\b[^.!?"“”]*[.!?:,]?\s*$/iu;
+
+/** Whether a narrator's line holds someone's speech: a quotation that isn't read from something written. */
+const speaks = (text: string): boolean =>
+  [...text.matchAll(SPEECH)].some((found) => !WRITTEN.test(text.slice(Math.max(0, (found.index ?? 0) - 160), found.index)));
 
 /**
  * Each fault in a turn's ``lines`` (``earlier``: the story's lines before it, for repeats). ``seat`` is the person's
@@ -58,7 +66,7 @@ export function storyFaults(
     if ((line.channel ?? 'ic') !== 'ic') continue;
     const add = (fault: StoryFault['fault']) => faults.push({ id: line.id, fault, text: line.text });
     // The barkeep's "Evening. What'll it be?" left in the narrator's line (2026-12-11): speech is always someone's.
-    if (line.role === 'narrator' && SPEECH.test(line.text)) add('speech in the narration');
+    if (line.role === 'narrator' && speaks(line.text)) add('speech in the narration');
     // "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle" (2026-12-11): a pronoun made the wrong name.
     for (const name of names) {
       const own = new RegExp(`${escaped(name)}['’]s\\b[^.!?\\n]*\\b(?:to|at|toward|towards)\\s+${escaped(name)}\\b`, 'u');
@@ -70,7 +78,11 @@ export function storyFaults(
     // "Inspector Mira Kettle useless" (2026-12-11): emphasis inside a quotation saved as an action of one word.
     for (const row of line.text.split('\n')) {
       const credited = names.find((name) => row.startsWith(`${name} `));
-      if (credited !== undefined && /^[\p{L}'’-]+[.!?]?$/u.test(row.slice(credited.length).trim())) {
+      const word = credited === undefined ? '' : row.slice(credited.length).trim();
+      // One verb is an action ("Saffi Lark giggles.", "Ysolde Varrin pauses.", scen186), but never the VTT's hold
+      // copied into the story ("The Quay Watchman holds.") nor a word that isn't one ("useless", "Ironmantle.").
+      const acts = /^\p{Ll}[\p{L}'’-]*s[.!?]$/u.test(word) && !/(?:less|ous|ss)[.!?]$/u.test(word) && !/^holds\b/u.test(word);
+      if (credited !== undefined && /^[\p{L}'’-]+[.!?]?$/u.test(word) && !acts) {
         add('a stray word as a line');
         break;
       }

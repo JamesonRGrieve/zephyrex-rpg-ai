@@ -35,6 +35,7 @@ from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-no
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.VoiceGuard import _hold_form  # type: ignore[import-not-found]
 
 PERSONA: dict[str, Any] = CONTRACT["persona"]
 GROUP_SETTINGS: dict[str, Any] = CONTRACT["group_settings"]
@@ -372,7 +373,11 @@ def scenario_text(scenario: Mapping[str, Any] | None) -> str:
 
 
 def _read(turn: Mapping[str, Any]) -> bool:
-    """Whether the model reads a turn: neither X-carded (A25) nor hidden by the person (/hide, gap 10)."""
+    """Whether the model reads a turn: neither X-carded (A25) nor hidden by the person (/hide, gap 10), nor the VTT's
+    bare hold ("Ysolde's Rivermen holds."), which tells the story nothing and taught the story model to write holds of
+    its own (scen186's hooded-stranger, 2026-12-12: Brakka's blow on Tobin answered "The watchman holds.")."""
+    if turn.get("channel") == "roll" and _hold_form(str(turn.get("content") or "")):
+        return False
     return not turn.get("x_carded", False) and not turn.get("hidden", False)
 
 
