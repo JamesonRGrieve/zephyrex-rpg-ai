@@ -236,7 +236,13 @@ def _without_own_name(text: str, who: str) -> str:
         if found:
             rest = text[found.end() :]
             return rest if re.match(r"['\u2019]s\s|,\s", rest) else rest.lstrip()
-    return text
+    # Nor a pronoun standing for it (the operator's Missing Merchant, 2026-12-11: "The Barkeep She keeps her grip on
+    # ..." from a "do" of "She keeps her grip on ..."): a subject pronoun goes, a possessive joins the name.
+    subject = re.match(r"\s*(?:He|She|They|It)\s+(?=[a-z])", text)
+    if subject:
+        return text[subject.end() :]
+    possessive = re.match(r"\s*(?:His|Her|Their|Its)\s+(?=[a-z])", text)
+    return f"'s {text[possessive.end() :]}" if possessive else text
 
 
 def format_player_lines(items: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]]) -> str:

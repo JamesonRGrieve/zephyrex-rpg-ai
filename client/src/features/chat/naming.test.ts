@@ -15,6 +15,11 @@ describe('naming (contract/naming-cases.json)', () => {
     expect(shownName(name, cast)).toBe(shown);
   });
 
+  // The operator's Missing Merchant, 2026-12-11: the barkeep and a stranger both read as "a stranger".
+  it.each(cases.nothing_known.shown)('%s is shown as %s when nothing is known', (name, shown) => {
+    expect(shownName(name, cases.nothing_known.cast)).toBe(shown);
+  });
+
   it.each(cases.captions)('caption %j', (text, shown) => {
     expect(caption(text)).toBe(shown);
   });

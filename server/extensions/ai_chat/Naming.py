@@ -16,6 +16,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.ActionLines import short_names  # type: ignore[import-not-found]
 
 _ORDINALS = ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
@@ -41,6 +42,10 @@ def descriptions(cast: Sequence[Mapping[str, Any]]) -> dict[str, str]:
         described = str(person.get("unnamed_as") or "").strip()
         name = str(person.get("name") or "").strip().lower()
         if person.get("known") or not described or not name or name in out:
+            continue
+        # The wiki's "a stranger" says nothing: a name that is itself a description ("The Barkeep") is shown as itself
+        # (the operator's Missing Merchant, 2026-12-11: "Called both the barkeep and the arrogant stranger 'a stranger'").
+        if described.lower() == CONTRACT["naming"]["nothing_known"] and name.split(" ")[0] in _ARTICLES:
             continue
         counts[described.lower()] = counts.get(described.lower(), 0) + 1
         out[name] = described if counts[described.lower()] == 1 else _nth(described, counts[described.lower()])

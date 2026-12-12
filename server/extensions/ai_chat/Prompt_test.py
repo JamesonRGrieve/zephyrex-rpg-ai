@@ -175,3 +175,14 @@ def test_the_vtts_bare_hold_is_not_read_by_the_story_model() -> None:
     assert not _read({"role": "system", "channel": "roll", "content": "Ysolde's Rivermen holds."})
     assert _read({"role": "system", "channel": "roll", "content": "Brakka Ironmantle attacks Tobin Reddle: hit."})
     assert _read({"role": "narrator", "channel": "ic", "content": "The rope holds."})
+
+
+def test_the_seats_own_lines_are_named_theirs() -> None:
+    # The operator's Missing Merchant, 2026-12-12: "Narrator: Quentin Ashford (to everyone): "Well?"" stalled the story.
+    from zephyrex.extensions.ai_chat.Prompt import named_by_id
+
+    cast = [{"id": "c-mira", "name": "Inspector Mira Kettle"}]
+    seat = {"id": "p-quentin", "name": "Quentin Ashford"}
+    assert named_by_id(cast, seat) == {"c-mira": "Inspector Mira Kettle", "p-quentin": "Quentin Ashford"}
+    assert named_by_id(cast, {"name": "Quentin Ashford"}) == {"c-mira": "Inspector Mira Kettle"}
+    assert named_by_id(cast, None) == {"c-mira": "Inspector Mira Kettle"}

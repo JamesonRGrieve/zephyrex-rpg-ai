@@ -87,3 +87,38 @@ def test_a_beat_that_repeats_a_prompt_instruction_is_no_story() -> None:
     assert instruction_echo(leaked)
     assert not instruction_echo("The fire bolt sizzles past his shoulder and splashes against the wall beside him.")
     assert not instruction_echo("")
+
+
+def test_a_line_that_only_repeats_the_group_nudge_is_dropped() -> None:
+    # The operator's Missing Merchant, 2026-12-11: "[Write the next reply only as Narrator.]" saved as the narration.
+    from zephyrex.extensions.ai_chat.VoiceGuard import without_instruction_lines
+
+    told = "The barkeep snorts.\n[Write the next reply only as Narrator.]\nRain drums on the shutters."
+    assert without_instruction_lines(told) == "The barkeep snorts.\nRain drums on the shutters."
+    assert without_instruction_lines("Write it down, she says, and reply only as you must.") != ""
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Quentin Ashford: Deception (medium). Rolled 12 (10 on the die) against 15: fails.",
+        "Mira Kettle: Intelligence (medium).",
+        "Rolled 15 (13 on the die) against 15: succeeds.",
+        "Quentin Ashford tries to pass it off as a joke: Deception (medium), DC 15. Success (15 or more): She laughs."
+        " Failure: She calls the watch. A natural 1: She throws him out. A natural 20: She stands him a drink.",
+        "Bram: Athletics (hard), with advantage. Rolled 22 (20 on the die) against 20: succeeds, a natural 20.",
+    ],
+)
+def test_a_beat_that_only_repeats_a_roll_line_is_a_roll_echo(line: str) -> None:
+    # The operator's Missing Merchant, 2026-12-11: roll lines saved as narration and as a character's line.
+    from zephyrex.extensions.ai_chat.VoiceGuard import roll_echo
+
+    assert roll_echo(line)
+
+
+def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:
+    from zephyrex.extensions.ai_chat.VoiceGuard import roll_echo
+
+    assert not roll_echo("The dice rattle across the table and the barkeep laughs.")
+    assert not roll_echo("Mira Kettle: \"We rolled into town at dawn.\"")
+    assert not roll_echo("Bram Holloway: Fine.")

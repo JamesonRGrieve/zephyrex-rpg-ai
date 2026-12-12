@@ -13,7 +13,13 @@ from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import format_player_lines  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.VoiceGuard import echo_of, instruction_echo, replay_of, seat_cut  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
+    echo_of,
+    instruction_echo,
+    replay_of,
+    roll_echo,
+    seat_cut,
+)
 
 STRUCTURED: dict[str, Any] = CONTRACT["structured"]
 _MANNERS: list[str] = list(CONTRACT["player_lines"]["manners"])
@@ -227,7 +233,7 @@ def structured_runs(
         whole = str(item["text"]).strip()
         # A beat that only echoes the person's own latest line is no answer to it.
         # Nor one that repeats the prompt's own instructions (VoiceGuard.instruction_echo).
-        if not whole or instruction_echo(whole) or (kind != "say" and latest and echo_of(whole, latest)):
+        if not whole or instruction_echo(whole) or roll_echo(whole) or (kind != "say" and latest and echo_of(whole, latest)):
             continue
         said = None if kind == "narrate" else (str(item["fields"].get("speaker") or "").strip() or None)
         if said is not None and seat_name and _same(said, seat_name):

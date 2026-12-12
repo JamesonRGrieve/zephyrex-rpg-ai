@@ -264,6 +264,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     paragraph_cut,
     plain_dashes,
     seat_cut,
+    without_instruction_lines,
 )
 from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
     advance_clock,
@@ -2204,6 +2205,34 @@ class NeedsRollEnvelope(PlainModel):
     needs_roll: NeedsRoll
 
 
+class RollStakesRequest(PlainModel):
+    """What a decided roll is for and what each way it falls brings, before the dice (contract roll_stakes)."""
+
+    chat_id: str = Field(..., min_length=1)
+    leaf_id: str | None = None
+    character_id: str = Field(..., min_length=1)
+    #: The roll as the roll line names it ("Deception (medium)").
+    label: str = Field(..., min_length=1, max_length=120)
+
+
+class RollStakesRequestEnvelope(PlainModel):
+    roll_stakes: RollStakesRequest
+
+
+class RollStakes(PlainModel):
+    #: False when no stakes were written (no model, or an answer missing any of them): the roll is told as before.
+    decided: bool
+    goal: str = ""
+    success: str = ""
+    failure: str = ""
+    critical_failure: str = ""
+    critical_success: str = ""
+
+
+class RollStakesEnvelope(PlainModel):
+    roll_stakes: RollStakes
+
+
 class WorldTickRequest(PlainModel):
     """In-world time passes and NPCs go about their routines (the operator, 2026-11-21)."""
 
@@ -3169,7 +3198,7 @@ def credited_runs(
     weight..." left as narration; "The ferry bumps..." kept as Old Hesk's), so its actions are tagged and the
     world is narration; one with nothing to move is saved as it is. "To you" is the seat's character (``seat``)."""
     _thinking, reply = split_reasoning(text)
-    told = story_reply(reply)
+    told = without_instruction_lines(story_reply(reply))
     # Markdown the story model wrapped its lines in (live run, 2026-11-24, multi_actor off: "`Old Hesk:` *He
     # finally lifts his gaze…* \"Seen…\"" saved as it was): the marks come off, and such a reply is always made
     # runs, so its actions become action lines like any other's.
@@ -3384,6 +3413,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         wanted = [*(chat.character_ids or []), *([playing_id] if playing_id is not None else [])]
         entities = await asyncio.to_thread(persons_for, self.model_registry, str(self.requester.id), wiki, wanted)
         persona = seat_person(entities, playing_id)
+        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant, 2026-12-12:
+        # "Narrator: Quentin Ashford (to everyone): "Well?"" read as narration given, and the story stalled on one line).
+        persona = {**persona, "id": str(playing_id)} if persona is not None and playing_id is not None else persona
         cast = {character["id"]: character for character in world_cast(entities, chat.character_ids or [])}
         if all(message.id != body.leaf_id for message in messages):
             return ""
@@ -3536,6 +3568,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # Who the person speaks as: the wiki person the seat holds (the composed suite); no persona store.
         # The person they play leaves the cast the AI plays; replies read the current session.
         persona = seat_person(entities, playing_id)
+        # Their id too, so their own lines are named theirs in the prompt (the operator's Missing Merchant, 2026-12-12:
+        # "Narrator: Quentin Ashford (to everyone): "Well?"" read as narration given, and the story stalled on one line).
+        persona = {**persona, "id": str(playing_id)} if persona is not None and playing_id is not None else persona
         if playing_id is not None:
             kept = set(ai_cast([character["id"] for character in cast], playing_id))
             cast = [character for character in cast if character["id"] in kept]
@@ -4702,6 +4737,51 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
 
     @custom_route(
         method="POST",
+        path="/roll_stakes",
+        input_model=RollStakesRequestEnvelope,
+        output_model=RollStakesEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("AI Chat",),
+        summary="What a decided roll is for and what success, failure, a natural 1 and a natural 20 bring",
+    )
+    async def roll_stakes_route(self, body: RollStakesRequestEnvelope) -> RollStakesEnvelope:
+        """The goal and the four outcomes of a roll, the summary model's from the story, said before the dice (the
+        operator's Missing Merchant feedback, 2026-12-11); the threshold and the natural rolls stay the VTT's."""
+        from zephyrex.extensions.ai_chat.RollStakes import stakes_messages, stakes_of  # type: ignore[import-not-found]
+
+        none = RollStakesEnvelope(roll_stakes=RollStakes(decided=False))
+        asked = body.roll_stakes
+        chat = self._manager(ChatManager).get(id=asked.chat_id)
+        _assembled, _request, sampler, _active, context = await asyncio.to_thread(
+            self._inputs,
+            GenerateRequest(chat_id=chat.id, leaf_id=asked.leaf_id, mode="narrate"),
+            save_timers=False,
+            purpose="summary",
+        )
+        persona = context["persona"]
+        names = {str(character["id"]): str(character["name"]) for character in context["cast"]}
+        if persona is not None and persona.get("id"):
+            names.setdefault(str(persona["id"]), str(persona["name"]))
+        name = names.get(asked.character_id)
+        if name is None:
+            return none
+        story = set(PROMPT["story_channels"])
+        lines = [
+            str(turn["content"])
+            for turn in context["history"]
+            if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
+        ]
+        try:
+            stakes = stakes_of(await self._ask(context, sampler, stakes_messages(name, asked.label, lines)))
+        except HTTPException:
+            return none
+        if stakes is None:
+            return none
+        return RollStakesEnvelope(roll_stakes=RollStakes(decided=True, **stakes))
+
+    @custom_route(
+        method="POST",
         path="/needs_roll",
         input_model=NeedsRollRequestEnvelope,
         output_model=NeedsRollEnvelope,
@@ -5367,7 +5447,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             else {}
         )
         # The banner's place is the server's (on a scene change only): none is kept from the reply.
-        prose = story_reply(prose)
+        prose = without_instruction_lines(story_reply(prose))
         # Who each present person is, in a line, so the formatter credits by pronoun and addressee.
         known = {
             str(entity["id"]): entity for entity in context["world"] if entity.get("kind") in ("person", "pc", "npc")
@@ -6491,7 +6571,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             reply = reply[: label.start()] if label is not None else reply
         # No banner (the server's, on a scene change only), no code fence (the operator, 2026-11-24), and no narrator's
         # label (the build80 suite, chat dc2c5286: "Narrator: The half-orc's roar..." saved with it).
-        reply = story_reply(reply)
+        reply = without_instruction_lines(story_reply(reply))
         kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
         if not kept:
             return None

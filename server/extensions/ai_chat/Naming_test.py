@@ -102,3 +102,8 @@ def test_a_name_said_aloud_is_heard() -> None:
     # A first name two people share ("Tam") names neither; a known person's name isn't news.
     assert heard_names('"Tam, over here."', CASES["cast"]) == []
     assert heard_names('"Bram, sit."', CASES["cast"]) == []
+
+
+@pytest.mark.parametrize(("name", "shown"), CASES["nothing_known"]["shown"])
+def test_a_name_that_is_a_description_beats_nothing_known(name: str, shown: str) -> None:
+    assert shown_name(name, CASES["nothing_known"]["cast"]) == shown

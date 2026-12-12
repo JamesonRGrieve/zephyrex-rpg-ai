@@ -10,6 +10,7 @@
  * (an alias), so what is stored names them. Pure; held to contract/naming-cases.json with ai_chat/Naming.py.
  */
 import { type ActionPerson, shortNames } from './actionLines';
+import { NAMING } from '~/contract';
 
 /** One of the cast as the viewing party knows them: `known` when any PC in the chat's party knows the name. */
 export interface NamedPerson {
@@ -44,6 +45,9 @@ export function descriptions(cast: readonly NamedPerson[]): Map<string, string> 
     const described = (person.unnamed_as ?? '').trim();
     const name = person.name.trim().toLowerCase();
     if (person.known || described === '' || name === '' || out.has(name)) continue;
+    // The wiki's "a stranger" says nothing: a name that is itself a description ("The Barkeep") is shown as itself
+    // (the operator's Missing Merchant, 2026-12-11: "Called both the barkeep and the arrogant stranger 'a stranger'").
+    if (described.toLowerCase() === NAMING.nothing_known && ARTICLES.includes(name.split(' ')[0] ?? '')) continue;
     const count = (counts.get(described.toLowerCase()) ?? 0) + 1;
     counts.set(described.toLowerCase(), count);
     out.set(name, count === 1 ? described : nth(described, count));

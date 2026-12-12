@@ -203,3 +203,9 @@ def test_italics_around_a_tag_or_a_sentence_come_off() -> None:
         ' "And I\'m not."'
     )
     assert story_reply("She will _never_ pay.") == "She will _never_ pay."
+
+
+def test_a_do_that_opens_with_a_pronoun_is_joined_to_the_name() -> None:
+    # The operator's Missing Merchant, 2026-12-11: "The Barkeep She keeps her grip on A stranger's wrist".
+    case = CASES["pronoun_format_case"]
+    assert format_player_lines(case["items"], CASES["people"]) == case["text"]

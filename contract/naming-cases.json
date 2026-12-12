@@ -235,5 +235,18 @@
         "Narrator: The Boy's voice cracks. A farmer pushing a handcart runs."
       ]
     ]
+  },
+  "nothing_known": {
+    "$comment": "The wiki's \"a stranger\" (naming.nothing_known) says nothing: a name that is itself a description is shown as itself, and a proper name still hides behind it (the operator's Missing Merchant, 2026-12-11: \"Called both the barkeep and the arrogant stranger 'a stranger'\").",
+    "cast": [
+      { "name": "The Barkeep", "unnamed_as": "a stranger", "known": false },
+      { "name": "Maren Thole", "unnamed_as": "a stranger", "known": false },
+      { "name": "The Boy's Father", "unnamed_as": "a farmer pushing a handcart", "known": false }
+    ],
+    "shown": [
+      ["The Barkeep", "The Barkeep"],
+      ["Maren Thole", "a stranger"],
+      ["The Boy's Father", "a farmer pushing a handcart"]
+    ]
   }
 }

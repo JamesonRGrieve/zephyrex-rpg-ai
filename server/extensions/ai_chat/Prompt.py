@@ -372,6 +372,16 @@ def scenario_text(scenario: Mapping[str, Any] | None) -> str:
     return "\n".join([SCENARIO["heading"], *kept]) if kept else ""
 
 
+def named_by_id(characters: Sequence[Mapping[str, Any]], persona: Mapping[str, Any] | None) -> dict[str, str]:
+    """Each speaker's name by id: the chat's characters, and the seat's person (the persona, with its id), whose own
+    lines are theirs, never the narrator's (the operator's Missing Merchant, 2026-12-12: the seat's lines read as
+    "Narrator: Quentin Ashford (to everyone): ...", answered with one line each, and the story stalled)."""
+    names = {str(character["id"]): str(character["name"]) for character in characters}
+    if persona is not None and persona.get("id") and persona.get("name"):
+        names.setdefault(str(persona["id"]), str(persona["name"]))
+    return names
+
+
 def _read(turn: Mapping[str, Any]) -> bool:
     """Whether the model reads a turn: neither X-carded (A25) nor hidden by the person (/hide, gap 10), nor the VTT's
     bare hold ("Ysolde's Rivermen holds."), which tells the story nothing and taught the story model to write holds of
@@ -610,7 +620,7 @@ def assemble_prompt(
         text_out: str = filled.text
         return text_out
 
-    names_by_id = {character["id"]: character["name"] for character in characters}
+    names_by_id = named_by_id(characters, persona)
     group = len(characters) > 1 or narrating
     story = set(PROMPT["story_channels"])
 
@@ -901,7 +911,7 @@ def summary_prompt(
     story so far as one transcript, every turn named. Out-of-character talk stays out; when the
     transcript outgrows the window, its oldest turns are dropped."""
     user_name = persona["name"] if persona is not None else DEFAULT_USER_NAME
-    names_by_id = {character["id"]: character["name"] for character in characters}
+    names_by_id = named_by_id(characters, persona)
     lines = []
     for turn in history:
         if turn["channel"] not in PROMPT["story_channels"] or not _read(turn):
@@ -953,7 +963,7 @@ def table_gm_prompt(
     ``gm``) as the conversation: the players' lines as the user's, named, and the GM's (a narrator on
     the ``gm`` channel) as the assistant's. The oldest table talk is dropped to fit."""
     user_name = persona["name"] if persona is not None else DEFAULT_USER_NAME
-    names_by_id = {character["id"]: character["name"] for character in characters}
+    names_by_id = named_by_id(characters, persona)
 
     def named(turn: Mapping[str, Any]) -> str:
         if turn["role"] == "user":
@@ -1028,7 +1038,7 @@ def scene_picture_prompt(
     if asked.strip():
         return asked.strip()[: PICTURE["prompt_characters"]]
     user_name = persona["name"] if persona is not None else DEFAULT_USER_NAME
-    names_by_id = {character["id"]: character["name"] for character in characters}
+    names_by_id = named_by_id(characters, persona)
     story = [turn for turn in history if turn["channel"] in PROMPT["story_channels"] and _read(turn)]
 
     def named(turn: Mapping[str, Any]) -> str:

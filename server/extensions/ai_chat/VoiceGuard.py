@@ -440,6 +440,34 @@ def echo_of(text: str, line: str) -> bool:
     return echoes(text, [line], float(CONTRACT["structured"]["echo_overlap"]))
 
 
+_ROLL_LABEL = r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(?: \([a-z ]+\))?(?:, with (?:advantage|disadvantage))?\."
+_ROLL_RESULT = r"Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\."
+# The stakes said before the dice (features/chat/rollStakes.ts stakesLine).
+_STAKES = r"[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*"
+# A label alone only with its difficulty: "Bram: Fine." is a line of the story.
+_ROLL_LABEL_ALONE = r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."
+_ROLL_ECHO = re.compile(
+    rf"\s*(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES})(?: As stated: [^\n]*)?\s*"
+)
+
+
+def roll_echo(text: str) -> bool:
+    """Whether a beat only repeats a roll line, whole or split ("Mira Kettle: Intelligence (medium)." and "Rolled 15
+    (13 on the die) against 15: succeeds."): the roll line is the system's, on the roll channel, never the story's (the
+    operator's Missing Merchant, 2026-12-11: four roll lines saved as narration and a character's line)."""
+    return bool(text.strip()) and _ROLL_ECHO.fullmatch(text) is not None
+
+
+def without_instruction_lines(text: str) -> str:
+    """A story's text without a line that only repeats one of the prompt's instructions (instruction_echo) or a roll
+    line (roll_echo): the operator's Missing Merchant, 2026-12-11, saved "[Write the next reply only as Narrator.]"
+    (the group nudge) and "Quentin Ashford: Deception (medium). Rolled 12 (10 on the die) against 15: fails." as the
+    narration."""
+    return "\n".join(
+        line for line in text.split("\n") if not (line.strip() and (instruction_echo(line) or roll_echo(line)))
+    )
+
+
 def instruction_echo(text: str) -> bool:
     """Whether a beat only repeats one of the prompt's own instructions (contract structured.$instruction_echo):
     echo_overlap or more of its word trigrams are an instruction's, its placeholders left out (the framework's echo

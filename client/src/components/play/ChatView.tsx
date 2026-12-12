@@ -166,6 +166,7 @@ async function everyRow(
 const CONTEXT_SIDEBAR = <ContextSidebar />;
 import { MapView } from './MapView';
 import { checkInspiration, inspirationOf, spendInspiration } from '~/features/chat/inspiration';
+import { rollStakes, stakesLine, testThreshold, withOutcome } from '~/features/chat/rollStakes';
 import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
 import { carryFromLine, storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
@@ -2445,6 +2446,25 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         let text: string;
         const who = castById.get(actor)?.name ?? 'The character';
         let made: unknown = null;
+        // What the roll is for and what each way it falls brings, said before the dice (the operator's Missing Merchant
+        // feedback, 2026-12-11: "The outcomes must be stated before the roll, then acted on"): the goal and outcomes
+        // the summary model's, the DC the VTT's. Without them the roll is told as before.
+        const stakes = roll.kind === 'test' ? await during('Setting the stakes', rollStakes(chat.id, line.id, actor, roll.label)) : null;
+        if (superseded()) return false;
+        const threshold = stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
+        let rollParent = line.id;
+        if (stakes !== null && threshold !== null) {
+          const said = await append({
+            chat_id: chat.id,
+            parent_id: line.id,
+            role: 'system',
+            channel: 'roll',
+            swipes: [stakesLine(who, roll.label, threshold, stakes)],
+          });
+          setLeafId(said.id);
+          current = [...current, said];
+          rollParent = said.id;
+        }
         try {
           text = await makeRoll(roll, who, (answer) => {
             made = answer;
@@ -2457,9 +2477,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (superseded()) return false;
         text = (await offerInspiration(roll, actor, who, made)) ?? text;
         if (superseded()) return false;
+        // The outcome stated before the dice, as it came: the narrator tells that one (roll_told).
+        if (stakes !== null && threshold !== null) text = withOutcome(text, threshold, stakes);
         const rolled = await append({
           chat_id: chat.id,
-          parent_id: line.id,
+          parent_id: rollParent,
           role: 'system',
           channel: 'roll',
           swipes: [text],
@@ -2586,6 +2608,22 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           if (roll === null) continue;
           const who = castById.get(member)?.name ?? 'The character';
           let text: string;
+          // The stakes before the dice here too (the operator's Missing Merchant feedback, 2026-12-11).
+          const stakes = roll.kind === 'test' ? await during('Setting the stakes', rollStakes(chat.id, parent.id, member, roll.label)) : null;
+          if (superseded()) return;
+          const threshold = stakes !== null && roll.kind === 'test' ? await testThreshold(roll.personId, roll.difficulty) : null;
+          if (stakes !== null && threshold !== null) {
+            const said = await append({
+              chat_id: chat.id,
+              parent_id: parent.id,
+              role: 'system',
+              channel: 'roll',
+              swipes: [stakesLine(who, roll.label, threshold, stakes)],
+            });
+            setLeafId(said.id);
+            parent = said;
+            current = [...current, said];
+          }
           try {
             text = await makeRoll(roll, who, (answer) => setLastRoll(answer));
           } catch (error) {
@@ -2593,6 +2631,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             continue;
           }
           if (superseded()) return;
+          if (stakes !== null && threshold !== null) text = withOutcome(text, threshold, stakes);
           const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,

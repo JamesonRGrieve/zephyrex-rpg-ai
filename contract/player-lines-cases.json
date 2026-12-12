@@ -511,4 +511,13 @@
     ],
     "text": "Tamsin Reed (to everyone): \"The watch report says 'business partner reports no recent disputes.' That sounds like they spoke to Silas.\"\nTamsin Reed (to Delphine Halloway): \"But not about his brother.\""
   }
+,
+  "pronoun_format_case": {
+    "$comment": "A do that opens with a pronoun for its speaker loses it, a possessive joins the name (the operator's Missing Merchant, 2026-12-11: \"The Barkeep She keeps her grip on A stranger's wrist\").",
+    "items": [
+      { "speaker_id": "aco", "kind": "do", "manner": null, "target_id": null, "target_name": null, "text": "She keeps her grip on his wrist." },
+      { "speaker_id": "ruhl", "kind": "do", "manner": null, "target_id": null, "target_name": null, "text": "His jaw tightens." }
+    ],
+    "text": "The Acolyte keeps her grip on his wrist.\nConfessor Ruhl's jaw tightens."
+  }
 }

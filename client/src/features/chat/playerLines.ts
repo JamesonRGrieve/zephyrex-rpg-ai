@@ -216,7 +216,12 @@ function withoutOwnName(text: string, who: string): string {
       return /^(?:['’]s|,)\s/u.test(rest) ? rest : rest.trimStart();
     }
   }
-  return text;
+  // Nor a pronoun standing for it (the operator's Missing Merchant, 2026-12-11: "The Barkeep She keeps her grip on ..."
+  // from a "do" of "She keeps her grip on ..."): a subject pronoun goes, a possessive joins the name.
+  const subject = /^\s*(?:He|She|They|It)\s+(?=[a-z])/u.exec(text);
+  if (subject !== null) return text.slice(subject[0].length);
+  const possessive = /^\s*(?:His|Her|Their|Its)\s+(?=[a-z])/u.exec(text);
+  return possessive === null ? text : `'s ${text.slice(possessive[0].length)}`;
 }
 
 export function formatPlayerLines(items: readonly PlayerLine[], people: readonly Person[]): string {
