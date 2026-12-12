@@ -160,4 +160,7 @@ def test_a_tag_names_who_says_the_quotation() -> None:
     assert figure == {"phrase": "the thin dice man", "name": "The Thin Dice Man", "role": "thin dice man"}
     assert credited_speaker("The rain hammers the shutters.", people) == (None, None)
     assert credited_speaker("Then she says:", people) == (None, None)
-    assert credited_speaker("Old Hesk:", people) == (None, {"phrase": "Old Hesk", "name": "Old Hesk", "role": "old hesk"})
+    assert credited_speaker("Old Hesk:", people) == (
+        None,
+        {"phrase": "Old Hesk", "name": "Old Hesk", "role": "old hesk"},
+    )

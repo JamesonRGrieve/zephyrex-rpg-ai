@@ -194,7 +194,8 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
 export function unresolvedLine(actor: string, outOfReach: string | null = null): string {
   // Out of reach, said so (scen184's jump-the-watchman: a shortsword at a watchman across the room "matched nothing"
   // ten rounds running).
-  if (outOfReach !== null) return `${actor} can't reach ${outOfReach.replace(', with the ', ' with the ')}: no blow is struck.`;
+  if (outOfReach !== null)
+    return `${actor} can't reach ${outOfReach.replace(', with the ', ' with the ')}: no blow is struck.`;
   return `${actor}'s attempt matches nothing the VTT can resolve in this fight: no blow is struck.`;
 }
 
