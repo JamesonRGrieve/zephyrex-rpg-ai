@@ -122,3 +122,18 @@ def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:
     assert not roll_echo("The dice rattle across the table and the barkeep laughs.")
     assert not roll_echo('Mira Kettle: "We rolled into town at dawn."')
     assert not roll_echo("Bram Holloway: Fine.")
+
+
+def test_a_cast_description_behind_a_name_label_is_a_replay() -> None:
+    # scen188, 2026-12-12: the wet-cloaked rivermen's cast description, stat block and all, saved as the narration.
+    from zephyrex.extensions.ai_chat.VoiceGuard import replay_of
+
+    told = [
+        "Three of Ysolde's smugglers, wet-cloaked and carrying cudgels, who wait in the alley. Stat block: SRD Bandit."
+    ]
+    leaked = (
+        "The wet-cloaked rivermen: Three of Ysolde's smugglers, wet-cloaked and carrying cudgels, who wait in the"
+        " alley. Stat block: SRD Bandit."
+    )
+    assert replay_of(leaked, [], told) is not None
+    assert replay_of("The rivermen step out of the alley, cudgels raised.", [], told) is None

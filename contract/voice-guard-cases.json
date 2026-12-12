@@ -838,6 +838,21 @@
       "told": ["Mags Thornbury holds."],
       "text": "Mags Thornbury holds, then spits on the floor.",
       "hit": null
+    },
+    {
+      "name": "a cast description whole behind a name label (scen188, 2026-12-12: the rivermen's, stat block and all, saved as narration)",
+      "earlier": [],
+      "told": [
+        "Three of Ysolde's smugglers, wet-cloaked and carrying cudgels. Stat block: SRD Bandit."
+      ],
+      "text": "The wet-cloaked rivermen: Three of Ysolde's smugglers, wet-cloaked and carrying cudgels. Stat block: SRD Bandit.",
+      "hit": {
+        "at": 0,
+        "span": "The wet-cloaked rivermen: Three of Ysolde's smugglers, wet-cloaked and carrying cudgels. Stat block: SRD Bandit.",
+        "spans": [
+          "The wet-cloaked rivermen: Three of Ysolde's smugglers, wet-cloaked and carrying cudgels. Stat block: SRD Bandit."
+        ]
+      }
     }
   ],
   "forbid_cases": [

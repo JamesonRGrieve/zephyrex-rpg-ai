@@ -522,6 +522,19 @@ def without_meta_notes(text: str) -> str:
     return "\n".join(line for line in text.split("\n") if not (_META_NOTE.match(line) or _aside(line))).strip("\n")
 
 
+# A speaker heading run on after a closing quote or a sentence's end, on the same line: `... cheat?" The half-orc
+# dockhand (to Tobin Reddle): "..."` (scen188's arrival-duck, 2026-12-12: two headings on one line, saved as narration).
+_RUN_ON_HEAD = re.compile(
+    r"(?<=[\"\u201d.!?])[ \t]+(?=[A-Z][\w'\u2019-]*(?: [\w'\u2019-]+){0,5} \((?:to|vox to) [^()\n]{1,60}\):)"
+)
+
+
+def heads_on_own_lines(text: str) -> str:
+    """Each speaker heading run on after a closing quote or a sentence's end starts its own line, so the line reads as
+    that speaker's (scen188's arrival-duck, 2026-12-12)."""
+    return _RUN_ON_HEAD.sub("\n", text)
+
+
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
     the opening's company line, no bare speech header, no roleplay asterisks around a line or italics around a tag or a
@@ -533,7 +546,11 @@ def story_reply(text: str) -> str:
                 without_echoed_labels(
                     without_headings(
                         without_fences(
-                            without_banners(without_meta_notes(without_roleplay_asterisks(without_italic_spans(text))))
+                            without_banners(
+                                without_meta_notes(
+                                    without_roleplay_asterisks(without_italic_spans(heads_on_own_lines(text)))
+                                )
+                            )
                         )
                     )
                 )

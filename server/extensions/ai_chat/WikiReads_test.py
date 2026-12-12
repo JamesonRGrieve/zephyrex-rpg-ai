@@ -130,3 +130,30 @@ def test_the_party_sees_everyone_on_its_scene(monkeypatch: pytest.MonkeyPatch) -
     ]
     # No place, no one: nothing recorded.
     assert not asyncio.run(WikiReads.record_sightings(None, "u1", "c1", ["mags"], None))
+
+
+def test_a_move_reports_the_scene_the_token_landed_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    # scen188, 2026-12-12: the seat walked to the Customs House and the table's scene stayed the Leaning Lantern.
+    import asyncio
+
+    activated: list[str] = []
+
+    async def pilot_token(_requester: str, person_id: str, location_id: str | None = None) -> dict[str, Any]:
+        return {"person_id": person_id, "scene_id": f"scene-of-{location_id}", "location_id": location_id}
+
+    async def activate_scene(_requester: str, scene_id: str) -> dict[str, Any]:
+        activated.append(scene_id)
+        return {"id": scene_id}
+
+    abilities = {"pilot_token": pilot_token, "activate_scene": activate_scene}
+    monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, name: abilities.get(name))
+    assert asyncio.run(WikiReads.move_person_to(None, "u1", "fennick", "customs", "the story")) == (
+        True,
+        "scene-of-customs",
+    )
+    assert asyncio.run(WikiReads.move_person(None, "u1", "fennick", "customs", "the story")) is True
+    assert asyncio.run(WikiReads.activate_scene(None, "u1", "scene-of-customs")) is True
+    assert activated == ["scene-of-customs"]
+    monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, _name: None)
+    assert asyncio.run(WikiReads.move_person_to(None, "u1", "fennick", "customs", "the story")) == (False, None)
+    assert asyncio.run(WikiReads.activate_scene(None, "u1", "scene-of-customs")) is False

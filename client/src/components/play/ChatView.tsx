@@ -2205,6 +2205,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         .filter((message) => message.channel === 'roll')
         .map((message) => message.swipes[message.swipe_index ?? 0] ?? ''),
       ...(cast.data ?? []).map((character) => oneLine(character.description ?? '')),
+      // And each one's description whole (scen188, 2026-12-12: the rivermen's, stat block and all, saved as narration).
+      ...(cast.data ?? []).map((character) => (character.description ?? '').split(/\s+/u).join(' ')),
     ].filter((line) => line.trim() !== '');
     const replayed = replayOf(result.text, recentStory, told);
     if (replayed !== null) {

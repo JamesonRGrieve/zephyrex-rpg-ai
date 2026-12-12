@@ -272,6 +272,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     without_instruction_lines,
 )
 from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
+    activate_scene,
     advance_clock,
     campaign_documents,
     campaign_framing,
@@ -280,6 +281,7 @@ from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-f
     forget_turns,
     lore_passages,
     move_person,
+    move_person_to,
     naming_for,
     npc_sheet,
     npc_sheet_options,
@@ -518,7 +520,10 @@ def told_lines(context: Mapping[str, Any]) -> list[str]:
     persona = context.get("persona") or {}
     people = [*([persona] if persona else []), *(context.get("cast") or [])]
     lines = [str(one_line(str(person.get("description") or ""))) for person in people]
-    return [line for line in [*rolls, *lines] if line.strip()]
+    # And each one's description whole (scen188, 2026-12-12: the wet-cloaked rivermen's, stat block and all, saved as
+    # the narration).
+    whole = [" ".join(str(person.get("description") or "").split()) for person in people]
+    return [line for line in [*rolls, *lines, *whole] if line.strip()]
 
 
 def as_seen(context: Mapping[str, Any], lines: Sequence[str]) -> list[str]:
@@ -5255,11 +5260,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move").
         answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]))
         names = {location["id"]: location["name"] for location in locations}
-        moves = [
-            {**move, "to_name": names.get(str(move["to"]), move["to"])}
-            for move in tick_moves(answers, picks, fallbacks, persons)
-            if await move_person(self.model_registry, requester, str(move["person_id"]), str(move["to"]), "the story")
-        ]
+        moves = []
+        for move in tick_moves(answers, picks, fallbacks, persons):
+            moved, landed = await move_person_to(
+                self.model_registry, requester, str(move["person_id"]), str(move["to"]), "the story"
+            )
+            if not moved:
+                continue
+            moves.append({**move, "to_name": names.get(str(move["to"]), move["to"])})
+            # The table follows the seat: the scene their token landed on becomes the campaign's current scene, so who
+            # is present (and who joins a fight) is who is there (scen188, 2026-12-12: the seat walked to the Customs
+            # House, the scene stayed the Leaning Lantern, and the whole common room joined a fight on the quay).
+            if landed and str(move["person_id"]) == str(playing_id or "") and landed != scene_before:
+                await activate_scene(self.model_registry, requester, landed)
         return await answer(moves, None)
 
     async def _end_later_fight(self, chat: Any, rows: Sequence[Any], leaf_id: str | None) -> bool:

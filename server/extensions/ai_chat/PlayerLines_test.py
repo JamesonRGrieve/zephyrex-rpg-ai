@@ -209,3 +209,22 @@ def test_a_do_that_opens_with_a_pronoun_is_joined_to_the_name() -> None:
     # The operator's Missing Merchant, 2026-12-11: "The Barkeep She keeps her grip on A stranger's wrist".
     case = CASES["pronoun_format_case"]
     assert format_player_lines(case["items"], CASES["people"]) == case["text"]
+
+
+def test_a_speaker_heading_run_on_starts_its_own_line() -> None:
+    # scen188's arrival-duck, 2026-12-12: two headings on one line, saved as narration.
+    from zephyrex.extensions.ai_chat.PlayerLines import heads_on_own_lines
+
+    run_on = (
+        'The half-orc dockhand (to Fennick Quill): "You saying he\'s the cheat?" The half-orc dockhand (to Tobin'
+        ' Reddle): "Or you saying you ain\'t?"'
+    )
+    assert heads_on_own_lines(run_on) == (
+        'The half-orc dockhand (to Fennick Quill): "You saying he\'s the cheat?"\nThe half-orc dockhand (to Tobin'
+        ' Reddle): "Or you saying you ain\'t?"'
+    )
+    prose = "Rain falls. The fire (to warm us) crackles."
+    assert heads_on_own_lines(prose) == prose
+    assert heads_on_own_lines('Mags (to everyone): "Out." She points at the door.') == (
+        'Mags (to everyone): "Out." She points at the door.'
+    )

@@ -344,14 +344,18 @@ def _hold_form(paragraph: str) -> bool:
 
 
 def _restates(paragraph: str, told: Sequence[str]) -> bool:
-    """Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, or after
-    a label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._")."""
+    """Whether a paragraph is only a line the turn was told, word for word, its markup aside: the line alone, after a
+    label of its own words ("Sister Maelis Varn _Sister Maelis Varn holds._"), or after a "Name:" label."""
     said = _bare(re.sub(r"[_*]", " ", paragraph))
+    # Or after a speaker's label of any words ("The wet-cloaked rivermen: Three of Ysolde's smugglers, ..." with their
+    # cast description whole: scen188, 2026-12-12).
+    label = re.match(r"\s*[^:\n]{1,60}:\s+", paragraph)
+    unlabelled = _bare(re.sub(r"[_*]", " ", paragraph[label.end() :])) if label else ""
     for line in told:
         words = _bare(re.sub(r"[_*]", " ", line))
         if not words or not said:
             continue
-        if said == words:
+        if said == words or (unlabelled and unlabelled == words):
             return True
         if said.endswith(f" {words}") and set(said[: -len(words) - 1].split()) <= set(words.split()):
             return True

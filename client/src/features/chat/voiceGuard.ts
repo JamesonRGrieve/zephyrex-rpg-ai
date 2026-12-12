@@ -361,10 +361,14 @@ function holdForm(paragraph: string): boolean {
 
 function restates(paragraph: string, told: readonly string[]): boolean {
   const said = bare(paragraph);
+  // Or after a speaker's label of any words ("The wet-cloaked rivermen: Three of Ysolde's smugglers, ..." with their
+  // cast description whole: scen188, 2026-12-12).
+  const label = /^\s*[^:\n]{1,60}:\s+/u.exec(paragraph);
+  const unlabelled = label === null ? '' : bare(paragraph.slice(label[0].length));
   return told.some((line) => {
     const words = bare(line);
     if (words === '' || said === '') return false;
-    if (said === words) return true;
+    if (said === words || (unlabelled !== '' && unlabelled === words)) return true;
     if (!said.endsWith(` ${words}`)) return false;
     const own = new Set(words.split(' '));
     return said

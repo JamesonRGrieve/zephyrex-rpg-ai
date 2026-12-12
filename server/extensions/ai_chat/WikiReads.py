@@ -322,16 +322,37 @@ async def advance_clock(
 async def move_person(model_registry: Any, requester_id: str, person_id: str, location_id: str, reason: str) -> bool:
     """A person moved to a real place: by the VTT's pilot_token when it's loaded (its token follows, and it
     sets the wiki location), else by the wiki's move_person (the GM's alone). False when refused."""
+    moved, _scene = await move_person_to(model_registry, requester_id, person_id, location_id, reason)
+    return moved
+
+
+async def move_person_to(
+    model_registry: Any, requester_id: str, person_id: str, location_id: str, reason: str
+) -> tuple[bool, str | None]:
+    """move_person, and the VTT scene their token landed on (pilot_token's scene_id), None without one."""
     forget_turns()
     pilot = loaded_ability(model_registry, "rpg_scene", "pilot_token")
     if pilot is not None:
         # With the VTT loaded its answer stands: a refusal is a refusal, never the wiki's move, which would change the
         # place without the map (VTT's map testing plan, 2026-11-25: the location moved while the token stayed).
-        return await _call(pilot, requester_id, person_id, location_id=location_id) is not None
+        answer = await _call(pilot, requester_id, person_id, location_id=location_id)
+        if answer is None:
+            return False, None
+        scene = answer.get("scene_id") if isinstance(answer, dict) else None
+        return True, str(scene) if scene else None
     move = loaded_ability(model_registry, "rpg_core", "move_person")
     if move is None:
+        return False, None
+    return await _call(move, model_registry, requester_id, person_id, location_id, reason=reason) is not None, None
+
+
+async def activate_scene(model_registry: Any, requester_id: str, scene_id: str) -> bool:
+    """The VTT's scene made the campaign's current one (activate_scene, the GM's); False without it or refused."""
+    activate = loaded_ability(model_registry, "rpg_scene", "activate_scene")
+    if activate is None:
         return False
-    return await _call(move, model_registry, requester_id, person_id, location_id, reason=reason) is not None
+    forget_turns()
+    return await _call(activate, requester_id, scene_id) is not None
 
 
 async def ensure_person(
