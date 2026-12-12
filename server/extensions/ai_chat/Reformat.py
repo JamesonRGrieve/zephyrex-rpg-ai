@@ -167,10 +167,17 @@ def label_questions(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) ->
                 "instructions": str(decide["kind"]).replace("{{n}}", str(at)).replace("{{text}}", said),
                 "criteria": dict(decide["kinds"]),
             }
+        # A quotation is someone's speech, never the narrator's: no "no one" for it (the operator's Missing Merchant,
+        # chat f24fd2f9, 2026-12-11: the barkeep's "I can hear you, you know." saved as the narrator's, at 0.62).
+        others = {
+            key: value
+            for key, value in dict(decide["speaker_others"]).items()
+            if not (part["quoted"] and key == decide["no_one"])
+        }
         questions[f"speaker_{at}"] = {
             "type": "choice",
             "instructions": str(decide["speaker"]).replace("{{n}}", str(at)).replace("{{text}}", said),
-            "criteria": {**{name: "" for name in listed}, **dict(decide["speaker_others"])},
+            "criteria": {**{name: "" for name in listed}, **others},
         }
         questions[f"target_{at}"] = {
             "type": "choice",

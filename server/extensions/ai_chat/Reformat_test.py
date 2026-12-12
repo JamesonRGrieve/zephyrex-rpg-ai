@@ -523,6 +523,8 @@ def test_the_decision_model_labels_the_parts() -> None:
     assert "kind_2" not in questions and "speaker_2" in questions
     assert speech_tag(parts, 2) and not any(key.endswith("_3") for key in questions)
     assert set(questions["speaker_1"]["criteria"]) == {"Mags", "Wren", "someone not listed", "no one"}
+    # A quotation is someone's speech: never the narrator's (the operator's Missing Merchant, 2026-12-11).
+    assert set(questions["speaker_2"]["criteria"]) == {"Mags", "Wren", "someone not listed"}
     answers = {
         "kind_1": {"choice": "do", "probability": 0.9},
         "speaker_1": {"choice": "someone not listed", "probability": 0.8},
