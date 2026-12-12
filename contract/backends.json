@@ -315,8 +315,15 @@
         "args": ["requester_id", "person_id", "location_id"],
         "returns": "token | None",
         "required": false,
+        "reads": ["scene_id"],
+        "for": "NPCs piloted by world time, and the scene a story move lands the seat on"
+      },
+      "activate_scene": {
+        "args": ["requester_id", "scene_id"],
+        "returns": "scene",
+        "required": false,
         "reads": [],
-        "for": "NPCs piloted by world time"
+        "for": "the table following the seat to the scene a story move landed them on"
       },
       "set_scene_background": {
         "args": ["requester_id", "scene_id", "link"],
