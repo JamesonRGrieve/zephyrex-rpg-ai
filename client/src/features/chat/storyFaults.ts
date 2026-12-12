@@ -81,7 +81,8 @@ export function storyFaults(
       const word = credited === undefined ? '' : row.slice(credited.length).trim();
       // One verb is an action ("Saffi Lark giggles.", "Ysolde Varrin pauses.", scen186), but never the VTT's hold
       // copied into the story ("The Quay Watchman holds.") nor a word that isn't one ("useless", "Ironmantle.").
-      const acts = /^\p{Ll}[\p{L}'’-]*s[.!?]$/u.test(word) && !/(?:less|ous|ss)[.!?]$/u.test(word) && !/^holds\b/u.test(word);
+      const acts =
+        /^\p{Ll}[\p{L}'’-]*s[.!?]$/u.test(word) && !/(?:less|ous|ss)[.!?]$/u.test(word) && !/^holds\b/u.test(word);
       if (credited !== undefined && /^[\p{L}'’-]+[.!?]?$/u.test(word) && !acts) {
         add('a stray word as a line');
         break;
