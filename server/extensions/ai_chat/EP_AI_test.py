@@ -193,7 +193,8 @@ class FakeModel(BaseHTTPRequestHandler):
         thinking = (RECEIVED[-1]["body"].get("chat_template_kwargs") or {}).get("enable_thinking") is True
         if thinking and "OVERTHINK:" in json.dumps(RECEIVED[-1]["body"].get("messages") or []):
             for _ in range(40):
-                choice = {"delta": {"reasoning_content": "Perhaps the coolant, perhaps the valve. " * 5}}
+                musing = "Perhaps the coolant, perhaps the valve. " * 5
+                choice: dict[str, Any] = {"delta": {"reasoning_content": musing}}
                 self.wfile.write(f"data: {json.dumps({'choices': [choice]})}\n\n".encode())
             self.wfile.write(b"data: [DONE]\n\n")
             return
@@ -212,7 +213,7 @@ class FakeModel(BaseHTTPRequestHandler):
             if stall and index == 1:
                 self.wfile.flush()
                 time.sleep(1.5)
-            choice: dict[str, Any] = {"text": piece} if text_api else {"delta": {"content": piece}}
+            choice = {"text": piece} if text_api else {"delta": {"content": piece}}
             self.wfile.write(f"data: {json.dumps({'choices': [choice]})}\n\n".encode())
         self.wfile.write(b"data: [DONE]\n\n")
 
