@@ -15,6 +15,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     line_leaves,
     map_questions,
     movers,
+    new_place_name,
     scene_changed,
     scene_changes,
     scene_questions,
@@ -233,3 +234,20 @@ def test_a_mover_goes_only_on_a_confident_call(case: dict[str, Any]) -> None:
     from zephyrex.extensions.ai_chat.MapStep import sure_moves
 
     assert sure_moves(case["answers"], CASES["picks"], case["level"], case.get("questions")) == case["sure"]
+
+
+def test_a_place_the_story_names_that_the_world_lacks_is_found_by_its_name() -> None:
+    # The operator's Missing Merchant, 2026-12-13: "We need the same location creation logic as character creation".
+    known = ["Halloway House", "Halloway Spice House", "Dock tavern", "Inspector Mira Kettle", "Delphine Halloway"]
+    told = (
+        "The fog swallows the sound of footsteps as you make your way down the Halloway's front steps.\n"
+        "The Copper Kettle tavern squats at the corner, its windows glowing."
+    )
+    said = "The Copper Kettle tavern squats at the corner, its windows glowing."
+    assert new_place_name(told, known) == ("The Copper Kettle", said)
+    # Only the kind of place said: it is named by that.
+    skips = "Quentin skips towards the tavern."
+    assert new_place_name(skips, known) == ("The Tavern", skips)
+    # A place the world has, or a person's name, is never a new one; nor is a sentence's first word.
+    assert new_place_name("Mira walks back to Halloway House.", known) is None
+    assert new_place_name("Fog rolls in off the harbour.", ["The Harbour"]) is None

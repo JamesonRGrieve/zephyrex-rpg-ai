@@ -29,6 +29,27 @@ from zephyrex.pydantic2.fastapi import AuthType, RouterMixin, RouteType
 STANCES = ["hostile", "wary", "neutral", "friendly", "devoted"]
 
 
+
+
+def place_now(place: str | None, story: list[str]) -> str | None:
+    """The place the checks hold the line to, only while the story still names it in its latest lines (the operator's
+    Missing Merchant, 2026-12-13: the narration walked the party to a tavern the world didn't have, and every line after
+    was read against Halloway House): a place the story has left unnamed for longer is no one's to contradict."""
+    from zephyrex.extensions.ai_chat.MapStep import names_place  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.StoryChecks import STORY  # type: ignore[import-not-found]
+
+    if not place:
+        return None
+    window = int(STORY["place_window"])
+    return place if names_place(" ".join(story[-window:]), place) else None
+
+def seat_place_name(world: list[dict[str, Any]], playing_id: str | None) -> str | None:
+    """The name of the wiki location the seat's person is at, or None."""
+    seat = next((one for one in world if playing_id and str(one.get("id")) == str(playing_id)), None)
+    at = (seat or {}).get("location_id")
+    place = next((one for one in world if at and one.get("kind") == "location" and str(one.get("id")) == str(at)), None)
+    return str(place["name"]) if place is not None and not place.get("deleted") and place.get("name") else None
+
 class StoryCheckRequest(PlainModel):
     chat_id: str
     line_id: str
@@ -336,7 +357,13 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             "tests": tests,
             "items_here": items_here,
             "clock": None,
-            "place": (scene or {}).get("name") if isinstance(scene, dict) else None,
+            # Where the seat is, by the wiki (the map step moves them, and makes a place the story names), before the
+            # VTT's scene, which a move to a place with no map leaves behind (the operator's Missing Merchant,
+            # 2026-12-13: the party in a tavern, every line checked against Halloway House).
+            "place": place_now(
+                seat_place_name(world, playing_id) or ((scene or {}).get("name") if isinstance(scene, dict) else None),
+                [*recent, shown_text(line)],
+            ),
             "rolls": rolls,
             "recent": recent,
             "objectives": objectives,

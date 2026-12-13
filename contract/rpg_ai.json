@@ -127,6 +127,11 @@
     },
     "recent_rolls": 4,
     "state_lines": 3,
+    "$place_window": "The place check holds a line to the scene's place only while one of the latest story lines names it (the operator's Missing Merchant, 2026-12-13: the party walked to a tavern the world didn't have; the scene stayed Halloway House and every later line was read against it).",
+    "place_window": 30,
+    "$line_label": "With the flow checks the state is the last few lines and the line asked about, marked apart (the operator's Missing Merchant, 2026-12-13: unmarked among eighteen lines, the checks read the whole window as the line).",
+    "earlier_label": "Before it:",
+    "line_label": "The line to check (every question is about this line alone):",
     "none": "none of them",
     "checks": {
       "wounds": {
@@ -159,7 +164,7 @@
         "lines": "ai",
         "trigger": "item_words",
         "$question": "Only their own belongings count: a thing of the scene's is never one (the operator's Missing Merchant, chat f24fd2f9, 2026-12-08: Delphine setting down her teacup in her own parlour was read at 0.83 as 'something she doesn't carry', and her line was written again, forking the story).",
-        "question": "{{name}} carries: {{gear}}. Does the line have {{name}} bring out or use a belonging of their own that isn't in that list? Things that are part of the scene around them (furniture, a cup or plate in front of them, a door, a fire, something another person hands them) are not their belongings.",
+        "question": "{{name}} carries: {{gear}}. Does the line have {{name}} bring out or use a belonging of their own that isn't in that list? Things that are part of the scene around them (furniture, a cup or plate in front of them, a door, a fire, something another person hands them) are not their belongings, and neither is what they wear (a coat, a hat, boots, gloves: the operator's Missing Merchant, 2026-12-13, \"adjusting her coat\" read at 0.78 as something Mira doesn't carry).",
         "options": ["only what they carry", "something they don't carry"],
         "reason": "{{name}} uses something they don't carry (they carry: {{gear}}).",
         "$reason_item": "The operator, 2026-12-11 (\"It should also tell me what the item in question is\"): the thing named, as one of the campaign's own kinds of item matched to the line (find_items, the decider among them or none); Add to inventory gives that kind. None matching keeps reason, with nothing to add.",
@@ -1699,6 +1704,10 @@
     "$exit_not_before": "Exit words are whole phrases in order, and not one followed by these (the scenario suite, 2026-11-30: a bare \"out\" read \"the nearest way out\" and \"the lantern out of his hands\" as leaving, and \"steps out from under the table\" moved Fennick to Harrowgate). contract/map-step-cases.json leave_cases.",
     "exit_not_before": ["from under", "from behind", "from beneath"],
     "stay_within": "{{place}}, in {{parent}}",
+    "$new_place": "A place the story names that the world doesn't have yet is made, as a new speaker is (the operator, 2026-12-13: \"We need the same location creation logic as character creation\"): the Missing Merchant's narration took the party to \"The Copper Kettle tavern\", no such location existed, the scene stayed at Halloway House and every continuity check read the tavern against it. Offered beside the world's places on the server only (the wiki's ensure_location makes it, inside the place that holds the mover's); new_place_name finds its name in the round, else the kind of place said.",
+    "new_place": "Somewhere not listed: a new place the story names",
+    "new_place_about": "a place the story takes them to that isn't one of the others",
+    "place_nouns": ["tavern", "inn", "alehouse", "pub", "taproom", "house", "manor", "hall", "guildhall", "shop", "store", "market", "temple", "chapel", "church", "shrine", "warehouse", "dock", "docks", "wharf", "quay", "pier", "harbour", "harbor", "street", "lane", "alley", "square", "gate", "tower", "keep", "castle", "stable", "stables", "smithy", "forge", "bakery", "office", "barracks", "jail", "gaol", "prison", "mill", "bridge", "steps", "yard", "garden", "cellar", "crypt", "cave", "camp", "library", "academy", "bathhouse", "theatre", "theater", "brothel", "den", "hideout", "lodge", "farm", "village", "town"],
     "scene": {
       "$comment": "Who the round's lines take off the scene or bring onto it (the operator, 2026-11-23: \"the DM correctly moves people on the map, triggering their presence updates\"; live chat ebff200f: \"Old Hesk … poles the ferry back across the river into the rain\" from the GM's seat moved no one). Everyone the lines name, whoever wrote them: on the scene, asked whether they're still here; off it, whether they've arrived. The decision model picks only these; the VTT moves the tokens (place_person, remove_person_from_scene). No one named, no call.",
       "stay_question": "After these lines, is {{name}} still in this scene, or have they left it?",

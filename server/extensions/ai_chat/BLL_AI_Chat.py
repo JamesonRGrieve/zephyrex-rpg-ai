@@ -109,10 +109,12 @@ from zephyrex.extensions.ai_chat.LineLabels import (  # type: ignore[import-not-
 )
 from zephyrex.extensions.ai_chat.Lore import activate_lore  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-found]
+    NEW_PLACE,
     banner_due,
     departures,
     map_questions,
     movers,
+    new_place_name,
     scene_changes,
     scene_questions,
     seat_place,
@@ -279,6 +281,7 @@ from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-f
     campaign_documents,
     campaign_framing,
     character_sheet,
+    ensure_location,
     ensure_person,
     forget_turns,
     lore_passages,
@@ -5292,6 +5295,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if not moving:
             return await answer([], "nobody moved")
         questions, picks, fallbacks = map_questions(moving, persons, locations)
+        # Beside the world's places, one the story names that the world doesn't have yet, made when picked (contract
+        # map_step.$new_place), as a new speaker is.
+        wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
+        if wiki:
+            for mover in moving:
+                if mover["id"] in questions:
+                    label, about = str(CONTRACT["map_step"]["new_place"]), str(CONTRACT["map_step"]["new_place_about"])
+                    asked_of = questions[mover["id"]]
+                    questions[mover["id"]] = {**asked_of, "criteria": {**asked_of["criteria"], label: about}}
+                    picks[mover["id"]] = {**picks[mover["id"]], label: NEW_PLACE}
         if not questions:
             return await answer([], "nowhere to go")
         deciding = self._decider()
@@ -5306,6 +5319,28 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move").
         answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]), questions)
         names = {location["id"]: location["name"] for location in locations}
+        made: dict[str, str] = {}
+        for mover_id, labels in picks.items():
+            chosen = (answers.get(mover_id) or {}).get("choice") if isinstance(answers.get(mover_id), Mapping) else None
+            if chosen is None or labels.get(str(chosen)) != NEW_PLACE:
+                continue
+            # The place named in the round, made once for every mover who goes there, inside what holds where they were.
+            told = "\n".join(turn["content"] for turn in round_turns)
+            known = [location["name"] for location in locations] + [one["name"] for one in persons]
+            # A name in the mover's own line first (a place only mentioned elsewhere in the round is not where they went),
+            # then one the round says, then the kind of place.
+            action = next((str(one["action"]) for one in moving if one["id"] == mover_id), "")
+            found = new_place_name(action, known, generic=False) or new_place_name(told, known)
+            place_id = made.get(found[0]) if found is not None else None
+            if found is not None and place_id is None and wiki:
+                here = next((one.get("location_id") for one in persons if one["id"] == mover_id), None)
+                holder = next((one.get("parent_id") for one in locations if one["id"] == here), None)
+                place = await ensure_location(self.model_registry, requester, wiki, found[0], found[1], holder)
+                if place is not None:
+                    place_id = made[found[0]] = str(place["id"])
+                    names[place_id] = str(place.get("name") or found[0])
+            # Unmade (no name in the round, or no ensure_location in the wiki): the mover stays.
+            picks[mover_id] = {**labels, str(chosen): place_id or ""}
         moves = []
         for move in tick_moves(answers, picks, fallbacks, persons):
             moved, landed = await move_person_to(

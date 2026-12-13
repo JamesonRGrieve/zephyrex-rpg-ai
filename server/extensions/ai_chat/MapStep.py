@@ -329,3 +329,42 @@ def scene_changes(answers: Mapping[str, Any] | None, questions: Mapping[str, Any
         elif choice == SCENE["arrives"]:
             changes.append({"person_id": person_id, "change": "arrived"})
     return changes
+
+
+#: What a mover's new-place option picks: a place made once the answer names it (contract map_step.$new_place).
+NEW_PLACE = "\u0000new-place"
+
+
+def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tuple[str, str] | None:
+    """The new place a round names, and the sentence that says it (contract map_step.$new_place): a proper name with a
+    kind of place in or just after it ("The Copper Kettle tavern" names "The Copper Kettle"), never one the world or its
+    people already have; else, with ``generic``, the kind of place said ("towards the tavern" makes "The Tavern"); None
+    when neither."""
+    nouns = [str(one) for one in MAP_STEP["place_nouns"]]
+    noun = "|".join(re.escape(one) for one in sorted(nouns, key=len, reverse=True))
+    taken = {name.strip().casefold() for name in known if name.strip()}
+    sentences = [one.strip() for one in re.split(r"(?<=[.!?])\s+|\n+", text) if one.strip()]
+    proper = re.compile(
+        rf"\b((?:The\s+)?[A-Z][\w'’-]*(?:\s+(?:of\s+the\s+|of\s+)?[A-Z][\w'’-]*){{0,3}})(?:\s+({noun})\b)?"
+    )
+    for sentence in sentences:
+        for match in proper.finditer(sentence):
+            name = match.group(1).strip()
+            words = [one for one in name.split() if one.casefold() not in {"the", "of"}]
+            folded = name.casefold()
+            if not words or any(folded in one or one in folded for one in taken):
+                continue
+            # The name holds a kind of place, or one follows it ("The Copper Kettle tavern"); a sentence's first word
+            # alone ("Fog rolls in") never does.
+            if match.group(2) is None and words[-1].casefold() not in nouns:
+                continue
+            if match.start() == 0 and len(words) == 1 and match.group(2) is None:
+                continue
+            return name, sentence
+    for sentence in reversed(sentences if generic else []):
+        said = re.search(rf"\b(?:the|a|an)\s+({noun})\b", sentence, re.IGNORECASE)
+        if said is not None:
+            kind = f"The {said.group(1).capitalize()}"
+            if kind.casefold() not in taken:
+                return kind, sentence
+    return None

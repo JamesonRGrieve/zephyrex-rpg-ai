@@ -5,9 +5,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import sheet_facts, shifted  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import (  # type: ignore[import-not-found]
+    place_now,
+    seat_place_name,
+    sheet_facts,
+    shifted,
+)
 from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found]
     NONE,
+    STORY,
     applicable,
     clue_lines,
     item_reason,
@@ -239,3 +245,32 @@ def test_a_line_ending_someone_the_vtt_has_standing_is_checked() -> None:
 def test_the_inventory_reason_names_the_thing_they_dont_carry() -> None:
     # The operator, 2026-12-11: "It should also tell me what the item in question is" (Mira Kettle's notebook).
     assert item_reason(_ctx(), "Book") == "Brakka uses Book, which they don't carry (they carry: Warhammer)."
+
+
+def test_with_the_flow_checks_the_line_asked_about_stands_apart() -> None:
+    # The operator's Missing Merchant, 2026-12-13: "Your continuity checks are broken": the line sat unmarked among the
+    # recent ones, and every question read the whole window.
+    line = "Brakka: Brakka hefts her warhammer."
+    ctx = _ctx(recent=["Quentin: Quentin draws his knife.", line])
+    assert story_state(ctx, ["inventory", "stall"]).split("\n") == [
+        STORY["earlier_label"],
+        "Quentin: Quentin draws his knife.",
+        "",
+        STORY["line_label"],
+        line,
+    ]
+
+
+def test_the_place_check_holds_a_line_to_a_place_only_while_the_story_names_it() -> None:
+    # The operator's Missing Merchant, 2026-12-13: the party walked to a tavern the world didn't have, and every later
+    # line was checked against Halloway House.
+    tavern = ["Mira drinks in the tavern."] * STORY["place_window"]
+    left = ["In the parlour of Halloway House, Delphine waits.", *tavern]
+    assert place_now("Halloway House", left) is None
+    assert place_now("Halloway House", ["Mira walks back into Halloway House."]) == "Halloway House"
+    world = [
+        {"id": "q", "kind": "person", "name": "Quentin", "location_id": "t"},
+        {"id": "t", "kind": "location", "name": "The Copper Kettle"},
+    ]
+    assert seat_place_name(world, "q") == "The Copper Kettle"
+    assert seat_place_name(world, None) is None

@@ -368,6 +368,21 @@ async def ensure_person(
     return dict(person) if isinstance(person, dict) and person.get("id") else None
 
 
+async def ensure_location(
+    model_registry: Any, requester_id: str, campaign_id: str, name: str, summary: str, parent_id: str | None
+) -> dict[str, Any] | None:
+    """A place the story took someone to that isn't a location yet, made one (the wiki's ensure_location, as
+    ensure_person makes a speaker: the operator, 2026-12-13, "We need the same location creation logic as character
+    creation"): the campaign's place of that name, or a new GM-only one inside ``parent_id``. None without the ability
+    or when refused."""
+    ensure = loaded_ability(model_registry, "rpg_core", "ensure_location")
+    if ensure is None:
+        return None
+    forget_turns()
+    place = await _call(ensure, model_registry, requester_id, campaign_id, name, summary=summary, parent_id=parent_id)
+    return dict(place) if isinstance(place, dict) and place.get("id") else None
+
+
 def campaign_framing(model_registry: Any, requester_id: str, campaign_id: str | None) -> dict[str, Any] | None:
     """A wiki campaign's own framing (description, Framing, GM notes as the requester may see them,
     setting, play styles; the scenario's when the playthrough's is empty), or None without the wiki's

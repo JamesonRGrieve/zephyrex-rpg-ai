@@ -156,7 +156,11 @@ def story_state(ctx: Mapping[str, Any], keys: Sequence[str]) -> str:
     if not any(CHECKS[key].get("lines") == "flow" for key in keys):
         return line
     recent = [str(one) for one in (ctx.get("recent") or [])][-int(STORY["state_lines"]) * 3 :]
-    return "\n".join([*recent, line] if line not in recent else recent)
+    # The line asked about stands apart from what came before it (the operator's Missing Merchant, 2026-12-13: "Your
+    # continuity checks are broken": with the flow checks the line sat unmarked among eighteen others, and Mira's
+    # "adjusting her coat" was read against the whole window as something she doesn't carry).
+    earlier = [one for one in recent if one != line]
+    return "\n".join([str(STORY["earlier_label"]), *earlier, "", str(STORY["line_label"]), line])
 
 
 def _sure(answer: Any) -> tuple[str | None, float]:
