@@ -203,8 +203,26 @@ async function notePositions(page: Page): Promise<void> {
     const running = (fights.encounters ?? []).filter((one) => one.status === 'running').at(-1);
     if (running === undefined) return;
     const fighters = await api<{
-      combatants?: { name?: string | null; scene_token_id?: string | null; is_defeated?: boolean }[];
+      combatants?: {
+        name?: string | null;
+        person_id?: string | null;
+        scene_token_id?: string | null;
+        is_defeated?: boolean;
+        disposition?: string | null;
+        hostile_to?: string | null;
+      }[];
     }>(page, 'GET', `combatant?encounter_id=${running.id}&limit=100`);
+    // Each one's side as the VTT holds it, foes by name (scen198's described: Brannoc's hostility left out the seat,
+    // Garrow Venn, and no record showed when).
+    const named = new Map((fighters.combatants ?? []).map((one) => [one.person_id ?? '', one.name ?? '?']));
+    const foes = (raw: string | null | undefined): string => {
+      try {
+        const ids = JSON.parse(raw ?? '[]') as unknown;
+        return Array.isArray(ids) ? ids.map((id) => named.get(String(id)) ?? String(id).slice(0, 8)).join(', ') : '';
+      } catch {
+        return '';
+      }
+    };
     const squares = await Promise.all(
       (fighters.combatants ?? []).map(async (one) => {
         if (!one.scene_token_id) return `${one.name ?? '?'} (no token)`;
@@ -214,7 +232,8 @@ async function notePositions(page: Page): Promise<void> {
           `scene_token/${one.scene_token_id}`,
         ).catch(() => ({ scene_token: undefined }));
         const where = token.scene_token ? `${token.scene_token.x},${token.scene_token.y}` : '?';
-        return `${one.name ?? '?'}${one.is_defeated ? ' (down)' : ''} ${where}`;
+        const side = `${one.disposition ?? '?'}${foes(one.hostile_to) ? ` vs ${foes(one.hostile_to)}` : ''}`;
+        return `${one.name ?? '?'}${one.is_defeated ? ' (down)' : ''} ${where} [${side}]`;
       }),
     );
     asks.push({ at, text: `[${at.slice(11, 19)}]   POS ${running.id.slice(0, 8)}: ${squares.join('; ')}` });
