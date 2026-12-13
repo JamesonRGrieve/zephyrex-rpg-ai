@@ -66,6 +66,9 @@ the transcripts. Play the operator found broken in minutes passed every run:
   - fights, including against allies and the watch.
 - **Lanes:** two lanes at most, judged by per-turn latency: the median gap between a seat line and the next story
   line. If it more than doubles against a single lane, drop to one.
+  - Compare against a single lane on the same build and the same scripts' same turns, close in time, never an
+    earlier run: run197 (2026-12-13) compared two lanes at 8.4 min against run196's 3.9 and dropped to one, but one
+    lane on the same build also took 7.8 min, because every model call had slowed and each turn made more of them.
 
 ## 2. Checks read the truth, never the app's own answer
 
