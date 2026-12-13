@@ -21,6 +21,22 @@ describe('readLines', () => {
       { kind: 'do', speaker: 'Brakka Ironmantle', target: null, text: 'She grins.' },
     ]);
   });
+  it('a word quoted inside an action stays in the action (the operator, 2026-12-13)', () => {
+    const said = 'Quentin Ashford draws his knife, stands up and moves for the door, indicating his intent to act on his "unhelpful" suggestion';
+    expect(readLines(said, ['Quentin Ashford'], true)).toEqual([
+      {
+        kind: 'do',
+        speaker: 'Quentin Ashford',
+        target: null,
+        text: 'draws his knife, stands up and moves for the door, indicating his intent to act on his "unhelpful" suggestion',
+      },
+    ]);
+    // Speech still comes apart: after a word of saying, or a whole sentence quoted.
+    expect(readLines('Quentin Ashford mutters "fine."', ['Quentin Ashford'], true).map((line) => line.kind)).toEqual([
+      'do',
+      'say',
+    ]);
+  });
   it('speech from someone the cast list does not know is still a bubble', () => {
     expect(readLines('The Barkeep (to Fennick): "Keep it out of the hearth."', ['Fennick'])).toEqual([
       { kind: 'say', speaker: 'The Barkeep', target: 'Fennick', manner: 'speak', text: 'Keep it out of the hearth.' },

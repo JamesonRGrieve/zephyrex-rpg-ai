@@ -390,6 +390,8 @@ export function withSpeechApart(line: ShownLine): ShownLine[] {
   const pieces: ShownLine[] = [];
   let at = 0;
   for (const match of line.text.matchAll(/["“]([^"”]+)["”]/g)) {
+    // A word or two quoted inside the sentence is the action's own ("act on his "unhelpful" suggestion"), never speech.
+    if (scareQuote(line.text.slice(0, match.index), match[1] ?? '')) continue;
     const before = line.text.slice(at, match.index).trim().replace(/[,:]$/, '').trim();
     if (before !== '') pieces.push({ ...line, text: before });
     pieces.push({ kind: 'say', speaker: line.speaker, target: line.target, manner: 'speak', text: (match[1] ?? '').trim() });
@@ -401,6 +403,22 @@ export function withSpeechApart(line: ShownLine): ShownLine[] {
     .replace(/^[,.]\s*/, '');
   if (after !== '' && /\p{L}/u.test(after)) pieces.push({ ...line, text: after });
   return pieces.length === 0 ? [line] : pieces;
+}
+
+/** What opens speech just before a quote: a comma or colon, or a word of saying ("she says", "asking"). */
+const SPEECH_LEAD =
+  /(?:[,:]|\b(?:says?|said|saying|asks?|asked|asking|shouts?|shouted|mutters?|muttered|whispers?|whispered|calls?|called|replies|replied|adds?|added|growls?|growled|snaps?|snapped|yells?|yelled|answers?|answered|tells?|told))\s*$/iu;
+
+/**
+ * A quote that only marks a word or two inside the sentence (the operator, 2026-12-13: "It reformatted my inline quote
+ * to a dialogue bubble": "...indicating his intent to act on his "unhelpful" suggestion"): three words or fewer, no
+ * sentence end of its own, and nothing before it that opens speech, mid-sentence.
+ */
+export function scareQuote(before: string, quoted: string): boolean {
+  const words = quoted.trim().split(/\s+/u).filter((word) => word !== '');
+  if (words.length === 0 || words.length > 3 || /[.!?…]$/u.test(quoted.trim())) return false;
+  const lead = before.trimEnd();
+  return lead !== '' && /\p{L}$/u.test(lead) && !SPEECH_LEAD.test(lead);
 }
 
 const IRREGULAR =
