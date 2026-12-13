@@ -110,6 +110,8 @@ def test_a_line_that_only_repeats_the_group_nudge_is_dropped() -> None:
         "Bram: Athletics (hard), with advantage. Rolled 22 (20 on the die) against 20: succeeds, a natural 20.",
         "The Quay Watchman holds. Fennick Quill has not acted yet this round.",
         "Fennick Quill has not acted yet this round.",
+        "[Roll] Mags Thornbury tries to coax the engine back to life: Persuasion (medium), DC 15. Success (15 or more):"
+        " It roars. Failure: It does not. A natural 1: A backfire. A natural 20: It purrs.",
     ],
 )
 def test_a_beat_that_only_repeats_a_roll_line_is_a_roll_echo(line: str) -> None:
@@ -117,6 +119,16 @@ def test_a_beat_that_only_repeats_a_roll_line_is_a_roll_echo(line: str) -> None:
     from zephyrex.extensions.ai_chat.VoiceGuard import roll_echo
 
     assert roll_echo(line)
+
+
+def test_the_roll_mark_is_taken_off_a_line_of_the_story() -> None:
+    # scen195, 2026-12-13: "[Roll] The half-orc dockhand (to Sister Maelis Varn): ..." saved as his line.
+    from zephyrex.extensions.ai_chat.VoiceGuard import unmarked, without_instruction_lines
+
+    said = '[Roll] The half-orc dockhand (to Sister Maelis Varn): "Forgiveness, sister."'
+    assert unmarked(said) == 'The half-orc dockhand (to Sister Maelis Varn): "Forgiveness, sister."'
+    assert without_instruction_lines(f"Rain falls.\n{said}") == f"Rain falls.\n{unmarked(said)}"
+    assert unmarked("She said [Roll] twice.") == "She said [Roll] twice."
 
 
 def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:

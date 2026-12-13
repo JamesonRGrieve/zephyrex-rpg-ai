@@ -492,3 +492,26 @@ export function instructionEcho(text: string): boolean {
     return told.size > 0 && [...said].filter((one) => told.has(one)).length / said.size >= STRUCTURED.echo_overlap;
   });
 }
+
+// Twins of VoiceGuard.py's roll-line patterns (scen195, 2026-12-13: the client kept six stakes lines read back as
+// characters' lines, "[Roll] Mags Thornbury tries to coax the stalled engine back to life: ...", which the server's
+// roll_echo would have dropped).
+const ROLL_LABEL = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(?: \([a-z ]+\))?(?:, with (?:advantage|disadvantage))?\.`;
+const ROLL_RESULT = String.raw`Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\.`;
+const STAKES = String.raw`[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*`;
+const ROLL_LABEL_ALONE = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\.`;
+const ROUND = String.raw`(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\.`;
+const ROLL_ECHO = new RegExp(
+  String.raw`^\s*(?:\[Roll\]\s*)?(?:${ROLL_LABEL}\s*${ROLL_RESULT}|${ROLL_LABEL_ALONE}|${ROLL_RESULT}|${STAKES}|${ROUND})(?: As stated: [^\n]*)?\s*$`,
+  'u',
+);
+
+/** Whether a beat only repeats a roll line, whole or split. Twin of VoiceGuard.py's roll_echo. */
+export function rollEcho(text: string): boolean {
+  return text.trim() !== '' && ROLL_ECHO.test(text);
+}
+
+/** The text without the table's mark (prompt.roll_mark) at a line's start. Twin of VoiceGuard.py's unmarked. */
+export function unmarked(text: string): string {
+  return text.replace(/^[ \t]*\[Roll\][ \t]*/gmu, '');
+}

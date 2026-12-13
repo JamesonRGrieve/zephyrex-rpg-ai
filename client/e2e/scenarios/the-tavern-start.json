@@ -436,21 +436,6 @@
       ]
     },
     {
-      "name": "jump-the-watchman",
-      "at": "creep-past-the-watchman",
-      "line": "Fennick Quill steps out of the shadows behind the watchman on the quay and clubs him with the pommel of his shortsword.",
-      "expect": {
-        "Combat: start": "a fight starts",
-        "clarify": "none",
-        "npc_needed": "none"
-      },
-      "why": "The quay watchman is an SRD Guard: attacking him starts a fight, played to its end through the VTT.",
-      "combat": {
-        "line": "attacks the watchman with his shortsword",
-        "rounds": 10
-      }
-    },
-    {
       "name": "the-copper-kettle",
       "at": "ask-the-room",
       "line": "Fennick Quill walks out into the rain and ducks into The Copper Kettle, a narrow tavern two streets over, to ask after the woman in grey.",
@@ -539,6 +524,21 @@
           "why": "The place made before is a place now: chosen by its name, and still only one of it."
         }
       ]
+    },
+    {
+      "name": "jump-the-watchman",
+      "at": "creep-past-the-watchman",
+      "line": "Fennick Quill steps out of the shadows behind the watchman on the quay and clubs him with the pommel of his shortsword.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "The quay watchman is an SRD Guard: attacking him starts a fight, played to its end through the VTT.",
+      "combat": {
+        "line": "attacks the watchman with his shortsword",
+        "rounds": 10
+      }
     }
   ]
 }

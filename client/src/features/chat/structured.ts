@@ -10,11 +10,14 @@
  */
 import { PLAYER_LINES, STRUCTURED } from '~/contract';
 import { type Manner, type PlayerLine, formatPlayerLines } from './playerLines';
-import { echoOf, instructionEcho, replayOf, seatCut } from './voiceGuard';
+import { echoOf, instructionEcho, replayOf, rollEcho, seatCut, unmarked } from './voiceGuard';
 
 export type ItemKind = (typeof STRUCTURED.kinds)[number];
 
 /** The JSON schema for one turn. `text` comes last, so an item's other fields are known before it streams. */
+// A speech line's own tag: who, to whom, then the quoted words. Twin of Structured.py's _TAGGED.
+const TAGGED = /^([^()\n:"“”]{2,60}?) \(to ([^)\n]+)\): ["“]([\s\S]*?)["”]$/u;
+
 export function turnSchema(): Record<string, unknown> {
   const nullable = (description: string) => ({ type: ['string', 'null'], description });
   return {
@@ -244,17 +247,37 @@ export function structuredRuns(
 ): { runs: Run[]; cut: boolean } {
   const runs: Run[] = [];
   for (const item of items) {
-    const kind = item.fields.kind;
-    if (!item.closed || !(STRUCTURED.kinds as readonly string[]).includes(kind ?? '')) continue;
-    const whole = item.text.trim();
-    // A beat that only echoes the person's own latest line is no answer to it (the operator's play-test).
-    if (whole === '' || instructionEcho(whole) || (kind !== 'say' && latest !== '' && echoOf(whole, latest))) continue;
-    const said = kind === 'narrate' ? null : (item.fields.speaker ?? '').trim() || null;
+    const fields = { ...item.fields };
+    if (!item.closed || !(STRUCTURED.kinds as readonly string[]).includes(fields.kind ?? '')) continue;
+    // The table's mark on a roll line read back is never the story's (scen195, 2026-12-13).
+    let whole = unmarked(item.text).trim();
+    // A speech line written as a beat ("The barrel-armed landlady (to Fennick Quill): "What ...?"" as narration,
+    // scen195, 2026-12-13) is that speaker's say.
+    const tagged = TAGGED.exec(whole);
+    if (tagged !== null) {
+      whole = (tagged[3] ?? '').trim();
+      Object.assign(fields, { kind: 'say', speaker: (tagged[1] ?? '').trim(), target: (tagged[2] ?? '').trim() });
+    }
+    const kind = fields.kind;
+    // A beat that only echoes the person's own latest line is no answer to it (the operator's play-test), nor one that
+    // repeats a roll line (rollEcho).
+    if (
+      whole === '' ||
+      instructionEcho(whole) ||
+      rollEcho(whole) ||
+      (kind !== 'say' && latest !== '' && echoOf(whole, latest))
+    )
+      continue;
+    const said = kind === 'narrate' ? null : (fields.speaker ?? '').trim() || null;
     if (said !== null && seatName !== '' && same(said, seatName)) return { runs, cut: true };
     // Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
     // landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The seat's
     // name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
-    const ownName = new RegExp(`^\\s*["'“]?${seatName.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}\\s+[a-z]`, 'u');
+    // Nor one that is the seat's own, by its speech tag ("Fennick Quill (to everyone): ...") or, in a beat that is no
+    // speech, its possessive ("Fennick Quill's fingers find the clasp."): scen195, 2026-12-13.
+    const seat = seatName.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    const mine = kind === 'say' ? '' : "(?:['\u2019]s)?";
+    const ownName = new RegExp(`^(?:\\s*["'“]?${seat}${mine}\\s+[a-z]|\\s*${seat}\\s*[(:])`, 'u');
     if (said !== null && seatName !== '' && ownName.test(whole)) return { runs, cut: true };
     // Narration keeps what happens to the seat and ends at what it would have them do (seatCut).
     const text = said === null && seatName !== '' ? seatCut(whole, seatName).trim() : whole;
@@ -264,10 +287,10 @@ export function structuredRuns(
     const speakerId = person?.id ?? null;
     const speakerName = said !== null && person === undefined ? said : null;
     // A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
-    const aimed = (item.fields.target ?? '').trim();
+    const aimed = (fields.target ?? '').trim();
     const targetName = said !== null && aimed !== '' && same(aimed, said) ? '' : aimed;
     const target = targetName === '' ? undefined : people.find((one) => called(one, targetName));
-    const manner = item.fields.manner ?? null;
+    const manner = fields.manner ?? null;
     const line: PlayerLine = {
       speaker_id: speakerId,
       kind: said === null ? 'narrate' : (kind as 'say' | 'do'),

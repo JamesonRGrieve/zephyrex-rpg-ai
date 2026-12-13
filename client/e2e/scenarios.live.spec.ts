@@ -1144,8 +1144,10 @@ for (const [slug, script] of scripts) {
           at: new Date().toISOString(),
         });
         save();
-        expect(fought.status, `${fork.name}: the fight ended within ${rounds} rounds`).not.toBe('running');
-        expect(down.length, `${fork.name}: the fight ended with someone down`).toBeGreaterThan(0);
+        // Soft: a fight still going fails the run, but the forks after it still play (scen195, 2026-12-13: the
+        // watchman's fight outlasted its rounds and the-copper-kettle, the fork after it, never ran).
+        expect.soft(fought.status, `${fork.name}: the fight ended within ${rounds} rounds`).not.toBe('running');
+        expect.soft(down.length, `${fork.name}: the fight ended with someone down`).toBeGreaterThan(0);
       }
     }
 

@@ -495,13 +495,25 @@ def roll_echo(text: str) -> bool:
     return bool(text.strip()) and _ROLL_ECHO.fullmatch(text) is not None
 
 
+_MARK = re.compile(r"^[ \t]*\[Roll\][ \t]*", re.MULTILINE)
+
+
+def unmarked(text: str) -> str:
+    """The text without the table's mark (contract prompt.roll_mark) at a line's start: a model copies it onto lines of
+    its own (scen195, 2026-12-13: "[Roll] The half-orc dockhand (to Sister Maelis Varn): ..."). Twin of voiceGuard.ts's
+    unmarked."""
+    return _MARK.sub("", text)
+
+
 def without_instruction_lines(text: str) -> str:
     """A story's text without a line that only repeats one of the prompt's instructions (instruction_echo) or a roll
     line (roll_echo): the operator's Missing Merchant, 2026-12-11, saved "[Write the next reply only as Narrator.]"
     (the group nudge) and "Quentin Ashford: Deception (medium). Rolled 12 (10 on the die) against 15: fails." as the
     narration."""
     return "\n".join(
-        line for line in text.split("\n") if not (line.strip() and (instruction_echo(line) or roll_echo(line)))
+        line
+        for line in unmarked(text).split("\n")
+        if not (line.strip() and (instruction_echo(line) or roll_echo(line)))
     )
 
 

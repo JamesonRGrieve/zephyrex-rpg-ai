@@ -10,10 +10,36 @@ import {
   paragraphCut,
   plainDashes,
   replayOf,
+  rollEcho,
   seatCut,
   speaksFor,
   strangerIn,
+  unmarked,
 } from './voiceGuard';
+
+describe('roll lines read back (twin of VoiceGuard_test.py; scen195, 2026-12-13)', () => {
+  it.each([
+    'Quentin Ashford: Deception (medium). Rolled 12 (10 on the die) against 15: fails.',
+    'Mira Kettle: Intelligence (medium).',
+    'Rolled 15 (13 on the die) against 15: succeeds.',
+    '[Roll] Mags Thornbury tries to coax the engine back to life: Persuasion (medium), DC 15. Success (15 or more): It roars. Failure: It does not. A natural 1: A backfire. A natural 20: It purrs.',
+    'The Quay Watchman holds. Fennick Quill has not acted yet this round.',
+  ])('%s is a roll echo', (line) => {
+    expect(rollEcho(line)).toBe(true);
+  });
+
+  it('story that mentions a roll is none', () => {
+    expect(rollEcho('The dice rattle across the table and the barkeep laughs.')).toBe(false);
+    expect(rollEcho('Bram: Fine.')).toBe(false);
+  });
+
+  it('takes the mark off a line of the story', () => {
+    expect(unmarked('[Roll] The half-orc dockhand (to Sister Maelis Varn): "Forgiveness."')).toBe(
+      'The half-orc dockhand (to Sister Maelis Varn): "Forgiveness."',
+    );
+    expect(unmarked('She said [Roll] twice.')).toBe('She said [Roll] twice.');
+  });
+});
 
 describe('the voice guard cases both twins run', () => {
   it.each(cases.segment_cases)('$name', ({ text, cast, seat, segments }) => {

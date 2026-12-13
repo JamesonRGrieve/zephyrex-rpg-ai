@@ -4808,7 +4808,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if persona is not None and persona.get("id"):
             names.setdefault(str(persona["id"]), str(persona["name"]))
         name = names.get(asked.character_id)
+        # Each way a roll goes unstaked is logged with its cause (scen195, 2026-12-13: Fennick's Persuasion on
+        # calm-the-half-orc was rolled with no stakes line and nothing said why).
         if name is None:
+            logger.warning("roll_stakes (chat %s): %s is not in the cast", chat.id, asked.character_id)
             return none
         story = set(PROMPT["story_channels"])
         lines = [
@@ -4816,10 +4819,27 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             for turn in context["history"]
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
-        try:
-            stakes = stakes_of(await self._ask(context, sampler, stakes_messages(name, asked.label, lines)))
-        except HTTPException:
-            return none
+        # Asked twice before the roll goes unstaked: one failed or half answer must not leave the dice unexplained.
+        stakes = None
+        for attempt in (1, 2):
+            try:
+                said = await self._ask(context, sampler, stakes_messages(name, asked.label, lines))
+            except HTTPException as error:
+                logger.warning(
+                    "roll_stakes (chat %s, %s, try %d): the model failed: %s", chat.id, name, attempt, error.detail
+                )
+                continue
+            stakes = stakes_of(said)
+            if stakes is not None:
+                break
+            logger.warning(
+                "roll_stakes (chat %s, %s, try %d): no whole answer in %d characters: %r",
+                chat.id,
+                name,
+                attempt,
+                len(said),
+                said,
+            )
         if stakes is None:
             return none
         return RollStakesEnvelope(roll_stakes=RollStakes(decided=True, **stakes))

@@ -19,12 +19,16 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     replay_of,
     roll_echo,
     seat_cut,
+    unmarked,
 )
 
 STRUCTURED: dict[str, Any] = CONTRACT["structured"]
 _MANNERS: list[str] = list(CONTRACT["player_lines"]["manners"])
 _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}
 
+
+# A speech line's own tag: who, to whom, then the quoted words (the shape run_text writes).
+_TAGGED = re.compile(r"([^()\n:\"\u201c\u201d]{2,60}?) \(to ([^)\n]+)\): [\"\u201c](.*?)[\"\u201d]", re.DOTALL)
 
 def turn_schema() -> dict[str, Any]:
     """The JSON schema for one turn; ``text`` comes last, so an item's other fields are known first."""
@@ -227,10 +231,19 @@ def structured_runs(
     """The finished items as messages, one per run of the same speaker, cut at the seat's first item."""
     runs: list[dict[str, Any]] = []
     for item in items:
-        kind = item["fields"].get("kind")
+        fields = dict(item["fields"])
+        kind = fields.get("kind")
         if not item["closed"] or kind not in STRUCTURED["kinds"]:
             continue
-        whole = str(item["text"]).strip()
+        # The table's mark on a roll line read back (prompt.roll_mark) is never the story's: scen195, 2026-12-13, saved
+        # "[Roll] The half-orc dockhand (to Sister Maelis Varn): ..." as his line.
+        whole = unmarked(str(item["text"])).strip()
+        # A speech line written as a beat ("The barrel-armed landlady (to Fennick Quill): \"What ...?\"" as narration,
+        # scen195, 2026-12-13) is that speaker's say.
+        tagged = _TAGGED.fullmatch(whole)
+        if tagged is not None:
+            kind, whole = "say", tagged.group(3).strip()
+            fields.update(kind="say", speaker=tagged.group(1).strip(), target=tagged.group(2).strip())
         # A beat that only echoes the person's own latest line is no answer to it.
         # Nor one that repeats the prompt's own instructions (VoiceGuard.instruction_echo).
         if (
@@ -240,13 +253,19 @@ def structured_runs(
             or (kind != "say" and latest and echo_of(whole, latest))
         ):
             continue
-        said = None if kind == "narrate" else (str(item["fields"].get("speaker") or "").strip() or None)
+        said = None if kind == "narrate" else (str(fields.get("speaker") or "").strip() or None)
         if said is not None and seat_name and _same(said, seat_name):
             return {"runs": runs, "cut": True}
         # Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
         # landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The
         # seat's name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
-        if said is not None and seat_name and re.match(rf"\s*[\"'\u201c]?{re.escape(seat_name)}\s+[a-z]", whole):
+        # Nor one that is the seat's own, by its speech tag ("Fennick Quill (to everyone): ...") or, in a beat that is
+        # no speech, its possessive ("Fennick Quill's fingers find the clasp."): scen195, 2026-12-13. Said aloud,
+        # "Fennick Quill's right" is someone's opinion.
+        seat = re.escape(seat_name)
+        mine = "(?:['\u2019]s)?" if kind != "say" else ""
+        owned = rf"\s*[\"'\u201c]?{seat}{mine}\s+[a-z]|\s*{seat}\s*[(:]"
+        if said is not None and seat_name and re.match(owned, whole):
             return {"runs": runs, "cut": True}
         # Narration keeps what happens to the seat and ends at what it would have them do (seat_cut).
         text = seat_cut(whole, seat_name).strip() if said is None and seat_name else whole
@@ -255,12 +274,12 @@ def structured_runs(
         person = next((one for one in people if _called(one, said)), None) if said is not None else None
         speaker_id = str(person["id"]) if person is not None else None
         speaker_name = said if said is not None and person is None else None
-        target_name = str(item["fields"].get("target") or "").strip()
+        target_name = str(fields.get("target") or "").strip()
         # A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
         if target_name and said is not None and _same(target_name, said):
             target_name = ""
         target = next((one for one in people if _called(one, target_name)), None) if target_name else None
-        manner = item["fields"].get("manner")
+        manner = fields.get("manner")
         line = {
             "speaker_id": speaker_id,
             "kind": "narrate" if said is None else kind,

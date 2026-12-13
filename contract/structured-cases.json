@@ -480,6 +480,149 @@
         }
       ],
       "cut": true
+    },
+    {
+      "name": "a speech line written as narration is its speaker's say (scen195's landlady, 2026-12-13)",
+      "latest": "",
+      "items": [
+        {
+          "fields": {
+            "kind": "narrate",
+            "speaker": null,
+            "target": null,
+            "manner": null
+          },
+          "has_text": true,
+          "text": "The barrel-armed landlady (to Fennick Quill): \"What in the seven hells are you doing in my cellar?\"",
+          "closed": true
+        }
+      ],
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": "The barrel-armed landlady",
+          "lines": [
+            {
+              "speaker_id": null,
+              "kind": "say",
+              "manner": "speak",
+              "target_id": "fen",
+              "target_name": null,
+              "text": "What in the seven hells are you doing in my cellar?"
+            }
+          ]
+        }
+      ],
+      "cut": false
+    },
+    {
+      "name": "the seat's speech tag or possessive in another's beat is cut there; said aloud, the possessive is not (scen195, 2026-12-13)",
+      "latest": "",
+      "items": [
+        {
+          "fields": {
+            "kind": "say",
+            "speaker": "Maelis",
+            "target": null,
+            "manner": "speak"
+          },
+          "has_text": true,
+          "text": "Fennick Quill's right, we go now.",
+          "closed": true
+        },
+        {
+          "fields": {
+            "kind": "say",
+            "speaker": "The Barkeep",
+            "target": null,
+            "manner": "speak"
+          },
+          "has_text": true,
+          "text": "Fennick Quill (to everyone): \"Depends on what she wants.\"",
+          "closed": true
+        }
+      ],
+      "runs": [
+        {
+          "speaker_id": "mae",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "mae",
+              "kind": "say",
+              "manner": "speak",
+              "target_id": null,
+              "target_name": null,
+              "text": "Fennick Quill's right, we go now."
+            }
+          ]
+        }
+      ],
+      "cut": true
+    },
+    {
+      "name": "the seat's possessive in another's action is cut there (scen195, 2026-12-13)",
+      "latest": "",
+      "items": [
+        {
+          "fields": {
+            "kind": "do",
+            "speaker": "Maelis",
+            "target": null,
+            "manner": null
+          },
+          "has_text": true,
+          "text": "Fennick Quill's fingers find the clasp.",
+          "closed": true
+        }
+      ],
+      "runs": [],
+      "cut": true
+    },
+    {
+      "name": "the table's roll mark is taken off a line and a stakes line read back is dropped (scen195, 2026-12-13)",
+      "latest": "",
+      "items": [
+        {
+          "fields": {
+            "kind": "say",
+            "speaker": "Maelis",
+            "target": null,
+            "manner": "speak"
+          },
+          "has_text": true,
+          "text": "[Roll] Forgiveness, sister.",
+          "closed": true
+        },
+        {
+          "fields": {
+            "kind": "narrate",
+            "speaker": null,
+            "target": null,
+            "manner": null
+          },
+          "has_text": true,
+          "text": "[Roll] Maelis tries to calm him: Persuasion (medium), DC 15. Success (15 or more): He sits. Failure: He swings. A natural 1: He roars. A natural 20: He weeps.",
+          "closed": true
+        }
+      ],
+      "runs": [
+        {
+          "speaker_id": "mae",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "mae",
+              "kind": "say",
+              "manner": "speak",
+              "target_id": null,
+              "target_name": null,
+              "text": "Forgiveness, sister."
+            }
+          ]
+        }
+      ],
+      "cut": false
     }
   ],
   "described_case": {
