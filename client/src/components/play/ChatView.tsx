@@ -463,6 +463,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const [canonNotices, setCanonNotices] = useState<ReadonlyMap<string, CanonNoticeValue>>(new Map());
   /** Story checks' flags on AI lines, by line: the person chooses to rewrite or fork (qq #104, 2026-12-08). */
   const [storyFlags, setStoryFlags] = useState<ReadonlyMap<string, StoryFlagValue>>(new Map());
+  /** What a check found in an AI line, flagged on it for the person to rewrite, fork or dismiss (the operator,
+   * 2026-12-13: "No content should every be auto discarded. It should prompt the user like the story deviance"). */
+  const flagLine = (id: string, who: string, note: string | undefined) => {
+    if (note === undefined || note.trim() === '') return;
+    setStoryFlags((current) => new Map(current).set(id, { note: `${who}: ${note}` }));
+  };
   const unflag = (id: string) =>
     setStoryFlags((current) => {
       const next = new Map(current);
@@ -670,6 +676,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       revision: (Reflect.get(result, 'revision') as Revision | null | undefined) ?? null,
     });
     labelSaved(saved.id);
+    flagLine(saved.id, castById.get(speakerId)?.name ?? 'A character', Reflect.get(result, 'flag') as string | undefined);
     const replyCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
     if (replyCanon) setCanonNotices((current) => new Map(current).set(saved.id, replyCanon));
     setLeafId(saved.id);
@@ -2169,32 +2176,23 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (result === null) return null;
     // The server split, checked and saved it: nothing to redo here.
     if (result.saved !== undefined) return result;
-    // The first answer and why it was written again, kept on the saved line (the operator, 2026-11-22: "a
-    // small icon beside the final output that will open the original response and reasoning").
-    let revision: Revision | null = null;
-    const revise = (kind: Revision['kind'], reason: string) => {
-      if (revision === null && result !== null)
-        revision = { original: (Reflect.get(result, 'raw') as string | undefined) ?? result.text, reason, kind };
-    };
+    // No answer is written again on its own, so none carries a replaced original (the 2026-11-22 revision icon stays
+    // for the lines that have one).
+    const revision: Revision | null = null;
     // A turn that rolled dice or settled a test itself (the live prod test, 2026-11-23: "Tam Quickfoot rolls
-    // Initiative: [roll=1d20+6]") is written once more with that named: mechanics are the VTT's, never the
-    // model's (Parity's invented_rolls guard ends the stream and keeps nothing).
-    if (result.mechanicsProblem !== undefined) {
-      revise('meta', `It rolled dice itself: ${result.mechanicsProblem}`);
-      const again = await storyPart({
-        ...request,
-        forbid: { names: [], span: '', reason: 'mechanics', note: result.mechanicsProblem },
-      });
-      if (again !== null) result = again;
-    }
+    // Initiative: [roll=1d20+6]"): mechanics are the VTT's, never the model's, so it is flagged.
+    // Nothing the model wrote is discarded or written again on its own (the operator, 2026-12-13: "No content should
+    // every be auto discarded. It should prompt the user like the story deviance"): what a check finds is flagged on
+    // the saved line, and the person picks Rewrite, Fork or Dismiss (StoryFlag).
+    const flags: string[] = [];
+    if (result.mechanicsProblem !== undefined) flags.push(`It rolled dice itself: ${result.mechanicsProblem}.`);
     // An empty answer (a soft refusal, a stream that ended with nothing) never vanishes silently
     // (the operator, 2026-11-21: "I also didn't get a response"): one more try, then a notice.
     if (completeText(result.text).trim() === '') {
       const again = await storyPart({ ...request, forbid: { names: [], span: '' } });
       if (again !== null) result = again;
     }
-    // A replay of what was just told (the model copying its last round) is written once more with
-    // that span forbidden (the operator's 23:19 transcript).
+    // A replay of what was just told (the model copying its last round; the operator's 23:19 transcript) is flagged.
     // The whole story so far: replayOf keeps its own window (the last 6000 characters).
     const recentStory = branch
       .filter((message) => message.channel === 'ic')
@@ -2211,63 +2209,27 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       ...(cast.data ?? []).map((character) => (character.description ?? '').split(/\s+/u).join(' ')),
     ].filter((line) => line.trim() !== '');
     const replayed = replayOf(result.text, recentStory, told);
-    if (replayed !== null) {
-      revise('meta', 'It retold what had already been told.');
-      const again = await storyPart({
-        ...request,
-        forbid: { names: [], span: replayed.span, spans: replayed.spans },
-      });
-      if (again !== null) result = again;
-    }
+    if (replayed !== null) flags.push(`It retold what had already been told (${replayed.span}).`);
     const broke = metaBreak(result.text);
-    if (broke !== null) {
-      revise('meta', 'It stepped out of the story.');
-      const again = await storyPart({ ...request, forbid: { names: [], span: broke.span } });
-      // Still out of the story when asked again: nothing is kept (the operator's Missing Merchant, 2026-12-11: "I'm
-      // cutting this scene short as it's derailing the roleplay" was saved as Delphine's line, and the story then
-      // ended the scene as the refusal said).
-      if (again === null || metaBreak(again.text) !== null) {
-        notify(
-          'The model stepped out of the story',
-          `Its reply was not kept (${broke.span}). Try the turn again, or rephrase.`,
-        );
-        return null;
-      }
-      result = again;
-    }
+    if (broke !== null) flags.push(`It stepped out of the story (${broke.span}).`);
     // Narration keeps what happens to the person's character and cuts at the first thing it would
     // have them do by choice, say, think or feel (the operator, 2026-11-21).
     const seat = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
     let kept = request.mode === 'narrate' && seat !== '' ? seatCut(result.text, seat) : result.text;
-    // A narration that opened with the seat's own doing was cut to nothing (the operator, 2026-11-22: "My
-    // next response started generating something then disappeared"): written once more with that opening
-    // forbidden, telling what they perceive and what happens around them.
-    let cutAway = false;
+    // A narration that opened with the seat's own doing would be cut to nothing (the operator, 2026-11-22: "My
+    // next response started generating something then disappeared"): it is kept whole and flagged.
     if (request.mode === 'narrate' && seat !== '' && completeText(kept).trim() === '' && result.text.trim() !== '') {
-      revise('voice', `It narrated what ${seat} chose to do.`);
-      const opening = result.text.trim().split(/(?<=[.!?…])\s/)[0] ?? result.text.trim();
-      const again = await storyPart({ ...request, forbid: { names: [seat], span: opening } });
-      if (again !== null) {
-        result = again;
-        kept = seatCut(again.text, seat);
-      }
-      cutAway = completeText(kept).trim() === '';
+      kept = result.text;
+      flags.push(`It narrated what ${seat} chose to do.`);
     }
     const whole = plainDashes(completeText(kept));
-    // Asked again, it rolled dice itself again (run100's chaos-corin, chat c4db49d3: Brannoc's turn was flagged for
-    // "(rolled 15): hit, 6 damage; 0 HP left", and its second answer, "(rolled 7): miss.", was saved as his line): the
-    // turn keeps nothing, as the server's guard does, and says so.
+    // A roll it settled itself in the text (run100's chaos-corin, chat c4db49d3: "(rolled 7): miss.") is flagged.
     const rolled = inventedRolls(whole);
-    if (rolled.length > 0) {
-      notify('The model rolled dice itself', `Its reply was not kept (${rolled.join('; ')}). Try the turn again.`);
-      return null;
-    }
+    if (rolled.length > 0 && result.mechanicsProblem === undefined) flags.push(`It rolled dice itself: ${rolled.join('; ')}.`);
     if (whole.trim() === '') {
       notify(
         'The model gave no reply',
-        cutAway
-          ? `It only narrated ${seat}’s own choices, twice. Say or do what ${seat} does next, or narrate it as the GM.`
-          : 'It answered with nothing twice: often a refusal under the chat’s content rating. Try again, or rephrase.',
+        'It answered with nothing twice: often a refusal under the chat’s content rating. Try again, or rephrase.',
       );
       return null;
     }
@@ -2279,22 +2241,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         ? 'The GM'
         : (castById.get(request.speaker_id)?.name ?? 'A character');
     const notice = chat.canon_checks !== false ? await checkLine(whole, speakerName).catch(() => null) : null;
-    // A person's invariant crossed (the canon fact "X never crosses: ..."; the operator, 2026-11-28: a breach is written
-    // again with the broken limit named): the model's own doing, so it is rewritten once, unlike other canon, which is
-    // only noticed (2026-11-22).
-    const crossed = notice !== null && notice.level !== 'none' && /never crosses/i.test(notice.fact ?? '');
-    if (crossed) {
-      revise('meta', notice.reason);
-      const again = await storyPart({
-        ...request,
-        forbid: { names: [], span: '', reason: 'story', note: `${notice.fact ?? ''}. ${notice.reason}` },
-      });
-      const rewritten = again === null ? '' : plainDashes(completeText(again.text));
-      if (again !== null && rewritten.trim() !== '')
-        return { ...again, text: rewritten, canon: null as CanonNoticeValue | null, revision };
-    }
-    if (notice !== null && notice.level !== 'none') return { ...result, text: whole, canon: notice, revision };
-    return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision };
+    // A person's invariant crossed (the canon fact "X never crosses: ..."; the operator, 2026-11-28) is flagged with the
+    // broken limit named, for the person to rewrite (the operator, 2026-12-13: nothing is discarded on its own).
+    if (notice !== null && notice.level !== 'none' && /never crosses/i.test(notice.fact ?? ''))
+      flags.push(`${notice.fact ?? ''}. ${notice.reason}`);
+    const flag = flags.length > 0 ? flags.join(' ') : undefined;
+    if (notice !== null && notice.level !== 'none') return { ...result, text: whole, canon: notice, revision, flag };
+    return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision, flag };
   };
   const noteCost = (id: string, written: { text: string; seconds: number }) =>
     setReplyCost((current) => new Map(current).set(id, replyStats(written.text, written.seconds)));
@@ -2323,17 +2276,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     });
     setWritingAfter(null);
     if (result?.saved !== undefined) return takeSaved(result);
+    let unkept: string | undefined;
     // A server turn saves its own lines: when their "saved" frame never reached the page (run99's described: the
     // narration after Brannoc's roll saved, the page still on the roll, Garrow's next line forked beside it), the lines it
     // saved under this parent are found and followed, never saved a second time.
     if (result?.onServer === true && result.voiceProblem === undefined && result.mechanicsProblem === undefined) {
       const found = await serverSavedUnder(parentId, known);
       if (found.length > 0) return takeSaved({ saved: found });
-      // Written but never saved (the turn failed after its text, or the server's save kept none of it): said, never
-      // a silent end of the turn.
-      if (!result.stopped && result.text.trim() !== '')
-        notify('The narration was not kept', 'The server ended the turn without saving it. Narrate again.');
-      return null;
+      // Written but kept by none of the server's checks: saved here and flagged, never dropped (the operator,
+      // 2026-12-13: "No content should every be auto discarded").
+      if (result.stopped || result.text.trim() === '') return null;
+      unkept = 'The server’s checks kept none of this narration.';
     }
     if (result === null || result.text.trim() === '') return null;
     // The narrator may give other characters a moment in their own voice, as interludes (the
@@ -2379,6 +2332,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     });
     if (saved !== null) {
       setLeafId(saved.id);
+      flagLine(saved.id, 'The GM', [unkept, Reflect.get(result, 'flag') as string | undefined].filter((one) => one !== undefined).join(' ') || undefined);
       const narrationCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
       if (narrationCanon) {
         const noted = saved.id;
