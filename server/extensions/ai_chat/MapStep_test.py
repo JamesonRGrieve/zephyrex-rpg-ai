@@ -19,6 +19,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     scene_changed,
     scene_changes,
     scene_questions,
+    scene_text,
     seat_place,
 )
 
@@ -291,3 +292,17 @@ def test_a_mover_already_where_their_line_takes_them_is_asked_nothing(case: dict
     # scen198: the seat's walk to the Customs House, asked again after it landed, sent them back to the Lantern.
     questions, _picks, _fallbacks = map_questions(case["movers"], case["persons"], CASES["locations"])
     assert sorted(questions) == case["asked"]
+
+
+def test_the_scene_step_reads_no_roll_lines() -> None:
+    # scen198's described: the roll lines named everyone in the fight ("Garrow Venn has not acted yet this round"),
+    # so all 11 were asked whether they had left, and the call took 15 to 23 s (Self Hosted AI's replay).
+    turns = [
+        {"channel": "ic", "content": "Garrow Venn shoves the landlady back into the bar."},
+        {"channel": "roll", "content": "Delia Marsh holds. Garrow Venn has not acted yet this round."},
+        {"channel": "ic", "content": "Tobin Reddle slips out the back door."},
+    ]
+    text = scene_text(turns)
+    assert "Delia" not in text and "Tobin Reddle slips out" in text
+    people = [{"id": "d", "name": "Delia Marsh"}, {"id": "t", "name": "Tobin Reddle"}, {"id": "g", "name": "Garrow Venn"}]
+    assert set(scene_questions(text, people, ["d", "t", "g"], "g")) == {"scene_t"}

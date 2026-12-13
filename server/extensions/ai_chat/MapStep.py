@@ -289,6 +289,14 @@ def _named(text: str, person: Mapping[str, Any]) -> bool:
     )
 
 
+def scene_text(round_turns: Sequence[Mapping[str, Any]]) -> str:
+    """A round's story lines for the scene step, its roll lines left out: the stakes and results say who attacks and
+    who has yet to act, never who comes or goes, and they named everyone in a fight, so each was asked (Self Hosted
+    AI's replay of scen198's described, 2026-12-13: a scene call's time is its question count times its state length,
+    15 to 23 s for 11 questions on 5,600 characters, and the label calls queued behind it for up to 39 s)."""
+    return "\n".join(str(turn["content"]) for turn in round_turns if turn.get("channel") != "roll")
+
+
 def scene_questions(
     text: str, people: Sequence[Mapping[str, Any]], on_scene: Sequence[str], seat: str | None
 ) -> dict[str, dict[str, Any]]:

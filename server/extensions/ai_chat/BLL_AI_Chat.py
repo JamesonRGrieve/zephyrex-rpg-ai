@@ -117,6 +117,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     new_place_name,
     scene_changes,
     scene_questions,
+    scene_text,
     seat_place,
     sure_moves,
     unsure_moves,
@@ -6006,7 +6007,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ``just_moved`` names (the round's movers, already placed) is left as the movers step put them."""
         if scene is None:
             return []
-        text = "\n".join(str(turn["content"]) for turn in round_turns)
+        text = scene_text(round_turns)
         people = [
             {
                 "id": str(entity["id"]),
