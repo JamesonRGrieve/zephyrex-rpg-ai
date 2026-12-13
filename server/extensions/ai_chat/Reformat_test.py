@@ -631,3 +631,19 @@ def test_the_seats_target_option_says_it_is_the_narrations_you() -> None:
     assert target["criteria"]["Mags"] == ""
     # The state is unchanged: a state line moved a speaker in the one-shots.
     assert state == label_questions(parts, ["Mags", "Wren"])[0]
+
+
+def test_one_known_only_by_sight_is_offered_as_they_are_seen() -> None:
+    # scen198 b9: "The half-orc roars and drives a fist at her head" was credited to Brakka with bare names as options
+    # (one-shots decide198z/aa: the half-orc's blows his 4 of 30 bare, 21 of 30 with the description).
+    from zephyrex.extensions.ai_chat.Reformat import label_questions, prose_parts
+
+    parts = prose_parts(PROSE)
+    state, questions = label_questions(parts, ["Mags", "Wren"], "Wren", {"Mags": "the barrel-armed landlady"})
+    speaker = next(question for key, question in questions.items() if key.startswith("speaker_"))
+    target = next(question for key, question in questions.items() if key.startswith("target_"))
+    assert speaker["criteria"]["Mags"] == "the barrel-armed landlady"
+    assert speaker["criteria"]["Wren"] == ""
+    assert target["criteria"]["Mags"] == "the barrel-armed landlady"
+    assert target["criteria"]["Wren"] == 'the player\'s character, whom the narration calls "you"'
+    assert state == label_questions(parts, ["Mags", "Wren"])[0]

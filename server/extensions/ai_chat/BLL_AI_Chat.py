@@ -126,6 +126,7 @@ from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import (  # type: ignore[import-not-found]
     described_people,
+    descriptions,
     seen_by_description,
 )
 from zephyrex.extensions.ai_chat.Naming import shown_text as sighted_text
@@ -5733,8 +5734,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             content: str | None
             if deciding:
                 parts = without_name_scraps(prose_parts(prose), names)
+                # Each one the party knows only by sight with how they are seen (Reformat.label_questions' seen).
+                shown = descriptions(context.get("naming") or [])
                 state, label_asked = label_questions(
-                    parts, names, seat_name if context["playing_id"] is not None else None
+                    parts,
+                    names,
+                    seat_name if context["playing_id"] is not None else None,
+                    {name: shown[name.lower()] for name in names if name.lower() in shown},
                 )
                 # A few parts per call, the calls side by side (Self Hosted AI, 2026-12-04: one call per reply made the
                 # decision tier's p95 4.7 s and kept it on one GPU; split, they spread over both): each call reads the
