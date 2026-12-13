@@ -177,7 +177,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             opening_person,
             reaches_for,
         )
-        from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not-found,unused-ignore]
+        from zephyrex.extensions.ai_chat.StoryChecks import (
             STORY,
             applicable,
             clue_lines,
