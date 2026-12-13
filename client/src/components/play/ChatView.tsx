@@ -2225,7 +2225,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     const whole = plainDashes(completeText(kept));
     // A roll it settled itself in the text (run100's chaos-corin, chat c4db49d3: "(rolled 7): miss.") is flagged.
     const rolled = inventedRolls(whole);
-    if (rolled.length > 0 && result.mechanicsProblem === undefined) flags.push(`It rolled dice itself: ${rolled.join('; ')}.`);
+    if (rolled.length > 0 && result.mechanicsProblem === undefined)
+      flags.push(`It rolled dice itself: ${rolled.join('; ')}.`);
     if (whole.trim() === '') {
       notify(
         'The model gave no reply',
@@ -2332,7 +2333,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     });
     if (saved !== null) {
       setLeafId(saved.id);
-      flagLine(saved.id, 'The GM', [unkept, Reflect.get(result, 'flag') as string | undefined].filter((one) => one !== undefined).join(' ') || undefined);
+      flagLine(
+        saved.id,
+        'The GM',
+        [unkept, Reflect.get(result, 'flag') as string | undefined].filter((one) => one !== undefined).join(' ') ||
+          undefined,
+      );
       const narrationCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
       if (narrationCanon) {
         const noted = saved.id;
