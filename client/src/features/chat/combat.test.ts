@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   aiTurn,
+  asksCheck,
   attackStakesLine,
   combatLine,
   fightRefusal,
   gmRuns,
   readEncounter,
+  strikeOptions,
   unresolvedLine,
   waitingLine,
 } from './combat';
@@ -247,5 +249,28 @@ describe('combatLine for a Multiattack', () => {
     expect(
       combatLine('The ogre', ['Wren'], { hit: true, roll: 18, damage: 9, target_hp: 3, strikes: [{ hit: true, roll: 18 }] }),
     ).toBe('The ogre attacks Wren (rolled 18): hit, 9 damage; 3 HP left.');
+  });
+});
+
+describe('a fight turn the VTT resolves nothing for', () => {
+  it('is a skill check when the line names no fight action and the page can roll one', () => {
+    // scen198's fennick: a palmed ring mid-brawl, "matches nothing the VTT can resolve", and no roll.
+    expect(asksCheck({ reason: 'the line describes no action' }, true)).toBe(true);
+    expect(asksCheck({ reason: 'the line describes no action' }, false)).toBe(false);
+    expect(asksCheck({ reason: 'which target' }, true)).toBe(false);
+    expect(asksCheck(null, true)).toBe(false);
+  });
+});
+
+describe('the strike question', () => {
+  it('offers the targets as the party knows them', () => {
+    const cast = [
+      { name: 'Brannoc Two-Fists', unnamed_as: 'the half-orc dockhand', known: false },
+      { name: 'Mags Thornbury', unnamed_as: 'the barrel-armed landlady', known: true },
+    ];
+    expect(strikeOptions(['Brannoc Two-Fists', 'Mags Thornbury'], cast)).toEqual([
+      'The half-orc dockhand',
+      'Mags Thornbury',
+    ]);
   });
 });

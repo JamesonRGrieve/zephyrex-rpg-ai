@@ -202,6 +202,7 @@ import { type DecisionCall, readDecisionCall } from './DecisionCalls';
 import { narrationParts, partFlags, saveParts } from '~/lib/saveTurn';
 import {
   aiTurn,
+  asksCheck,
   type AttackStakes,
   attackStakesLine,
   type Combatant,
@@ -214,6 +215,7 @@ import {
   fightRefusal,
   gmRuns,
   nextTurn,
+  strikeOptions,
 } from '~/features/chat/combat';
 import { EntityLinksProvider, linkableEntities } from './EntityLinks';
 import type { Viewer } from '@zephyrex-rpg/wiki/features/viewer';
@@ -1780,7 +1782,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           // of "matches nothing"): the GM asks, the options only the action's own targets, and the pick aims the line.
           // As the party knows them (the operator, 2026-12-04: "The target selector in action/speak shows true names not
           // present aliases"), and the pick aims the line in those words: a name no PC has learned never enters the story.
-          const choices = own.choices.map((one) => caption(shownName(one, naming)));
+          const choices = strikeOptions(own.choices, naming);
           const picked = await new Promise<string | null>((resolve) =>
             setAsking({ prompt: `Whom does ${now.name} strike?`, options: choices, asker: 'The GM', resolve }),
           );
@@ -1795,10 +1797,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         // for, and it takes the turn (scen198's fennick, 2026-12-13: three sleight-of-hand lines mid-brawl, each judged
         // to need a roll, came back "matches nothing the VTT can resolve" with no roll, and the story invented each
         // outcome).
-        const skilled =
-          own !== null && own.reason === 'the line describes no action' && skillTurn !== undefined
-            ? await skillTurn(after)
-            : null;
+        const skilled = asksCheck(own, skillTurn !== undefined) && skillTurn !== undefined ? await skillTurn(after) : null;
         if (skilled !== null) {
           parent = skilled;
           const still = await currentEncounter(campaignId);

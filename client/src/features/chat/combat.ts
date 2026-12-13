@@ -5,6 +5,7 @@
  * passed on. Mechanics are the VTT's: the result is its take_combat_action answer, never the model's.
  */
 import { csrfHeaders } from '@zephyrex/auth/lib/session';
+import { caption, type NamedPerson, shownName } from './naming';
 
 export interface Combatant {
   id: string;
@@ -70,6 +71,23 @@ export async function currentEncounter(campaignId: string): Promise<Encounter | 
   const answer = await post('encounter/current', { current: { campaign_id: campaignId } });
   const encounter = readEncounter(Reflect.get(Object(answer), 'encounter'));
   return encounter !== null && encounter.running ? encounter : null;
+}
+
+/**
+ * Whether the person's fight turn is a skill check: their line names none of their fight actions (a bluff, a grab, a
+ * palmed die) and the page can roll one (scen198's fennick, 2026-12-13: three such lines mid-brawl came back
+ * "matches nothing the VTT can resolve" with no roll, and the story invented each outcome).
+ */
+export function asksCheck(own: Pick<CombatTurn, 'reason'> | null, canCheck: boolean): boolean {
+  return own !== null && own.reason === 'the line describes no action' && canCheck;
+}
+
+/**
+ * The strike question's options: the action's targets as the party knows them (the operator, 2026-12-04: "The target
+ * selector in action/speak shows true names not present aliases"), so a name no PC has learned never enters the story.
+ */
+export function strikeOptions(choices: readonly string[], cast: readonly NamedPerson[]): string[] {
+  return choices.map((one) => caption(shownName(one, cast)));
 }
 
 /** The turn passed to the next combatant; the encounter after, or null. */

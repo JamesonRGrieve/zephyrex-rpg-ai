@@ -45,9 +45,9 @@ what was saved, not only what the page shows).
 | "The combat decision was dumb" (Konnor, 2026-11-25) | **open** | **missing** | live |
 | A model's reply that rolled dice itself | Mechanics.py | `Mechanics_test`, `EP_AI_test` | unit |
 | An NPC's roll was put to the seat as theirs (scen198, 2026-12-13) | bde9312 | `PlayerLines_test`, `playerLines.test.ts` | unit |
-| A combat target was named as the story hadn't named them yet; the strike question showed true names (scen198) | 08ba837, 9866b20 | `CombatTurn_test::test_a_target_is_said_with_how_the_party_sees_them`; the question's shown names: **missing** | unit |
+| A combat target was named as the story hadn't named them yet; the strike question showed true names (scen198) | 08ba837, 9866b20 | `CombatTurn_test::test_a_target_is_said_with_how_the_party_sees_them`; `combat.test.ts` (the strike question) | unit |
 | A three-sided brawl's targets were all "hostile"; a bystander read as a foe (scen198) | 9866b20 | `CombatTurn_test::test_a_target_is_with_against_or_apart` | unit |
-| A mid-fight deed that is no fight action (a bluff, a grab) was dropped with no check (scen198) | 41e9057 | **missing**: `aiCombatTurns` runs the skill check and takes the turn | unit, live |
+| A mid-fight deed that is no fight action (a bluff, a grab) was dropped with no check (scen198) | 41e9057 | `combat.test.ts` (`asksCheck`); the turn taken after the check: live | unit, live |
 | A miss was told as a hit, and "Rolled 1 (2 on the die)" as a natural 1 (scen198) | f691911 | `roll-outcome-cases.json` (`RollOutcome_test`, `rollOutcome.test.ts`); one-shots shots198f/g | contract |
 | story_check read the speaker's hit points from the sheet, not the fight (scen198) | 5ef4881 | `StoryChecks_test::test_the_speakers_hit_points_come_from_the_fight` | unit |
 
