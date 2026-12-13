@@ -286,9 +286,9 @@ export function structuredRuns(
     const person = said === null ? undefined : people.find((one) => called(one, said));
     const speakerId = person?.id ?? null;
     const speakerName = said !== null && person === undefined ? said : null;
-    // A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
     const aimed = (fields.target ?? '').trim();
-    const targetName = said !== null && aimed !== '' && same(aimed, said) ? '' : aimed;
+    // A line aimed at its own speaker is said to self (contract player_lines.self; the operator, 2026-12-13).
+    const targetName = said !== null && aimed !== '' && same(aimed, said) ? PLAYER_LINES.self : aimed;
     const target = targetName === '' ? undefined : people.find((one) => called(one, targetName));
     const manner = fields.manner ?? null;
     const line: PlayerLine = {

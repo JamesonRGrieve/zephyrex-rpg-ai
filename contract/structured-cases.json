@@ -392,7 +392,7 @@
       "cut": true
     },
     {
-      "name": "a line aimed at its own speaker has no target (the live test's \"Old Hesk (to Old Hesk)\")",
+      "name": "a line aimed at its own speaker is said to self (the live test's \"Old Hesk (to Old Hesk)\"; the operator, 2026-12-13)",
       "latest": "",
       "items": [
         {
@@ -417,7 +417,7 @@
               "kind": "say",
               "manner": "speak",
               "target_id": null,
-              "target_name": null,
+              "target_name": "self",
               "text": "Three days ago, the miller was there."
             }
           ]

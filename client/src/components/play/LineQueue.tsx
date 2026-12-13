@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { type Dispatch, type ReactElement, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { TargetPicker } from './TargetPicker';
+import { PLAYER_LINES } from '~/contract';
 import { Button } from 'zephyrex/ui/button';
 import { Input } from 'zephyrex/ui/input';
 import { useDictation } from '~/features/speech/useDictation';
@@ -279,6 +280,12 @@ export function LineQueue({
                       label='To whom'
                       prefix='to'
                       none='everyone'
+                      // Words said to no one (contract player_lines.self), for a voice that carries in the room.
+                      extras={
+                        manners.find((one) => one.id === (line.manner ?? 'speak'))?.reaches === 'remote'
+                          ? []
+                          : [PLAYER_LINES.self]
+                      }
                       // Those present for a voice that carries in the room; those it reaches for one that doesn't.
                       options={
                         manners.find((one) => one.id === (line.manner ?? 'speak'))?.reaches === 'remote'

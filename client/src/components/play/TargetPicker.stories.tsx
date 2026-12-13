@@ -18,6 +18,7 @@ function Harness({ onChange }: { onChange: (next: { id: string | null; name: str
       none='everyone'
       prefix='to'
       options={PRESENT}
+      extras={['self']}
       value={value}
       onChange={(next) => {
         setValue(next);
@@ -55,5 +56,17 @@ export const TypeAName: Story = {
     await userEvent.click(page.getByRole('option', { name: 'Use “the hearth”' }));
     await expect(args.onChange).toHaveBeenLastCalledWith({ id: null, name: 'the hearth' });
     await expect(canvas.getByRole('combobox', { name: 'To whom' })).toHaveTextContent('to the hearth');
+  },
+};
+
+/** Words said to no one: "to self" is offered beside everyone (the operator, 2026-12-13). */
+export const SpeakToSelf: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole('combobox', { name: 'To whom' }));
+    await userEvent.click(await page.findByRole('option', { name: 'to self' }));
+    await expect(args.onChange).toHaveBeenLastCalledWith({ id: null, name: 'self' });
+    await expect(canvas.getByRole('combobox', { name: 'To whom' })).toHaveTextContent('to self');
   },
 };

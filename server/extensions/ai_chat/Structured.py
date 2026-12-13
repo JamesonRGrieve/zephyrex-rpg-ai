@@ -24,6 +24,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
 
 STRUCTURED: dict[str, Any] = CONTRACT["structured"]
 _MANNERS: list[str] = list(CONTRACT["player_lines"]["manners"])
+PLAYER_LINES: dict[str, Any] = CONTRACT["player_lines"]
 _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}
 
 
@@ -280,9 +281,10 @@ def structured_runs(
         speaker_id = str(person["id"]) if person is not None else None
         speaker_name = said if said is not None and person is None else None
         target_name = str(fields.get("target") or "").strip()
-        # A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") has no target.
+        # A line aimed at its own speaker (Zephyrex RPG's live test: "Old Hesk (to Old Hesk)") is said to self (the
+        # operator, 2026-12-13: a "to self" speech option; contract player_lines.self).
         if target_name and said is not None and _same(target_name, said):
-            target_name = ""
+            target_name = str(PLAYER_LINES["self"])
         target = next((one for one in people if _called(one, target_name)), None) if target_name else None
         manner = fields.get("manner")
         line = {

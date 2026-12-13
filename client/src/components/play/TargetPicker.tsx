@@ -24,6 +24,7 @@ export function TargetPicker({
   none,
   prefix,
   options,
+  extras = [],
   value,
   onChange,
 }: {
@@ -34,6 +35,8 @@ export function TargetPicker({
   /** The word before a name ("to", "at"). */
   prefix: string;
   options: readonly TargetOption[];
+  /** Words offered as targets beside the people, used as written ("self": the operator, 2026-12-13). */
+  extras?: readonly string[];
   /** The chosen target: a known one's id, or a typed name. */
   value: { id: string | null; name: string };
   onChange: (next: { id: string | null; name: string }) => void;
@@ -47,7 +50,7 @@ export function TargetPicker({
     setOpen(false);
   };
   const custom = typed.trim();
-  const known = options.some((one) => one.name.toLowerCase() === custom.toLowerCase());
+  const known = [...options.map((one) => one.name), ...extras].some((name) => name.toLowerCase() === custom.toLowerCase());
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -75,6 +78,12 @@ export function TargetPicker({
                 <Check className={cn('size-4', shown === '' ? 'opacity-100' : 'opacity-0')} aria-hidden />
                 {prefix} {none}
               </CommandItem>
+              {extras.map((word) => (
+                <CommandItem key={`__extra ${word}`} value={`__extra ${word}`} onSelect={() => pick({ id: null, name: word })}>
+                  <Check className={cn('size-4', value.id === null && shown === word ? 'opacity-100' : 'opacity-0')} aria-hidden />
+                  {prefix} {word}
+                </CommandItem>
+              ))}
               {options.map((one) => (
                 <CommandItem key={one.id} value={one.name} onSelect={() => pick({ id: one.id, name: '' })}>
                   <Check className={cn('size-4', value.id === one.id ? 'opacity-100' : 'opacity-0')} aria-hidden />
