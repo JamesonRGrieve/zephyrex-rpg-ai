@@ -3277,7 +3277,7 @@ def credited_runs(
     # Each line as the model wrote it, by who it credits: a stray line is kept in its own words, never as the turn's.
     written = [(line_speaker(line, people), line.strip()) for line in plain.splitlines() if line.strip()]
     runs: list[dict[str, Any]] = []
-    as_written: set[int] = set()
+    untouched: set[int] = set()
     retargeted = False
     for item in items:
         # A line in a credited form for someone who isn't here ("Orrin Halloway (to Mira Kettle): ...") is not theirs to
@@ -3307,7 +3307,7 @@ def credited_runs(
             "target_name": None if to_you and seat else item.get("target_name"),
             "text": item["text"],
         }
-        if runs and runs[-1]["speaker_id"] == speaker and stray is None and id(runs[-1]) not in as_written:
+        if runs and runs[-1]["speaker_id"] == speaker and stray is None and id(runs[-1]) not in untouched:
             runs[-1]["lines"].append(line)
         else:
             runs.append(
@@ -3315,7 +3315,7 @@ def credited_runs(
             )
         if stray is not None:
             runs[-1]["flags"] = with_flag(runs[-1]["flags"], stray[0], [stray[1]])
-            as_written.add(id(runs[-1]))
+            untouched.add(id(runs[-1]))
     kept = [run for run in runs if any(str(line["text"]).strip() for line in run["lines"])]
     if not kept:
         return []
@@ -3325,7 +3325,7 @@ def credited_runs(
     moved: list[str] = []
     between: list[dict[str, Any]] = []
     for run in [*kept, None]:
-        if run is None or id(run) in as_written:
+        if run is None or id(run) in untouched:
             if between:
                 reworked, shifted = action_lines(between, people)
                 fixed, moved, between = [*fixed, *reworked], [*moved, *shifted], []
@@ -3333,10 +3333,10 @@ def credited_runs(
                 fixed.append(run)
         else:
             between.append(run)
-    found_flags = carried([run for run in kept if id(run) not in as_written])
+    found_flags = carried([run for run in kept if id(run) not in untouched])
     if fixed and found_flags:
         fixed[0] = {**fixed[0], "flags": merged(fixed[0].get("flags"), found_flags)}
-    return fixed if plain != told or credits_others or moved or retargeted or found_flags or as_written else []
+    return fixed if plain != told or credits_others or moved or retargeted or found_flags or untouched else []
 
 
 def template_filled(template: str, values: Mapping[str, str]) -> str:
