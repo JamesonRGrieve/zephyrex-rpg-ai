@@ -51,6 +51,7 @@ what was saved, not only what the page shows).
 | A miss was told as a hit, and "Rolled 1 (2 on the die)" as a natural 1 (scen198) | f691911 | `roll-outcome-cases.json` (`RollOutcome_test`, `rollOutcome.test.ts`); one-shots shots198f/g | contract |
 | story_check read the speaker's hit points from the sheet, not the fight (scen198) | 5ef4881 | `StoryChecks_test::test_the_speakers_hit_points_come_from_the_fight` | unit |
 | The turn went on past the player's moment 21 times in 23; the narrator, asked again with nothing new, retold its last reply (scen198) | b48ee50 | `turn-decision-cases.json` `pause_round_case`; one-shots decide198h/j: 7 of 8 player moments, every control kept; the "to everyone" miss stays open with M6 | contract |
+| A blow on the seat was answered for the player: "you gasp and fold", "you go down hard" at 21 HP (scen198) | a972363 (contract in 7d7354d) | `roll-outcome-cases.json` (a hit that leaves its target up); `prompt-cases.json` (the seat line); one-shots shots198g–m: 8 of 8 | contract |
 
 ## Lines, labels and names
 
@@ -61,6 +62,7 @@ what was saved, not only what the page shows).
 | NPCs named before the party learned their name (Konnor: "Mags Thornbury") | 6bdd303, 94d7fc9, 5f48e9e, 46c0992 | `naming-cases.json`, `Naming_test`, `NamingFor_test`, story `AStrangerByDescription` | contract, unit, story |
 | The chat's own companions read as strangers | 46c0992 | `NamingFor_test` | unit |
 | World-lore entries went in as bare summaries: one cut at "Fennick Quill —…" ran into Brakka's untitled description, read as Fennick's (scen198) | 525d788 | `world-lore-cases.json` (`WorldLore_test`, `worldLore.test.ts`) | contract |
+| "You... you're not supposed to be in here" was aimed at its own speaker, so it read "to everyone" and the turn went on past the seat (scen198) | 7d7354d | `Reformat_test::test_the_seats_target_option_says_it_is_the_narrations_you`; one-shots decide198l/n | unit |
 
 ## Maps and scenes
 
