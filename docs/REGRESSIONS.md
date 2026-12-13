@@ -50,7 +50,7 @@ what was saved, not only what the page shows).
 | A mid-fight deed that is no fight action (a bluff, a grab) was dropped with no check (scen198) | 41e9057 | `combat.test.ts` (`asksCheck`); the turn taken after the check: live | unit, live |
 | A miss was told as a hit, and "Rolled 1 (2 on the die)" as a natural 1 (scen198) | f691911 | `roll-outcome-cases.json` (`RollOutcome_test`, `rollOutcome.test.ts`); one-shots shots198f/g | contract |
 | story_check read the speaker's hit points from the sheet, not the fight (scen198) | 5ef4881 | `StoryChecks_test::test_the_speakers_hit_points_come_from_the_fight` | unit |
-| The turn went on past the player's moment 21 times in 23; the narrator, asked again with nothing new, retold its last reply (scen198) | (this commit) | `turn-decision-cases.json` `pause_round_case`; one-shots decide198h/j: 7 of 8 player moments, every control kept; the "to everyone" miss stays open with M6 | contract |
+| The turn went on past the player's moment 21 times in 23; the narrator, asked again with nothing new, retold its last reply (scen198) | b48ee50 | `turn-decision-cases.json` `pause_round_case`; one-shots decide198h/j: 7 of 8 player moments, every control kept; the "to everyone" miss stays open with M6 | contract |
 
 ## Lines, labels and names
 
