@@ -129,6 +129,13 @@
     "state_lines": 3,
     "$place_window": "The place check holds a line to the scene's place only while one of the latest story lines names it (the operator's Missing Merchant, 2026-12-13: the party walked to a tavern the world didn't have; the scene stayed Halloway House and every later line was read against it).",
     "place_window": 30,
+    "$voice": "The operator, 2026-12-13 (\"It also just miscredited Mira's line to the barkeep ... You were supposed to structure the code and decisions so that this type of thing was impossible\"): on the Barkeep's turn the story model wrote Mira's stance in his voice (\"Enough. We investigate. We don't stab people in taverns.\"). A turn's speaker is fixed, so whose words a line is gets asked of the decider among those present, the line shown without its speaker; another person, confidently, flags it (Rewrite, Fork, Dismiss), never drops it.",
+    "voice": {
+      "question": "The last line below was written for one of the people present, its speaker's name left out. From what each person has said and done in the story so far, whose words and stance is that line?",
+      "reason": "This reads as {{who}}'s words, not {{name}}'s.",
+      "certainty": 0.75,
+      "state_lines": 12
+    },
     "$line_label": "With the flow checks the state is the last few lines and the line asked about, marked apart (the operator's Missing Merchant, 2026-12-13: unmarked among eighteen lines, the checks read the whole window as the line).",
     "earlier_label": "Before it:",
     "line_label": "The line to check (every question is about this line alone):",

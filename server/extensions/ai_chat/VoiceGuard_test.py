@@ -179,3 +179,15 @@ def test_a_roll_line_echoed_with_its_mark_is_still_an_echo() -> None:
 
     assert roll_echo("[Roll] Ysolde Varrin: Sleight of Hand (medium). Rolled 11 against 15: fails.")
     assert not roll_echo("[Roll] The riverman's eyes narrow.")
+
+
+def test_the_store_keeps_no_table_words_in_a_story_line() -> None:
+    # The operator, 2026-12-13: "[Roll] Inspector Mira Kettle: Persuasion ..." saved as the Barkeep's line.
+    from zephyrex.extensions.ai_chat.VoiceGuard import without_table_lines
+
+    roll = "[Roll] Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails."
+    assert without_table_lines(roll) == ""
+    assert without_table_lines(f"The barkeep glares.\n{roll}") == "The barkeep glares."
+    assert without_table_lines("[Roll] The barkeep glares.") == "The barkeep glares."
+    assert without_table_lines("The dice rattle across the table.") == "The dice rattle across the table."
+

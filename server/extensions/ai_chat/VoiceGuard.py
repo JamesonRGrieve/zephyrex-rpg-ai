@@ -508,6 +508,15 @@ def unmarked(text: str) -> str:
     return _MARK.sub("", text)
 
 
+def without_table_lines(text: str) -> str:
+    """A story line's text without the table's own words: the roll mark off, and every line that only repeats a roll,
+    its stated outcomes or the round's hold line dropped. The store's rule for every character and narrator line
+    (ChatMessageManager), whichever path wrote it (the operator, 2026-12-13: "You were supposed to structure the code
+    and decisions so that this type of thing was impossible", after "[Roll] Inspector Mira Kettle: Persuasion ..." was
+    saved as the Barkeep's line through a path that had no filter of its own)."""
+    return "\n".join(line for line in unmarked(text).split("\n") if not (line.strip() and roll_echo(line))).strip()
+
+
 def without_instruction_lines(text: str) -> str:
     """A story's text without a line that only repeats one of the prompt's instructions (instruction_echo) or a roll
     line (roll_echo): the operator's Missing Merchant, 2026-12-11, saved "[Write the next reply only as Narrator.]"

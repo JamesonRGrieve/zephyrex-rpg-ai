@@ -184,6 +184,8 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             item_in_line,
             item_reason,
             round_rolls,
+            voice_problem,
+            voice_question,
             story_questions,
             story_state,
             story_verdicts,
@@ -383,7 +385,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         if taker is None and narration:
             taker = opening_person(str(ctx["line"]), persons)
         reaching = bool(taker and wiki and reaches_for(str(ctx["line"])))
-        if not keys and not reaching:
+        if not keys and not reaching and voice_question(ctx) is None:
             return StoryCheckResultEnvelope(story_check=StoryCheckResult(checked=True))
         # Kept against the line, so the page shows the call under it with the others (BLL_AI_Review.py).
         about = SimpleNamespace(chat_id=chat.id, message_id=line.id)
@@ -393,6 +395,14 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             if answers is None:
                 return nothing
             found = story_verdicts(answers, keys, ctx)
+        # Whose words the line is, asked apart: a turn's speaker is fixed, so a line in someone else's voice is caught
+        # only here (the operator, 2026-12-13: Mira's stance saved as the Barkeep's line).
+        voiced = voice_question(ctx)
+        if voiced is not None:
+            heard = await chats._decide("story_check: voice", about, voiced[0], voiced[1])
+            other = voice_problem(heard, ctx)
+            if other is not None:
+                found = {**found, "problems": [*found["problems"], other]}
         for problem in found["problems"]:
             # The thing they don't carry, named (the operator, 2026-12-11): a campaign kind of item the line means.
             if problem["check"] == "inventory" and speaker_id and wiki:

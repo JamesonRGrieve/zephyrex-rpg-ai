@@ -516,3 +516,17 @@ export function rollEcho(text: string): boolean {
 export function unmarked(text: string): string {
   return text.replace(/^[ \t]*\[Roll\][ \t]*/gmu, '');
 }
+
+/**
+ * A story line's text without the table's own words: the mark off, every line that only repeats a roll, its stated
+ * outcomes or a hold dropped. The store's rule for every character and narrator line. Twin of VoiceGuard.py's
+ * without_table_lines (the operator, 2026-12-13: these mistakes must be impossible, not caught path by path).
+ */
+export function withoutTableLines(text: string): string {
+  return unmarked(text)
+    .split('\n')
+    .filter((line) => line.trim() === '' || !rollEcho(line))
+    .join('\n')
+    .trim();
+}
+

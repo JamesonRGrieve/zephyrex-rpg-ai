@@ -112,6 +112,7 @@ def _fill(text: str, ctx: Mapping[str, Any]) -> str:
         "tone": str(ctx.get("tone") or ""),
         "standing": ", ".join(_names(ctx.get("standing"))) or "no one",
         "item": str(ctx.get("item") or "something"),
+        "who": str(ctx.get("who") or "someone else"),
     }
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), text)
 
@@ -306,3 +307,27 @@ def tone_of(documents: Sequence[Mapping[str, Any]]) -> str:
         if match is not None and match.group(1).strip():
             return match.group(1).strip()[:200]
     return ""
+
+
+def voice_question(ctx: Mapping[str, Any]) -> tuple[str, dict[str, dict[str, Any]]] | None:
+    """Whose words an AI person's line is, among those present (contract story_checks.voice): the state (the story so
+    far, then the line with its speaker's tag taken off) and the question; None for the narrator, the person's own
+    line, or a scene with no one else to have said it."""
+    speaker = str(ctx.get("speaker_name") or "")
+    names = [str(one["name"]) for one in ctx.get("present") or [] if one.get("name")]
+    if ctx.get("role") != "ai" or ctx.get("narration") or not speaker or len({*names, speaker}) < 2:
+        return None
+    line = re.sub(rf"(?im)^\s*{re.escape(speaker)}(?:['\u2019]s)?\s*(?:\([^)]*\))?\s*:?\s*", "", str(ctx["line"]))
+    earlier = [str(one) for one in (ctx.get("recent") or [])][-int(STORY["voice"]["state_lines"]) :]
+    state = "\n".join([str(STORY["earlier_label"]), *earlier, "", str(STORY["line_label"]), line.strip()])
+    options = list(dict.fromkeys([speaker, *names]))
+    return state, {"voice": {"type": "choice", "instructions": str(STORY["voice"]["question"]), "criteria": options}}
+
+
+def voice_problem(answers: Mapping[str, Any] | None, ctx: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A problem when the decider is sure the line is someone else's words; None otherwise."""
+    who, sure = _sure((answers or {}).get("voice"))
+    if who is None or who == ctx.get("speaker_name") or sure < float(STORY["voice"]["certainty"]):
+        return None
+    return {"check": "voice", "reason": _fill(str(STORY["voice"]["reason"]), {**ctx, "who": who})}
+

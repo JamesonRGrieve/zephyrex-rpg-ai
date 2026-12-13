@@ -27,6 +27,8 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     story_verdicts,
     theft_notes,
     tone_of,
+    voice_problem,
+    voice_question,
 )
 
 
@@ -293,3 +295,27 @@ def test_the_place_check_holds_a_line_to_a_place_only_while_the_story_names_it()
 def test_the_item_a_line_uses_is_named_in_its_own_words(line: str, item: str | None) -> None:
     # The operator, 2026-12-13: the warning "still doesn't say what the item is" when no campaign kind matched it.
     assert item_in_line(line) == item
+
+
+def test_whose_words_a_line_is_is_asked_among_those_present_and_another_flags_it() -> None:
+    # The operator, 2026-12-13: Mira's stance saved as the Barkeep's line.
+    ctx: dict[str, Any] = {
+        "role": "ai",
+        "narration": False,
+        "speaker_name": "The Barkeep",
+        "present": [{"id": "m", "name": "Inspector Mira Kettle"}, {"id": "b", "name": "The Barkeep"}],
+        "line": 'The Barkeep (to everyone): "Enough. We investigate."',
+        "recent": ['Inspector Mira Kettle (to everyone): "We are NOT stabbing anyone."'],
+    }
+    asked = voice_question(ctx)
+    assert asked is not None
+    state, questions = asked
+    assert state.endswith('"Enough. We investigate."')
+    assert questions["voice"]["criteria"] == ["The Barkeep", "Inspector Mira Kettle"]
+    hers = voice_problem({"voice": {"choice": "Inspector Mira Kettle", "probability": 0.82}}, ctx)
+    assert hers == {"check": "voice", "reason": "This reads as Inspector Mira Kettle's words, not The Barkeep's."}
+    assert voice_problem({"voice": {"choice": "Inspector Mira Kettle", "probability": 0.6}}, ctx) is None
+    assert voice_problem({"voice": {"choice": "The Barkeep", "probability": 0.9}}, ctx) is None
+    assert voice_question({**ctx, "role": "person"}) is None
+    assert voice_question({**ctx, "present": [{"id": "b", "name": "The Barkeep"}]}) is None
+

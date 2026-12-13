@@ -275,6 +275,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     seat_cut,
     voice_seat_cut,
     without_instruction_lines,
+    without_table_lines,
 )
 from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
     activate_scene,
@@ -1291,8 +1292,23 @@ class ChatMessageManager(AbstractBLLManager[ChatMessageModel], RouterMixin):
             },
         )
 
+    def _story_only(self, role: str | None, channel: str | None, swipes: Any) -> Any:
+        """The store's one rule for the story (the operator, 2026-12-13: these mistakes must be impossible, not caught
+        path by path): a character's or narrator's story line never holds the table's words. The roll mark is taken
+        off and a line that only repeats a roll, its outcomes or a hold is dropped; a swipe that is nothing else is
+        refused, never saved under someone's name. The roll channel itself is the table's and is left as it is."""
+        if role not in ("character", "narrator") or channel not in PROMPT["story_channels"] or channel == "roll":
+            return swipes
+        if not isinstance(swipes, list):
+            return swipes
+        kept = [without_table_lines(str(one)) for one in swipes]
+        if any(not one for one, given in zip(kept, swipes, strict=True) if str(given).strip()):
+            raise self._invalid("swipes", "A story line can't be only the table's roll or outcome line")
+        return kept
+
     def create(self, **kwargs: Any) -> Any:
         kwargs.setdefault("channel", "ic")
+        kwargs["swipes"] = self._story_only(kwargs.get("role"), kwargs["channel"], kwargs.get("swipes"))
         kwargs.setdefault("swipe_index", 0)
         kwargs.setdefault("bookmarked", False)
         kwargs.setdefault("images", [])
@@ -1317,6 +1333,10 @@ class ChatMessageManager(AbstractBLLManager[ChatMessageModel], RouterMixin):
 
     def update(self, id: str, **kwargs: Any) -> Any:
         current = self.get(id=id)
+        if kwargs.get("swipes") is not None:
+            kwargs["swipes"] = self._story_only(
+                kwargs.get("role") or current.role, kwargs.get("channel") or current.channel, kwargs["swipes"]
+            )
         swipes: list[str] = kwargs["swipes"] if kwargs.get("swipes") is not None else (current.swipes or [])
         index: int = kwargs["swipe_index"] if kwargs.get("swipe_index") is not None else (current.swipe_index or 0)
         if index >= len(swipes):

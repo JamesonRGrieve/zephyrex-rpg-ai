@@ -15,6 +15,7 @@ import {
   speaksFor,
   strangerIn,
   unmarked,
+  withoutTableLines,
 } from './voiceGuard';
 
 describe('roll lines read back (twin of VoiceGuard_test.py; scen195, 2026-12-13)', () => {
@@ -97,3 +98,14 @@ describe('instructionEcho', () => {
     expect(instructionEcho('The fire bolt sizzles past his shoulder and splashes against the wall beside him.')).toBe(false);
   });
 });
+
+describe('the store keeps no table words in a story line (twin of VoiceGuard_test.py; 2026-12-13)', () => {
+  it('drops roll lines read back, takes the mark off, keeps the story', () => {
+    const roll = '[Roll] Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails.';
+    expect(withoutTableLines(roll)).toBe('');
+    expect(withoutTableLines(`The barkeep glares.\n${roll}`)).toBe('The barkeep glares.');
+    expect(withoutTableLines('[Roll] The barkeep glares.')).toBe('The barkeep glares.');
+    expect(withoutTableLines('The dice rattle across the table.')).toBe('The dice rattle across the table.');
+  });
+});
+
