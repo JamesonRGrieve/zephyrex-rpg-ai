@@ -131,7 +131,8 @@ class PlacePartyManager(AbstractBLLManager[Any], RouterMixin):
         if scene is None:
             return PartyPlacedEnvelope(place_party=PartyPlaced())
         seat, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
-        on_scene = await scene_people(self.model_registry, requester, wiki) or []
+        seat_id = str(seat) if seat is not None else None
+        on_scene = await scene_people(self.model_registry, requester, wiki, seat_id) or []
         cast = [str(one) for one in chat.character_ids or []]
         rows = {
             str(row["id"]): row

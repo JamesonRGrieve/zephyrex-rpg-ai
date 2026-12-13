@@ -153,6 +153,37 @@ def sure_moves(
     return sure
 
 
+def unsure_moves(
+    raw: Mapping[str, Any] | None,
+    sure: Mapping[str, Any],
+    picks: Mapping[str, Mapping[str, str]],
+    fallbacks: Mapping[str, str | None],
+    actions: Mapping[str, str],
+    new_label: str,
+) -> dict[str, Any]:
+    """The sure answers, and for a mover with none (contract map_step.$unsure_moves): a listed place their own line
+    names, else the decider's new place when it beats staying by new_place_over_stay."""
+    found = dict(sure)
+    ratio = float(MAP_STEP["new_place_over_stay"])
+    for mover, labels in picks.items():
+        if mover in found:
+            continue
+        action = actions.get(mover, "")
+        stay = next((label for label, pick in labels.items() if pick == fallbacks.get(mover)), None)
+        named = [label for label in labels if label not in (stay, new_label) and names_place(action, label)]
+        if named:
+            found[mover] = {"choice": max(named, key=len), "probability": 1.0}
+            continue
+        answer = (raw or {}).get(mover)
+        if not isinstance(answer, Mapping) or answer.get("choice") != new_label:
+            continue
+        scores = answer.get("scores") if isinstance(answer.get("scores"), Mapping) else {}
+        staying = float(scores.get(stay, 0.0)) if stay is not None else 0.0
+        if float(answer.get("probability") or 0.0) >= ratio * staying:
+            found[mover] = answer
+    return found
+
+
 def seat_place(
     seat_id: str | None,
     persons: Sequence[Mapping[str, Any]],

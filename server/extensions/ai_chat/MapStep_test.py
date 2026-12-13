@@ -261,3 +261,26 @@ def test_a_place_the_story_names_that_the_world_lacks_is_found_by_its_name() -> 
     # A kind of place with a word or two before it.
     assert new_place_name("They make for a narrow tavern.", known) == ("The Tavern", "They make for a narrow tavern.")
     assert new_place_name("Fog rolls in off the harbour.", ["The Harbour"]) is None
+
+
+def test_an_unsure_mover_goes_to_a_place_their_line_names_or_out_when_surely_gone() -> None:
+    # The operator's Missing Merchant, 2026-12-13: Quentin never left Halloway House, and Mira stayed beside him.
+    from zephyrex.extensions.ai_chat.MapStep import unsure_moves
+
+    new = "Somewhere not listed: a new place the story names"
+    picks = {"q": {"Stay at Halloway House": "house", "Halloway Spice House": "spice", new: "\u0000new-place"}}
+    stay = {"q": "house"}
+    sprint = {
+        "q": {"choice": new, "probability": 0.46, "scores": {new: 0.46, "Stay at Halloway House": 0.08}},
+    }
+    # "Sprints through the door": no place named, a new place well over staying.
+    assert unsure_moves(sprint, {}, picks, stay, {"q": "Sprints through the door"}, new) == sprint
+    # "Approaches the spice house": the place the line names, whatever the decider leant to.
+    approach = unsure_moves(sprint, {}, picks, stay, {"q": "Approaches the spice house"}, new)
+    assert approach == {"q": {"choice": "Halloway Spice House", "probability": 1.0}}
+    # A new place no surer than staying: they stay.
+    close = {"q": {"choice": new, "probability": 0.4, "scores": {new: 0.4, "Stay at Halloway House": 0.35}}}
+    assert unsure_moves(close, {}, picks, stay, {"q": "walks over"}, new) == {}
+    # A sure answer stands as it is.
+    sure = {"q": {"choice": "Stay at Halloway House", "probability": 0.9}}
+    assert unsure_moves(sure, sure, picks, stay, {"q": "Approaches the spice house"}, new) == sure

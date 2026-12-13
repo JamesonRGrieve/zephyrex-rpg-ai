@@ -119,6 +119,7 @@ from zephyrex.extensions.ai_chat.MapStep import (  # type: ignore[import-not-fou
     scene_questions,
     seat_place,
     sure_moves,
+    unsure_moves,
 )
 from zephyrex.extensions.ai_chat.Mechanics import invented_rolls  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Memory import story_lines  # type: ignore[import-not-found]
@@ -3114,7 +3115,13 @@ def present_people(
         for entity in world
         if entity.get("kind") == "location" and not entity.get("deleted")
     ]
-    at = scene_location([{"text": turn["content"], "channel": "story"} for turn in story_turns], locations)
+    # The scene is where the seat stands, by the wiki (the map step moves them), before any place the lines name (the
+    # operator's Missing Merchant, 2026-12-13: Quentin went to the spice house alone and Mira, back at the house,
+    # spoke).
+    seat_at = next(
+        (entity.get("location_id") for entity in world if playing_id is not None and entity["id"] == playing_id), None
+    )
+    at = seat_at or scene_location([{"text": turn["content"], "channel": "story"} for turn in story_turns], locations)
     # The campaign's people only: a setting's canon (the compendiums' creatures) is never in the scene
     # (the operator, 2026-11-22: offered a "cloud giant" in a tavern).
     persons = [
@@ -5373,8 +5380,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             "\n".join(turn["content"] for turn in round_turns),
             questions,
         )
-        # A mover goes only on a confident call, else stays (contract decide_certainty "map_step: move").
-        answers = sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]), questions)
+        # A mover goes only on a confident call (contract decide_certainty "map_step: move"), or to a place their own
+        # line names, or out when the decider surely reads them gone (contract map_step.$unsure_moves); else stays.
+        raw = answers
+        answers = unsure_moves(
+            raw,
+            sure_moves(answers, picks, float(CONTRACT["decide_certainty"]["map_step: move"]), questions),
+            picks,
+            fallbacks,
+            {str(one["id"]): str(one["action"]) for one in moving},
+            str(CONTRACT["map_step"]["new_place"]),
+        )
         names = {location["id"]: location["name"] for location in locations}
         made: dict[str, str] = {}
         for mover_id, labels in picks.items():
@@ -5403,7 +5419,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 if place is not None:
                     place_id = made[found[0]] = str(place["id"])
                     names[place_id] = str(place.get("name") or found[0])
-            # Unmade (no name in the round, or no ensure_location in the wiki): the mover stays.
+            # Unmade (no name in the round, or no ensure_location in the wiki): out to the place that holds where they
+            # were, for they left (contract map_step.$unsure_moves); with nothing holding it, they stay.
+            if place_id is None:
+                here = next((one.get("location_id") for one in persons if one["id"] == mover_id), None)
+                place_id = next((one.get("parent_id") for one in locations if one["id"] == here), None)
             picks[mover_id] = {**labels, str(chosen): place_id or ""}
         moves = []
         for move in tick_moves(answers, picks, fallbacks, persons):
@@ -6024,8 +6044,17 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
 
     async def _scene_tokens(self, chat: Any) -> list[str] | None:
         """The persons on the chat's current VTT scene (presence from the VTT), or None without one."""
+        from zephyrex.extensions.ai_chat.BLL_AI_Session import (  # type: ignore[import-not-found,unused-ignore]
+            play_context,
+        )
+
         wiki = wiki_campaign_for(self._manager(CampaignFrameManager), chat.campaign_id)
-        people: list[str] | None = await scene_people(self.model_registry, str(self.requester.id), wiki)
+        requester = str(self.requester.id)
+        # Only where the seat is: a scene they left says nothing of who is with them (WikiReads.seat_away).
+        seat, _marks = await asyncio.to_thread(play_context, requester, self.model_registry, chat.id)
+        people: list[str] | None = await scene_people(
+            self.model_registry, requester, wiki, str(seat) if seat is not None else None
+        )
         return people
 
     async def _battlemap(self, chat_id: str, force: bool = False) -> BattlemapDrawn:

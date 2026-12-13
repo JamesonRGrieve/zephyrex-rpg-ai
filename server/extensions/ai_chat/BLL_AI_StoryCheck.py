@@ -282,7 +282,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
 
         # The scene: its name, who is on it and who isn't, and what lies there.
         scene = await scene_now(self.model_registry, requester, wiki) if wiki else None
-        here_ids = set(await scene_people(self.model_registry, requester, wiki) or []) if wiki else set()
+        here_ids = set(await scene_people(self.model_registry, requester, wiki, playing_id) or []) if wiki else set()
         present = [{"id": pid, "name": str(persons[pid].get("name"))} for pid in here_ids if pid in persons]
         off_scene = [
             {"id": pid, "name": str(one.get("name"))}

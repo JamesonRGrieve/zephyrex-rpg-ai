@@ -11,6 +11,7 @@ A reply is assembled synchronously, so an ability that answers asynchronously gi
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import inspect
 from collections.abc import Sequence
@@ -458,13 +459,37 @@ async def scene_now(model_registry: Any, requester_id: str, campaign_id: str | N
     return dict(scene) if isinstance(scene, dict) and scene.get("id") else None
 
 
-async def scene_people(model_registry: Any, requester_id: str, campaign_id: str | None) -> list[str] | None:
+def seat_away(model_registry: Any, requester_id: str, seat_id: str, scene_place: Any) -> bool:
+    """Whether the seat's character stands outside the scene's place: their wiki place known, the scene's too, and
+    the scene's place not theirs nor one that holds it."""
+    if not scene_place:
+        return False
+    seat = next(iter(world_entities_by_id(model_registry, requester_id, [seat_id])), None)
+    at = (seat or {}).get("location_id")
+    seen: set[str] = set()
+    while at and str(at) not in seen:
+        if str(at) == str(scene_place):
+            return False
+        seen.add(str(at))
+        place = next(iter(world_entities_by_id(model_registry, requester_id, [str(at)])), None)
+        at = (place or {}).get("parent_id")
+    return bool(seen)
+
+
+async def scene_people(
+    model_registry: Any, requester_id: str, campaign_id: str | None, seat_id: str | None = None
+) -> list[str] | None:
     """Who is present (the operator, 2026-11-23: "who is present is who is in the current scene"): the
     wiki persons with a token on the campaign's current VTT scene; None without the VTT, a scene or anyone
-    on it, so presence falls back to places and the recent lines."""
+    on it, so presence falls back to places and the recent lines. Also None when the seat's character stands
+    somewhere else (seat_away): a scene the seat left says nothing of who is with them (the operator's Missing Merchant,
+    2026-12-13: Quentin left alone for the spice house, Halloway House's scene still current with Mira's token on it,
+    and Mira shouted at him)."""
     tokens_of = loaded_ability(model_registry, "rpg_scene", "scene_tokens")
     scene = await scene_now(model_registry, requester_id, campaign_id) if tokens_of is not None else None
     if scene is None or tokens_of is None:
+        return None
+    if seat_id and await asyncio.to_thread(seat_away, model_registry, requester_id, seat_id, scene.get("location_id")):
         return None
     try:
         tokens = await _call(tokens_of, requester_id, str(scene["id"]))
