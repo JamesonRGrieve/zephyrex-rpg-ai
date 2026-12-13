@@ -464,6 +464,11 @@ def _repeat_cut(text: str) -> int:
     return -1
 
 
+def repeat_cut(text: str) -> int:
+    """Where a looping stream stops (_repeat_cut), for the flag that says so: -1 while none does."""
+    return _repeat_cut(text)
+
+
 def paragraph_cut(text: str) -> int:
     """Where a runaway story stream stops: the blank line ending the runaway paragraphs-th paragraph, once
     anything follows it, or the break before a line the reply says again word for word, whichever comes first;

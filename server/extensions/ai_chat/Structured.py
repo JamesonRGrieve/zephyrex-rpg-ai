@@ -12,13 +12,13 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.OutputFlags import seat_spans, with_flag  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import format_player_lines  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
     echo_of,
     instruction_echo,
     replay_of,
     roll_echo,
-    seat_cut,
     unmarked,
 )
 
@@ -233,8 +233,12 @@ def structured_runs(
     seat_name: str,
     latest: str = "",
     kept: Collection[str] = (),
+    retold: Collection[str] = (),
 ) -> dict[str, Any]:
-    """The finished items as messages, one per run of the same speaker, cut at the seat's first item."""
+    """The finished items as messages, one per run of the same speaker, every item kept as written (the operator,
+    2026-12-13: nothing a model writes is dropped, cut or rewritten on its own). What the checks find in an item (an
+    echo, the table's words, the seat's own doing) is a flag on its run (OutputFlags), never a cut; ``cut`` is always
+    False and stays for the callers' shape."""
     runs: list[dict[str, Any]] = []
     for item in items:
         fields = dict(item["fields"])
@@ -250,18 +254,18 @@ def structured_runs(
         if tagged is not None:
             kind, whole = "say", tagged.group(3).strip()
             fields.update(kind="say", speaker=tagged.group(1).strip(), target=tagged.group(2).strip())
-        # A beat that only echoes the person's own latest line is no answer to it.
-        # Nor one that repeats the prompt's own instructions (VoiceGuard.instruction_echo).
-        if (
-            not whole
-            or instruction_echo(whole)
-            or roll_echo(whole)
-            or (kind != "say" and latest and echo_of(whole, latest))
-        ):
+        if not whole:
             continue
+        # A beat that only echoes the person's own latest line, repeats the prompt's own instructions
+        # (VoiceGuard.instruction_echo) or the table's roll line: kept, flagged.
+        found: Any = None
+        found = with_flag(found, "instruction_echo", [whole] if instruction_echo(whole) else [], seat_name)
+        found = with_flag(found, "table_line", [whole] if roll_echo(whole) else [], seat_name)
+        echoed = (kind != "say" and latest and echo_of(whole, latest)) or str(item["text"]) in retold
+        found = with_flag(found, "retold", [whole] if echoed else [], seat_name)
         said = None if kind == "narrate" else (str(fields.get("speaker") or "").strip() or None)
         if said is not None and seat_name and _same(said, seat_name):
-            return {"runs": runs, "cut": True}
+            found = with_flag(found, "seat_acted", [whole], seat_name)
         # Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
         # landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The
         # seat's name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
@@ -271,12 +275,12 @@ def structured_runs(
         seat = re.escape(seat_name)
         mine = "(?:['\u2019]s)?" if kind != "say" else ""
         owned = rf"\s*[\"'\u201c]?{seat}{mine}\s+[a-z]|\s*{seat}\s*[(:]"
-        if said is not None and seat_name and re.match(owned, whole):
-            return {"runs": runs, "cut": True}
-        # Narration keeps what happens to the seat and ends at what it would have them do (seat_cut).
-        text = seat_cut(whole, seat_name, kept).strip() if said is None and seat_name else whole
-        if not text:
-            return {"runs": runs, "cut": True}
+        if said is not None and seat_name and not _same(said, seat_name) and re.match(owned, whole):
+            found = with_flag(found, "seat_acted", [whole], seat_name)
+        # Narration that tells what the seat does by choice (seat_cut would have cut there): flagged, kept whole.
+        if said is None and seat_name:
+            found = with_flag(found, "seat_acted", seat_spans(whole, seat_name, kept), seat_name)
+        text = whole
         person = next((one for one in people if _called(one, said)), None) if said is not None else None
         speaker_id = str(person["id"]) if person is not None else None
         speaker_name = said if said is not None and person is None else None
@@ -298,9 +302,9 @@ def structured_runs(
         if runs and runs[-1]["speaker_id"] == speaker_id and runs[-1]["speaker_name"] == speaker_name:
             runs[-1]["lines"].append(line)
         else:
-            runs.append({"speaker_id": speaker_id, "speaker_name": speaker_name, "lines": [line]})
-        if text != whole:
-            return {"runs": runs, "cut": True}
+            runs.append({"speaker_id": speaker_id, "speaker_name": speaker_name, "lines": [line], "flags": None})
+        for one in found or []:
+            runs[-1]["flags"] = with_flag(runs[-1]["flags"], str(one["kind"]), one["spans"], seat_name)
     return {"runs": runs, "cut": False}
 
 
@@ -322,14 +326,14 @@ def run_text(run: Mapping[str, Any], people: Sequence[Mapping[str, Any]]) -> str
     return str(format_player_lines([{**line, "speaker_id": run["speaker_id"] or ""} for line in run["lines"]], known))
 
 
-def fresh_items(
+def retold_texts(
     items: Sequence[Mapping[str, Any]], earlier: Sequence[str], told: Sequence[str] = ()
-) -> list[Mapping[str, Any]]:
-    """The items that tell something new: one that replays the story so far, or restates a line the turn was told
-    (``told``: VoiceGuard.replay_of), is dropped before save."""
-    return [
-        item
+) -> frozenset[str]:
+    """The items' texts that replay the story so far, or restate a line the turn was told (``told``:
+    VoiceGuard.replay_of): kept and flagged retold by structured_runs, never dropped."""
+    return frozenset(
+        str(item["text"])
         for item in items
         if replay_of(f'"{item["text"]}"' if item["fields"].get("kind") == "say" else str(item["text"]), earlier, told)
-        is None
-    ]
+        is not None
+    )

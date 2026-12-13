@@ -1749,13 +1749,8 @@ class TestGenerate:
             if raw:
                 assert sent == [{"role": "user", "content": "Name a port."}]
             else:
-                # The instruction reaches the model before the person's last line (SystemOrder.py: some
-                # templates drop a trailing system message).
-                assert (
-                    sent[-2] == {"role": "system", "content": "Name a port."}
-                    and sent[-1]["role"] == "user"
-                    and len(sent) > 2
-                )
+                # The instruction is the last turn, said as the person's (Gen.py; contract prompt.$closing).
+                assert sent[-1] == {"role": "user", "content": "Name a port."} and len(sent) > 2
         listed = server.get(f"/v1/chat_message?chat_id={chat['id']}", headers=_headers(user)).json()["chat_messages"]
         assert len(listed) == 1
         refused = server.post(
@@ -2603,7 +2598,7 @@ class TestGenerate:
         prompt = server.post("/v1/ai_chat/prompt", json=retried, headers=_headers(user)).json()["prompt"]
         assert "Your last answer was wrong: You answered as Sergeant Horvec." in prompt["messages"][0]["content"]
 
-    def test_a_reply_that_rolls_dice_itself_is_flagged_not_saved(self, model_url: str) -> None:
+    def test_a_reply_that_rolls_dice_itself_is_saved_and_flagged(self, model_url: str) -> None:
         # Zephyrex RPG's live test, 2026-11-23: "Tam Quickfoot rolls Initiative: [roll=1d20+6]".
         with TestClient(create()) as client:
             user = create_user(client)
@@ -2618,7 +2613,8 @@ class TestGenerate:
             assert "event: mechanics_problem" in answer and "[roll=1d20+6]" in answer
             client.post("/v1/ai_chat/turn", json=asked, headers=_headers(user))
             followed = client.get(f"/v1/ai_chat/turn_stream?chat_id={chat['id']}", headers=_headers(user)).text
-            assert "event: mechanics_problem" in followed and "event: saved" not in followed
+            # Kept as written, flagged (the operator, 2026-12-13: nothing is discarded on its own).
+            assert "event: mechanics_problem" in followed and "event: saved" in followed and "rolled_dice" in followed
             retried = {"generate": {**asked["generate"], "forbid": {"reason": "mechanics", "note": "[roll=1d20+6]"}}}
             prompt = client.post("/v1/ai_chat/prompt", json=retried, headers=_headers(user)).json()["prompt"]
             assert "Your last reply rolled or resolved dice itself ([roll=1d20+6])" in prompt["messages"][0]["content"]

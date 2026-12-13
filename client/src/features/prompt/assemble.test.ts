@@ -46,7 +46,9 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
 
   it("nudges a group turn after the speaker's own line (Prompt.py's twin)", () => {
     // run104's brakka-narrative (chat 5b02e049): a narration after the narrator's own line looped on "Unknown.".
-    const nudge = { role: 'system', content: '[Write the next reply only as Narrator.]' };
+    // Said as a turn of its own, not a closing system message (contract prompt.$closing: the template wraps a system
+    // message in place, so the reply would start after it).
+    const nudge = { role: 'user', content: '([Write the next reply only as Narrator.])' };
     const asked = { role: 'user', channel: 'ic', speaker_character_id: null, content: 'Brakka runs for the cellar.' };
     const told = { role: 'narrator', channel: 'ic', speaker_character_id: null, content: 'The storm doors are unlocked.' };
     const own = { role: 'character', channel: 'ic', speaker_character_id: 'c-bram', content: "Soup's on." };
@@ -62,8 +64,10 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
         mode,
       }).messages;
     expect(narrated([asked, told]).at(-1)).toEqual(nudge);
-    expect(narrated([told, asked])).not.toContainEqual(nudge);
-    expect(narrated([asked, own], 'reply')).not.toContainEqual(nudge);
+    const nudged = (messages: { content: string }[]) =>
+      messages.some((message) => message.content.includes('[Write the next reply'));
+    expect(nudged(narrated([told, asked]))).toBe(false);
+    expect(nudged(narrated([asked, own], 'reply'))).toBe(false);
   });
 
   it('estimates tokens from length, plus the per-message overhead', () => {

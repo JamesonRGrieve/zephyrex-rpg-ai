@@ -169,7 +169,8 @@ import { checkInspiration, inspirationOf, spendInspiration } from '~/features/ch
 import { rollStakes, stakesLine, statedOutcomes, testThreshold, withOutcome } from '~/features/chat/rollStakes';
 import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
 import { carryFromLine, storyCheck, storyNote } from '~/features/chat/storyCheck';
-import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
+import { type OutputFlag, merged, seatSpans, withFlag } from '~/features/chat/outputFlags';
+import { completeText, metaBreak, narrateSegments, replayOf } from '~/features/chat/voiceGuard';
 import { oneLine } from '~/features/prompt/party';
 import { inventedRolls } from '~/lib/mechanics';
 import { actedParts } from '~/features/chat/actionLines';
@@ -198,7 +199,7 @@ import { createPortal } from 'react-dom';
 import { APP_BAR_ACTIONS } from '~/components/common/AppPage';
 import { SeatSwitch } from './SeatPicker';
 import { type DecisionCall, readDecisionCall } from './DecisionCalls';
-import { narrationParts, saveParts } from '~/lib/saveTurn';
+import { narrationParts, partFlags, saveParts } from '~/lib/saveTurn';
 import {
   aiTurn,
   type AttackStakes,
@@ -223,8 +224,6 @@ import { type Injection, injectionsText, withInjection, withoutInjection } from 
 import { Recap } from './Recap';
 import { MessageItem, type MessageView } from './MessageItem';
 
-/** The flag on a reply that spoke to the table instead of telling the story (TableVoice.first_person and its kin). */
-const STEPPED_OUT = 'It stepped out of the story and spoke to the table.';
 
 /** The chat's text size on this device (A49). */
 const TEXT_SIZE_CLASS: Record<TextSize, string> = {
@@ -474,12 +473,24 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     if (note === undefined || note.trim() === '') return;
     setStoryFlags((current) => new Map(current).set(id, { note: `${who}: ${note}` }));
   };
-  const unflag = (id: string) =>
+  // The flags a line was saved with (chat_message.flags, the server's and this page's checks), shown until the person
+  // picks: Dismiss clears them on the line itself; Rewrite and Fork answer them on this page.
+  const answered = useRef(new Set<string>());
+  const flagOf = (message: ChatMessage): StoryFlagValue | undefined => {
+    const shown = storyFlags.get(message.id);
+    if (shown !== undefined || answered.current.has(message.id) || !message.flags?.length) return shown;
+    const who =
+      message.speaker_character_id === null ? 'The GM' : (castById.get(message.speaker_character_id)?.name ?? 'A character');
+    return { note: `${who}: ${message.flags.map((one) => one.note).join(' ')}` };
+  };
+  const unflag = (id: string) => {
+    answered.current.add(id);
     setStoryFlags((current) => {
       const next = new Map(current);
       next.delete(id);
       return next;
     });
+  };
   const checkLine = useCallback(
     (text: string, speaker: string, signal?: AbortSignal) =>
       checkCanon({ chat_id: chat.id, text, speaker }, signal).then((verdict) =>
@@ -706,6 +717,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // A group reply that opens with its own "Name:" loses it, as in SillyTavern.
       swipes: [thought(result, stored(withoutSpeakerPrefix(result.text, castById.get(speakerId)?.name ?? ''), 'ai_output'))],
       revision: (Reflect.get(result, 'revision') as Revision | null | undefined) ?? null,
+      flags: (Reflect.get(result, 'flags') as OutputFlag[] | null | undefined) ?? null,
     });
     labelSaved(saved.id);
     flagLine(saved.id, castById.get(speakerId)?.name ?? 'A character', Reflect.get(result, 'flag') as string | undefined);
@@ -2238,11 +2250,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // Nothing the model wrote is discarded or written again on its own (the operator, 2026-12-13: "No content should
     // every be auto discarded. It should prompt the user like the story deviance"): what a check finds is flagged on
     // the saved line, and the person picks Rewrite, Fork or Dismiss (StoryFlag).
-    const flags: string[] = [];
-    if (result.mechanicsProblem !== undefined) flags.push(`It rolled dice itself: ${result.mechanicsProblem}.`);
+    const seat = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
+    let found: OutputFlag[] | null = null;
+    if (result.mechanicsProblem !== undefined) found = withFlag(found, 'rolled_dice', [result.mechanicsProblem], seat);
     // A reply that spoke to the table instead of telling the story (the server's story voice check; the operator's
     // Missing Merchant, 2026-12-13: "I'm sorry, I need to stop there ...") is flagged, never saved as plain story.
-    if (result.voiceProblem !== undefined) flags.push(STEPPED_OUT);
+    if (result.voiceProblem !== undefined) found = withFlag(found, 'stepped_out', [result.text], seat);
     // An empty answer (a soft refusal, a stream that ended with nothing) never vanishes silently
     // (the operator, 2026-11-21: "I also didn't get a response"): one more try, then a notice.
     if (completeText(result.text).trim() === '') {
@@ -2266,24 +2279,18 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       ...(cast.data ?? []).map((character) => (character.description ?? '').split(/\s+/u).join(' ')),
     ].filter((line) => line.trim() !== '');
     const replayed = replayOf(result.text, recentStory, told);
-    if (replayed !== null) flags.push(`It retold what had already been told (${replayed.span}).`);
+    if (replayed !== null) found = withFlag(found, 'retold', [replayed.span], seat);
     const broke = metaBreak(result.text);
-    if (broke !== null) flags.push(`It stepped out of the story (${broke.span}).`);
-    // Narration keeps what happens to the person's character and cuts at the first thing it would
-    // have them do by choice, say, think or feel (the operator, 2026-11-21).
-    const seat = play.playingId === null ? '' : (castById.get(play.playingId)?.name ?? '');
-    let kept = request.mode === 'narrate' && seat !== '' ? seatCut(result.text, seat) : result.text;
-    // A narration that opened with the seat's own doing would be cut to nothing (the operator, 2026-11-22: "My
-    // next response started generating something then disappeared"): it is kept whole and flagged.
-    if (request.mode === 'narrate' && seat !== '' && completeText(kept).trim() === '' && result.text.trim() !== '') {
-      kept = result.text;
-      flags.push(`It narrated what ${seat} chose to do.`);
-    }
-    const whole = plainDashes(completeText(kept));
+    if (broke !== null) found = withFlag(found, 'stepped_out', [broke.span], seat);
+    // Kept as written (the operator, 2026-12-13): what a narration has the person's character do by choice, say, think
+    // or feel is flagged from there on, never cut; a reply that stops mid-sentence is flagged, never trimmed; its dashes
+    // are its own.
+    if (request.mode === 'narrate') found = withFlag(found, 'seat_acted', seatSpans(result.text, seat), seat);
+    const whole = result.text.trim();
+    const ended = completeText(whole);
+    if (whole !== '' && ended !== whole) found = withFlag(found, 'unfinished', [whole.slice(ended.length)], seat);
     // A roll it settled itself in the text (run100's chaos-corin, chat c4db49d3: "(rolled 7): miss.") is flagged.
-    const rolled = inventedRolls(whole);
-    if (rolled.length > 0 && result.mechanicsProblem === undefined)
-      flags.push(`It rolled dice itself: ${rolled.join('; ')}.`);
+    found = withFlag(found, 'rolled_dice', inventedRolls(whole), seat);
     if (whole.trim() === '') {
       notify(
         'The model gave no reply',
@@ -2302,10 +2309,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // A person's invariant crossed (the canon fact "X never crosses: ..."; the operator, 2026-11-28) is flagged with the
     // broken limit named, for the person to rewrite (the operator, 2026-12-13: nothing is discarded on its own).
     if (notice !== null && notice.level !== 'none' && /never crosses/i.test(notice.fact ?? ''))
-      flags.push(`${notice.fact ?? ''}. ${notice.reason}`);
-    const flag = flags.length > 0 ? flags.join(' ') : undefined;
-    if (notice !== null && notice.level !== 'none') return { ...result, text: whole, canon: notice, revision, flag };
-    return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision, flag };
+      found = withFlag(found, 'invariant', [`${notice.fact ?? ''}. ${notice.reason}`], seat);
+    const flags = found;
+    const flag = flags === null ? undefined : flags.map((one) => one.note).join(' ');
+    if (notice !== null && notice.level !== 'none')
+      return { ...result, text: whole, canon: notice, revision, flag, flags };
+    return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision, flag, flags };
   };
   const noteCost = (id: string, written: { text: string; seconds: number }) =>
     setReplyCost((current) => new Map(current).set(id, replyStats(written.text, written.seconds)));
@@ -2338,13 +2347,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // A server turn saves its own lines: when their "saved" frame never reached the page (run99's described: the
     // narration after Brannoc's roll saved, the page still on the roll, Garrow's next line forked beside it), the lines it
     // saved under this parent are found and followed, never saved a second time.
-    if (result?.onServer === true && result.voiceProblem === undefined && result.mechanicsProblem === undefined) {
+    // The server keeps every reply it writes, flagged (contract output_flags), a dice or voice fault included.
+    if (result?.onServer === true) {
       const found = await serverSavedUnder(parentId, known);
       if (found.length > 0) return takeSaved({ saved: found });
-      // Written but kept by none of the server's checks: saved here and flagged, never dropped (the operator,
+      // Written but not found saved (its save failed): saved here and flagged, never dropped (the operator,
       // 2026-12-13: "No content should every be auto discarded").
       if (result.stopped || result.text.trim() === '') return null;
-      unkept = 'The server’s checks kept none of this narration.';
+      unkept = 'The server did not save this narration.';
     }
     if (result === null || result.text.trim() === '') return null;
     // The narrator may give other characters a moment in their own voice, as interludes (the
@@ -2379,8 +2389,16 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           channel: 'ic',
           // The model's thinking rides with the first line, folded when shown, never read back as story.
           swipes: [index === 0 ? thought(result, stored(part.text, 'ai_output')) : stored(part.text, 'ai_output')],
-          // The first line of a rewritten narration carries what it replaced.
+          // The first line of a rewritten narration carries what it replaced, and what the checks found.
           revision: index === 0 ? ((Reflect.get(result, 'revision') as Revision | null | undefined) ?? null) : null,
+          flags: merged(
+            [
+              index === 0 ? ((Reflect.get(result, 'flags') as OutputFlag[] | null | undefined) ?? null) : null,
+              index === 0 ? withFlag(null, 'invariant', unkept === undefined ? [] : [unkept]) : null,
+              partFlags(part.text, seatName),
+            ],
+            seatName,
+          ),
         });
         labelSaved(line.id);
         if (index === 0) noteCost(line.id, result);
@@ -2393,13 +2411,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       flagLine(
         saved.id,
         'The GM',
-        [
-          unkept,
-          result.voiceProblem === undefined ? undefined : STEPPED_OUT,
-          Reflect.get(result, 'flag') as string | undefined,
-        ]
-          .filter((one) => one !== undefined)
-          .join(' ') || undefined,
+        [unkept, Reflect.get(result, 'flag') as string | undefined].filter((one) => one !== undefined).join(' ') ||
+          undefined,
       );
       const narrationCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
       if (narrationCanon) {
@@ -2808,14 +2821,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   const askGm = async (question: ChatMessage) => {
     setWritingAfter({ parentId: question.id, speakerId: '' });
     const ask = { chat_id: chat.id, leaf_id: question.id, speaker_id: null, mode: 'table' as const };
-    let result = await timedWrite(ask);
-    // An answer in an NPC's voice or as an assistant (prod b93b668e: "Sergeant Horvec: …", "Understood. I'll
-    // pause here…") is asked once more with what was wrong; the second answer stands, whatever it is.
-    if (result?.voiceProblem !== undefined)
-      result = await timedWrite({
-        ...ask,
-        forbid: { names: [], span: '', reason: 'table_voice', note: result.voiceProblem },
-      });
+    const result = await timedWrite(ask);
+    // An answer in an NPC's voice or as an assistant (prod b93b668e: "Sergeant Horvec: …", "Understood. I'll pause
+    // here…") stands as written and is flagged table_voice, for the person to rewrite, fork or dismiss (the operator,
+    // 2026-12-13: nothing is discarded or asked again on its own).
     setWritingAfter(null);
     // Never nothing back (the operator, 2026-11-22: "Do out of game messages not trigger an out of game GM
     // response? Wtf? I got nothing back"): a refused or empty answer says so.
@@ -2837,8 +2846,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       role: 'narrator',
       channel: 'gm',
       swipes: [result.text.trim()],
+      flags: withFlag(null, 'table_voice', result.voiceProblem === undefined ? [] : [result.text.trim()]),
     });
     setLeafId(saved.id);
+    flagLine(saved.id, 'The GM', saved.flags?.map((one) => one.note).join(' '));
     noteCost(saved.id, result);
   };
 
@@ -3707,10 +3718,10 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                     decisions={decisionsByMessage.get(message.id)}
                   />
                   <StoryFlag
-                    flag={storyFlags.get(message.id)}
+                    flag={flagOf(message)}
                     busy={writing || writingAfter !== null}
                     onRewrite={() => {
-                      const flagged = storyFlags.get(message.id);
+                      const flagged = flagOf(message);
                       unflag(message.id);
                       void regenerate(
                         message,
@@ -3720,7 +3731,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                       );
                     }}
                     onFork={() => {
-                      const flagged = storyFlags.get(message.id);
+                      const flagged = flagOf(message);
                       unflag(message.id);
                       void regenerate(
                         message,
@@ -3729,7 +3740,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                         'fork',
                       );
                     }}
-                    onDismiss={() => unflag(message.id)}
+                    onDismiss={() => {
+                      unflag(message.id);
+                      // Dismissed on the line itself, so it stays dismissed on any page.
+                      if (message.flags?.length) void update(message, { flags: null }).catch(() => undefined);
+                    }}
                     onCarry={() => {
                       // The line stands and the records follow it (the operator, 2026-12-11: "There should be an
                       // option for add to inventory"): the thing it brings out is now the speaker's.

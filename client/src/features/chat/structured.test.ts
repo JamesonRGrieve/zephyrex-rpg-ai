@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/structured-cases.json';
-import { ItemStream, type PartialItem, freshItems, partialItems, runText, structuredRuns, turnSchema } from './structured';
+import { ItemStream, type PartialItem, partialItems, retoldTexts, runText, structuredRuns, turnSchema } from './structured';
 
 describe('the structured cases both twins run', () => {
   it('asks for the turn schema', () => {
@@ -27,11 +27,13 @@ describe('the structured cases both twins run', () => {
     expect({ runs, cut }).toEqual({ runs: cases.runs_case.runs, cut: cases.runs_case.cut });
     expect(runs.map((run) => runText(run, cases.people))).toEqual(cases.text_cases);
   });
-  it(cases.fresh_case.name, () => {
+  it(cases.retold_case.name, () => {
     const whole = cases.partial_cases[1]?.items as PartialItem[];
-    expect(freshItems(whole, cases.fresh_case.earlier)).toEqual(cases.fresh_case.kept.map((index) => whole[index]));
+    expect(retoldTexts(whole, cases.retold_case.earlier)).toEqual(
+      new Set(cases.retold_case.retold.map((index) => whole[index]?.text)),
+    );
   });
-  it('drops an item restating what the turn was told (run100 chaos-corin, chat c4db49d3)', () => {
+  it('finds an item restating what the turn was told (run100 chaos-corin, chat c4db49d3)', () => {
     const said: PartialItem = {
       text: 'Barrel-armed landlady with a cudgel under the bar.',
       fields: { kind: 'say' },
@@ -46,7 +48,7 @@ describe('the structured cases both twins run', () => {
       closed: true,
     };
     const told = ['Sister Maelis Varn holds.', 'Barrel-armed landlady with a cudgel under the bar.'];
-    expect(freshItems([said, held, fresh], [], told)).toEqual([fresh]);
+    expect(retoldTexts([said, held, fresh], [], told)).toEqual(new Set([said.text, held.text]));
   });
   it(cases.described_case.name, () => {
     const { people, items, runs, cut } = cases.described_case;

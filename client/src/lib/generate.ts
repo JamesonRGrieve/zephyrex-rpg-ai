@@ -49,7 +49,8 @@ import { type Holder, speechManners } from '~/features/chat/speechManners';
 import { labelQuestions, messageLines, readLabels } from '~/features/chat/lineLabels';
 import { statusMessages } from '~/features/chat/statusLine';
 import { type Dispositions, applyStances, parseStatus, sceneState } from '~/features/chat/dispositions';
-import { paragraphCut } from '~/features/chat/voiceGuard';
+import { type OutputFlag, merged, withFlag } from '~/features/chat/outputFlags';
+import { paragraphCut, repeatCut } from '~/features/chat/voiceGuard';
 import { inventedRolls } from '~/lib/mechanics';
 import { storyVoiceProblem, tableVoiceNote, tableVoiceProblem } from '~/lib/tableVoice';
 import { thinkSplitter, thinkingFields, thinkingMode, type ThinkingMode } from '~/lib/thinking';
@@ -2275,10 +2276,10 @@ export interface LiteTurn {
 }
 
 /**
- * What comes before a reply's `done` when the checks it ends with passed and it told something: a lite turn's save and
- * its `saved` frame (lib/turns.ts).
+ * What comes before a reply's `done` when it told something: a lite turn's save and its `saved` frame (lib/turns.ts),
+ * with what the checks found on it (the server's turn_flags; nothing is discarded on its own).
  */
-export type Finish = (told: string) => AsyncGenerator<Uint8Array>;
+export type Finish = (told: string, flags?: OutputFlag[] | null) => AsyncGenerator<Uint8Array>;
 
 export interface ReadyReply {
   ask: (signal: AbortSignal) => Promise<ReadableStream<Uint8Array>>;
@@ -2317,6 +2318,7 @@ export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> 
   // is (kept on the line, shown folded) and never counts; past its budget the block is closed and the
   // turn asked again without thinking, so it answers (lib/thinking.ts).
   let told = '';
+  let runaway: OutputFlag[] | null = null;
   let current: AsyncGenerator<string, void, undefined> | null = null;
   async function* pass(
     deltas: AsyncGenerator<string, void, undefined>,
@@ -2327,6 +2329,11 @@ export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> 
     const answer = function* (text: string): Generator<Uint8Array, boolean> {
       const cut = paragraphCut(told + text);
       const piece = cut < 0 ? text : (told + text).slice(told.length, Math.max(cut, told.length));
+      // The stop is said on the saved line, never hidden (contract output_flags), as the server's is.
+      if (cut >= 0) {
+        const rest = (told + text).slice(cut).trim();
+        runaway = withFlag(null, repeatCut(told + text) === cut ? 'repeated' : 'ran_on', [rest], seatName);
+      }
       told += piece;
       if (piece !== '') yield event('delta', { text: piece });
       return cut >= 0;
@@ -2371,12 +2378,21 @@ export async function readyReply(nextRequest: NextRequest): Promise<ReadyReply> 
     // A story turn's voice gone out of the story (live run 4; lib/tableVoice.ts storyVoiceProblem).
     const voiced = body.mode !== 'table' && told.trim() !== '' ? storyVoiceProblem(told) : null;
     if (voiced !== null) yield event('voice_problem', { ...voiced, note: TABLE.voice.story_note, reason: 'story_voice' });
-    // Mechanics are never a model's (lib/mechanics.ts): a reply that rolled dice itself is asked again.
+    // Mechanics are never a model's (lib/mechanics.ts): a reply that rolled dice itself is flagged.
     const rolled = body.mode !== 'table' && told.trim() !== '' ? inventedRolls(told) : [];
     if (rolled.length > 0) yield event('mechanics_problem', { spans: rolled, note: rolled.join('; ') });
-    // A flagged reply is asked again by the client and kept nowhere; one that passed is the finisher's to keep.
-    const passed = problem === null && voiced === null && rolled.length === 0 && told.trim() !== '';
-    if (finish !== undefined && passed && !signal.aborted) yield* finish(told);
+    // Every reply that told something is the finisher's to keep, as written, with what the checks found (the operator,
+    // 2026-12-13: "No content should every be auto discarded").
+    const flags = merged(
+      [
+        runaway,
+        withFlag(null, 'table_voice', problem === null ? [] : [told], seatName),
+        withFlag(null, 'stepped_out', voiced === null ? [] : [told], seatName),
+        withFlag(null, 'rolled_dice', rolled, seatName),
+      ],
+      seatName,
+    );
+    if (finish !== undefined && told.trim() !== '' && !signal.aborted) yield* finish(told, flags);
     yield event('done', { dropped: assembled.dropped });
   }
   const chatRow = await chats.find(body.chat_id, owner.id);

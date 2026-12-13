@@ -5,7 +5,6 @@
  * Pure, and held to contract/status-line-cases.json with ai_chat/StatusLine.py.
  */
 import { STATUS_LINE } from '~/contract';
-import { plainDashes } from './voiceGuard';
 
 /** What the summary model is asked: the instruction, then the story so far and the latest lines. */
 export function statusMessages(summary: string, lines: readonly string[]): { role: 'system' | 'user'; content: string }[] {
@@ -20,11 +19,12 @@ export function statusMessages(summary: string, lines: readonly string[]): { rol
   ];
 }
 
-/** The model's answer as a status line: its first line, unquoted, without dashes, at most the limit. */
+/** The model's answer as a status line: its first line, unquoted, at most the limit. Dashes are the prompt's to
+ * prevent, never rewritten (contract output_flags; the operator, 2026-12-13). */
 export function statusClean(text: string): string {
   const first = (text.split('\n').find((line) => line.trim() !== '') ?? '').trim();
   const unquoted = first.replace(/^["“'‘]+|["”'’]+$/gu, '').trim();
-  const plain = plainDashes(unquoted).replace(/\s+/gu, ' ');
+  const plain = unquoted.replace(/\s+/gu, ' ');
   if (plain.length <= STATUS_LINE.characters) return plain;
   const cut = plain.slice(0, STATUS_LINE.characters - 3);
   const space = cut.lastIndexOf(' ');

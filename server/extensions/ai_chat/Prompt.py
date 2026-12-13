@@ -22,7 +22,7 @@ person's own next line, asked for by the contract's instruction at the end).
 
 import math
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -32,10 +32,15 @@ from zephyrex.extensions.ai_chat.Instruct import render_story_string  # type: ig
 from zephyrex.extensions.ai_chat.Macros import MacroContext, expand_all, expand_macros  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import hidden_names, shown_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.PlayerLines import company_lines, meta_lines  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.VoiceGuard import _hold_form  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
+    _hold_form,
+    instruction_echo,
+    without_table_lines,
+)
 
 PERSONA: dict[str, Any] = CONTRACT["persona"]
 GROUP_SETTINGS: dict[str, Any] = CONTRACT["group_settings"]
@@ -295,7 +300,9 @@ def frame_text(frame: Mapping[str, Any] | None) -> str:
         "Weight of play: " + ", ".join(weights) + "." if weights else "",
         f"Structure: {CAMPAIGN['structure_words'][structure]}." if structure in CAMPAIGN["structure_words"] else "",
         "Setting truths:\n" + "\n".join(f"- {truth}" for truth in truths) if truths else "",
-        f"Resolution: {frame['resolution_mode']}."
+        # The mode said with what it means (contract campaign.resolution_rules): "Resolution: narrative." alone had the
+        # narrator write an attack roll for a stab in a narrative campaign (the operator, 2026-12-13).
+        f"Resolution: {frame['resolution_mode']}. {CAMPAIGN['resolution_rules'][frame['resolution_mode']]}"
         if frame.get("resolution_mode") in CAMPAIGN["resolution_modes"]
         else "",
     ]
@@ -413,6 +420,39 @@ def character_note(character: Mapping[str, Any]) -> dict[str, Any] | None:
         else PROMPT["author_note_depth"],
         "role": role if role in ("user", "assistant") else "system",
     }
+
+
+_ROLLED = re.compile(r"\brolled \d+\b", re.IGNORECASE)
+
+
+def _round_roll(history: Sequence[Mapping[str, Any]], story: Collection[str]) -> str | None:
+    """The latest roll result since the person's latest line (a roll line that says what it rolled, not the stakes
+    said before it), or None. Twin of assemble.ts's roundRoll."""
+    for turn in reversed(history):
+        if turn["channel"] not in story or not _read(turn):
+            continue
+        if turn["role"] == "user":
+            return None
+        content = str(turn["content"]).strip()
+        if turn["channel"] == "roll" and _ROLLED.search(content):
+            return content
+    return None
+
+
+def _story_only(turn: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A narrator's or character's story line as the story model reads it: without the table's own words
+    (without_table_lines), a model's out-of-character note, a copied company line or a line that only repeats an
+    instruction, each kept on the saved line and flagged there (OutputFlags); None when nothing else was in it. Every
+    other turn as it is. Twin of assemble.ts's storyTurns."""
+    if turn["role"] not in ("narrator", "character") or turn["channel"] == "roll":
+        return dict(turn)
+    noise = {*meta_lines(str(turn["content"])), *company_lines(str(turn["content"]))}
+    content = "\n".join(
+        line
+        for line in without_table_lines(str(turn["content"])).split("\n")
+        if line.strip() not in noise and not (line.strip() and instruction_echo(line))
+    ).strip()
+    return {**turn, "content": content} if content else None
 
 
 def _history_message(
@@ -812,6 +852,25 @@ def assemble_prompt(
     if narrating and newest is not None and newest["channel"] == "roll" and str(newest["content"]).strip():
         told = str(PROMPT["roll_told"]).replace("{{roll}}", str(newest["content"]).strip())
         instructions = f"{instructions}\n\n{told}" if instructions else told
+    elif narrating and newest is not None and newest["role"] == "user" and str(newest["content"]).strip():
+        # The person's act is done and the narrator tells what comes of it (contract prompt.$act_told): with no roll
+        # after it, the narrator refused it, asked the player, or described the room and stopped. In narrative play
+        # (and with no campaign) what the line says they do worked; what it says they try or attempt is open (the
+        # operator, 2026-12-13: "'Stabs' means it succeeds... 'Attempts to stab' allows for the interjection"); a ruled
+        # campaign leaves a plain act to fair judgement.
+        ruled = (frame or {}).get("resolution_mode") in ("mechanical", "hybrid")
+        tried = re.search(str(PROMPT["attempt_words"]), str(newest["content"]), re.IGNORECASE) is not None
+        told = (
+            str(PROMPT["act_tried" if tried else "act_told_ruled" if ruled else "act_done"])
+            .replace("{{name}}", str(user_name))
+            .replace("{{line}}", " ".join(str(newest["content"]).split()))
+        )
+        instructions = f"{instructions}\n\n{told}" if instructions else told
+    elif (rolled := _round_roll(history, story)) is not None:
+        # Every speaker after a roll in the round is held to it (contract prompt.$roll_stands): after a failed lockpick
+        # Mira's own line had the lock click open (the scen196 audit, 2026-12-13).
+        stands = str(PROMPT["roll_stands"]).replace("{{roll}}", rolled)
+        instructions = f"{instructions}\n\n{stands}" if instructions else stands
     # "Start reply with" (audit gap 3): the reply's opening, as the last message (not when continuing).
     prefill = "" if mode == "continue" else fill(prefill_of(layout))
     after = [{"role": "system", "content": instructions}] if instructions else []
@@ -824,6 +883,10 @@ def assemble_prompt(
         after.append({"role": "assistant", "content": prefill})
     # An X-carded turn (A25) stays in the chat but out of what the model reads.
     story_turns = [turn for turn in history if turn["channel"] in story and _read(turn)]
+    # The table's own words in a story line are never read back as story (without_table_lines, the store's rule): old
+    # lines saved before that rule taught the narrator the roll's form, and it wrote "[Roll] Quentin Ashford attempts to
+    # stab Silas Marr: Attack roll (medium), DC 15. ..." and its result as its own lines (the operator, 2026-12-13).
+    story_turns = [kept for kept in (_story_only(turn) for turn in story_turns) if kept is not None]
     # Prompt-only regex scripts (A33) rewrite what the model reads, by each turn's depth (0 = newest).
     placements = {"user": "user_input", "character": "ai_output"}
     story_turns = [
@@ -885,7 +948,7 @@ def assemble_prompt(
     with_variables = variables if macros is not None else None
     if mode == "continue" and placed and placed[-1]["role"] == "assistant":
         return Assembled(
-            messages=[system, *placed[:-1], *after, placed[-1]],
+            messages=[system, *_closed(placed[:-1], after), placed[-1]],
             dropped=start,
             variables=with_variables,
             prefill=prefill or None,
@@ -899,8 +962,26 @@ def assemble_prompt(
         tail = after[-1:] if prefill and after and after[-1]["role"] == "assistant" else []
         after = [*after[: len(after) - len(tail)], cue, *tail]
     return Assembled(
-        messages=[system, *placed, *after], dropped=start, variables=with_variables, prefill=prefill or None
+        messages=[system, *_closed(placed, after)], dropped=start, variables=with_variables, prefill=prefill or None
     )
+
+
+def _closed(placed: Sequence[dict[str, str]], after: Sequence[dict[str, str]]) -> list[dict[str, str]]:
+    """The history with the closing instructions said inside the person's turn (contract prompt.$closing). The story
+    model's template (Mistral V7 Tekken, read from the served chat_template.jinja by Self Hosted AI, 2026-12-13) wraps
+    a system message in place, so a closing system message put the reply after [/SYSTEM_PROMPT] instead of after
+    [/INST], where it was trained to start; told inside the last [INST] turn, the stab turn's act was told 12 times in
+    12, against 9 as a closing system message. History lines (a roll's own line) stay where they are."""
+    said = [str(message["content"]).strip() for message in after if message["role"] == "system"]
+    rest = [message for message in after if message["role"] != "system"]
+    said = [one for one in said if one]
+    if not said:
+        return [*placed, *rest]
+    closing = str(PROMPT["closing"]).replace("{{instructions}}", "\n\n".join(said))
+    if placed and placed[-1]["role"] == "user":
+        last = placed[-1]
+        return [*placed[:-1], {**last, "content": f"{last['content']}\n\n{closing}"}, *rest]
+    return [*placed, {"role": "user", "content": closing}, *rest]
 
 
 def summary_prompt(

@@ -540,6 +540,35 @@ def heads_on_own_lines(text: str) -> str:
     return _RUN_ON_HEAD.sub("\n", text)
 
 
+def meta_lines(text: str) -> list[str]:
+    """The lines without_meta_notes takes out: a model's out-of-character note, or a line in an assistant's voice."""
+    return [line.strip() for line in text.split("\n") if line.strip() and (_META_NOTE.match(line) or _aside(line))]
+
+
+def company_lines(text: str) -> list[str]:
+    """The lines without_company_line takes out: a copy of the opening's "With you: ..." line."""
+    head = str(CONTRACT["opening"]["with"]).split("{{", 1)[0].strip()
+    return [line.strip() for line in text.split("\n") if head and line.strip().startswith(head)]
+
+
+def story_form(text: str) -> str:
+    """A reply's own form read, its words all kept (the operator, 2026-12-13: nothing a model writes is dropped on its
+    own): no location banner, no code fence, no heading, no narrator's label, no bare speech header, no roleplay
+    asterisks around a line or italics around a tag. Its out-of-character notes and a copied company line stay in it,
+    flagged (OutputFlags), and out of what the story model reads (Prompt.py's _story_only, story_reply)."""
+    return without_empty_speech(
+        without_narrator_label(
+            without_echoed_labels(
+                without_headings(
+                    without_fences(
+                        without_banners(without_roleplay_asterisks(without_italic_spans(heads_on_own_lines(text))))
+                    )
+                )
+            )
+        )
+    )
+
+
 def story_reply(text: str) -> str:
     """A reply as the story keeps it: no location banner, no code fence, no heading, no narrator's label, no copy of
     the opening's company line, no bare speech header, no roleplay asterisks around a line or italics around a tag or a

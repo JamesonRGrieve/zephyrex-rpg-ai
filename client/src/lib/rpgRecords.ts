@@ -31,6 +31,7 @@ import {
   LORE,
   MESSAGE_CHANNELS,
   MESSAGE_ROLES,
+  OUTPUT_FLAGS,
   PERSONA,
   PICTURE,
   PRESET_DEFAULTS,
@@ -51,7 +52,7 @@ import { groupSettingsProblem } from '~/features/chat/groupSettings';
 import { injectionsProblem } from '~/features/chat/injections';
 import { type Columns, columnsOf, fieldsOf, jsonList, jsonListOrNull, jsonObject, jsonOrNull, plain } from '~/lib/columns';
 import { prisma } from '~/lib/prisma';
-import { withoutTableLines } from '~/features/chat/voiceGuard';
+import { tableLines, withFlag } from '~/features/chat/outputFlags';
 
 const DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
 
@@ -517,6 +518,7 @@ const MESSAGE_COLUMNS: Columns = {
   generated: plain('generated'),
   revision: jsonOrNull('revision'),
   line_labels: jsonListOrNull('lineLabels'),
+  flags: jsonListOrNull('flags'),
 };
 
 /** A line written again (contract revision): its first answer, why, and how. */
@@ -527,6 +529,20 @@ const revision = z
     kind: z.enum(REVISION.kinds),
   })
   .strict()
+  .nullable();
+
+/** What the checks found in a line as written (contract output_flags; nothing is cut): the twin of checked_flags. */
+const flags = z
+  .array(
+    z
+      .object({
+        kind: z.enum(OUTPUT_FLAGS.kinds as unknown as [string, ...string[]]),
+        note: z.string().trim().min(1).max(1000),
+        spans: z.array(z.string().max(OUTPUT_FLAGS.span_characters)),
+      })
+      .strict(),
+  )
+  .max(OUTPUT_FLAGS.max_flags)
   .nullable();
 
 /** Pictures sent with a line (A44), data URLs as avatars are. */
@@ -544,6 +560,7 @@ const messageCreate = z
     bookmarked: z.boolean().default(false),
     images: images.default([]),
     revision: revision.default(null),
+    flags: flags.default(null),
     /** Written by a model, not typed by a person (Parity's GM-seat loop fix: the GM's own lines are the narrator
      *  lines without it). */
     generated: z.boolean().default(false),
@@ -564,6 +581,8 @@ const messageUpdate = z
     x_carded: z.boolean(),
     /** Hidden by the person (/hide, audit gap 10): kept on screen, never read by the model. */
     hidden: z.boolean(),
+    /** Dismissed by the person (null), or what a check found. */
+    flags,
   })
   .partial();
 
@@ -583,21 +602,17 @@ async function checkMessageReferences(ownerId: string, input: MessageCreate): Pr
   }
 }
 
-/** The swipe shown must exist once the update is applied. */
 /**
- * The store's one rule for the story (twin of ChatMessageManager._story_only): a character's or narrator's story line
- * never holds the table's words; a swipe that is nothing else is refused, never saved under someone's name.
+ * The store's one rule for the story (twin of ChatMessageManager._story_flags): a character's or narrator's story line
+ * that holds the table's words is saved as written and flagged table_line (the operator, 2026-12-13: nothing is
+ * dropped, cut or refused on its own).
  */
-function storyOnly<T extends { role?: string; channel?: string; swipes?: string[] }>(input: T, row?: ChatMessageRow): T {
-  const role = input.role ?? row?.role;
-  const channel = input.channel ?? row?.channel ?? 'ic';
-  if (input.swipes === undefined || (role !== 'character' && role !== 'narrator') || channel !== 'ic') return input;
-  const kept = input.swipes.map((one) => withoutTableLines(one));
-  if (kept.some((one, index) => one === '' && (input.swipes?.[index] ?? '').trim() !== ''))
-    throw validationError("A story line can't be only the table's roll or outcome line", 'swipes');
-  return { ...input, swipes: kept };
+function storyFlags<T extends MessageCreate>(input: T): T {
+  if ((input.role !== 'character' && input.role !== 'narrator') || input.channel !== 'ic') return input;
+  return { ...input, flags: withFlag(input.flags ?? null, 'table_line', tableLines(input.swipes[0] ?? '')) };
 }
 
+/** The swipe shown must exist once the update is applied. */
 function checkSwipeIndex(row: ChatMessageRow, input: MessageUpdate): void {
   const count = input.swipes?.length ?? (fieldsOf(MESSAGE_COLUMNS, row).swipes as unknown[]).length;
   const index = input.swipe_index ?? row.swipeIndex;
@@ -621,7 +636,7 @@ export const chatMessages: ResourceSpec<ChatMessageRow, MessageCreate, MessageUp
   },
   find: (id, ownerId) => prisma.chatMessage.findFirst({ where: { id, createdById: ownerId } }),
   async insert(ownerId, given, stamp) {
-    const input = storyOnly(given);
+    const input = storyFlags(given);
     await checkMessageReferences(ownerId, input);
     const [message] = await prisma.$transaction([
       prisma.chatMessage.create({
@@ -635,7 +650,7 @@ export const chatMessages: ResourceSpec<ChatMessageRow, MessageCreate, MessageUp
   async updateIfCurrent(id, version, given, stamp, userId) {
     const current = await prisma.chatMessage.findUnique({ where: { id } });
     if (current === null) return null;
-    const input = storyOnly(given, current);
+    const input = given;
     checkSwipeIndex(current, input);
     const { count } = await prisma.chatMessage.updateMany({
       where: { id, updatedAt: version },

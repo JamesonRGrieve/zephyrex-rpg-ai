@@ -140,6 +140,8 @@ model ChatMessage {
   revision           String?
   /// Each line labelled by the decision model (label_lines): JSON text, null until labelled.
   lineLabels         String?
+  /// What the checks found in the line as written (contract output_flags): JSON text, null when nothing.
+  flags              String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime
   updatedById        String?

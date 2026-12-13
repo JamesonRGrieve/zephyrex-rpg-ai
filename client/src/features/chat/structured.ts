@@ -6,11 +6,12 @@
  * contract/structured-cases.json with ai_chat/Structured.py:
  * - turnSchema: the JSON schema a chat API is asked for (response_format json_schema);
  * - ItemStream: the streaming answer read as it comes, each item's start, text and end;
- * - structuredRuns: the finished items as messages, one per speaker run, cut at the seat.
+ * - structuredRuns: the finished items as messages, one per speaker run, every item kept and what it does flagged.
  */
 import { PLAYER_LINES, STRUCTURED } from '~/contract';
 import { type Manner, type PlayerLine, formatPlayerLines } from './playerLines';
-import { echoOf, instructionEcho, replayOf, rollEcho, seatCut, unmarked } from './voiceGuard';
+import { type OutputFlag, seatSpans, withFlag } from './outputFlags';
+import { echoOf, instructionEcho, replayOf, rollEcho, unmarked } from './voiceGuard';
 
 export type ItemKind = (typeof STRUCTURED.kinds)[number];
 
@@ -232,18 +233,22 @@ export interface Run {
   speaker_id: string | null;
   speaker_name: string | null;
   lines: PlayerLine[];
+  /** What the checks found in the run's items (outputFlags.ts), null when nothing. */
+  flags?: OutputFlag[] | null;
 }
 
 /**
- * The finished items as messages, one per run of the same speaker, cut at the first item in the
- * seat's name; narrate items are the narrator's. A speaker no person matches keeps their name, for
- * the caller to make them a person (ensure_person).
+ * The finished items as messages, one per run of the same speaker, every item kept as written (the operator,
+ * 2026-12-13: nothing a model writes is dropped, cut or rewritten on its own); narrate items are the narrator's. What
+ * the checks find in an item (an echo, the table's words, the seat's own doing) is a flag on its run, never a cut;
+ * `cut` is always false. A speaker no person matches keeps their name, for the caller to make them a person.
  */
 export function structuredRuns(
   items: readonly PartialItem[],
   people: readonly { id: string; name: string; aliases?: readonly string[] }[],
   seatName: string,
   latest = '',
+  retold: ReadonlySet<string> = new Set(),
 ): { runs: Run[]; cut: boolean } {
   const runs: Run[] = [];
   for (const item of items) {
@@ -259,17 +264,16 @@ export function structuredRuns(
       Object.assign(fields, { kind: 'say', speaker: (tagged[1] ?? '').trim(), target: (tagged[2] ?? '').trim() });
     }
     const kind = fields.kind;
-    // A beat that only echoes the person's own latest line is no answer to it (the operator's play-test), nor one that
-    // repeats a roll line (rollEcho).
-    if (
-      whole === '' ||
-      instructionEcho(whole) ||
-      rollEcho(whole) ||
-      (kind !== 'say' && latest !== '' && echoOf(whole, latest))
-    )
-      continue;
+    if (whole === '') continue;
+    // A beat that only echoes the person's own latest line, repeats the prompt's instructions or the table's roll
+    // line: kept, flagged.
+    let found: OutputFlag[] | null = null;
+    found = withFlag(found, 'instruction_echo', instructionEcho(whole) ? [whole] : [], seatName);
+    found = withFlag(found, 'table_line', rollEcho(whole) ? [whole] : [], seatName);
+    const echoed = (kind !== 'say' && latest !== '' && echoOf(whole, latest)) || retold.has(item.text);
+    found = withFlag(found, 'retold', echoed ? [whole] : [], seatName);
     const said = kind === 'narrate' ? null : (fields.speaker ?? '').trim() || null;
-    if (said !== null && seatName !== '' && same(said, seatName)) return { runs, cut: true };
+    if (said !== null && seatName !== '' && same(said, seatName)) found = withFlag(found, 'seat_acted', [whole], seatName);
     // Nor anyone else's line that tells what the seat does ("Fennick Quill slides off the bar ..." credited to the
     // landlady, and Corin's "Fennick Quill looks up at Corin Ashvale. 'We need ...'": scen190, 2026-12-12). The seat's
     // name then a lowercase word: "Fennick Quill, look at this" is spoken to them.
@@ -278,11 +282,11 @@ export function structuredRuns(
     const seat = seatName.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
     const mine = kind === 'say' ? '' : "(?:['\u2019]s)?";
     const ownName = new RegExp(`^(?:\\s*["'“]?${seat}${mine}\\s+[a-z]|\\s*${seat}\\s*[(:])`, 'u');
-    if (said !== null && seatName !== '' && ownName.test(whole)) return { runs, cut: true };
-    // Narration keeps what happens to the seat and ends at what it would have them do (seatCut).
-    const text = said === null && seatName !== '' ? seatCut(whole, seatName).trim() : whole;
-    const seatCutHere = text !== whole;
-    if (text === '') return { runs, cut: true };
+    if (said !== null && seatName !== '' && !same(said, seatName) && ownName.test(whole))
+      found = withFlag(found, 'seat_acted', [whole], seatName);
+    // Narration that tells what the seat does by choice (seatCut would have cut there): flagged, kept whole.
+    if (said === null && seatName !== '') found = withFlag(found, 'seat_acted', seatSpans(whole, seatName), seatName);
+    const text = whole;
     const person = said === null ? undefined : people.find((one) => called(one, said));
     const speakerId = person?.id ?? null;
     const speakerName = said !== null && person === undefined ? said : null;
@@ -306,8 +310,9 @@ export function structuredRuns(
     };
     const last = runs.at(-1);
     if (last !== undefined && last.speaker_id === speakerId && last.speaker_name === speakerName) last.lines.push(line);
-    else runs.push({ speaker_id: speakerId, speaker_name: speakerName, lines: [line] });
-    if (seatCutHere) return { runs, cut: true };
+    else runs.push({ speaker_id: speakerId, speaker_name: speakerName, lines: [line], flags: null });
+    const run = runs.at(-1) as Run;
+    for (const one of found ?? []) run.flags = withFlag(run.flags ?? null, one.kind, one.spans, seatName);
   }
   return { runs, cut: false };
 }
@@ -323,13 +328,17 @@ export function runText(run: Run, people: readonly { id: string; name: string }[
 }
 
 /**
- * The items that tell something new (the operator, 2026-11-22: "Lots of repetition"): an item that
- * replays the story so far (voiceGuard.ts replayOf; a line said word for word) is dropped before save.
+ * The items' texts that replay the story so far (the operator, 2026-11-22: "Lots of repetition"; voiceGuard.ts
+ * replayOf) or restate a line the turn was told: kept and flagged retold by structuredRuns, never dropped.
  */
-export function freshItems(
+export function retoldTexts(
   items: readonly PartialItem[],
   earlier: readonly string[],
   told: readonly string[] = [],
-): PartialItem[] {
-  return items.filter((item) => replayOf(item.fields.kind === 'say' ? `"${item.text}"` : item.text, earlier, told) === null);
+): Set<string> {
+  return new Set(
+    items
+      .filter((item) => replayOf(item.fields.kind === 'say' ? `"${item.text}"` : item.text, earlier, told) !== null)
+      .map((item) => item.text),
+  );
 }

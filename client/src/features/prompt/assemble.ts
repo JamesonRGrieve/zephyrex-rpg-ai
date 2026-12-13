@@ -43,6 +43,8 @@ import {
 } from '~/contract';
 import type { DepthInsert, LoreResult } from '~/features/lore/activate';
 import { applyRegex, type RegexScript } from '~/features/chat/regex';
+import { companyLines, metaLines } from '~/features/chat/playerLines';
+import { instructionEcho, withoutTableLines } from '~/features/chat/voiceGuard';
 import { hiddenNames, type NamedPerson, shownText } from '~/features/chat/naming';
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
 import { renderStoryString } from './instruct';
@@ -310,7 +312,10 @@ export function frameText(frame: CampaignFrame | null | undefined): string {
     weights.length === 0 ? '' : `Weight of play: ${weights.join(', ')}.`,
     frame.structure != null && frame.structure in structures ? `Structure: ${structures[frame.structure]}.` : '',
     truths.length === 0 ? '' : `Setting truths:\n${truths.map((truth) => `- ${truth}`).join('\n')}`,
-    frame.resolution_mode != null && modes.includes(frame.resolution_mode) ? `Resolution: ${frame.resolution_mode}.` : '',
+    // The mode said with what it means (contract campaign.resolution_rules; Prompt.py's twin).
+    frame.resolution_mode != null && modes.includes(frame.resolution_mode)
+      ? `Resolution: ${frame.resolution_mode}. ${(CAMPAIGN.resolution_rules as Record<string, string>)[frame.resolution_mode]}`
+      : '',
   ].filter((line) => line !== '');
   // Mechanics are never invented by a model (the operator, 2026-11-21): rolls go to the table or the VTT.
   return lines.length === 0 ? '' : [CAMPAIGN.heading, ...lines, CAMPAIGN.mechanics_rule].join('\n');
@@ -752,6 +757,18 @@ export function forbidText(forbid: PromptInput['forbid']): string {
   return PROMPT.forbid_prompt.replaceAll('{{names}}', forbid.names.join(', ')).replaceAll('{{span}}', forbid.span.trim());
 }
 
+
+/** The latest roll result since the person's latest line (a roll line that says what it rolled, not the stakes said
+ * before it), or null. Twin of Prompt.py's _round_roll. */
+function roundRoll(history: readonly PromptTurn[], story: ReadonlySet<string>): string | null {
+  for (const turn of [...history].reverse()) {
+    if (!story.has(turn.channel) || turn.x_carded === true || turn.hidden === true) continue;
+    if (turn.role === 'user') return null;
+    const content = turn.content.trim();
+    if (turn.channel === 'roll' && /\brolled \d+\b/i.test(content)) return content;
+  }
+  return null;
+}
 export function assemblePrompt(input: PromptInput): AssembledPrompt {
   const narrating = input.mode === 'narrate';
   // Narrating (A20), the GM speaks: no character is the speaker, and every character is named.
@@ -979,10 +996,24 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   const newest = [...input.history]
     .reverse()
     .find((turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true);
+  // Else the person's act is done and the narrator tells what comes of it (contract prompt.$act_told), else every
+  // speaker after a roll this round is held to it (prompt.$roll_stands). Prompt.py's twin.
+  const rolled = roundRoll(input.history, story);
   const told =
     narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
       ? PROMPT.roll_told.replaceAll('{{roll}}', newest.content.trim())
-      : '';
+      : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''
+        ? (new RegExp(PROMPT.attempt_words, 'i').test(newest.content)
+            ? PROMPT.act_tried
+            : input.frame?.resolution_mode === 'mechanical' || input.frame?.resolution_mode === 'hybrid'
+              ? PROMPT.act_told_ruled
+              : PROMPT.act_done
+          )
+            .replaceAll('{{name}}', userName)
+            .replaceAll('{{line}}', newest.content.split(/\s+/).filter(Boolean).join(' '))
+        : rolled !== null
+          ? PROMPT.roll_stands.replaceAll('{{roll}}', rolled)
+          : '';
   const instructions = [posted, told].filter((part) => part !== '').join('\n\n');
   // "Start reply with" (audit gap 3): the reply's opening, as the last message (not when continuing).
   const prefill = mode === 'continue' ? '' : fill(prefillOf(input.layout));
@@ -994,9 +1025,21 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     ...(prefill === '' ? [] : [{ role: 'assistant' as const, content: prefill }]),
   ].map(sighted);
   // An X-carded turn (A25) stays in the chat but out of what the model reads.
-  const storyTurns = input.history.filter(
-    (turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true,
-  );
+  // The table's own words in a story line, a model's out-of-character note, a copied company line or a line that only
+  // repeats an instruction are never read back as story (Prompt.py's _story_only): each stays on the saved line,
+  // flagged there; old lines taught the narrator the roll's form, and it wrote a made-up attack roll as its own lines.
+  const storyTurns = input.history
+    .filter((turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true)
+    .flatMap((turn) => {
+      if ((turn.role !== 'narrator' && turn.role !== 'character') || turn.channel === 'roll') return [turn];
+      const noise = new Set([...metaLines(turn.content), ...companyLines(turn.content)]);
+      const content = withoutTableLines(turn.content)
+        .split('\n')
+        .filter((line) => !noise.has(line.trim()) && !(line.trim() !== '' && instructionEcho(line)))
+        .join('\n')
+        .trim();
+      return content === '' ? [] : [{ ...turn, content }];
+    });
   // Prompt-only regex scripts (A33) rewrite what the model reads, by each turn's depth (0 = newest).
   const history = storyTurns
     .map((turn, index) => {
@@ -1036,7 +1079,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   // Continuing: the last message is the one being carried on, so it comes after the instructions.
   const last = placed.at(-1);
   if (mode === 'continue' && last !== undefined && last.role === 'assistant') {
-    return { messages: [system, ...placed.slice(0, -1), ...after, last], dropped: kept, ...withVariables };
+    return { messages: [system, ...closed(placed.slice(0, -1), after), last], dropped: kept, ...withVariables };
   }
   // A group or narrated turn whose history ends on the speaker's own line gets SillyTavern's group nudge, so there is a
   // turn to answer (Prompt.py's twin; run104's brakka-narrative, chat 5b02e049: it looped on "Unknown." for 60k tokens).
@@ -1049,7 +1092,27 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
         ...tail,
       ]
     : after;
-  return { messages: [system, ...placed, ...nudged], dropped: kept, ...withVariables };
+  return { messages: [system, ...closed(placed, nudged)], dropped: kept, ...withVariables };
+}
+
+/**
+ * The history with the closing instructions said inside the person's turn (contract prompt.$closing; Prompt.py's
+ * _closed). The story model's template wraps a system message in place, so a closing system message put the reply
+ * after [/SYSTEM_PROMPT] instead of after [/INST]. History lines (a roll's own line) stay where they are.
+ */
+function closed(placed: readonly ModelMessage[], after: readonly ModelMessage[]): ModelMessage[] {
+  const said = after
+    .filter((message) => message.role === 'system')
+    .map((message) => message.content.trim())
+    .filter((content) => content !== '');
+  const rest = after.filter((message) => message.role !== 'system');
+  if (said.length === 0) return [...placed, ...rest];
+  const closing = PROMPT.closing.replaceAll('{{instructions}}', said.join('\n\n'));
+  const last = placed.at(-1);
+  if (last !== undefined && last.role === 'user') {
+    return [...placed.slice(0, -1), { ...last, content: `${last.content}\n\n${closing}` }, ...rest];
+  }
+  return [...placed, { role: 'user', content: closing }, ...rest];
 }
 
 /**

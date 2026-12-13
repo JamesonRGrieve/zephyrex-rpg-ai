@@ -240,3 +240,22 @@ def test_a_line_asking_for_a_roll_never_enters_the_story() -> None:
     from zephyrex.extensions.ai_chat.PlayerLines import without_meta_notes
 
     assert without_meta_notes("The blade bites deep.\nI need to roll for this attack.") == "The blade bites deep."
+
+
+def test_a_reply_line_in_an_assistants_voice_is_kept_and_found() -> None:
+    # The operator, 2026-12-13: nothing a model writes is dropped on its own. Run100's pell (chat 8a8a8ef6): the lines in
+    # an assistant's voice stay in the saved reply, found for its flag (stepped_out), and out of what the story model
+    # reads (Prompt.py's _story_only).
+    from zephyrex.extensions.ai_chat.PlayerLines import meta_lines, story_form
+
+    reply = (
+        "The riverman's cudgel cracks against the constable's shoulder.\n"
+        "I'll continue with the next turn. Let me know what you'd like to do!\n"
+        "Narrator: The rain keeps on."
+    )
+    assert story_form(reply) == (
+        "The riverman's cudgel cracks against the constable's shoulder.\n"
+        "I'll continue with the next turn. Let me know what you'd like to do!\n"
+        "The rain keeps on."
+    )
+    assert meta_lines(story_form(reply)) == ["I'll continue with the next turn. Let me know what you'd like to do!"]

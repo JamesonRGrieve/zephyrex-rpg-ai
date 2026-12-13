@@ -57,9 +57,9 @@
       "line": "Wren and Tessaly found the purged log; the hymn on Deck C has gone silent"
     },
     {
-      "name": "quotes, a lead-in line break and a dash go",
+      "name": "quotes and a lead-in line break go; a dash is kept as written",
       "text": "\n\"Wren found the log—the hymn has stopped.\"\nMore words.",
-      "line": "Wren found the log, the hymn has stopped."
+      "line": "Wren found the log—the hymn has stopped."
     },
     {
       "name": "too long: cut at a word, with an ellipsis",

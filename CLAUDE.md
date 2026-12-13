@@ -29,6 +29,9 @@ docs/       SUITE.md, DESIGN.md
   `GET /v1/extension` lists the extension that serves it.
 - **UI follows the shared standard:** zephyrex design tokens, shadcn, lucide, and a Storybook
   story with a `play` test per component, as in 16 Worldviews, Zephyreader and Chronos.
+- **Prompts prevent faults; nothing hides them** (`docs/TESTING.md` section 0): no silent drop, cut or rewrite
+  of model output. A fault is fixed in its prompt, refined by one-shots against the real model, then a one-shot
+  matrix from transcripts, then the in-game matrix.
 - **Live play testing follows `docs/TESTING.md`:** the full matrix every run, never a subset; checks read the wiki
   and VTT, never the app's own guards; every transcript audited in full by Sonnet subagents (the
   `transcript-auditor` agent), and every finding investigated to its cause before the run counts.

@@ -10,8 +10,8 @@ import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Structured import (  # type: ignore[import-not-found]
     ItemStream,
-    fresh_items,
     partial_items,
+    retold_texts,
     run_text,
     structured_runs,
     turn_schema,
@@ -47,23 +47,24 @@ def test_the_runs() -> None:
     assert [run_text(run, CASES["people"]) for run in result["runs"]] == CASES["text_cases"]
 
 
-def test_a_retold_item_is_dropped() -> None:
+def test_a_retold_item_is_found() -> None:
     whole = CASES["partial_cases"][1]["items"]
-    assert fresh_items(whole, CASES["fresh_case"]["earlier"]) == [whole[index] for index in CASES["fresh_case"]["kept"]]
+    case = CASES["retold_case"]
+    assert retold_texts(whole, case["earlier"]) == {whole[index]["text"] for index in case["retold"]}
 
 
-def test_an_item_restating_what_the_turn_was_told_is_dropped() -> None:
+def test_an_item_restating_what_the_turn_was_told_is_found() -> None:
     # Run100's chaos-corin, chat c4db49d3: the landlady's cast line came back as her speech, and a hold the VTT told as
     # a character's own line.
     said = {"text": "Barrel-armed landlady with a cudgel under the bar.", "fields": {"kind": "say"}}
     held = {"text": "_Sister Maelis Varn holds._", "fields": {"kind": "do"}}
     new = {"text": "Mags Thornbury slams her cudgel on the bar.", "fields": {"kind": "do"}}
     told = ["Sister Maelis Varn holds.", "Barrel-armed landlady with a cudgel under the bar."]
-    assert fresh_items([said, held, new], [], told) == [new]
+    assert retold_texts([said, held, new], [], told) == {said["text"], held["text"]}
 
 
 @pytest.mark.parametrize("case", CASES["guard_cases"], ids=[case["name"] for case in CASES["guard_cases"]])
-def test_echoes_and_the_seat_are_kept_out(case: dict[str, Any]) -> None:
+def test_echoes_and_the_seat_are_kept_and_flagged(case: dict[str, Any]) -> None:
     result = structured_runs(case["items"], CASES["people"], CASES["seat"], case["latest"])
     assert result == {"runs": case["runs"], "cut": case["cut"]}
 

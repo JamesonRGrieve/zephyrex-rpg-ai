@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.VoiceGuard import plain_dashes  # type: ignore[import-not-found]
 
 STATUS_LINE: dict[str, Any] = CONTRACT["status_line"]
 
@@ -28,10 +27,10 @@ def status_messages(summary: str, lines: Sequence[str]) -> list[dict[str, str]]:
 
 
 def status_clean(text: str) -> str:
-    """The model's answer as a status line: its first line, unquoted, without dashes, at most the limit."""
+    """The model's answer as a status line: its first line, unquoted, at most the limit."""
     first = next((line for line in text.split("\n") if line.strip()), "").strip()
     unquoted = re.sub(r"^[\"“'‘]+|[\"”'’]+$", "", first).strip()  # noqa: RUF001
-    plain = re.sub(r"\s+", " ", plain_dashes(unquoted))
+    plain = re.sub(r"\s+", " ", unquoted)
     limit = int(STATUS_LINE["characters"])
     if len(plain) <= limit:
         return plain

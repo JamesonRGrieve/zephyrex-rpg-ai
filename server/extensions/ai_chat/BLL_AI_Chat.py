@@ -154,6 +154,14 @@ from zephyrex.extensions.ai_chat.NpcAuthor import (  # type: ignore[import-not-f
     npc_writing,
     speaking_figures,
 )
+from zephyrex.extensions.ai_chat.OutputFlags import (  # type: ignore[import-not-found]
+    carried,
+    checked_flags,
+    merged,
+    table_lines,
+    with_flag,
+)
+from zephyrex.extensions.ai_chat.OutputFlags import found as checks_found  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import (  # type: ignore[import-not-found]
     one_line,
     party_briefing,
@@ -167,9 +175,11 @@ from zephyrex.extensions.ai_chat.Play import (  # type: ignore[import-not-found]
 )
 from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
     PLAYER_LINES,
+    company_lines,
     location_line,
+    meta_lines,
     parse_player_lines,
-    story_reply,
+    story_form,
     strip_markup,
 )
 from zephyrex.extensions.ai_chat.Prompt import (  # type: ignore[import-not-found]
@@ -242,8 +252,8 @@ from zephyrex.extensions.ai_chat.StoryChecks import theft_notes  # type: ignore[
 from zephyrex.extensions.ai_chat.Structured import (  # type: ignore[import-not-found]
     STRUCTURED,
     ItemStream,
-    fresh_items,
     partial_items,
+    retold_texts,
     run_text,
     structured_runs,
     turn_schema,
@@ -272,12 +282,8 @@ from zephyrex.extensions.ai_chat.TurnDecision import (  # type: ignore[import-no
 from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
     VOICE_GUARD,
     paragraph_cut,
-    plain_dashes,
-    seat_cut,
+    repeat_cut,
     seat_hits,
-    voice_seat_cut,
-    without_instruction_lines,
-    without_table_lines,
 )
 from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
     activate_scene,
@@ -363,8 +369,6 @@ MAX_BOOKS: int = LIMITS["lorebooks_per_chat"]
 LORE: dict[str, Any] = CONTRACT["lore"]
 LORE_SETTING_RANGES = {"scan_depth", "token_budget", "recursion_steps"}
 UPSTREAM_TIMEOUT_SECONDS = 120.0
-#: The formatter's reason when every item of a reply retold the story (fresh_items): none of it is saved.
-RETOLD = "it only retold the story"
 
 
 #: Who has been asked about arriving on which scene, by "chat:scene:person" (the operator, 2026-12-08), shared by every
@@ -955,16 +959,6 @@ async def store_picture(model_registry: Any, requester_id: str, name: str, image
     return str(asset.id)
 
 
-def structured_retry(body: Mapping[str, Any], seat_name: str) -> dict[str, Any]:
-    """A structured request asked once more after an answer with nothing to keep: its retry note just
-    before the person's last line."""
-    note = {"role": "system", "content": str(STRUCTURED["retry"]).replace("{{seat_name}}", seat_name or "the player")}
-    messages = list(body.get("messages") or [])
-    last = max((index for index, message in enumerate(messages) if message.get("role") == "user"), default=-1)
-    messages = [*messages, note] if last == -1 else [*messages[:last], note, *messages[last:]]
-    return {**body, "messages": messages}
-
-
 def decide_model(row: Any, purpose: str) -> str:
     """The model a decision of ``purpose`` asks: the decide endpoint's own map (its traits' purpose_models, by purpose)
     or its model. The operator, 2026-12-04, via Self Hosted AI: families switch to strands-e2b one at a time behind a
@@ -1236,6 +1230,9 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
     line_labels: list[dict[str, Any]] | None = Field(
         None, description="Each line labelled by the decision model: kind, actor, target, manner, icon (label_lines)"
     )
+    flags: list[dict[str, Any]] | None = Field(
+        None, description="What the checks found in a model's line, kept as written: [{kind, note, spans}] (output_flags)"
+    )
 
     table_comment: ClassVar[str] = "Zephyrex RPG AI chat messages"
 
@@ -1251,6 +1248,12 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
         images: list[str] = Field(default_factory=list)
         revision: dict[str, Any] | None = None
         generated: bool = False
+        flags: list[dict[str, Any]] | None = None
+
+        @field_validator("flags")
+        @classmethod
+        def _checked_flags(cls, value: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+            return checked_flags(value)
 
         @field_validator("images")
         @classmethod
@@ -1276,6 +1279,13 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
         bookmarked: bool | None = None
         x_carded: bool | None = None
         hidden: bool | None = None
+        # A flag dismissed by the person (StoryFlag): the rest, or null.
+        flags: list[dict[str, Any]] | None = None
+
+        @field_validator("flags")
+        @classmethod
+        def _checked_flags(cls, value: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+            return checked_flags(value)
 
     class Search(ApplicationModel.Search):
         chat_id: StringSearchModel | None = None
@@ -1294,23 +1304,23 @@ class ChatMessageManager(AbstractBLLManager[ChatMessageModel], RouterMixin):
             },
         )
 
-    def _story_only(self, role: str | None, channel: str | None, swipes: Any) -> Any:
-        """The store's one rule for the story (the operator, 2026-12-13: these mistakes must be impossible, not caught
-        path by path): a character's or narrator's story line never holds the table's words. The roll mark is taken
-        off and a line that only repeats a roll, its outcomes or a hold is dropped; a swipe that is nothing else is
-        refused, never saved under someone's name. The roll channel itself is the table's and is left as it is."""
+    def _story_flags(self, role: str | None, channel: str | None, swipes: Any, flags: Any) -> Any:
+        """The store's rule for the story (the operator, 2026-12-13: these mistakes must be impossible, not caught path
+        by path), kept as written (the operator, 2026-12-13: nothing a model writes is rewritten on its own): a
+        character's or narrator's story line that holds the table's words (a roll, its outcomes, a hold) is flagged,
+        and the story model never reads them (Prompt.py's _story_only). The roll channel itself is the table's."""
         if role not in ("character", "narrator") or channel not in PROMPT["story_channels"] or channel == "roll":
-            return swipes
-        if not isinstance(swipes, list):
-            return swipes
-        kept = [without_table_lines(str(one)) for one in swipes]
-        if any(not one for one, given in zip(kept, swipes, strict=True) if str(given).strip()):
-            raise self._invalid("swipes", "A story line can't be only the table's roll or outcome line")
-        return kept
+            return flags
+        if not isinstance(swipes, list) or not swipes:
+            return flags
+        shown = str(swipes[0])
+        return with_flag(flags, "table_line", table_lines(shown))
 
     def create(self, **kwargs: Any) -> Any:
         kwargs.setdefault("channel", "ic")
-        kwargs["swipes"] = self._story_only(kwargs.get("role"), kwargs["channel"], kwargs.get("swipes"))
+        kwargs["flags"] = self._story_flags(
+            kwargs.get("role"), kwargs["channel"], kwargs.get("swipes"), kwargs.get("flags")
+        )
         kwargs.setdefault("swipe_index", 0)
         kwargs.setdefault("bookmarked", False)
         kwargs.setdefault("images", [])
@@ -1335,10 +1345,6 @@ class ChatMessageManager(AbstractBLLManager[ChatMessageModel], RouterMixin):
 
     def update(self, id: str, **kwargs: Any) -> Any:
         current = self.get(id=id)
-        if kwargs.get("swipes") is not None:
-            kwargs["swipes"] = self._story_only(
-                kwargs.get("role") or current.role, kwargs.get("channel") or current.channel, kwargs["swipes"]
-            )
         swipes: list[str] = kwargs["swipes"] if kwargs.get("swipes") is not None else (current.swipes or [])
         index: int = kwargs["swipe_index"] if kwargs.get("swipe_index") is not None else (current.swipe_index or 0)
         if index >= len(swipes):
@@ -3257,7 +3263,7 @@ def credited_runs(
     weight..." left as narration; "The ferry bumps..." kept as Old Hesk's), so its actions are tagged and the
     world is narration; one with nothing to move is saved as it is. "To you" is the seat's character (``seat``)."""
     _thinking, reply = split_reasoning(text)
-    told = without_instruction_lines(story_reply(reply))
+    told = story_form(reply)
     # Markdown the story model wrapped its lines in (live run, 2026-11-24, multi_actor off: "`Old Hesk:` *He
     # finally lifts his gaze…* \"Seen…\"" saved as it was): the marks come off, and such a reply is always made
     # runs, so its actions become action lines like any other's.
@@ -3268,13 +3274,16 @@ def credited_runs(
     runs: list[dict[str, Any]] = []
     retargeted = False
     for item in items:
-        # A line in a credited form for someone who isn't here ("Orrin Halloway (to Mira Kettle): ...") is
-        # theirs, not the turn's: cut.
+        # A line in a credited form for someone who isn't here ("Orrin Halloway (to Mira Kettle): ...") is not theirs to
+        # say here, and one credited to another when each speaks on their own turn (not ``split``) is not made theirs:
+        # each is kept as the turn's own text, flagged (the operator, 2026-12-13: nothing is cut on its own).
+        stray: tuple[str, str] | None = None
         if not item.get("speaker_id") and _CREDITED.match(str(item.get("text") or "")):
-            continue
+            stray = ("absent_speaker", str(item.get("text") or ""))
         speaker = str(item["speaker_id"]) if item.get("speaker_id") else own
         if speaker is not None and speaker != own and (not split or speaker not in names):
-            continue
+            stray = ("voice_others" if speaker in names else "absent_speaker", str(item.get("text") or ""))
+            speaker = own
         to_you = str(item.get("target_name") or "").strip().lower() == "you"
         retargeted = retargeted or bool(to_you and seat)
         line = {
@@ -3288,14 +3297,21 @@ def credited_runs(
         if runs and runs[-1]["speaker_id"] == speaker:
             runs[-1]["lines"].append(line)
         else:
-            runs.append({"speaker_id": speaker, "speaker_name": names.get(speaker or ""), "lines": [line]})
+            runs.append(
+                {"speaker_id": speaker, "speaker_name": names.get(speaker or ""), "lines": [line], "flags": None}
+            )
+        if stray is not None:
+            runs[-1]["flags"] = with_flag(runs[-1]["flags"], stray[0], [stray[1]])
     kept = [run for run in runs if any(str(line["text"]).strip() for line in run["lines"])]
     if not kept:
         return []
     # Every action an action line of its actor's, in present tense (ActionLines.py); a reply with nothing to move
     # is saved as it is.
     fixed, moved = action_lines(kept, people)
-    return fixed if plain != told or credits_others or moved or retargeted else []
+    found_flags = carried(kept)
+    if fixed and found_flags:
+        fixed[0] = {**fixed[0], "flags": merged(fixed[0].get("flags"), found_flags)}
+    return fixed if plain != told or credits_others or moved or retargeted or found_flags else []
 
 
 def shown_text(message: Any) -> str:
@@ -5648,7 +5664,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             else {}
         )
         # The banner's place is the server's (on a scene change only): none is kept from the reply.
-        prose = without_instruction_lines(story_reply(prose))
+        prose = story_form(prose)
         # Who each present person is, in a line, so the formatter credits by pronoun and addressee.
         known = {
             str(entity["id"]): entity for entity in context["world"] if entity.get("kind") in ("person", "pc", "npc")
@@ -5758,18 +5774,22 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # (build60's live run, 2026-11-24, chat d219ba90: Delphine Halloway's words saved as Bram Holloway's),
             # and aimed at whom the prose says, else at the seat, whose line the reply answers.
             items = grounded(items, prose, described, seat_name)
-            # Nothing retold, as in a structured turn (_save_structured's fresh_items): build96's Tavern Start saved the
-            # narrator re-telling Fennick's own lines and the opening's beats word for word.
-            items = fresh_items(
+            # What it retells is kept and flagged, as in a structured turn (_save_structured; build96's Tavern Start: the
+            # narrator re-telling Fennick's own lines and the opening's beats word for word).
+            retold = retold_texts(
                 items, as_seen(context, [str(turn["content"]) for turn in story_turns]), told_lines(context)
             )
-            if not items:
-                return {"reformatted": False, "reason": RETOLD, "runs": [], "cut": False}
-            result = structured_runs(items, people, seat_name, "", context.get("seat_kept") or ())
+            result = structured_runs(items, people, seat_name, "", context.get("seat_kept") or (), retold)
             # Every present person's action is their action line, present tense, by construction (the operator,
             # 2026-11-24: "HOW THE FUCK ARE WE STILL NOT TAGGING ACTIONS?"): what the formatter left as narration is
             # named for its second try, and moved in any case.
+            found_flags = carried(result["runs"])
             normalised, wrong = action_lines(result["runs"], described)
+            if normalised and found_flags:
+                normalised[0] = {
+                    **normalised[0],
+                    "flags": merged(normalised[0].get("flags"), found_flags, seat=seat_name),
+                }
             result = {**result, "runs": normalised}
             if wrong and attempt == 1:
                 note = str(REFORMAT["action_note"]).replace("{{sentences}}", " | ".join(wrong))
@@ -6739,25 +6759,36 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     ) -> AsyncIterator[str]:
         """A structured turn saved, one message per speaker run: someone unnamed becomes a person of the
         campaign first (ensure_person; the operator, 2026-11-21), then the person and saved frames."""
-        # Nothing retold (the operator, 2026-11-22: "Lots of repetition"): a replayed item is dropped.
+        # What it retells (the operator, 2026-11-22: "Lots of repetition") is kept and flagged retold.
         story = set(PROMPT["story_channels"])
         earlier = [
             str(turn["content"])
             for turn in context["history"]
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
-        within = partial_items(items.text)[: int(VOICE_GUARD["runaway"]["max_items"])]
+        every = partial_items(items.text)
+        within = every[: int(VOICE_GUARD["runaway"]["max_items"])]
         result = structured_runs(
-            fresh_items(within, as_seen(context, earlier), told_lines(context)),
+            within,
             people,
             seat_name,
             latest,
             context.get("seat_kept") or (),
+            retold_texts(within, as_seen(context, earlier), told_lines(context)),
         )
+        # A runaway list is stopped at max_items (the stream's guard); what it went on to repeat is said on the last run.
+        if len(every) > len(within) and result["runs"]:
+            last = result["runs"][-1]
+            last["flags"] = with_flag(last.get("flags"), "repeated", [str(every[len(within)]["text"])], seat_name)
         if asked.mode != "narrate":
-            # A voice writes for itself alone (the operator: no character writes for the others).
-            result = {**result, "runs": [run for run in result["runs"] if run["speaker_id"] == context["speaker_id"]]}
-        async for piece in self._save_runs(asked, context, result["runs"], people, outcome):
+            # A voice writes for itself alone (the operator: no character writes for the others): another's lines are
+            # kept, on their own runs, and flagged.
+            for run in result["runs"]:
+                if run["speaker_id"] != context["speaker_id"]:
+                    run["flags"] = with_flag(
+                        run.get("flags"), "voice_others", [str(line["text"]) for line in run["lines"]], seat_name
+                    )
+        async for piece in self._save_runs(asked, context, result["runs"], people, outcome, "", seat_name):
             yield piece
 
     def _saved_under(self, chat_id: Any, asked: GenerateRequest) -> str | None:
@@ -6803,31 +6834,34 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         return frozenset(cleared)
 
     def _save_plain(self, asked: GenerateRequest, context: dict[str, Any], text: str, seat_name: str) -> str | None:
-        """A plain reply saved as one line under the turn's leaf (the narrator's, or the speaker's), cut where
-        it would have the seat act (seat_cut), then `saved {messages}` as a structured turn's. None when the cut
-        leaves nothing: an empty `saved` told the page the turn was kept, so it neither wrote it again nor kept
-        it, and the reply vanished (prod, Konnor's chat ca46ae31, 2026-11-25: no narrator reply saved in a whole
-        session of the seat's own actions). With no `saved`, the page asks again with that opening forbidden."""
+        """A plain reply saved as one line under the turn's leaf (the narrator's, or the speaker's), as the model wrote
+        it, with what the checks found kept beside it (OutputFlags; the operator, 2026-12-13: nothing a model writes is
+        dropped, cut or rewritten on its own), then `saved {messages}` as a structured turn's. None only for an empty
+        reply: there is nothing to keep, and the page asks once more."""
         narrating = asked.mode == "narrate" or context.get("speaker_id") is None
         thinking, reply = split_reasoning(text)
+        flags: Any = None
         if not narrating:
             # A voice's reply is its own words, never the narrator's (the build87 suite, chat 23783e70, line a215319b:
-            # Garrow Blackthorn's turn came back "Narrator: [Screen: Cogitator] SUCCESS: Turn Undead ..." and was saved
-            # as their line). It ends where a line in the narrator's name begins; with nothing before it, no reply.
-            # Cut before story_reply, which takes the narrator's label off every line (79c4658) and with it the mark.
+            # Garrow Blackthorn's turn came back "Narrator: [Screen: Cogitator] SUCCESS: Turn Undead ..."): flagged.
+            # Found before story_form, which takes the narrator's label off every line (79c4658) and with it the mark.
             label = re.search(rf"^\s*{re.escape(PLAYER_LINES['narrator'])}:", reply, flags=re.MULTILINE | re.IGNORECASE)
-            reply = reply[: label.start()] if label is not None else reply
-        # No banner (the server's, on a scene change only), no code fence (the operator, 2026-11-24), and no narrator's
-        # label (the build80 suite, chat dc2c5286: "Narrator: The half-orc's roar..." saved with it).
-        reply = without_instruction_lines(story_reply(reply))
-        cleared = context.get("seat_kept") or ()
-        kept = seat_cut(reply, seat_name, cleared).strip() if narrating and seat_name else reply.strip()
-        # A voice's reply ends where it would speak or act as the seat (VoiceGuard.voice_seat_cut; scen191).
-        if not narrating and seat_name:
-            kept = voice_seat_cut(kept, seat_name).strip()
+            if label is not None:
+                flags = with_flag(flags, "voice_narrated", [reply[label.start() :]], seat_name)
+        # The reply's own form read (a banner, a code fence and the narrator's `Narrator:` label are the protocol's, not
+        # the story's words: the build80 suite, chat dc2c5286); what it says is kept whole.
+        kept = story_form(reply).strip()
         if not kept:
             return None
-        whole = plain_dashes(f"<think>{thinking}</think>{kept}" if thinking else kept)
+        flags = with_flag(flags, "stepped_out", meta_lines(kept), seat_name)
+        flags = with_flag(flags, "retold", company_lines(kept), seat_name)
+        flags = merged(
+            context.pop("turn_flags", None),
+            flags,
+            checks_found(kept, seat_name, context.get("seat_kept") or (), narrating),
+            seat=seat_name,
+        )
+        whole = f"<think>{thinking}</think>{kept}" if thinking else kept
         role = "narrator" if narrating else "character"
         speaker = None if narrating else str(context["speaker_id"])
         created = self._manager(ChatMessageManager).create(
@@ -6840,10 +6874,21 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             speaker_character_id=speaker,
             swipes=[whole],
             generated=True,
+            flags=flags,
         )
         return frame(
             "saved",
-            {"messages": [{"id": str(created.id), "role": role, "speaker_character_id": speaker, "text": whole}]},
+            {
+                "messages": [
+                    {
+                        "id": str(created.id),
+                        "role": role,
+                        "speaker_character_id": speaker,
+                        "text": whole,
+                        "flags": created.flags,
+                    }
+                ]
+            },
         )
 
     async def _save_runs(
@@ -6854,24 +6899,28 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         people: list[dict[str, Any]],
         outcome: dict[str, bool] | None = None,
         thinking: str = "",
+        seat_name: str = "",
     ) -> AsyncIterator[str]:
         """Runs saved as messages under the turn's leaf, one per run (someone unnamed made a person of the
-        campaign first), then `saved {messages}`; the turn's thinking kept on the first."""
+        campaign first), then `saved {messages}`; the turn's thinking kept on the first. Each line's words are kept
+        as written, and what the checks find (the run's own flags, the save-time checks, the turn's: rolled dice or a
+        step out of the story) is kept on the message (OutputFlags)."""
         # A banner is never part of the story's lines (the operator, 2026-11-24: "it should trigger as a result
-        # of the GM transitioning scenes in the vtt only").
+        # of the GM transitioning scenes in the vtt only"): the reply's form is read (story_form), its words kept.
         runs = [
             {**run, "lines": lines}
             for run in runs
             if (
                 lines := [
-                    {**line, "text": story_reply(str(line.get("text") or ""))}
+                    {**line, "text": story_form(str(line.get("text") or ""))}
                     for line in run.get("lines") or []
-                    if story_reply(str(line.get("text") or "")).strip()
+                    if story_form(str(line.get("text") or "")).strip()
                 ]
             )
         ]
         if not runs:
             return
+        turn_flags = context.pop("turn_flags", None)
         chat = context["chat"]
         chats = self._manager(ChatManager)
         messages = self._manager(ChatMessageManager)
@@ -6882,8 +6931,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         made: dict[str, str] = {}
         parent = self._saved_under(chat.id, asked)
         saved: list[dict[str, Any]] = []
-        for index, found in enumerate(runs):
-            run = found
+        for index, given in enumerate(runs):
+            run = given
             name = run["speaker_name"]
             if name is not None:
                 if name.lower() not in made and wiki is not None:
@@ -6902,7 +6951,16 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 # Whoever speaks is in the chat before their line is saved (a message's speaker must be).
                 cast = [*cast, str(run["speaker_id"])]
                 chats.update(chat.id, character_ids=cast)
-            text = plain_dashes(run_text(run, known))
+            text = run_text(run, known)
+            narrated = run["speaker_id"] is None
+            flags = merged(
+                turn_flags if index == 0 else None,
+                run.get("flags"),
+                with_flag(None, "stepped_out", meta_lines(text), seat_name),
+                with_flag(None, "retold", company_lines(text), seat_name),
+                checks_found(text, seat_name, context.get("seat_kept") or (), narrated),
+                seat=seat_name,
+            )
             text = f"{thinking}{text}" if index == 0 and thinking else text
             created = messages.create(
                 chat_id=chat.id,
@@ -6912,6 +6970,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 speaker_character_id=run["speaker_id"],
                 swipes=[text],
                 generated=True,
+                flags=flags,
             )
             parent = str(created.id)
             saved.append(
@@ -6920,6 +6979,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     "role": "narrator" if run["speaker_id"] is None else "character",
                     "speaker_character_id": run["speaker_id"],
                     "text": text,
+                    "flags": created.flags,
                 }
             )
         if outcome is not None:
@@ -7365,6 +7425,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 cut = paragraph_cut(combined)
                 piece = delta if cut < 0 else combined[len(told) : max(cut, len(told))]
                 stopped = cut >= 0
+                if stopped:
+                    # The stop is said on the saved line, never hidden (contract output_flags): the line it repeated,
+                    # or how it went on past the limit.
+                    rest = combined[cut:].strip()
+                    flags["runaway"] = ("repeated" if repeat_cut(combined) == cut else "ran_on", rest)
                 told += piece
                 return [frame("delta", {"text": piece})] if piece else []
 
@@ -7507,55 +7572,33 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     _context["seat_kept"] = await self._seat_kept(
                         _context, told_parts, seat_name, latest, body.generate
                     )
-                # A structured reply's dice are checked before its lines are saved (build87's suite, chat 23783e70: a
-                # narration's "[Screen: Cogitator] SUCCESS: Turn Undead (1d4: 3)" was saved, and only then flagged).
-                rolled_first = (
-                    invented_rolls(str(flags["told"]))
-                    if items is not None
-                    and items.mode == "json"
-                    and body.generate.mode != "table"
-                    and str(flags["told"]).strip()
-                    else []
-                )
-                if items is not None and items.mode == "json" and not rolled_first:
+                # Mechanics are never a model's (Zephyrex RPG's live test, 2026-11-23: "Tam Quickfoot rolls Initiative:
+                # [roll=1d20+6]"; Mechanics.py), and a story turn's voice stays in the story (live run 4): a reply that
+                # rolled dice itself or spoke to the table is saved as written and flagged, never discarded and asked
+                # again (the operator, 2026-12-13: "No content should every be auto discarded"). Checked before the
+                # save, so the flags go on the turn's first line.
+                told_text = str(flags["told"])
+                if flags.get("runaway"):
+                    kind, rest = flags["runaway"]
+                    _context["turn_flags"] = with_flag(_context.get("turn_flags"), kind, [rest], seat_name)
+                if body.generate.mode != "table" and told_text.strip():
+                    rolled = invented_rolls(told_text)
+                    if rolled:
+                        _context["turn_flags"] = with_flag(_context.get("turn_flags"), "rolled_dice", rolled, seat_name)
+                        yield frame("mechanics_problem", {"spans": rolled, "note": "; ".join(rolled)})
+                    voiced = story_voice_problem(told_text)
+                    if voiced is not None:
+                        _context["turn_flags"] = with_flag(
+                            _context.get("turn_flags"), "stepped_out", [told_text], seat_name
+                        )
+                        yield frame("voice_problem", {**voiced, "note": story_voice_note(), "reason": "story_voice"})
+                if items is not None and items.mode == "json":
                     outcome = {"saved": False}
                     async for piece in self._save_structured(
                         body.generate, _context, items, people, seat_name, latest, outcome
                     ):
                         yield piece
-                    if not outcome["saved"]:
-                        # Nothing kept (an echo of the person's line, or the seat acted): asked once more.
-                        await upstream.aclose()
-                        upstream = None
-                        again = asyncio.ensure_future(asked(structured_retry(request["json"], seat_name)))
-                        async for got in heartbeat_wait(again, HEARTBEAT_SECONDS):
-                            if got is None:
-                                yield HEARTBEAT
-                            else:
-                                upstream = got
-                        if upstream.status_code < 400:
-                            retried = ItemStream(people, seat_name)
-                            async for piece in answer(upstream, retried):
-                                yield piece
-                            if retried.mode == "json":
-                                async for piece in self._save_structured(
-                                    body.generate, _context, retried, people, seat_name, latest, outcome
-                                ):
-                                    yield piece
                     flags["saved"] = outcome["saved"]
-                if body.generate.mode != "table" and str(flags["told"]).strip():
-                    # Mechanics are never a model's (Zephyrex RPG's live test, 2026-11-23: "Tam Quickfoot rolls
-                    # Initiative: [roll=1d20+6]"; Mechanics.py): a reply that rolled dice itself is flagged,
-                    # never reformatted or saved, and asked again by the client.
-                    rolled = rolled_first or invented_rolls(str(flags["told"]))
-                    if rolled:
-                        flags["saved"] = True
-                        yield frame("mechanics_problem", {"spans": rolled, "note": "; ".join(rolled)})
-                    # A story turn's voice gone out of the story (live run 4): flagged, not saved, asked again.
-                    voiced = story_voice_problem(str(flags["told"]))
-                    if voiced is not None:
-                        flags["saved"] = True
-                        yield frame("voice_problem", {**voiced, "note": story_voice_note(), "reason": "story_voice"})
                 reformatted: dict[str, Any] | None = None
                 if (
                     not structured
@@ -7576,22 +7619,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             reformatted = got
                             yield frame("reformat", got)
                 if body.generate.mode == "table" and str(flags["told"]).strip():
-                    # The table GM's own voice (the operator, 2026-11-23; TableVoice.py): an answer as someone
-                    # in the story or as an assistant is flagged, never saved, and asked again by the client.
+                    # The table GM's own voice (the operator, 2026-11-23; TableVoice.py): an answer as someone in the
+                    # story or as an assistant is saved as written and flagged.
                     problem = table_voice_problem(str(flags["told"]))
                     if problem is not None:
-                        flags["saved"] = True
+                        _context["turn_flags"] = with_flag(
+                            _context.get("turn_flags"), "table_voice", [str(flags["told"])], seat_name
+                        )
                         yield frame(
                             "voice_problem", {**problem, "note": table_voice_note(problem), "reason": "table_voice"}
                         )
                 # The chat's multi_actor (the operator, 2026-11-24; on by default): one reply may voice several.
                 settings = getattr(_context["chat"], "group_settings", None) or {}
                 multi = settings.get("multi_actor") is not False
-                # A reply that only retold the story is never saved, whole, by the fallback below (run104's pell, chat
-                # da64ce42, 2026-12-06: the narrator's AI-turn tellings were three earlier lines word for word, in a
-                # loop, each saved plain once the formatter had dropped every item as retold): the page asks again with
-                # the retold spans forbidden (ChatView storyWrite, replayOf).
-                retold = reformatted is not None and reformatted.get("reason") == RETOLD
 
                 def unsaved(why: str) -> None:
                     # A reply the server keeps none of is said in the log with why and how it began (the operator's
@@ -7605,20 +7645,32 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         str(flags["told"])[:240],
                     )
 
-                if body.generate.server_save and not flags["saved"] and retold:
-                    unsaved("it only retold the story")
-                elif body.generate.server_save and not flags["saved"] and not str(flags["told"]).strip():
+                if body.generate.server_save and not flags["saved"] and not str(flags["told"]).strip():
                     unsaved("the reply was empty")
-                if body.generate.server_save and not flags["saved"] and not retold and str(flags["told"]).strip():
+                if body.generate.server_save and not flags["saved"] and str(flags["told"]).strip():
                     # An asynchronous turn is saved by the server (the operator, 2026-11-23: "on reconnecting the
                     # result is there"): the reformatted runs, else the reply as one line, in the shape a
                     # structured turn's `saved` has.
                     yield frame("stage", {"stage": "saving"})
                     if reformatted is not None and reformatted.get("reformatted") and reformatted.get("runs"):
-                        # Multi-actor off: a narration keeps only the narrator's own lines.
-                        kept_runs = [run for run in reformatted["runs"] if multi or run.get("speaker_id") is None]
+                        # Multi-actor off (each speaks on their own turn): another's lines in a narration are kept and
+                        # flagged, never dropped.
+                        kept_runs = [
+                            run
+                            if multi or run.get("speaker_id") is None
+                            else {
+                                **run,
+                                "flags": with_flag(
+                                    run.get("flags"),
+                                    "voice_others",
+                                    [str(line["text"]) for line in run["lines"]],
+                                    seat_name,
+                                ),
+                            }
+                            for run in reformatted["runs"]
+                        ]
                         async for piece in self._save_runs(
-                            body.generate, _context, kept_runs, people, None, str(flags["thought"])
+                            body.generate, _context, kept_runs, people, None, str(flags["thought"]), seat_name
                         ):
                             yield piece
                     else:
@@ -7647,7 +7699,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                         )
                         if voiced:
                             async for piece in self._save_runs(
-                                body.generate, _context, voiced, people, None, str(flags["thought"])
+                                body.generate, _context, voiced, people, None, str(flags["thought"]), seat_name
                             ):
                                 yield piece
                         else:

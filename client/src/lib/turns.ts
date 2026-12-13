@@ -18,6 +18,7 @@
 import { ApiError, apiErrorResponse, detachedStreams, type DetachedStreams, localOwner, notFound } from '@zephyrex/lite';
 import type { NextRequest } from 'next/server';
 import { event, type LiteTurn, MODEL_TIMED_OUT, type ReadyReply, readyReply, SSE_HEADERS, timedOut } from '~/lib/generate';
+import type { OutputFlag } from '~/features/chat/outputFlags';
 import { saveLiteTurn } from '~/lib/liteTurnSave';
 
 /** The last frame of a turn that was stopped: the server's own (Turns.py's on_stop). */
@@ -37,7 +38,7 @@ function chatIdOf(value: unknown): string {
 export function turnRoutes(
   streams: DetachedStreams = detachedStreams,
   prepare: (nextRequest: NextRequest) => Promise<ReadyReply> = readyReply,
-  save: (turn: LiteTurn, told: string) => AsyncGenerator<Uint8Array> = saveLiteTurn,
+  save: (turn: LiteTurn, told: string, flags?: OutputFlag[] | null) => AsyncGenerator<Uint8Array> = saveLiteTurn,
 ) {
   async function begin(nextRequest: NextRequest): Promise<Response> {
     try {
@@ -58,9 +59,9 @@ export function turnRoutes(
         async function* run(signal) {
           const upstream = await ready.ask(signal);
           let kept = false;
-          const keep = (told: string) => {
+          const keep = (told: string, flags?: OutputFlag[] | null) => {
             kept = true;
-            return save(ready.turn, told);
+            return save(ready.turn, told, flags);
           };
           try {
             yield* ready.frames(upstream, signal, keep);

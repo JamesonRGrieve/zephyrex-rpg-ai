@@ -11,12 +11,13 @@
  * campaign doesn't know yet is made a person of it (ensureChatPerson), else their line keeps their name.
  */
 import { latestLeaf } from '~/features/chat/branch';
-import { beforeNarratorLine, withoutMetaNotes } from '~/features/chat/playerLines';
+import { type OutputFlag, merged, seatSpans, withFlag } from '~/features/chat/outputFlags';
+import { beforeNarratorLine, metaLines, withoutNarratorLabel } from '~/features/chat/playerLines';
 import { withoutSpeakerPrefix } from '~/features/chat/speakerPrefix';
 import { event, ensureChatPerson, type LiteTurn } from '~/lib/generate';
 import { prisma } from '~/lib/prisma';
 import { chatMessages, chats } from '~/lib/rpgRecords';
-import { narrationParts, saveParts } from '~/lib/saveTurn';
+import { narrationParts, partFlags, saveParts } from '~/lib/saveTurn';
 
 interface SavedLine {
   id: string;
@@ -46,15 +47,24 @@ async function castNow(turn: LiteTurn): Promise<string[]> {
 }
 
 /** The reply's lines saved, then the `saved` frame naming them; nothing when no line could be. */
-export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerator<Uint8Array> {
+export async function* saveLiteTurn(
+  turn: LiteTurn,
+  told: string,
+  given: OutputFlag[] | null = null,
+): AsyncGenerator<Uint8Array> {
   const narrating = turn.mode === 'narrate' || turn.speakerId === null;
   const own = turn.speakerId === null ? undefined : turn.cast.find((one) => one.id === turn.speakerId);
-  // A voice's reply ends where a line in the narrator's name begins, cut first, as the server's _save_plain does; then a
-  // story reply loses any model's note and any line in an assistant's own voice, as the server's story_reply does (run100's
-  // pell: "I'll continue with the next turn. Let me know what you'd like to do!" saved as the narrator's). The table GM's
-  // answer is out of the story and kept whole. With nothing left, nothing is saved and no `saved` is said.
-  const voiced = turn.mode === 'table' ? told : withoutMetaNotes(narrating ? told : beforeNarratorLine(told));
+  // Kept as written, as the server's _save_plain keeps it (the operator, 2026-12-13: nothing is dropped, cut or rewritten
+  // on its own): a voice's lines in the narrator's name are flagged voice_narrated, a model's note or an assistant's
+  // aside (run100's pell: "I'll continue with the next turn. Let me know what you'd like to do!") stepped_out.
+  const voiced = told;
   if (voiced.trim() === '') return;
+  const before = narrating || turn.mode === 'table' ? told : beforeNarratorLine(told);
+  let turnFlags: OutputFlag[] | null = given;
+  if (turn.mode !== 'table') {
+    turnFlags = withFlag(turnFlags, 'voice_narrated', [told.slice(before.length)], turn.seatName);
+    turnFlags = withFlag(turnFlags, 'stepped_out', metaLines(told), turn.seatName);
+  }
   // The table GM's answer is the GM's, one line on the gm channel (the server's _save_plain), never split among the cast.
   const parts =
     turn.mode === 'table'
@@ -67,7 +77,7 @@ export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerato
             turn.naming,
             !turn.multiActor,
           )
-        : [{ speaker_id: turn.speakerId, text: withoutSpeakerPrefix(voiced, own?.name ?? '').trim() }];
+        : [{ speaker_id: turn.speakerId, text: withoutSpeakerPrefix(withoutNarratorLabel(voiced), own?.name ?? '').trim() }];
   const saved: SavedLine[] = [];
   await saveParts<SavedLine>(parts, told.trim(), await parentFor(turn), await castNow(turn), {
     castNow: () => castNow(turn),
@@ -82,8 +92,19 @@ export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerato
     },
     ensurePerson: async (name, text) =>
       (await ensureChatPerson(turn.ownerId, turn.chatId, name, text, turn.wiki).catch(() => null))?.id ?? null,
-    append: async (part, parent) => {
+    append: async (part, parent, index) => {
       const role = part.speaker_id === null ? ('narrator' as const) : ('character' as const);
+      const story = turn.mode !== 'table';
+      const flags = merged(
+        [
+          index === 0 ? turnFlags : null,
+          story ? partFlags(part.text, turn.seatName) : null,
+          story && part.speaker_id === null && narrating
+            ? withFlag(null, 'seat_acted', seatSpans(part.text, turn.seatName), turn.seatName)
+            : null,
+        ],
+        turn.seatName,
+      );
       const input = chatMessages.createSchema.parse({
         chat_id: turn.chatId,
         parent_id: parent,
@@ -92,6 +113,7 @@ export async function* saveLiteTurn(turn: LiteTurn, told: string): AsyncGenerato
         speaker_character_id: part.speaker_id,
         swipes: [part.text],
         generated: true,
+        flags,
       });
       const row = await chatMessages.insert(turn.ownerId, input, new Date());
       const line = { id: row.id, role, speaker_character_id: part.speaker_id, text: part.text };

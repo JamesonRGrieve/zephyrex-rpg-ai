@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** A narration saved as its lines (lib/saveTurn.ts, out of the page's narrateAfter). */
 import { describe, expect, it } from 'vitest';
-import { type SaveDeps, narrationParts, newcomers, saveParts, tableLinesOut } from './saveTurn';
+import { type SaveDeps, narrationParts, newcomers, partFlags, saveParts, unmarkedParts } from './saveTurn';
 
 const cast = [
   { id: 'mags', name: 'Mags' },
@@ -63,13 +63,16 @@ describe('narrationParts', () => {
   });
 });
 
-describe('tableLinesOut (the operator, 2026-12-13)', () => {
-  it('takes the roll mark off and drops a part that only repeats a roll', () => {
-    const parts = tableLinesOut([
-      { speaker_id: 'bar', text: '[Roll] Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails.' },
+describe('unmarkedParts (the operator, 2026-12-13)', () => {
+  it('takes the roll mark off and keeps a part that only repeats a roll, flagged on save', () => {
+    const roll = 'Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails.';
+    const parts = unmarkedParts([
+      { speaker_id: 'bar', text: `[Roll] ${roll}` },
       { speaker_id: 'bar', text: '[Roll] Put the knife away, love.' },
-    ] as Parameters<typeof tableLinesOut>[0]);
-    expect(parts.map((part) => part.text)).toEqual(['Put the knife away, love.']);
+    ] as Parameters<typeof unmarkedParts>[0]);
+    expect(parts.map((part) => part.text)).toEqual([roll, 'Put the knife away, love.']);
+    expect(partFlags(roll)?.map((one) => one.kind)).toEqual(['table_line']);
+    expect(partFlags('Put the knife away, love.')).toBeNull();
   });
 });
 

@@ -138,7 +138,8 @@ def test_picture_case(case: dict[str, Any]) -> None:
 def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
     # run104's brakka-narrative (chat 5b02e049): a narration asked right after the narrator's own line ended on it, and
     # the story model wrote "Unknown." some 12,700 times. SillyTavern's group nudge gives it a turn to answer.
-    nudge = {"role": "system", "content": "[Write the next reply only as Narrator.]"}
+    # Said as a turn of its own, not a closing system message (contract prompt.$closing).
+    nudge = {"role": "user", "content": "([Write the next reply only as Narrator.])"}
     asked = {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "Brakka runs for the cellar."}
     told = {
         "role": "narrator",
@@ -162,10 +163,10 @@ def test_a_turn_after_the_speakers_own_line_is_nudged_in_a_group() -> None:
 
     assert narrated([asked, told])[-1] == nudge
     # After the person's line there is a turn to answer: none.
-    assert nudge not in narrated([told, asked])
+    assert not any("[Write the next reply" in message["content"] for message in narrated([told, asked]))
     # A one-to-one reply on the character's own line: none (SillyTavern sends it only in groups).
     own = {"role": "character", "channel": "ic", "speaker_character_id": "c-bram", "content": "Soup's on."}
-    assert nudge not in narrated([asked, own], mode="reply")
+    assert not any("[Write the next reply" in message["content"] for message in narrated([asked, own], mode="reply"))
 
 
 def test_the_vtts_bare_hold_is_not_read_by_the_story_model() -> None:

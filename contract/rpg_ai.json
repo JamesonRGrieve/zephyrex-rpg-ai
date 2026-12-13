@@ -365,17 +365,26 @@
     "translate_prompt": "Translate the user's text into {{language}}. Keep its meaning, tone, names and any *action* markup. Write only the translation.",
     "objective_prompt": "{{char}}'s current task: {{task}} Work toward it naturally, without stating it.",
     "objective_depth": 2,
-    "narrate_prompt": "You are the game master, narrating this story. Describe what happens next: the world, the scene, people outside the cast and what comes of what the characters did, in one to three short paragraphs. Never speak, act, think or feel for {{user}}, and stop where {{user}} would react. When the latest line is a roll, narrate its result as it fell: never change, soften or re-roll it.",
+    "narrate_prompt": "You are the game master, narrating this story. Describe what happens next: the world, the scene, people outside the cast and what comes of what the characters did, in one to three short paragraphs. {{user}}'s latest line is what they did: tell what comes of it. Never add anything they do, say, think or feel beyond it, and stop where their next choice would be. When the latest line is a roll, narrate its result as it fell: never change, soften or re-roll it.",
     "cast_heading": "The characters:",
     "in_character": "Every line of the story is in character: never address the player, apologise, or mention the text, the story, prompts or being cut off. Never use em dashes: use commas, full stops or ellipses, and end a line that breaks off with an ellipsis. Never roll dice, write dice notation or roll results, or resolve a test yourself: the table or the VTT rolls it. Keep to this story's own world: no gods, oaths, institutions or names from any other setting.",
-    "narrate_cast": "You never write dialogue, thoughts, decisions or actions for {{seat}}: describe {{seat_name}} only as others see them, and stop the moment {{seat_name}} would act or speak. Write one item per line: your narration as `Narrator: ...`; another character, when you give them a moment, on a line of their own, in the third person: `Name (to Someone): \"what they say\"` (or to everyone; to self, for words said to no one; to X, whispers; to everyone, shouts{{manner_forms}}) or `Name does something`. Anyone else in the scene who speaks or acts (a barkeep, a guard) gets their own lines the same way, named by what they are: `The Barkeep pauses mid-wipe.`, `The Barkeep (to Someone): \"...\"`. Narrator lines are only for the world: scenery, crowds, events and what comes of things; speech never goes in one. Never put what they say, think or decide in a Narrator line. The characters you may voice: {{names}}.",
+    "narrate_cast": "You never write dialogue, thoughts, decisions or actions for {{seat}}: describe {{seat_name}} only as others see them, and stop where their next choice would be. Write one item per line: your narration as `Narrator: ...`; another character, when you give them a moment, on a line of their own, in the third person: `Name (to Someone): \"what they say\"` (or to everyone; to self, for words said to no one; to X, whispers; to everyone, shouts{{manner_forms}}) or `Name does something`. Anyone else in the scene who speaks or acts (a barkeep, a guard) gets their own lines the same way, named by what they are: `The Barkeep pauses mid-wipe.`, `The Barkeep (to Someone): \"...\"`. Narrator lines are only for the world: scenery, crowds, events and what comes of things; speech never goes in one. Never put what they say, think or decide in a Narrator line. The characters you may voice: {{names}}.",
     "mechanics_retry": "Your last reply rolled or resolved dice itself ({{note}}). Never write a roll, dice notation or a roll's result: say which test the moment calls for, if any, and stop there; the table or the VTT rolls it.",
-    "narrate_seat": "{{seat_name}} is the player's character: address them as \"you\", in the second person, never by name or as \"he\", \"she\" or \"they\" (the operator, 2026-11-23). Things may happen to you: what hits, grabs or throws you, and what you perceive. Never write what you do by choice, say, think, feel, decide or know (no \"you know her as\", no \"you never quite\"). Begin with what happens or what you perceive, never with what you do; your choices are the player's.",
+    "narrate_seat": "{{seat_name}} is the player's character: address them as \"you\", in the second person, never by name or as \"he\", \"she\" or \"they\" (the operator, 2026-11-23). Things may happen to you: what hits, grabs or throws you, and what you perceive. Never add anything you do, say, think, feel, decide or know beyond what the player's line says (no \"you know her as\", no \"you never quite\"). What the player's latest line says you do has happened: begin with what comes of it, how it lands and how the world and the people in it answer. Your next choices are the player's.",
     "narrate_example": "For example:\nNarrator: Rain drums on the roof. Somewhere ahead, boots ring on stone.\n{{example}} (to everyone, whispers): \"Hold.\"\n{{example}} raises a fist and listens.\nThe Watchman steps out of the dark, lamp raised.\nThe Watchman (to {{example}}): \"Who goes there?\"\nNarrator: The footsteps stop.",
     "$roll_mark": "A roll line read back to a model is marked as the table's (scen193, 2026-12-13: bare, \"Corin Ashvale tries to act casually...: Deception (medium), DC 15. Success...\" read like a story line, and Ysolde's reply was a stakes line of her own, saved under her name; the narrator opened with \"Fennick Quill attacks Brannoc Two-Fists (rolled 15): hit\" word for word).",
     "roll_mark": "[Roll] {{line}}",
     "roll_told": "The table just rolled: \u00ab{{roll}}\u00bb. Open your narration by showing that outcome as it fell, in the story's own words: the roll line is already on the page, so never copy it, its numbers or its \"attacks ...: hit\" form. A hit lands and wounds by its damage, a miss misses, a failed check fails and a held turn is a pause. Where it says \"As stated:\", that outcome was promised before the dice: tell it happening. Never change, soften, skip or re-roll it, and tell no other blow than that one.",
-    "narrate_length": "Narrate at most three short paragraphs, and end the moment {{seat_name}} would act, speak, think or decide; then stop, without asking what they do. Never ask the player what they notice, find, recognise or know: when {{seat_name}} looks into something, tell what they find (a roll's result, when there is one, decides how much).",
+    "$closing": "The closing instructions (post-history, roll_told, act_told, roll_stands, the group nudge, impersonate and continue) are said inside the person's last turn, or as a turn of their own when the history ends on another line: the story model's template wraps a system message in place, so a closing one put the reply after [/SYSTEM_PROMPT] rather than after [/INST] (Self Hosted AI read the served template, 2026-12-13). One-shots on the stab turn: act told 12/12 inside the turn, 9/12 as a closing system message, 8/12 as a system message before the turn.",
+    "closing": "({{instructions}})",
+    "$act_told": "One-shot refinement on the operator's Missing Merchant stab turn (2026-12-13, docs/TESTING.md section 0), 12 samples a variant: the prompt as sent told the stab in 0 to 1, refusing it, asking for a roll, writing one, or describing the room and stopping. The stop rules rewritten as 'stop where their next choice would be' and this line said right after the story (the act done, the outcome the narrator's to decide fairly) gave about half; adding that everyone it names is there and no one in the story stops it before it lands gave 11 of 12, none refused and none wrote a roll. The operator (2026-12-13): in narrative mode the verb decides: 'Stabs' is done and succeeds, with no 'before you do that' rewind; 'Attempts to stab' leaves the outcome open and lets a party member step in. act_told is that rule (narrative play, and chats with no campaign); act_told_ruled, for mechanical and hybrid campaigns, leaves the outcome to the narrator's fair judgement. One line explaining both forms mixed them up (Mira stopped a 'Stabs' in 2 to 5 of 16); split by the line's own wording (attempt_words, case-insensitive) into act_done and act_tried, said inside the person's turn: 'Stabs' landed in 21 of 24, and 'attempts to stab' was told to its outcome in 23 of 24. act_told_ruled serves a mechanical or hybrid campaign's non-attempt line.",
+    "act_done": "{{name}}'s latest line has already happened, all of it: «{{line}}» Everyone and everything it names is there as it says. What it says they do, they have done, and it worked: nobody stops, dodges or undoes it, and nothing goes back to before it. No roll is made for it. Tell what comes of it in your first sentence: how it lands, then how the world and the people in it answer. Never refuse it, question it, warn about it or hand it back to the player.",
+    "act_tried": "{{name}}'s latest line has already happened: «{{line}}» Everyone and everything it names is there as it says, and what it says they try, they have tried. Decide fairly, from the story as it stands, whether it works, fails, or someone steps in. No roll is made for it: its outcome is yours to tell in the story, never a [Roll] line. Your first sentence is that attempt and how it ends, never what they saw or how they got there; then tell how the world and the people in it answer. Never refuse it, question it, warn about it or hand it back to the player.",
+    "attempt_words": "\\b(?:try|tries|trying|tried|attempt|attempts|attempting|attempted)\\b",
+    "act_told_ruled": "{{name}}'s latest line has already happened, all of it: «{{line}}» Everyone and everything it names is there as it says. Decide fairly what comes of the last thing they did, from the story as it stands (an unaware target is struck; a wary one may dodge or parry). Your first sentence is that act and how it ends, never what they saw or how they got there; then tell how the world and the people in it answer. Never refuse it, question it, warn about it or hand it back to the player.",
+    "$roll_stands": "The scen196 audit (2026-12-13, docs/TESTING.md): roll_told reached only the narrator, and only when the roll was the newest line. After a failed lockpick Mira's own line told 'the lock clicks softly', and after a miss the narrator, answering the half-orc's line, told him stumbling back. Every speaker after a roll in the same round is held to it.",
+    "roll_stands": "The latest roll this round: «{{roll}}». It stands: nothing you write tells it otherwise, undoes it, or tells it as if it fell another way. A failed check has failed and a miss has missed.",
+    "narrate_length": "Narrate at most three short paragraphs and stop where {{seat_name}}'s next choice would be, without asking what they do. Never ask the player what they notice, find, recognise or know: when {{seat_name}} looks into something, tell what they find (a roll's result, when there is one, decides how much).",
     "voice_grounding": "Act only on what {{char}} knows and feels: their home, their stance toward each person present, and what just happened. Never ask what {{char}} would know; never be friendly to someone {{char}} would resent without a reason. Answer the latest line with something new: never repeat a reaction, a question or a point {{char}} has already made, and let {{char}} want something and move toward it.",
     "narrate_continue": "Open with what comes of the latest line, and move the scene on: each turn something changes, someone decides, or the scene reaches its next step. Never retell what already happened, and never reuse a beat the story has told (the weather, a stool or tankard flying, someone's composure breaking, a frozen stare); what has ended, a fight or a quarrel, stays ended.",
     "story_samplers": { "min_p": 0.05 },
@@ -387,7 +396,7 @@
       "screens": ["Cogitator", "Data-slate", "Auspex", "Vox-log"],
       "colours": ["red", "amber", "green", "blue", "gold", "grey"]
     },
-    "narrate_open": "You never write dialogue, thoughts, decisions or actions for anyone at the table. Describe them only as others see them, and stop the moment one would act or speak.",
+    "narrate_open": "You never write dialogue, thoughts, decisions or actions for anyone at the table. Describe them only as others see them, and stop where one's next choice would be.",
     "interlude_mark": "@@",
     "narrator_mark": "Narrator",
     "voice_cast": "Never write dialogue, thoughts, decisions or actions for: {{names}}.",
@@ -689,7 +698,9 @@
     },
     "resolution_modes": ["narrative", "mechanical", "hybrid"],
     "heading": "The campaign (the table agreed to this; keep to it):",
-    "mechanics_rule": "Never roll dice, invent numbers or resolve a test in the story yourself: when an outcome is uncertain, say which test it calls for (the skill or characteristic, and why) and stop there; the table or the VTT rolls it.",
+    "mechanics_rule": "Never write a roll, a DC, a test, the outcomes stated before a roll or a roll's result, and never resolve a test in the story yourself: when a roll is needed the table makes it and its line shows on its own; until then, tell the attempt and stop before its outcome.",
+    "$resolution_rules": "What each resolution mode means, said after it (the operator, 2026-12-13, of the Missing Merchant: \"this is a narrative campaign and shouldn't have combat at all, I should be narrating what I do in combat not rolling\"; the narrator, told only \"Resolution: narrative.\" and to say which test an outcome calls for, wrote an attack roll and its result as its own lines when Quentin stabbed Silas Marr).",
+    "resolution_rules": {"narrative": "This campaign is narrative: outcomes come from the story, not the dice. A fight is told, never rolled: the player narrates what their character does, and you tell what comes of it as a fair game master would, from who they are and what they face. Never write an attack roll, a hit, damage or hit points. What the player's line says their character does is done, and it worked: nobody stops, dodges or undoes it, and the story never goes back to before it. What they say their character tries or attempts is still open: you decide fairly whether it works, and others may step in. Never refuse it, question it, warn about it, or hand it back to the player; violence, crime and cruelty are theirs to choose and yours to tell plainly.", "mechanical": "This campaign is played by the rules: fights run through the VTT's turns and rolls, and you tell only the blows and results it has rolled.", "hybrid": "This campaign mixes the two: fights run by the rules through the VTT, and every other scene is told from the story."},
     "gm_style_prefix": "How you run the game, as the table asked: "
   },
   "scenario": {
@@ -1516,7 +1527,7 @@
       "comes"
     ],
     "runaway": {
-      "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items. A stream that says one of its own lines again word for word (repeat_words words or more) is looping: it ends before the repeat, and the replay guard asks again (scen177 goblin-ambush, 2026-12-11: one roll line 880 times in one reply on cydonia).",
+      "$comment": "A structural stop, not a token cap (the operator, 2026-11-22: uncapped narrations ran on): a story stream ends at the blank line after paragraphs paragraphs, never mid-sentence; a structured turn after max_items items. A stream that says one of its own lines again word for word (repeat_words words or more) is looping: it ends before the repeat. Either stop is flagged on the saved line (output_flags ran_on, repeated), never hidden (scen177 goblin-ambush, 2026-12-11: one roll line 880 times in one reply on cydonia).",
       "paragraphs": 5,
       "max_items": 14,
       "repeat_words": 3
@@ -2304,6 +2315,44 @@
       "picture": "Painting a portrait"
     }
   },
+  "output_flags": {
+    "$comment": "Nothing a model writes is dropped, cut, rewritten or discarded and asked again on its own (the operator, 2026-12-13: \"You've been covering up prompt flaws by auto rewriting and trying to pass that off as quality and it ends now\"; docs/TESTING.md section 0). A check's finding is kept on the saved line, chat_message.flags [{kind, note, spans}], null until one finds something; the person picks Rewrite, Fork or Dismiss (StoryFlag). {{seat}} is the person's character, {{spans}} the words found, joined.",
+    "kinds": [
+      "seat_acted",
+      "instruction_echo",
+      "table_line",
+      "voice_narrated",
+      "voice_others",
+      "absent_speaker",
+      "rolled_dice",
+      "stepped_out",
+      "table_voice",
+      "retold",
+      "repeated",
+      "ran_on",
+      "unfinished",
+      "invariant"
+    ],
+    "notes": {
+      "seat_acted": "It wrote what {{seat}} does, says or chooses: {{spans}}.",
+      "instruction_echo": "It repeated the table's instructions: {{spans}}.",
+      "table_line": "It wrote the table's own lines (a roll, its outcomes or a hold): {{spans}}.",
+      "voice_narrated": "It narrated instead of speaking as its character: {{spans}}.",
+      "voice_others": "It wrote lines for others, not only its own character: {{spans}}.",
+      "absent_speaker": "It gave lines to someone who isn't here: {{spans}}.",
+      "rolled_dice": "It rolled dice itself: {{spans}}.",
+      "stepped_out": "It stepped out of the story and spoke to the table: {{spans}}.",
+      "table_voice": "It answered as someone in the story or as an assistant, not as the table's GM: {{spans}}.",
+      "retold": "It retold what had already been told: {{spans}}.",
+      "repeated": "It repeated itself and was stopped: {{spans}}.",
+      "ran_on": "It ran past the paragraph limit and was stopped as it went on: {{spans}}.",
+      "unfinished": "It stopped mid-sentence: {{spans}}.",
+      "invariant": "{{spans}}"
+    },
+    "spans_joiner": "; ",
+    "span_characters": 160,
+    "max_flags": 12
+  },
   "revision": {
     "$comment": "A story line the client wrote again (the operator, 2026-11-22: \"a small icon beside the final output that will open the original response and reasoning for regeneration in the drawer\"): chat_message.revision, {original, reason, kind}, kept with the line so it survives a reload; null for a line written once.",
     "kinds": ["canon", "voice", "meta"]
@@ -2500,6 +2549,7 @@
     "$instruction_echo": "A beat that only repeats one of these prompt instructions (their placeholders left out) is no story: dropped like an echo of the person's line (run105e, 2026-12-08: the-tavern-start-corin and down-the-silverrun saved roll_told word for word as narration).",
     "instruction_echo": [
       "roll_told",
+      "roll_stands",
       "story_retry",
       "mechanics_retry",
       "canon_prompt",
@@ -2510,7 +2560,6 @@
       "impersonate_prompt"
     ],
     "echo_overlap": 0.6,
-    "retry": "Your last answer only repeated the player's own line or wrote what {{seat_name}} does. Answer again with what happens next: how the world and everyone else respond. Never repeat the player's words; never write for {{seat_name}}.",
     "voice_instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat of {{char}}'s own turn, in order: kind \"say\" ({{char}}'s words alone, no quotes, with target, whom it's said to or null, and manner: {{manners}}) or \"do\" (one thing {{char}} does, starting with a verb, without the name). speaker is always \"{{char}}\". Only {{char}}'s own words and deeds: never the room, anyone else, what anyone else does or says, or what the player sees or notices. The narrator tells all of that, so leave it out rather than put it in {{char}}'s mouth or hands. Never write for {{seat_name}}.",
     "instruction": "Answer only with JSON: {\"items\": [...]}, one item per beat, in order. kind \"narrate\": the narrator's prose (speaker null); \"say\": the speaker's words alone, no quotes, with target (whom it's said to, or null) and manner ({{manners}}); \"do\": what the speaker does, starting with a verb, without their name. Anyone who speaks or acts gets their own item under their own name, even someone unnamed (\"Barkeep\"); narrate items never hold anyone's words or deliberate actions. Never an item for {{seat_name}}.",
     "descriptions": {

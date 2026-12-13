@@ -1,0 +1,116 @@
+{
+  "$comment": "OutputFlags.py and client/src/features/chat/outputFlags.ts against these: a finding's note filled from contract output_flags, a kind found twice gaining spans, and the save-time checks finding (never cutting) the table's lines and the seat's acts.",
+  "seat": "Fennick Quill",
+  "flag_cases": [
+    {
+      "name": "the note names the seat and the spans; a span's own stop ends it",
+      "kind": "seat_acted",
+      "spans": [
+        "You step forward."
+      ],
+      "flag": {
+        "kind": "seat_acted",
+        "note": "It wrote what Fennick Quill does, says or chooses: You step forward.",
+        "spans": [
+          "You step forward."
+        ]
+      }
+    },
+    {
+      "name": "nothing found is no flag",
+      "kind": "seat_acted",
+      "spans": [
+        "  "
+      ],
+      "flag": null
+    },
+    {
+      "name": "a long span is shortened in the flag, never in the line",
+      "kind": "retold",
+      "spans": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "flag": {
+        "kind": "retold",
+        "note": "It retold what had already been told: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…",
+        "spans": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…"
+        ]
+      }
+    }
+  ],
+  "merge_case": {
+    "name": "a kind found again gains its new spans, each once",
+    "steps": [
+      [
+        "retold",
+        [
+          "The door creaks."
+        ]
+      ],
+      [
+        "table_line",
+        [
+          "[Roll] Stealth, DC 12."
+        ]
+      ],
+      [
+        "retold",
+        [
+          "The door creaks.",
+          "Rain falls."
+        ]
+      ]
+    ],
+    "flags": [
+      {
+        "kind": "retold",
+        "note": "It retold what had already been told: The door creaks.; Rain falls.",
+        "spans": [
+          "The door creaks.",
+          "Rain falls."
+        ]
+      },
+      {
+        "kind": "table_line",
+        "note": "It wrote the table's own lines (a roll, its outcomes or a hold): [Roll] Stealth, DC 12.",
+        "spans": [
+          "[Roll] Stealth, DC 12."
+        ]
+      }
+    ]
+  },
+  "found_cases": [
+    {
+      "name": "a narration that acts for the seat is found from that sentence on",
+      "text": "The hatch hisses. You step forward, knife drawn.",
+      "flags": [
+        {
+          "kind": "seat_acted",
+          "note": "It wrote what Fennick Quill does, says or chooses: You step forward, knife drawn.",
+          "spans": [
+            "You step forward, knife drawn."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the table's roll line in a story line is found",
+      "text": "Rain drums on the shutters.\n[Roll] Stealth, DC 12.",
+      "flags": [
+        {
+          "kind": "table_line",
+          "note": "It wrote the table's own lines (a roll, its outcomes or a hold): [Roll] Stealth, DC 12.",
+          "spans": [
+            "[Roll] Stealth, DC 12."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a clean narration has no flags",
+      "text": "Rain drums on the shutters. The barkeep snorts.",
+      "flags": null
+    }
+  ]
+}

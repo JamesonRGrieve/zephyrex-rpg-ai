@@ -139,6 +139,8 @@ export const STATUS_LINE = contract.status_line;
 export const DISPOSITIONS = contract.dispositions;
 /** Schema-constrained turns: the schema's words and the instruction. */
 export const STRUCTURED = contract.structured;
+/** What the checks find in a model's line, kept beside it (outputFlags.ts; nothing is cut). */
+export const OUTPUT_FLAGS = contract.output_flags;
 /** The GM authors an NPC the story needs: cues, the question, the author's prompt and the steps. */
 export const NPC_AUTHOR = contract.npc_author;
 /** How a speaker may speak and to whom: the base manners and each system's, with what each needs. */

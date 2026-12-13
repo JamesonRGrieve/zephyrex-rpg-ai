@@ -9,6 +9,7 @@ import { type ActionPerson, type SavedPart, actedParts } from '~/features/chat/a
 import { type NamedPerson, describedPeople } from '~/features/chat/naming';
 import { partsOfRuns } from '~/features/chat/reformatRuns';
 import type { ReformatRun } from '~/features/chat/replyStream';
+import { type OutputFlag, withFlag } from '~/features/chat/outputFlags';
 import { narrateSegments, rollEcho, unmarked } from '~/features/chat/voiceGuard';
 
 /** One of the voiced cast: who a narration's parts may be credited to (never the seat's own character). */
@@ -36,18 +37,22 @@ export function narrationParts(
           describedPeople(cast, naming),
           solo,
         );
-  return tableLinesOut(parts);
+  return unmarkedParts(parts);
 }
 
 /**
- * The parts without the table's own lines read back: the roll mark taken off, and a part that only repeats a roll or
- * its stated outcomes dropped (the operator's Missing Merchant, 2026-12-13: "[Roll] Inspector Mira Kettle: Persuasion
- * (medium). Rolled 12 (10 on the die) against 15: fails." saved as the Barkeep's line through a whole reply).
+ * The parts with the table's mark taken off (contract prompt.roll_mark: the table's, never the story's), every part
+ * kept: one that only repeats a roll or its stated outcomes (the operator's Missing Merchant, 2026-12-13: "[Roll]
+ * Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails." as the Barkeep's line) is
+ * flagged on save (partFlags), never dropped.
  */
-export function tableLinesOut(parts: readonly SavedPart[]): SavedPart[] {
-  return parts
-    .map((part) => ({ ...part, text: unmarked(part.text) }))
-    .filter((part) => part.text.trim() !== '' && !rollEcho(part.text));
+export function unmarkedParts(parts: readonly SavedPart[]): SavedPart[] {
+  return parts.map((part) => ({ ...part, text: unmarked(part.text) })).filter((part) => part.text.trim() !== '');
+}
+
+/** What the save-time check finds in one part: the table's own roll line read back (table_line); null when nothing. */
+export function partFlags(text: string, seat = ''): OutputFlag[] | null {
+  return withFlag(null, 'table_line', rollEcho(text) ? [text] : [], seat);
 }
 
 /** The parts' speakers the chat's cast doesn't hold yet, once each, in order (a line's speaker must be in the cast). */

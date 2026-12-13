@@ -154,6 +154,11 @@ export const messageSchema = z.object({
     .object({ original: z.string(), reason: z.string(), kind: z.enum(['canon', 'voice', 'meta']) })
     .nullable()
     .optional(),
+  /** What the checks found in the line as written (contract output_flags; nothing is cut); null when nothing. */
+  flags: z
+    .array(z.object({ kind: z.string(), note: z.string(), spans: z.array(z.string()) }))
+    .nullable()
+    .optional(),
   /** Each line labelled by the decision model (label_lines); null until labelled. */
   line_labels: z
     .array(

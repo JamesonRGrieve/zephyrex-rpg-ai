@@ -453,7 +453,7 @@ export function paragraphCut(text: string): number {
  * break before a whole line that says one of the reply's own lines again, word for word, once that line is complete;
  * -1 while none does.
  */
-function repeatCut(text: string): number {
+export function repeatCut(text: string): number {
   const seen = new Set<string>();
   let start = 0;
   for (const end of [...text.matchAll(/\n/gu)].map((match) => match.index)) {

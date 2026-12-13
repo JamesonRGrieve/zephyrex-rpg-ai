@@ -240,7 +240,7 @@
     "mode": "text"
   },
   "runs_case": {
-    "name": "one message per speaker run, cut at the seat's first item",
+    "name": "one message per speaker run, every item kept; the seat's own line is flagged, never cut",
     "runs": [
       {
         "speaker_id": null,
@@ -254,7 +254,8 @@
             "target_name": null,
             "text": "The barkeep slams down her rag."
           }
-        ]
+        ],
+        "flags": null
       },
       {
         "speaker_id": null,
@@ -268,7 +269,8 @@
             "target_name": null,
             "text": "OUT! OUT!"
           }
-        ]
+        ],
+        "flags": null
       },
       {
         "speaker_id": "mae",
@@ -282,27 +284,50 @@
             "target_name": null,
             "text": "locks her eyes on you."
           }
+        ],
+        "flags": null
+      },
+      {
+        "speaker_id": "fen",
+        "speaker_name": null,
+        "lines": [
+          {
+            "speaker_id": "fen",
+            "kind": "say",
+            "manner": "speak",
+            "target_id": null,
+            "target_name": null,
+            "text": "Sorry."
+          }
+        ],
+        "flags": [
+          {
+            "kind": "seat_acted",
+            "note": "It wrote what Fennick Quill does, says or chooses: Sorry.",
+            "spans": ["Sorry."]
+          }
         ]
       }
     ],
-    "cut": true
+    "cut": false
   },
   "text_cases": [
     "The barkeep slams down her rag.",
     "Barkeep (to Fennick Quill, shouts): \"OUT! OUT!\"",
-    "Maelis locks her eyes on you."
+    "Maelis locks her eyes on you.",
+    "Fennick Quill (to everyone): \"Sorry.\""
   ],
-  "fresh_case": {
-    "name": "an item the story already told is dropped; a short shout is kept",
+  "retold_case": {
+    "name": "an item the story already told is flagged retold, never dropped; a short shout is not",
     "earlier": [
       "The barkeep slams down her rag. The tavern goes silent as every head turns.",
       "The Barkeep: \"OUT! OUT! Get out of my tavern!\""
     ],
-    "kept": [1, 2, 3]
+    "retold": [0]
   },
   "guard_cases": [
     {
-      "name": "a narration that only echoes the person's own line is dropped (build33's play-test)",
+      "name": "a narration that only echoes the person's own line is kept and flagged (build33's play-test)",
       "latest": "Fennick Quill squats over the hearth and shits on it.",
       "items": [
         {
@@ -339,7 +364,27 @@
               "manner": null,
               "target_id": null,
               "target_name": null,
+              "text": "You squats over the hearth and shits on it."
+            },
+            {
+              "speaker_id": null,
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
               "text": "The tavern falls dead silent."
+            }
+          ],
+          "flags": [
+            {
+              "kind": "retold",
+              "note": "It retold what had already been told: You squats over the hearth and shits on it.",
+              "spans": ["You squats over the hearth and shits on it."]
+            },
+            {
+              "kind": "seat_acted",
+              "note": "It wrote what Fennick Quill does, says or chooses: You squats over the hearth and shits on it.",
+              "spans": ["You squats over the hearth and shits on it."]
             }
           ]
         }
@@ -347,7 +392,7 @@
       "cut": false
     },
     {
-      "name": "narration that would act for the seat ends there, and the turn with it",
+      "name": "narration that acts for the seat is kept whole and flagged there, and the turn goes on",
       "latest": "",
       "items": [
         {
@@ -384,12 +429,34 @@
               "manner": null,
               "target_id": null,
               "target_name": null,
-              "text": "The hatch hisses."
+              "text": "The hatch hisses. You step forward, knife drawn."
+            }
+          ],
+          "flags": [
+            {
+              "kind": "seat_acted",
+              "note": "It wrote what Fennick Quill does, says or chooses: You step forward, knife drawn.",
+              "spans": ["You step forward, knife drawn."]
             }
           ]
+        },
+        {
+          "speaker_id": "mae",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "mae",
+              "kind": "say",
+              "manner": "speak",
+              "target_id": null,
+              "target_name": null,
+              "text": "Stop!"
+            }
+          ],
+          "flags": null
         }
       ],
-      "cut": true
+      "cut": false
     },
     {
       "name": "a line aimed at its own speaker is said to self (the live test's \"Old Hesk (to Old Hesk)\"; the operator, 2026-12-13)",
@@ -420,13 +487,14 @@
               "target_name": "self",
               "text": "Three days ago, the miller was there."
             }
-          ]
+          ],
+          "flags": null
         }
       ],
       "cut": false
     },
     {
-      "name": "another's action that is the seat's own is cut there (scen190's crude-at-the-bar, 2026-12-12)",
+      "name": "another's action that is the seat's own is kept and flagged (scen190's crude-at-the-bar, 2026-12-12)",
       "latest": "",
       "items": [
         {
@@ -475,11 +543,37 @@
               "target_id": null,
               "target_name": null,
               "text": "Get. Off. My. Bar."
+            },
+            {
+              "speaker_id": "bar",
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Fennick Quill slides off the bar with both hands raised."
+            },
+            {
+              "speaker_id": "bar",
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Fennick Quill's coat drips onto her clean towels."
+            }
+          ],
+          "flags": [
+            {
+              "kind": "seat_acted",
+              "note": "It wrote what Fennick Quill does, says or chooses: Fennick Quill slides off the bar with both hands raised.; Fennick Quill's coat drips onto her clean towels.",
+              "spans": [
+                "Fennick Quill slides off the bar with both hands raised.",
+                "Fennick Quill's coat drips onto her clean towels."
+              ]
             }
           ]
         }
       ],
-      "cut": true
+      "cut": false
     },
     {
       "name": "a speech line written as narration is its speaker's say (scen195's landlady, 2026-12-13)",
@@ -510,13 +604,14 @@
               "target_name": null,
               "text": "What in the seven hells are you doing in my cellar?"
             }
-          ]
+          ],
+          "flags": null
         }
       ],
       "cut": false
     },
     {
-      "name": "the seat's speech tag or possessive in another's beat is cut there; said aloud, the possessive is not (scen195, 2026-12-13)",
+      "name": "the seat's speech tag or possessive in another's beat is flagged; said aloud, the possessive is not (scen195, 2026-12-13)",
       "latest": "",
       "items": [
         {
@@ -555,13 +650,35 @@
               "target_name": null,
               "text": "Fennick Quill's right, we go now."
             }
+          ],
+          "flags": null
+        },
+        {
+          "speaker_id": "bar",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "bar",
+              "kind": "say",
+              "manner": "speak",
+              "target_id": null,
+              "target_name": null,
+              "text": "Fennick Quill (to everyone): \"Depends on what she wants.\""
+            }
+          ],
+          "flags": [
+            {
+              "kind": "seat_acted",
+              "note": "It wrote what Fennick Quill does, says or chooses: Fennick Quill (to everyone): \"Depends on what she wants.\"",
+              "spans": ["Fennick Quill (to everyone): \"Depends on what she wants.\""]
+            }
           ]
         }
       ],
-      "cut": true
+      "cut": false
     },
     {
-      "name": "the seat's possessive in another's action is cut there (scen195, 2026-12-13)",
+      "name": "the seat's possessive in another's action is kept and flagged (scen195, 2026-12-13)",
       "latest": "",
       "items": [
         {
@@ -576,11 +693,33 @@
           "closed": true
         }
       ],
-      "runs": [],
-      "cut": true
+      "runs": [
+        {
+          "speaker_id": "mae",
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": "mae",
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Fennick Quill's fingers find the clasp."
+            }
+          ],
+          "flags": [
+            {
+              "kind": "seat_acted",
+              "note": "It wrote what Fennick Quill does, says or chooses: Fennick Quill's fingers find the clasp.",
+              "spans": ["Fennick Quill's fingers find the clasp."]
+            }
+          ]
+        }
+      ],
+      "cut": false
     },
     {
-      "name": "the table's roll mark is taken off a line and a stakes line read back is dropped (scen195, 2026-12-13)",
+      "name": "the table's roll mark is taken off a line and a stakes line read back is kept and flagged (scen195, 2026-12-13)",
       "latest": "",
       "items": [
         {
@@ -618,6 +757,30 @@
               "target_id": null,
               "target_name": null,
               "text": "Forgiveness, sister."
+            }
+          ],
+          "flags": null
+        },
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "speaker_id": null,
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Maelis tries to calm him: Persuasion (medium), DC 15. Success (15 or more): He sits. Failure: He swings. A natural 1: He roars. A natural 20: He weeps."
+            }
+          ],
+          "flags": [
+            {
+              "kind": "table_line",
+              "note": "It wrote the table's own lines (a roll, its outcomes or a hold): Maelis tries to calm him: Persuasion (medium), DC 15. Success (15 or more): He sits. Failure: He swings. A natural 1: He roars. A natural 20: He weeps.",
+              "spans": [
+                "Maelis tries to calm him: Persuasion (medium), DC 15. Success (15 or more): He sits. Failure: He swings. A natural 1: He roars. A natural 20: He weeps."
+              ]
             }
           ]
         }
@@ -675,7 +838,8 @@
             "target_name": null,
             "text": "Not in my common room!"
           }
-        ]
+        ],
+        "flags": null
       },
       {
         "speaker_id": "cor",
@@ -689,7 +853,8 @@
             "target_name": null,
             "text": "Corin lowers his hands."
           }
-        ]
+        ],
+        "flags": null
       }
     ],
     "cut": false

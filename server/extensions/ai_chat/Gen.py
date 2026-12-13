@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """What STscript's /gen and /genraw ask the chat's model (audit gap 5), as SillyTavern's do: /gen, the
-chat's own prompt with the instruction as its last line (a reply's prefill is left out: the answer
+chat's own prompt with the instruction as its last turn, said as the person's (a reply's prefill is left out: the answer
 isn't a reply); /genraw, the instruction alone.
 
 The twin of client/src/features/prompt/gen.ts, held to contract/gen-cases.json.
@@ -20,4 +20,6 @@ def gen_messages(
     kept = [dict(message) for message in chat]
     if prefill and kept and kept[-1].get("role") == "assistant" and kept[-1].get("content") == prefill:
         kept = kept[:-1]
-    return [*kept, {"role": "system", "content": instruction}]
+    # The instruction is a turn of its own, not a closing system line: the story model's template wraps a system
+    # message in place, so the answer would start after [/SYSTEM_PROMPT] rather than after [/INST] (prompt.$closing).
+    return [*kept, {"role": "user", "content": instruction}]

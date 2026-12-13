@@ -2,7 +2,7 @@
   "$comment": "STscript's /gen and /genraw (audit gap 5): cases both twins run (client/src/features/prompt/gen.test.ts, server/extensions/ai_chat/Gen_test.py).",
   "cases": [
     {
-      "name": "/gen: the chat's prompt, then the instruction",
+      "name": "/gen: the chat's prompt, then the instruction as a turn of its own",
       "chat": [
         {
           "role": "system",
@@ -26,7 +26,7 @@
           "content": "Hi."
         },
         {
-          "role": "system",
+          "role": "user",
           "content": "Name three ports."
         }
       ]
@@ -60,7 +60,7 @@
           "content": "Hi."
         },
         {
-          "role": "system",
+          "role": "user",
           "content": "Summarise."
         }
       ]
@@ -90,7 +90,7 @@
           "content": "*nods*"
         },
         {
-          "role": "system",
+          "role": "user",
           "content": "Go on."
         }
       ]

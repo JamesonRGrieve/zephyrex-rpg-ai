@@ -12,6 +12,38 @@ the transcripts. Play the operator found broken in minutes passed every run:
 > "So your tests were a facade." "If you don't read the chat logs how do you expect to find decision model or
 > continuity problems?" (the operator, 2026-12-13)
 
+## 0. Prompts prevent faults; nothing hides them
+
+> "The reason I said no auto discard is because your prompts should be good enough to prevent this. THAT IS THE
+> GOAL. You've been covering up prompt flaws by auto rewriting and trying to pass that off as quality and it ends
+> now." (the operator, 2026-12-13)
+
+- **No hiding:** a fault in a model's output is fixed in the prompt that produced it, never by silently dropping,
+  cutting or rewriting the output after the fact. Checks may flag a line for the person (rewrite, fork, dismiss);
+  they never change it unseen.
+- **Measure the raw output:** a test measures what the model wrote. A filter that tidies output hides the fault
+  from the transcripts and from the person.
+- **The order of work for any prompt change** (the operator, 2026-12-13):
+  1. **One-shot refinement.** Replay the real prompt (a generation snapshot from the instance) against the real
+     model, as sent and with each change, several samples each, one request at a time. Refine until the fault is
+     gone from every sample.
+  2. **A one-shot matrix from transcripts.** Run the changed prompt over many real prompts taken from audited
+     transcripts, covering every turn kind the change touches, and refine again.
+  3. **Only then the full in-game matrix** (section 1).
+- **Where the calls go:** the model gateway (SOP *AI Environment → Bifrost clients*), one request at a time, on
+  the model the instance plays with, so nothing is evicted.
+- **Read the model's own docs and template first** (the operator, 2026-12-13): the model card, its base model's
+  card, and the chat template the server actually serves. Self Hosted AI holds the Hugging Face token and the
+  served model directories; ask them, never download from Hugging Face without the token. vLLM's `/tokenize`
+  plus `/detokenize` on the model server shows exactly what a message list becomes.
+  - **The story model** (Cydonia 24B v4.3, a Mistral Small 3.2 fine-tune, Mistral V7 Tekken template): a system
+    message is wrapped in place wherever it falls, and nothing marks where the reply starts. So a closing
+    instruction goes inside the person's last turn, or as a user turn of its own (contract `prompt.$closing`);
+    a closing system message puts the reply after `[/SYSTEM_PROMPT]` instead of after `[/INST]`. A request
+    with no system message gets Mistral's default assistant persona: always send one first.
+- **Count every sample by eye.** A scorer's counts are a first pass; read each answer, since a pattern can
+  count a stopped act as a told one.
+
 ## 1. Run the whole matrix, every time
 
 - **Scope:** a test run of a build is the full Tavern Start matrix (every `client/e2e/scenarios/the-tavern-start*.json`

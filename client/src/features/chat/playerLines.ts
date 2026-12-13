@@ -7,7 +7,7 @@
  * `'s spine stiffens`); narrate: `Narrator: text`; any other line is narration. Pure, and held to
  * contract/player-lines-cases.json with ai_chat/PlayerLines.py.
  */
-import { PLAYER_LINES, PROMPT, TABLE } from '~/contract';
+import { OPENING, PLAYER_LINES, PROMPT, TABLE } from '~/contract';
 
 export type Manner = (typeof PLAYER_LINES.manners)[number];
 
@@ -298,6 +298,23 @@ export function withoutMetaNotes(text: string): string {
     .filter((line) => !(META_NOTE.test(line) || aside(line)))
     .join('\n')
     .replace(/^\n+|\n+$/gu, '');
+}
+
+/** The lines withoutMetaNotes would take out: a model's out-of-character note or an assistant's aside (stepped_out). */
+export function metaLines(text: string): string[] {
+  return text
+    .split('\n')
+    .filter((line) => line.trim() !== '' && (META_NOTE.test(line) || aside(line)))
+    .map((line) => line.trim());
+}
+
+/** The lines that copy the opening's "With you: ..." line (twin of PlayerLines.company_lines; flagged retold). */
+export function companyLines(text: string): string[] {
+  const head = (OPENING.with.split('{{')[0] ?? '').trim();
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => head !== '' && line.startsWith(head));
 }
 
 /**

@@ -75,6 +75,7 @@ const rows = (chatId: string) =>
       channel: row.channel,
       speaker: row.speakerCharacterId,
       text: (JSON.parse(String(row.swipes)) as string[])[0],
+      flags: row.flags === null ? null : (JSON.parse(String(row.flags)) as { kind: string; spans: string[] }[]),
     })),
   );
 
@@ -138,25 +139,33 @@ describe('a lite turn saved by lite', () => {
     ]);
   });
 
-  // The server's SavePlain_test twins (Zephyrex RPG's fix of the build96 regression).
-  it("cuts a voice's reply at the first line in the narrator's name", async () => {
+  // The server's SavePlain_test twins: kept as written, flagged (the operator, 2026-12-13: nothing is cut on its own).
+  it("keeps a voice's line in the narrator's name, flagged", async () => {
     const turn = await setUp();
     await framesOf(saveLiteTurn(turn, '"Hold the light steady."\nNarrator: The shadow recoils.'));
     const saved = await rows(turn.chatId);
     expect(saved).toEqual([
-      expect.objectContaining({ role: 'character', speaker: turn.speakerId, text: '"Hold the light steady."' }),
+      expect.objectContaining({
+        role: 'character',
+        speaker: turn.speakerId,
+        text: '"Hold the light steady."\nThe shadow recoils.',
+        flags: [expect.objectContaining({ kind: 'voice_narrated', spans: ['Narrator: The shadow recoils.'] })],
+      }),
     ]);
   });
 
-  it("saves nothing of a voice's reply that opens in the narrator's name, and says no saved", async () => {
+  it("keeps a voice's reply that opens in the narrator's name, flagged", async () => {
     const turn = await setUp();
     const text = await framesOf(saveLiteTurn(turn, 'Narrator: The shadow recoils.'));
-    expect(await rows(turn.chatId)).toEqual([]);
-    expect(text).toBe('');
+    expect(await rows(turn.chatId)).toEqual([
+      expect.objectContaining({ text: 'The shadow recoils.', flags: [expect.objectContaining({ kind: 'voice_narrated' })] }),
+    ]);
+    expect(text).toContain('event: saved');
   });
 
-  // The server's test_a_reply_line_in_an_assistants_voice_never_enters_the_story (run100's pell, chat 8a8a8ef6).
-  it("keeps no line in an assistant's voice or a model's note in a narration", async () => {
+  // The server's test_a_reply_line_in_an_assistants_voice_never_enters_the_story (run100's pell, chat 8a8a8ef6): kept
+  // on the saved line, flagged, and out of what the story model reads (assemble.ts storyTurns).
+  it("keeps a line in an assistant's voice or a model's note in a narration, flagged", async () => {
     const turn = await setUp({ mode: 'narrate', speakerId: null });
     const reply = [
       "The riverman's cudgel cracks against the constable's shoulder.",
@@ -166,15 +175,19 @@ describe('a lite turn saved by lite', () => {
       '_Mechanical note: Brannoc is not a PC in this story._',
     ].join('\n');
     await framesOf(saveLiteTurn(turn, reply));
-    expect((await rows(turn.chatId)).map((one) => one.text)).toEqual([
-      "The riverman's cudgel cracks against the constable's shoulder.",
-    ]);
+    const saved = await rows(turn.chatId);
+    const all = saved.map((one) => one.text).join('\n');
+    expect(all).toContain("Let me know what you'd like to do!");
+    expect(all).toContain('Mechanical note: Brannoc is not a PC in this story.');
+    expect(saved[0]?.flags?.map((one) => one.kind)).toContain('stepped_out');
   });
 
-  it("saves nothing of a voice's reply that is only an assistant's aside", async () => {
+  it("keeps a voice's reply that is only an assistant's aside, flagged", async () => {
     const turn = await setUp();
     const text = await framesOf(saveLiteTurn(turn, "Let me know what you'd like to do!"));
-    expect(await rows(turn.chatId)).toEqual([]);
-    expect(text).toBe('');
+    expect(await rows(turn.chatId)).toEqual([
+      expect.objectContaining({ text: "Let me know what you'd like to do!", flags: [expect.objectContaining({ kind: 'stepped_out' })] }),
+    ]);
+    expect(text).toContain('event: saved');
   });
 });
