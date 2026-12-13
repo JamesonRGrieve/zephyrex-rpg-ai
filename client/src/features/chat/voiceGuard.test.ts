@@ -108,4 +108,3 @@ describe('the store keeps no table words in a story line (twin of VoiceGuard_tes
     expect(withoutTableLines('The dice rattle across the table.')).toBe('The dice rattle across the table.');
   });
 });
-

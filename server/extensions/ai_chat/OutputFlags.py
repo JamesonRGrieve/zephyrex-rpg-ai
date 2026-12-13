@@ -120,9 +120,7 @@ def seat_spans(text: str, seat: str, kept: Collection[str] = (), narrating: bool
     return [rest.strip()] if rest.strip() else []
 
 
-def found(
-    text: str, seat: str, kept: Collection[str] = (), narrating: bool = True
-) -> list[dict[str, Any]] | None:
+def found(text: str, seat: str, kept: Collection[str] = (), narrating: bool = True) -> list[dict[str, Any]] | None:
     """Every finding of the save-time checks on a model's line, as flags; None when there are none."""
     flags: Any = None
     flags = with_flag(flags, "instruction_echo", instruction_lines(text), seat)

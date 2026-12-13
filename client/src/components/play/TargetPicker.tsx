@@ -79,8 +79,15 @@ export function TargetPicker({
                 {prefix} {none}
               </CommandItem>
               {extras.map((word) => (
-                <CommandItem key={`__extra ${word}`} value={`__extra ${word}`} onSelect={() => pick({ id: null, name: word })}>
-                  <Check className={cn('size-4', value.id === null && shown === word ? 'opacity-100' : 'opacity-0')} aria-hidden />
+                <CommandItem
+                  key={`__extra ${word}`}
+                  value={`__extra ${word}`}
+                  onSelect={() => pick({ id: null, name: word })}
+                >
+                  <Check
+                    className={cn('size-4', value.id === null && shown === word ? 'opacity-100' : 'opacity-0')}
+                    aria-hidden
+                  />
                   {prefix} {word}
                 </CommandItem>
               ))}

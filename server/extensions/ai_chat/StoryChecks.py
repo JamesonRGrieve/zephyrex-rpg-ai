@@ -342,4 +342,3 @@ def voice_problem(answers: Mapping[str, Any] | None, ctx: Mapping[str, Any]) -> 
     if who is None or who == ctx.get("speaker_name") or sure < float(STORY["voice"]["certainty"]):
         return None
     return {"check": "voice", "reason": _fill(str(STORY["voice"]["reason"]), {**ctx, "who": who})}
-

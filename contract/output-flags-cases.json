@@ -5,23 +5,17 @@
     {
       "name": "the note names the seat and the spans; a span's own stop ends it",
       "kind": "seat_acted",
-      "spans": [
-        "You step forward."
-      ],
+      "spans": ["You step forward."],
       "flag": {
         "kind": "seat_acted",
         "note": "It wrote what Fennick Quill does, says or chooses: You step forward.",
-        "spans": [
-          "You step forward."
-        ]
+        "spans": ["You step forward."]
       }
     },
     {
       "name": "nothing found is no flag",
       "kind": "seat_acted",
-      "spans": [
-        "  "
-      ],
+      "spans": ["  "],
       "flag": null
     },
     {
@@ -42,41 +36,20 @@
   "merge_case": {
     "name": "a kind found again gains its new spans, each once",
     "steps": [
-      [
-        "retold",
-        [
-          "The door creaks."
-        ]
-      ],
-      [
-        "table_line",
-        [
-          "[Roll] Stealth, DC 12."
-        ]
-      ],
-      [
-        "retold",
-        [
-          "The door creaks.",
-          "Rain falls."
-        ]
-      ]
+      ["retold", ["The door creaks."]],
+      ["table_line", ["[Roll] Stealth, DC 12."]],
+      ["retold", ["The door creaks.", "Rain falls."]]
     ],
     "flags": [
       {
         "kind": "retold",
         "note": "It retold what had already been told: The door creaks.; Rain falls.",
-        "spans": [
-          "The door creaks.",
-          "Rain falls."
-        ]
+        "spans": ["The door creaks.", "Rain falls."]
       },
       {
         "kind": "table_line",
         "note": "It wrote the table's own lines (a roll, its outcomes or a hold): [Roll] Stealth, DC 12.",
-        "spans": [
-          "[Roll] Stealth, DC 12."
-        ]
+        "spans": ["[Roll] Stealth, DC 12."]
       }
     ]
   },
@@ -88,9 +61,7 @@
         {
           "kind": "seat_acted",
           "note": "It wrote what Fennick Quill does, says or chooses: You step forward, knife drawn.",
-          "spans": [
-            "You step forward, knife drawn."
-          ]
+          "spans": ["You step forward, knife drawn."]
         }
       ]
     },
@@ -101,9 +72,7 @@
         {
           "kind": "table_line",
           "note": "It wrote the table's own lines (a roll, its outcomes or a hold): [Roll] Stealth, DC 12.",
-          "spans": [
-            "[Roll] Stealth, DC 12."
-          ]
+          "spans": ["[Roll] Stealth, DC 12."]
         }
       ]
     },

@@ -97,7 +97,13 @@ export const RollWithOutcomes: Story = {
 /** A roll with no outcomes stated says so, never hides the gap. */
 export const RollWithoutOutcomes: Story = {
   args: {
-    message: { ...ADA_REPLY, role: 'system', channel: 'roll', speaker: 'Roll', text: 'Ada Vance: Athletics. Rolled 9 against 12: fails.' },
+    message: {
+      ...ADA_REPLY,
+      role: 'system',
+      channel: 'roll',
+      speaker: 'Roll',
+      text: 'Ada Vance: Athletics. Rolled 9 against 12: fails.',
+    },
     outcomes: null,
   },
   play: async ({ canvasElement }) => {

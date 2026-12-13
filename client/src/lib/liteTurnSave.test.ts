@@ -186,7 +186,10 @@ describe('a lite turn saved by lite', () => {
     const turn = await setUp();
     const text = await framesOf(saveLiteTurn(turn, "Let me know what you'd like to do!"));
     expect(await rows(turn.chatId)).toEqual([
-      expect.objectContaining({ text: "Let me know what you'd like to do!", flags: [expect.objectContaining({ kind: 'stepped_out' })] }),
+      expect.objectContaining({
+        text: "Let me know what you'd like to do!",
+        flags: [expect.objectContaining({ kind: 'stepped_out' })],
+      }),
     ]);
     expect(text).toContain('event: saved');
   });

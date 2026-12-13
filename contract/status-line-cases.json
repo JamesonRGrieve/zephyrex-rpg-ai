@@ -35,9 +35,7 @@
     {
       "name": "no summary yet",
       "summary": "  ",
-      "lines": [
-        "Wren found the log."
-      ],
+      "lines": ["Wren found the log."],
       "messages": [
         {
           "role": "system",

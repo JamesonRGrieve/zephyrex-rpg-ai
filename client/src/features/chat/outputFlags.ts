@@ -19,7 +19,10 @@ export interface OutputFlag {
 const ENDED = /([.!?\u2026]["\u201d\u2019']?)\.$/u;
 
 function span(text: string): string {
-  const one = text.split(/\s+/u).filter((word) => word !== '').join(' ');
+  const one = text
+    .split(/\s+/u)
+    .filter((word) => word !== '')
+    .join(' ');
   const limit = OUTPUT_FLAGS.span_characters;
   return one.length <= limit ? one : `${one.slice(0, limit - 1).trimEnd()}\u2026`;
 }
@@ -30,7 +33,9 @@ export function flag(kind: string, spans: readonly string[], seat = ''): OutputF
   if (found.length === 0) return null;
   if (!(OUTPUT_FLAGS.kinds as readonly string[]).includes(kind)) throw new Error(`Unknown flag kind: ${kind}`);
   const note = (OUTPUT_FLAGS.notes as Record<string, string>)[kind] ?? '';
-  const filled = note.replaceAll('{{seat}}', seat || 'the player').replaceAll('{{spans}}', found.join(OUTPUT_FLAGS.spans_joiner));
+  const filled = note
+    .replaceAll('{{seat}}', seat || 'the player')
+    .replaceAll('{{spans}}', found.join(OUTPUT_FLAGS.spans_joiner));
   return { kind, note: filled.replace(ENDED, '$1'), spans: found };
 }
 

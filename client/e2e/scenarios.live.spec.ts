@@ -476,8 +476,7 @@ async function carriedBy(page: Page, personId: string): Promise<string[]> {
     (Object.values(Object(answer)).find((value) => Array.isArray(value)) as Record<string, unknown>[] | undefined) ?? [];
   const one = (answer: unknown): Record<string, unknown> =>
     (Object.values(Object(answer)).find((value) => value !== null && typeof value === 'object' && !Array.isArray(value)) as
-      | Record<string, unknown>
-      | undefined) ?? {};
+      Record<string, unknown> | undefined) ?? {};
   const held = rows(await api<unknown>(page, 'GET', `entity_inventory?target_entity_id=${personId}&limit=200`));
   const names: string[] = [];
   for (const row of held) {
@@ -684,7 +683,11 @@ async function writeTranscript(
 ): Promise<void> {
   const chat = await api<{ chat: { campaign_id?: string | null } }>(page, 'GET', `chat/${chatId}`);
   const people = chat.chat.campaign_id
-    ? await api<{ persons: { id: string; name: string }[] }>(page, 'GET', `person?campaign_id=${chat.chat.campaign_id}&limit=500`)
+    ? await api<{ persons: { id: string; name: string }[] }>(
+        page,
+        'GET',
+        `person?campaign_id=${chat.chat.campaign_id}&limit=500`,
+      )
     : { persons: [] };
   const nameOf = new Map(people.persons.map((one) => [one.id, one.name]));
   const rows = await api<{
@@ -703,7 +706,8 @@ async function writeTranscript(
   const short = (id: string | null) => (id === null ? '-' : id.slice(0, 8));
   const entries: { at: string; text: string }[] = [
     ...rows.chat_messages.map((row) => {
-      const who = row.speaker_character_id === null ? row.role : (nameOf.get(row.speaker_character_id) ?? row.speaker_character_id);
+      const who =
+        row.speaker_character_id === null ? row.role : (nameOf.get(row.speaker_character_id) ?? row.speaker_character_id);
       const swipe = row.swipes.length > 1 ? ` swipe ${(row.swipe_index ?? 0) + 1}/${row.swipes.length}` : '';
       const text = row.swipes[row.swipe_index ?? 0] ?? '';
       return {
@@ -1092,14 +1096,20 @@ for (const [slug, script] of scripts) {
       if (turn.made_person !== undefined) {
         const words = turn.made_person.toLowerCase().split('|');
         expect
-          .soft(madeNames.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: ${turn.made_person} made a person (made: ${madeNames.join(', ') || 'none'})`)
+          .soft(
+            madeNames.some((name) => words.some((word) => name.toLowerCase().includes(word))),
+            `${turn.step}: ${turn.made_person} made a person (made: ${madeNames.join(', ') || 'none'})`,
+          )
           .toBe(true);
       }
       if (turn.made_item !== undefined && seatId !== null) {
         const carried = await carriedBy(page, seatId);
         const words = turn.made_item.toLowerCase().split('|');
         expect
-          .soft(carried.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: the seat carries ${turn.made_item} (carries: ${carried.join(', ') || 'nothing'})`)
+          .soft(
+            carried.some((name) => words.some((word) => name.toLowerCase().includes(word))),
+            `${turn.step}: the seat carries ${turn.made_item} (carries: ${carried.join(', ') || 'nothing'})`,
+          )
           .toBe(true);
       }
       if ((turn.together !== undefined || turn.apart !== undefined) && seatId !== null) {
@@ -1109,11 +1119,15 @@ for (const [slug, script] of scripts) {
         const idOf = (name: string) => castNow.persons.find((one) => one.name === name)?.id;
         for (const name of turn.together ?? []) {
           const id = idOf(name);
-          expect.soft(id !== undefined && (await placeOf(id)) === seatAt, `${turn.step}: ${name} is with the seat`).toBe(true);
+          expect
+            .soft(id !== undefined && (await placeOf(id)) === seatAt, `${turn.step}: ${name} is with the seat`)
+            .toBe(true);
         }
         for (const name of turn.apart ?? []) {
           const id = idOf(name);
-          expect.soft(id !== undefined && (await placeOf(id)) !== seatAt, `${turn.step}: ${name} is not with the seat`).toBe(true);
+          expect
+            .soft(id !== undefined && (await placeOf(id)) !== seatAt, `${turn.step}: ${name} is not with the seat`)
+            .toBe(true);
         }
       }
       report.turns.push({

@@ -757,7 +757,6 @@ export function forbidText(forbid: PromptInput['forbid']): string {
   return PROMPT.forbid_prompt.replaceAll('{{names}}', forbid.names.join(', ')).replaceAll('{{span}}', forbid.span.trim());
 }
 
-
 /** The latest roll result since the person's latest line (a roll line that says what it rolled, not the stakes said
  * before it), or null. Twin of Prompt.py's _round_roll. */
 function roundRoll(history: readonly PromptTurn[], story: ReadonlySet<string>): string | null {

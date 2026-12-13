@@ -9,7 +9,8 @@ describe('outputFlags (contract/output-flags-cases.json, twin of OutputFlags.py)
   });
   it(cases.merge_case.name, () => {
     let flags: OutputFlag[] | null = null;
-    for (const [kind, spans] of cases.merge_case.steps as [string, string[]][]) flags = withFlag(flags, kind, spans, cases.seat);
+    for (const [kind, spans] of cases.merge_case.steps as [string, string[]][])
+      flags = withFlag(flags, kind, spans, cases.seat);
     expect(flags).toEqual(cases.merge_case.flags);
     expect(merged([flags?.slice(0, 1), flags?.slice(1)], cases.seat)).toEqual(cases.merge_case.flags);
   });

@@ -224,7 +224,6 @@ import { type Injection, injectionsText, withInjection, withoutInjection } from 
 import { Recap } from './Recap';
 import { MessageItem, type MessageView } from './MessageItem';
 
-
 /** The chat's text size on this device (A49). */
 const TEXT_SIZE_CLASS: Record<TextSize, string> = {
   small: 'text-sm',
@@ -2312,8 +2311,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       found = withFlag(found, 'invariant', [`${notice.fact ?? ''}. ${notice.reason}`], seat);
     const flags = found;
     const flag = flags === null ? undefined : flags.map((one) => one.note).join(' ');
-    if (notice !== null && notice.level !== 'none')
-      return { ...result, text: whole, canon: notice, revision, flag, flags };
+    if (notice !== null && notice.level !== 'none') return { ...result, text: whole, canon: notice, revision, flag, flags };
     return { ...result, text: whole, canon: null as CanonNoticeValue | null, revision, flag, flags };
   };
   const noteCost = (id: string, written: { text: string; seconds: number }) =>
@@ -3596,9 +3594,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               const rollOutcomes =
                 message.channel === 'roll'
                   ? (statedOutcomes(view.text) ??
-                    (message.parent_id == null
-                      ? null
-                      : statedOutcomes(shownSwipe(byId(message.parent_id)))))
+                    (message.parent_id == null ? null : statedOutcomes(shownSwipe(byId(message.parent_id)))))
                   : undefined;
               return (
                 <li key={view.id}>

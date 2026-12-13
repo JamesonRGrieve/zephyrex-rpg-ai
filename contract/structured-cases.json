@@ -670,7 +670,9 @@
             {
               "kind": "seat_acted",
               "note": "It wrote what Fennick Quill does, says or chooses: Fennick Quill (to everyone): \"Depends on what she wants.\"",
-              "spans": ["Fennick Quill (to everyone): \"Depends on what she wants.\""]
+              "spans": [
+                "Fennick Quill (to everyone): \"Depends on what she wants.\""
+              ]
             }
           ]
         }

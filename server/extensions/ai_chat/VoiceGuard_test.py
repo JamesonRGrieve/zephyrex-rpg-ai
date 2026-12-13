@@ -192,7 +192,6 @@ def test_the_store_keeps_no_table_words_in_a_story_line() -> None:
     assert without_table_lines("The dice rattle across the table.") == "The dice rattle across the table."
 
 
-
 def test_a_sentence_the_decider_cleared_as_the_declared_action_is_kept() -> None:
     # The operator's Missing Merchant, 2026-12-13: "Sprints through the door" answered with this, flagged as narrating
     # what Quentin chose.

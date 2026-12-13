@@ -529,4 +529,3 @@ export function withoutTableLines(text: string): string {
     .join('\n')
     .trim();
 }
-

@@ -90,7 +90,6 @@ class CombatTurnRequestEnvelope(PlainModel):
     combat_turn: CombatTurnRequest
 
 
-
 def attack_stakes(options: Mapping[str, Any], action_id: str, target_ids: Sequence[str]) -> dict[str, Any] | None:
     """The chosen attack's outcomes against its first target, as the VTT's combat_options states them before the roll
     (Zephyrex VTT 341bf55: actions[].outcomes[target_id], a save spell's from the target's side with save_dc set),
@@ -104,6 +103,7 @@ def attack_stakes(options: Mapping[str, Any], action_id: str, target_ids: Sequen
 
 
 _STAKE_KEYS = ("target_ac", "save_dc", "hit_at", "on_hit", "on_miss", "on_crit", "on_fumble")
+
 
 class CombatTurn(PlainModel):
     acted: bool
