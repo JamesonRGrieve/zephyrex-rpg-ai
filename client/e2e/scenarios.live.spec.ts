@@ -932,9 +932,7 @@ for (const [slug, script] of scripts) {
           );
         return stated && / As stated: /u.test(line) ? [] : [line];
       });
-      expect
-        .soft(unstated, `${turn.step}: every roll states its purpose and outcomes first, then follows them`)
-        .toEqual([]);
+      expect.soft(unstated, `${turn.step}: every roll states its purpose and outcomes first, then follows them`).toEqual([]);
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
