@@ -223,6 +223,9 @@ import { type Injection, injectionsText, withInjection, withoutInjection } from 
 import { Recap } from './Recap';
 import { MessageItem, type MessageView } from './MessageItem';
 
+/** The flag on a reply that spoke to the table instead of telling the story (TableVoice.first_person and its kin). */
+const STEPPED_OUT = 'It stepped out of the story and spoke to the table.';
+
 /** The chat's text size on this device (A49). */
 const TEXT_SIZE_CLASS: Record<TextSize, string> = {
   small: 'text-sm',
@@ -2237,6 +2240,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
     // the saved line, and the person picks Rewrite, Fork or Dismiss (StoryFlag).
     const flags: string[] = [];
     if (result.mechanicsProblem !== undefined) flags.push(`It rolled dice itself: ${result.mechanicsProblem}.`);
+    // A reply that spoke to the table instead of telling the story (the server's story voice check; the operator's
+    // Missing Merchant, 2026-12-13: "I'm sorry, I need to stop there ...") is flagged, never saved as plain story.
+    if (result.voiceProblem !== undefined) flags.push(STEPPED_OUT);
     // An empty answer (a soft refusal, a stream that ended with nothing) never vanishes silently
     // (the operator, 2026-11-21: "I also didn't get a response"): one more try, then a notice.
     if (completeText(result.text).trim() === '') {
@@ -2387,8 +2393,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       flagLine(
         saved.id,
         'The GM',
-        [unkept, Reflect.get(result, 'flag') as string | undefined].filter((one) => one !== undefined).join(' ') ||
-          undefined,
+        [
+          unkept,
+          result.voiceProblem === undefined ? undefined : STEPPED_OUT,
+          Reflect.get(result, 'flag') as string | undefined,
+        ]
+          .filter((one) => one !== undefined)
+          .join(' ') || undefined,
       );
       const narrationCanon = Reflect.get(result, 'canon') as CanonNoticeValue | null | undefined;
       if (narrationCanon) {

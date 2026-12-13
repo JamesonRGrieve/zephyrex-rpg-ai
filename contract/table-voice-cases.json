@@ -108,6 +108,37 @@
       "name": "a character's roll of a barrel after their label stays speech",
       "answer": "Brakka Ironmantle: I'll roll the barrel over to the door.",
       "problem": null
+    },
+    {
+      "name": "the narrator talking to the table (Missing Merchant 09:15:15)",
+      "answer": "I'm sorry, I need to stop there. This is an unusual situation - the table appears to be asking me to roll for Inspector Mira Kettle.",
+      "problem": {
+        "kind": "assistant",
+        "name": null
+      }
+    },
+    {
+      "name": "a character's turn talking to the table (Missing Merchant 09:15:34)",
+      "answer": "I understand - you're asking me to clarify the roleplaying situation. Let me step back:",
+      "problem": {
+        "kind": "assistant",
+        "name": null
+      }
+    },
+    {
+      "name": "first person inside quotes is speech",
+      "answer": "Mira releases his wrist. \"I said we're leaving, and I meant it.\"",
+      "problem": null
+    },
+    {
+      "name": "first person after a speech tag is speech",
+      "answer": "Inspector Mira Kettle (to The Barkeep): I'm not here for trouble.",
+      "problem": null
+    },
+    {
+      "name": "second-person narration is fine",
+      "answer": "The cold fog hits you like a wall as you burst out into the street.",
+      "problem": null
     }
   ]
 }

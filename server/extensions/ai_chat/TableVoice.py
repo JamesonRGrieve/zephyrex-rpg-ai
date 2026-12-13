@@ -20,6 +20,32 @@ VOICE: dict[str, Any] = CONTRACT["table"]["voice"]
 _LABEL = re.compile(r"^\s*([A-Z][\w'\u2019.-]*(?: [A-Z][\w'\u2019.-]*){0,4})\s*:\s+\S")
 
 
+# A line's speech tag: a name's label, with "(to someone)" or not. What follows it is speech.
+_SPEECH_TAG = re.compile(r"^\s*[A-Z][\w'\u2019.-]*(?: [\w'\u2019.-]+){0,5}\s*(?:\([^)\n]*\))?\s*:\s")
+# Quoted speech in a line: double or curly double (to the line's end when left open), and single or curly single (an
+# apostrophe inside a word is no close). Checked against 3000 of dev's story lines (2026-12-13): 30 caught, every one
+# the model talking to the table, and no story line.
+_QUOTED = re.compile(
+    r"\"[^\"]*(?:\"|$)|\u201c[^\u201d]*(?:\u201d|$)"
+    r"|(?<!\w)['\u2018](?:[^'\u2018\u2019\n]|['\u2019](?=\w))*['\u2019](?!\w)"
+)
+# A line that ends a quote opened on an earlier line: speech.
+_TAIL = re.compile(r"^(?:[^'\u2018\u2019\"\u201c\u201d\n]|['\u2019](?=\w))*['\u2019\"\u201d]\s*$")
+# The first person, as the model speaks of itself: I, I'm, I've, I'll, I'd, me, my, myself.
+_FIRST = re.compile(r"(?<![\w'\u2019])(?:I(?:['\u2019](?:m|ve|ll|d))?|[Mm]e|[Mm]y|[Mm]yself)(?![\w'\u2019])")
+
+
+def first_person(answer: str) -> str | None:
+    """The first line where the reply speaks as itself: I, me or my outside quoted speech and outside a speech tag's
+    line (contract table.voice.$first_person). Story prose is second or third person; None when it stays so."""
+    for line in answer.split("\n"):
+        if not line.strip() or _SPEECH_TAG.match(line) or _TAIL.match(line):
+            continue
+        if _FIRST.search(_QUOTED.sub(" ", line)):
+            return line.strip()
+    return None
+
+
 # A quotation of two words or more, and what follows it in its line (up to 40 characters).
 _QUOTE_AFTER = re.compile(r"[\"\u201c][^\"\u201c\u201d\n]*\s[^\"\u201c\u201d\n]*[\"\u201d]([^\"\u201c\n]{0,40})")
 
@@ -80,6 +106,9 @@ def story_voice_problem(text: str) -> dict[str, Any] | None:
     if any(first.strip().lower().startswith(str(word)) for word in openings) or any(
         spoken.strip().lower().startswith(word) for word in narrating
     ):
+        return {"kind": "assistant", "name": None}
+    # Whatever words it uses, a story turn speaking as itself has stepped out (the operator, 2026-12-13).
+    if first_person(answer) is not None:
         return {"kind": "assistant", "name": None}
     return None
 

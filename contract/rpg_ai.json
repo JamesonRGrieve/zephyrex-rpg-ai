@@ -601,6 +601,7 @@
     "gm_name": "GM",
     "voice": {
       "$comment": "The table GM's own voice, guarded (the operator, 2026-11-23; prod chat b93b668e answered an out-of-game question as \"Sergeant Horvec: …\" and as \"Understood. I'll pause here…\"): an answer that opens with a speaker's label (Name:) or as an assistant is flagged (TableVoice.py, lib/tableVoice.ts; contract/table-voice-cases.json); the stream says voice_problem and the client asks again with forbid {reason: table_voice, note}.",
+      "$first_person": "A story turn never speaks in the first person outside quoted or labelled speech (the operator's Missing Merchant, 2026-12-13, \"The engine had a complete fucking meltdown\": \"I'm sorry, I need to stop there ... the table appears to be asking me to roll\" saved as narration, then \"I understand - you're asking me to clarify\" as Mira's line; no opening list caught either). Story prose is second or third person, so I, me and my outside quotation marks and speech labels are the model talking to the table, whatever words it uses (TableVoice.first_person / tableVoice.firstPerson): the reply is held back and asked again, never saved.",
       "assistant_openings": [
         "understood",
         "certainly",

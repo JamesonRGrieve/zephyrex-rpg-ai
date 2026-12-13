@@ -16,6 +16,35 @@ export interface TableVoiceProblem {
 
 const LABEL = /^\s*([A-Z][\w'’.-]*(?: [A-Z][\w'’.-]*){0,4})\s*:\s+\S/u;
 // A quotation of two words or more, and what follows it in its line (up to 40 characters). TableVoice.py's twin.
+// A line's speech tag: a name's label, with "(to someone)" or not. What follows it is speech. TableVoice.py's twin.
+const SPEECH_TAG = /^\s*[A-Z][\w'’.-]*(?: [\w'’.-]+){0,5}\s*(?:\([^)\n]*\))?\s*:\s/u;
+// Quoted speech in a line: double or curly double (to the line's end when left open), and single or curly single (an
+// apostrophe inside a word is no close). TableVoice.py's twin.
+const QUOTED = new RegExp(
+  [
+    String.raw`"[^"]*(?:"|$)`,
+    String.raw`\u201c[^\u201d]*(?:\u201d|$)`,
+    String.raw`(?<!\w)['\u2018](?:[^'\u2018\u2019\n]|['\u2019](?=\w))*['\u2019](?!\w)`,
+  ].join('|'),
+  'gu',
+);
+// A line that ends a quote opened on an earlier line: speech.
+const TAIL = /^(?:[^'\u2018\u2019"\u201c\u201d\n]|['\u2019](?=\w))*['\u2019"\u201d]\s*$/u;
+// The first person, as the model speaks of itself: I, I'm, I've, I'll, I'd, me, my, myself.
+const FIRST = /(?<![\w'’])(?:I(?:['’](?:m|ve|ll|d))?|[Mm]e|[Mm]y|[Mm]yself)(?![\w'’])/u;
+
+/**
+ * The first line where the reply speaks as itself: I, me or my outside quoted speech and outside a speech tag's line
+ * (contract table.voice.$first_person). Story prose is second or third person; null when it stays so.
+ */
+export function firstPerson(answer: string): string | null {
+  for (const line of answer.split('\n')) {
+    if (line.trim() === '' || SPEECH_TAG.test(line) || TAIL.test(line)) continue;
+    if (FIRST.test(line.replace(QUOTED, ' '))) return line.trim();
+  }
+  return null;
+}
+
 const QUOTE_AFTER = /["\u201c][^"\u201c\u201d\n]*\s[^"\u201c\u201d\n]*["\u201d]([^"\u201c\n]{0,40})/gu;
 
 /** The answer's problem: opening as a character (a `Name:` label other than the GM's own) or as an assistant. */
@@ -69,5 +98,7 @@ export function storyVoiceProblem(text: string): TableVoiceProblem | null {
     narrating.some((word) => spoken.trim().toLowerCase().startsWith(word))
   )
     return { kind: 'assistant', name: null };
+  // Whatever words it uses, a story turn speaking as itself has stepped out (the operator, 2026-12-13).
+  if (firstPerson(answer) !== null) return { kind: 'assistant', name: null };
   return null;
 }
