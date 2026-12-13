@@ -1697,7 +1697,12 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
    * checks for a fight doesn't start another.
    */
   const fighting = useRef(false);
-  const aiCombatTurns = async (after: ChatMessage, passOwn: boolean): Promise<ChatMessage | undefined> => {
+  const aiCombatTurns = async (
+    after: ChatMessage,
+    passOwn: boolean,
+    // The person's line as a skill check when it names none of their fight actions: the roll made and told, else null.
+    skillTurn?: (line: ChatMessage) => Promise<ChatMessage | null>,
+  ): Promise<ChatMessage | undefined> => {
     if (!play.isCampaign || !chat.campaign_id || fighting.current) return undefined;
     const mine = roundRef.current;
     let encounter = await during('Checking the fight', currentEncounter(chat.campaign_id));
@@ -1786,7 +1791,23 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             own = await during(`${now.name}'s turn`, combatTurn(chat.id, encounter.id, now.personId, after.id));
           }
         }
-        if (own !== null && own.acted) {
+        // A deed that is no fight action (slipping a ring off a finger, palming a die) is the check the roll gate asks
+        // for, and it takes the turn (scen198's fennick, 2026-12-13: three sleight-of-hand lines mid-brawl, each judged
+        // to need a roll, came back "matches nothing the VTT can resolve" with no roll, and the story invented each
+        // outcome).
+        const skilled =
+          own !== null && own.reason === 'the line describes no action' && skillTurn !== undefined
+            ? await skillTurn(after)
+            : null;
+        if (skilled !== null) {
+          parent = skilled;
+          const still = await currentEncounter(campaignId);
+          encounter =
+            still !== null && still.currentId === now.id ? ((await nextTurn(encounter.id)) ?? still) : (still ?? encounter);
+          const checked = await during('Checking the fight', combatCheck(chat.id, parent.id, after.id));
+          if (checked?.reason === 'over') return parent;
+          encounter = (await currentEncounter(campaignId)) ?? encounter;
+        } else if (own !== null && own.acted) {
           const names = own.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
@@ -2694,7 +2715,11 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       // In a fight the VTT's initiative order runs the round (aiCombatTurns): the person's turn passes on,
       // then the AI-run combatants act, until it's the person's character again.
       if (play.isCampaign && chat.campaign_id) {
-        const fought = await aiCombatTurns(parent, true);
+        const fought = await aiCombatTurns(parent, true, async (line) => {
+          const before = parent.id;
+          const rolled = await rollAfter(line, false, question === null ? rollAsked : undefined);
+          return rolled && parent.id !== before ? parent : null;
+        });
         // A fight that wrote nothing (no one could act: the build83 suite's Tavern Start brawl, every combatant "no
         // action") hasn't answered the line, so the story round below does.
         if (fought !== undefined && fought.id !== parent.id) return;
