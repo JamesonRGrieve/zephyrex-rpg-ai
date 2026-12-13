@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from zephyrex.extensions.ai_character.Contract import CONTRACT, LIMITS  # type: ignore[import-not-found]
-from zephyrex.testing.factories import create_user
+from zephyrex.testing.factories import create_user as _create_user
 
 from rpg_ai_app import create
 
@@ -72,6 +72,7 @@ class FakeModel(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
+            events: list[dict[str, Any]]
             if self.path.endswith("/messages"):
                 events = [
                     {"type": "message_start", "message": {}},
@@ -211,7 +212,7 @@ class FakeModel(BaseHTTPRequestHandler):
             if stall and index == 1:
                 self.wfile.flush()
                 time.sleep(1.5)
-            choice = {"text": piece} if text_api else {"delta": {"content": piece}}
+            choice: dict[str, Any] = {"text": piece} if text_api else {"delta": {"content": piece}}
             self.wfile.write(f"data: {json.dumps({'choices': [choice]})}\n\n".encode())
         self.wfile.write(b"data: [DONE]\n\n")
 
@@ -241,6 +242,11 @@ def person(server: TestClient) -> Any:
 @pytest.fixture(scope="module")
 def other(server: TestClient) -> Any:
     return create_user(server)
+
+
+def create_user(client: TestClient) -> Any:
+    """The framework's untyped test factory, typed for this file."""
+    return _create_user(client)  # type: ignore[no-untyped-call]
 
 
 def _headers(user: Any, **extra: str) -> dict[str, str]:
@@ -1064,7 +1070,10 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        said = lambda text: [{"type": "p", "children": [{"text": text}]}]  # noqa: E731 - a test's shorthand
+
+        def said(text: str) -> list[dict[str, Any]]:
+            return [{"type": "p", "children": [{"text": text}]}]
+
         campaign = _campaign(server, user)
         _create(
             server,
@@ -1477,7 +1486,7 @@ class TestGenerate:
     ) -> None:
         # build37's 504 on a character's reply: the prompt's build (the world, the lore) ran before a byte
         # was sent. Past FIRST_ANSWER_SECONDS the stream opens with heartbeats and the build goes on.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         monkeypatch.setattr(BLL_AI_Chat, "FIRST_ANSWER_SECONDS", 0.0)
         user = create_user(server)
@@ -1816,7 +1825,7 @@ class TestGenerate:
     ) -> None:
         # Zephyrex RPG's live blocker, 2026-11-23 (chat fec79a25): Old Hesk had a token on the scene but
         # wasn't in the chat's cast, so he was never an option and the round paused.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         brenna = _cast(server, user, "character", name="Brenna").json()["character"]
@@ -1852,7 +1861,7 @@ class TestGenerate:
     ) -> None:
         # Zephyrex RPG's live run, chat 608b169c: in the GM's seat the GM set the scene, the decision model
         # picked "Pause for the GM", and the two present PCs never answered.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         brenna = _cast(server, user, "character", name="Brenna").json()["character"]
@@ -1881,7 +1890,7 @@ class TestGenerate:
         # Zephyrex RPG's build57 run, chat 99a9f3c0: in the GM's seat Old Hesk's reply ended on a narrator line
         # ("The ferry bumps..."), taken for the GM's own narration, so no pause was offered and the round gave
         # Hesk six turns in a row. A model's narration is marked generated; only the person's counts.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         brenna = _cast(server, user, "character", name="Brenna").json()["character"]
@@ -1931,7 +1940,7 @@ class TestGenerate:
     ) -> None:
         # The operator, 2026-12-13: "Two rounds. Just players turn or continue storytelling. If it rolls continue
         # storytelling then roll for whom." (the Missing Merchant: the pause won 0.34 against four companions' 0.44).
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         brenna = _cast(server, user, "character", name="Brenna").json()["character"]
@@ -2009,7 +2018,7 @@ class TestGenerate:
     ) -> None:
         # Zephyrex RPG's build37 run: a seated person's lines are saved as the seat's character lines,
         # so "tries to stab" was never seen as their attempt and no roll was ever asked.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         async def options(_registry: Any, _requester: str, person_id: str) -> dict[str, Any]:
             return {
@@ -2085,7 +2094,7 @@ class TestGenerate:
         self, server: TestClient, model_url: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # The operator, 2026-11-23: the hooded woman was Ysolde Varrin all along, never a new person.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
@@ -2189,7 +2198,7 @@ class TestGenerate:
         self, server: TestClient, model_url: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Zephyrex RPG's RC runs: a stream half a sentence in sat open for minutes, holding the GPU slot.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         monkeypatch.setattr(BLL_AI_Chat, "STALL_AFTER_SECONDS", 0.2)
         monkeypatch.setattr(BLL_AI_Chat, "HEARTBEAT_SECONDS", 0.05)
@@ -2477,7 +2486,7 @@ class TestGenerate:
         # ones still waiting are never sent: its answers would all be discarded.
         import asyncio
 
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
@@ -2624,7 +2633,7 @@ class TestGenerate:
     ) -> None:
         # Zephyrex RPG's r47 (chat 6c488a84): in the GM's seat no line counted as the person's, so the round was
         # the whole chat from its opening, and the departure line never reached the scene question.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         brenna = _cast(server, user, "character", name="Brenna").json()["character"]
@@ -2673,7 +2682,7 @@ class TestGenerate:
     ) -> None:
         # The operator, 2026-11-23: "the DM correctly moves people on the map, triggering their presence
         # updates". Live chat ebff200f: the GM's line sent Old Hesk away and he stayed on the scene.
-        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat
 
         user = create_user(server)
         hesk = _cast(server, user, "character", name="Old Hesk").json()["character"]
@@ -3562,7 +3571,10 @@ class TestGenerate:
         world = _create(server, user, "campaign", name="The Salt Coast").json()["campaign"]
         _CAMPAIGNS[user.jwt] = world["id"]
         ada = _cast(server, user, "character", name="Ada").json()["character"]
-        said = lambda text: [{"type": "p", "children": [{"text": text}]}]  # noqa: E731 - a test's shorthand
+
+        def said(text: str) -> list[dict[str, Any]]:
+            return [{"type": "p", "children": [{"text": text}]}]
+
         _create(
             server,
             user,

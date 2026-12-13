@@ -161,7 +161,7 @@ from zephyrex.extensions.ai_chat.OutputFlags import (  # type: ignore[import-not
     table_lines,
     with_flag,
 )
-from zephyrex.extensions.ai_chat.OutputFlags import found as checks_found  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.OutputFlags import found as checks_found
 from zephyrex.extensions.ai_chat.Party import (  # type: ignore[import-not-found]
     one_line,
     party_briefing,
@@ -1253,7 +1253,8 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
         @field_validator("flags")
         @classmethod
         def _checked_flags(cls, value: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-            return checked_flags(value)
+            checked: list[dict[str, Any]] | None = checked_flags(value)
+            return checked
 
         @field_validator("images")
         @classmethod
@@ -1285,7 +1286,8 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
         @field_validator("flags")
         @classmethod
         def _checked_flags(cls, value: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-            return checked_flags(value)
+            checked: list[dict[str, Any]] | None = checked_flags(value)
+            return checked
 
     class Search(ApplicationModel.Search):
         chat_id: StringSearchModel | None = None
@@ -3312,6 +3314,11 @@ def credited_runs(
     if fixed and found_flags:
         fixed[0] = {**fixed[0], "flags": merged(fixed[0].get("flags"), found_flags)}
     return fixed if plain != told or credits_others or moved or retargeted or found_flags else []
+
+
+def template_filled(template: str, values: Mapping[str, str]) -> str:
+    """A template's {{name}} placeholders filled from ``values``; an unknown one is left as it is."""
+    return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match.group(1), match.group(0)), template)
 
 
 def shown_text(message: Any) -> str:
@@ -6817,10 +6824,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         cleared: set[str] = set()
         for hit in hits:
             values = {**fill, "sentence": hit}
-            state = re.sub(r"\{\{(\w+)\}\}", lambda m, v=values: v.get(m.group(1), m.group(0)), str(spec["state"]))
-            question = re.sub(
-                r"\{\{(\w+)\}\}", lambda m, v=values: v.get(m.group(1), m.group(0)), str(spec["question"])
-            )
+            state = template_filled(str(spec["state"]), values)
+            question = template_filled(str(spec["question"]), values)
             answers = await self._decide(
                 "seat_declared",
                 about,

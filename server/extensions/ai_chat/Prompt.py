@@ -859,9 +859,9 @@ def assemble_prompt(
         # operator, 2026-12-13: "'Stabs' means it succeeds... 'Attempts to stab' allows for the interjection"); a ruled
         # campaign leaves a plain act to fair judgement.
         ruled = (frame or {}).get("resolution_mode") in ("mechanical", "hybrid")
-        tried = re.search(str(PROMPT["attempt_words"]), str(newest["content"]), re.IGNORECASE) is not None
+        attempted = re.search(str(PROMPT["attempt_words"]), str(newest["content"]), re.IGNORECASE) is not None
         told = (
-            str(PROMPT["act_tried" if tried else "act_told_ruled" if ruled else "act_done"])
+            str(PROMPT["act_tried" if attempted else "act_told_ruled" if ruled else "act_done"])
             .replace("{{name}}", str(user_name))
             .replace("{{line}}", " ".join(str(newest["content"]).split()))
         )
