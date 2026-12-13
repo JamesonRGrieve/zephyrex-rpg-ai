@@ -3277,6 +3277,7 @@ def credited_runs(
     # Each line as the model wrote it, by who it credits: a stray line is kept in its own words, never as the turn's.
     written = [(line_speaker(line, people), line.strip()) for line in plain.splitlines() if line.strip()]
     runs: list[dict[str, Any]] = []
+    as_written: set[int] = set()
     retargeted = False
     for item in items:
         # A line in a credited form for someone who isn't here ("Orrin Halloway (to Mira Kettle): ...") is not theirs to
@@ -3290,9 +3291,12 @@ def credited_runs(
             said = str(item.get("text") or "")
             as_written = next((line for who, line in written if who == speaker and said in line), said)
             stray = ("voice_others" if speaker in names else "absent_speaker", as_written)
-            item = {**item, "kind": "narrate", "manner": None, "target_id": None, "target_name": None}
-            item["text"] = as_written
             speaker = own
+        if stray is not None:
+            # Kept in its own words on a run of its own, which the action-line step below never reworks (it would make
+            # the line the turn's own speech).
+            item = {**item, "kind": "narrate", "manner": None, "target_id": None, "target_name": None}
+            item["text"] = stray[1]
         to_you = str(item.get("target_name") or "").strip().lower() == "you"
         retargeted = retargeted or bool(to_you and seat)
         line = {
@@ -3303,7 +3307,7 @@ def credited_runs(
             "target_name": None if to_you and seat else item.get("target_name"),
             "text": item["text"],
         }
-        if runs and runs[-1]["speaker_id"] == speaker:
+        if runs and runs[-1]["speaker_id"] == speaker and stray is None and id(runs[-1]) not in as_written:
             runs[-1]["lines"].append(line)
         else:
             runs.append(
@@ -3311,16 +3315,28 @@ def credited_runs(
             )
         if stray is not None:
             runs[-1]["flags"] = with_flag(runs[-1]["flags"], stray[0], [stray[1]])
+            as_written.add(id(runs[-1]))
     kept = [run for run in runs if any(str(line["text"]).strip() for line in run["lines"])]
     if not kept:
         return []
     # Every action an action line of its actor's, in present tense (ActionLines.py); a reply with nothing to move
-    # is saved as it is.
-    fixed, moved = action_lines(kept, people)
-    found_flags = carried(kept)
+    # is saved as it is. A stray line's run passes as written.
+    fixed: list[dict[str, Any]] = []
+    moved: list[str] = []
+    between: list[dict[str, Any]] = []
+    for run in [*kept, None]:
+        if run is None or id(run) in as_written:
+            if between:
+                reworked, shifted = action_lines(between, people)
+                fixed, moved, between = [*fixed, *reworked], [*moved, *shifted], []
+            if run is not None:
+                fixed.append(run)
+        else:
+            between.append(run)
+    found_flags = carried([run for run in kept if id(run) not in as_written])
     if fixed and found_flags:
         fixed[0] = {**fixed[0], "flags": merged(fixed[0].get("flags"), found_flags)}
-    return fixed if plain != told or credits_others or moved or retargeted or found_flags else []
+    return fixed if plain != told or credits_others or moved or retargeted or found_flags or as_written else []
 
 
 def template_filled(template: str, values: Mapping[str, str]) -> str:

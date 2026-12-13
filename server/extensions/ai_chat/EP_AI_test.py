@@ -171,7 +171,7 @@ class FakeModel(BaseHTTPRequestHandler):
                         "speaker": None,
                         "target": None,
                         "manner": None,
-                        "text": last.split("ECHO: ", 1)[-1],
+                        "text": last.split("ECHO: ", 1)[-1].split("\n\n", 1)[0],
                     }
                 ]
             }

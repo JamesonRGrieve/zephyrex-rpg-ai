@@ -229,10 +229,11 @@ def test_with_multi_actor_off_anothers_line_is_kept_as_written_never_theirs() ->
     assert [run["speaker_id"] for run in split] == ["mira", "del"]
     delphine = 'Delphine Halloway (to Mira Kettle): "I want him off my property."'
     assert [(run["speaker_id"], [line["text"] for line in run["lines"]]) for run in cut] == [
-        ("mira", ["folds her arms.", delphine])
+        ("mira", ["folds her arms."]),
+        ("mira", [delphine]),
     ]
-    assert [line["kind"] for line in cut[0]["lines"]] == ["do", "narrate"]
-    assert ("voice_others", [delphine]) in [(flag["kind"], flag["spans"]) for flag in cut[0].get("flags") or []]
+    assert [line["kind"] for line in cut[1]["lines"]] == ["narrate"]
+    assert [(flag["kind"], flag["spans"]) for flag in cut[1]["flags"]] == [("voice_others", [delphine])]
 
 
 def test_with_multi_actor_off_the_narrator_voices_no_one() -> None:
