@@ -449,6 +449,96 @@
         "line": "attacks the watchman with his shortsword",
         "rounds": 10
       }
+    },
+    {
+      "name": "the-copper-kettle",
+      "at": "ask-the-room",
+      "line": "Fennick Quill walks out into the rain and ducks into The Copper Kettle, a narrow tavern two streets over, to ask after the woman in grey.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "map_step": "Somewhere not listed: a new place the story names"
+      },
+      "made_place": "The Copper Kettle",
+      "why": "The operator, 2026-12-13: \"We need the same location creation logic as character creation\". A tavern the world doesn't have: the map step offers somewhere not listed, the place is made inside Harrowgate as The Copper Kettle, once, and the seat is there.",
+      "turns": [
+        {
+          "step": "kettle-counter",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "leans on the Copper Kettle's counter and orders a mulled wine."
+            },
+            {
+              "kind": "Say",
+              "text": "Seen a woman in a grey hood tonight? Heron ring on her hand."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "story_check: place_time": "it fits the place and time",
+            "story_check: inventory": "only what they carry"
+          },
+          "why": "Lines in the new tavern are held to the tavern, never to the Leaning Lantern the scene was (the Missing Merchant's place_time flags at Halloway House)."
+        },
+        {
+          "step": "kettle-coat",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "shrugs off his wet coat and hangs it by the Copper Kettle's fire."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "stay",
+            "story_check: place_time": "it fits the place and time",
+            "story_check: inventory": "only what they carry"
+          },
+          "why": "What anyone wears is no belonging (the Missing Merchant: Mira's \"adjusting her coat\" read as something she doesn't carry)."
+        },
+        {
+          "step": "kettle-back-to-the-lantern",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks back through the rain to the Leaning Lantern."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "The Leaning Lantern",
+            "story_check: place_time": "it fits the place and time"
+          },
+          "why": "Back to a place the world has: a move, and the checks follow it."
+        },
+        {
+          "step": "kettle-return",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "heads back out into the rain to the Copper Kettle for one more word with its keeper."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "map_step": "The Copper Kettle",
+            "story_check: place_time": "it fits the place and time"
+          },
+          "made_place": "The Copper Kettle",
+          "why": "The place made before is a place now: chosen by its name, and still only one of it."
+        }
+      ]
     }
   ]
 }

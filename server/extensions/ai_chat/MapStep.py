@@ -337,9 +337,9 @@ NEW_PLACE = "\u0000new-place"
 
 def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tuple[str, str] | None:
     """The new place a round names, and the sentence that says it (contract map_step.$new_place): a proper name with a
-    kind of place in or just after it ("The Copper Kettle tavern" names "The Copper Kettle"), never one the world or its
-    people already have; else, with ``generic``, the kind of place said ("towards the tavern" makes "The Tavern"); None
-    when neither."""
+    kind of place in, just after or beside it, or one the line goes into ("The Copper Kettle tavern", "into The Copper
+    Kettle, a narrow tavern" name "The Copper Kettle"), never one the world or its people already have; else, with
+    ``generic``, the kind of place said ("towards the tavern" makes "The Tavern"); None when neither."""
     nouns = [str(one) for one in MAP_STEP["place_nouns"]]
     noun = "|".join(re.escape(one) for one in sorted(nouns, key=len, reverse=True))
     taken = {name.strip().casefold() for name in known if name.strip()}
@@ -354,15 +354,19 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
             folded = name.casefold()
             if not words or any(folded in one or one in folded for one in taken):
                 continue
-            # The name holds a kind of place, or one follows it ("The Copper Kettle tavern"); a sentence's first word
-            # alone ("Fog rolls in") never does.
-            if match.group(2) is None and words[-1].casefold() not in nouns:
+            # The name holds a kind of place, or one follows it ("The Copper Kettle tavern"), or is set beside one ("The
+            # Copper Kettle, a narrow tavern"), or the line goes into it ("ducks into The Copper Kettle"); a sentence's
+            # first word alone ("Fog rolls in") never does.
+            after = sentence[match.end() :]
+            beside = re.match(rf"\s*,\s*(?:a|an|the)\s+(?:[\w'\u2019-]+\s+){{0,2}}(?:{noun})\b", after, re.IGNORECASE)
+            into = re.search(r"\b(?:into|to|towards?|inside|enters?|reach(?:es)?)\s+$", sentence[: match.start()], re.I)
+            if match.group(2) is None and words[-1].casefold() not in nouns and beside is None and into is None:
                 continue
             if match.start() == 0 and len(words) == 1 and match.group(2) is None:
                 continue
             return name, sentence
     for sentence in reversed(sentences if generic else []):
-        said = re.search(rf"\b(?:the|a|an)\s+({noun})\b", sentence, re.IGNORECASE)
+        said = re.search(rf"\b(?:the|a|an)\s+(?:[\w'\u2019-]+\s+){{0,2}}?({noun})\b", sentence, re.IGNORECASE)
         if said is not None:
             kind = f"The {said.group(1).capitalize()}"
             if kind.casefold() not in taken:

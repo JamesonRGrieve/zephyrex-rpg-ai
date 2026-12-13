@@ -53,6 +53,9 @@ interface Turn {
   items: Item[];
   expect: Record<string, string>;
   why?: string;
+  /** A place the story names that the world didn't have: after the turn it is one location of that name, and the seat
+   * is there (the operator, 2026-12-13: "We need the same location creation logic as character creation"). */
+  made_place?: string;
 }
 /**
  * A fork point (the operator, 2026-11-29: "2 story-rich fork points ... to provide completely different outcomes and
@@ -68,6 +71,8 @@ interface Fork {
   line: string;
   expect?: Record<string, string>;
   why?: string;
+  /** As a turn's: the place the fork's line goes to, made once, and the seat there. */
+  made_place?: string;
   turns?: Turn[];
   combat?: { line: string; rounds?: number };
 }
@@ -269,6 +274,33 @@ async function judge(
   const of = (purpose: string) =>
     made.filter((call) => call.purpose === purpose && call.status !== 'running' && call.status !== 'failed');
   for (const [purpose, expected] of Object.entries(turn.expect)) {
+    // A story check's question, "story_check: <key>": every check of the turn that asked it must answer `expected`, or
+    // be below the check's certainty (no flag is raised then); none asked is a pass (the operator, 2026-12-13: "Your
+    // continuity checks are broken": place_time read lines in a tavern against Halloway House, inventory read a coat).
+    if (purpose.startsWith('story_check: ')) {
+      const key = purpose.slice('story_check: '.length);
+      const checks = of('story_check').filter((call) => call.questions.some((q) => q.key === key));
+      if (checks.length === 0) {
+        verdicts.push({
+          purpose,
+          expected,
+          got: 'not asked',
+          ok: true,
+          call_id: null,
+          margin: null,
+          replays: [],
+          state: '',
+        });
+        continue;
+      }
+      for (const call of checks) {
+        const { got, margin } = answerOf(call, key, expected);
+        const sure = call.answers[key]?.probability;
+        const ok = got === expected || (typeof sure === 'number' && sure < RPG_CONTRACT.story_checks.certainty);
+        verdicts.push({ purpose, expected, got, ok, call_id: call.id, margin, replays: [], state: call.state });
+      }
+      continue;
+    }
     if (purpose === 'clarify') {
       const got = asked ? 'ambiguous' : 'none';
       const call = of('clarify')[0] ?? null;
@@ -425,6 +457,20 @@ async function judge(
     }
   }
   return verdicts;
+}
+
+/** The campaign's locations called `name` (case aside), and whether the seat's person is at one of them. */
+async function placeMade(page: Page, campaignId: string, name: string, seatId: string | null) {
+  const rows = await api<{ locations: { id: string; name: string }[] }>(
+    page,
+    'GET',
+    `location?campaign_id=${campaignId}&limit=500`,
+  );
+  const found = rows.locations.filter((one) => one.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const seat =
+    seatId === null ? null : await api<{ person: { location_id?: string | null } }>(page, 'GET', `person/${seatId}`);
+  const at = seat?.person.location_id ?? null;
+  return { count: found.length, seatThere: at !== null && found.some((one) => one.id === at) };
 }
 
 /** Takes a seat as a person would (the seat switch), and holds continuity: the same chat, nothing of the story
@@ -867,6 +913,28 @@ for (const [slug, script] of scripts) {
         castNow.persons.map((one) => one.name),
         rows.chat_messages.filter((row) => !freshIds.has(row.id)).map(textOf),
       );
+      // Every roll says first what it is for and what each outcome brings, then acts on the one it came to (the
+      // operator's Missing Merchant feedback, 2026-12-12: say what is being rolled for and why; state the outcomes,
+      // success, failure, a natural 1 and a natural 20, before the roll, then act on them).
+      const turnRolls = rows.chat_messages.filter((row) => freshIds.has(row.id) && row.channel === 'roll').map(textOf);
+      const unstated = turnRolls.flatMap((line, index) => {
+        const roller = /^(.+?): [^.\n]+?\. Rolled \d+/u.exec(line)?.[1];
+        if (roller === undefined) return [];
+        const stated = turnRolls
+          .slice(0, index)
+          .some(
+            (one) =>
+              one.startsWith(`${roller} tries to `) &&
+              /\bSuccess\b/u.test(one) &&
+              /\bFailure: /u.test(one) &&
+              /\b(?:A natural 1|A roll of 100): /u.test(one) &&
+              /\b(?:A natural 20|A roll of 1): /u.test(one),
+          );
+        return stated && / As stated: /u.test(line) ? [] : [line];
+      });
+      expect
+        .soft(unstated, `${turn.step}: every roll states its purpose and outcomes first, then follows them`)
+        .toEqual([]);
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
@@ -884,8 +952,35 @@ for (const [slug, script] of scripts) {
       // tier for hours, and the suite passed on its decisions alone, the narration and everything after it missing).
       expect(told.length, `${turn.step}: the story answered the line`).toBeGreaterThan(1);
       expect.soft(faults, `${turn.step}: the story's lines carry no fault`).toEqual([]);
+      if (turn.made_place !== undefined) {
+        const place = await placeMade(page, chat.chat.campaign_id, turn.made_place, seatId);
+        expect.soft(place.count, `${turn.step}: ${turn.made_place} is one location`).toBe(1);
+        expect.soft(place.seatThere, `${turn.step}: the seat is at ${turn.made_place}`).toBe(true);
+      }
     };
     for (const turn of script.turns) await playTurn(turn, '');
+
+    // A thumbs up is taken back by a second tap (the operator, 2026-12-13: "I can't undo a thumbs up by tapping
+    // again").
+    {
+      const markable = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'Good reply' }) });
+      const id = (await markable.count()) > 0 ? await markable.last().getAttribute('data-message-id') : null;
+      if (id !== null) {
+        const line = page.locator(`article[data-message-id="${id}"]`);
+        const marks = async () =>
+          (await api<{ message_feedbacks: unknown[] }>(page, 'GET', `message_feedback?chat_id=${report.chat}`))
+            .message_feedbacks.length;
+        const before = await marks();
+        await line.hover();
+        await line.getByRole('button', { name: 'Good reply' }).click();
+        const soft = expect.configure({ soft: true });
+        await soft.poll(marks, { message: 'a thumbs up is saved' }).toBe(before + 1);
+        await line.hover();
+        await line.getByRole('button', { name: 'Marked good; tap to undo' }).click();
+        await soft.poll(marks, { message: 'a second tap takes the thumbs up back' }).toBe(before);
+        await expect.soft(line.getByRole('button', { name: 'Good reply' })).toBeVisible();
+      }
+    }
 
     // The fork points: each from the main line's seat line at its step, through the page's own edit-and-redo.
     // The page follows the newest branch at every split, so a fork point's line may be off the page: the last fork's
@@ -985,6 +1080,11 @@ for (const [slug, script] of scripts) {
         at: new Date().toISOString(),
       });
       save();
+      if (fork.made_place !== undefined) {
+        const place = await placeMade(page, chat.chat.campaign_id, fork.made_place, seatId);
+        expect.soft(place.count, `${fork.name}: ${fork.made_place} is one location`).toBe(1);
+        expect.soft(place.seatThere, `${fork.name}: the seat is at ${fork.made_place}`).toBe(true);
+      }
       if (ids[atIndex]) seatLines.set(forkTurn.step, ids[atIndex]);
       for (const turn of fork.turns ?? []) await playTurn(turn, fork.name);
       if (fork.combat !== undefined) {

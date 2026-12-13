@@ -250,4 +250,10 @@ def test_a_place_the_story_names_that_the_world_lacks_is_found_by_its_name() -> 
     assert new_place_name(skips, known) == ("The Tavern", skips)
     # A place the world has, or a person's name, is never a new one; nor is a sentence's first word.
     assert new_place_name("Mira walks back to Halloway House.", known) is None
+    # Set beside a kind of place, or gone into (scen195's the-copper-kettle fork, 2026-12-13).
+    ducks = "Fennick Quill ducks into The Copper Kettle, a narrow tavern two streets over."
+    assert new_place_name(ducks, [*known, "Fennick Quill"]) == ("The Copper Kettle", ducks)
+    assert new_place_name("Brakka heads into Gullet Lane.", known) == ("Gullet Lane", "Brakka heads into Gullet Lane.")
+    # A kind of place with a word or two before it.
+    assert new_place_name("They make for a narrow tavern.", known) == ("The Tavern", "They make for a narrow tavern.")
     assert new_place_name("Fog rolls in off the harbour.", ["The Harbour"]) is None
