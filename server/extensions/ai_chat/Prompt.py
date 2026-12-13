@@ -39,6 +39,7 @@ from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not
 )
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.RollOutcome import roll_outcome  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
     _hold_form,
@@ -854,7 +855,11 @@ def assemble_prompt(
     # the roll is named again right after the story, not left to a system line mid-history.
     newest = next((turn for turn in reversed(history) if turn["channel"] in story and _read(turn)), None)
     if narrating and newest is not None and newest["channel"] == "roll" and str(newest["content"]).strip():
-        told = str(PROMPT["roll_told"]).replace("{{roll}}", str(newest["content"]).strip())
+        rolled_line = str(newest["content"]).strip()
+        # What the roll did, said plainly first (contract prompt.$roll_outcome).
+        told = (
+            str(PROMPT["roll_told"]).replace("{{outcome}}", roll_outcome(rolled_line)).replace("{{roll}}", rolled_line)
+        )
         instructions = f"{instructions}\n\n{told}" if instructions else told
     elif narrating and newest is not None and newest["role"] == "user" and str(newest["content"]).strip():
         # The person's act is done and the narrator tells what comes of it (contract prompt.$act_told): with no roll

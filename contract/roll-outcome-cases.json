@@ -1,0 +1,35 @@
+{
+  "$comment": "What a roll line did, said before it for the narrator (contract prompt.$roll_outcome). RollOutcome.py and features/prompt/rollOutcome.ts both run these.",
+  "cases": [
+    {
+      "name": "a miss after a move (scen198's fennick, Brakka)",
+      "roll": "Brakka Ironmantle closes 5 ft. Brakka Ironmantle attacks the half-orc dockhand (rolled 3): miss. Fennick Quill has not acted yet this round.",
+      "outcome": "What happened: Brakka Ironmantle's attack on the half-orc dockhand misses; it touches no one. "
+    },
+    {
+      "name": "a hit that drops its target",
+      "roll": "Tobin Reddle attacks Brannoc Two-Fists (rolled 20): hit, 9 damage; 0 HP left; down.",
+      "outcome": "What happened: Tobin Reddle's attack on Brannoc Two-Fists hits, for 9 damage. Brannoc Two-Fists goes down. "
+    },
+    {
+      "name": "a hit with no damage said",
+      "roll": "Corin Ashvale attacks the thin dice man: hit.",
+      "outcome": "What happened: Corin Ashvale's attack on the thin dice man hits. "
+    },
+    {
+      "name": "a failed check whose total is 1 on a die of 2 (scen198's fennick, the gold split)",
+      "roll": "Fennick Quill: Deception (medium). Rolled 1 (2 on the die) against 15: fails. As stated: The group either refuses to accept the terms or someone challenges Fennick's claim, creating conflict.",
+      "outcome": "What happened: Fennick Quill's Deception check fails, the die showing 2, so no natural 1 or 20 outcome applies. "
+    },
+    {
+      "name": "a check with advantage on a natural 20",
+      "roll": "Fennick Quill: Stealth (easy), with advantage. Rolled 25 (20 on the die) against 10: succeeds.",
+      "outcome": "What happened: Fennick Quill's Stealth check succeeds, on a natural 20. "
+    },
+    {
+      "name": "a line it can't read says nothing",
+      "roll": "Corin Ashvale casts at Brannoc Two-Fists: 8 damage.",
+      "outcome": ""
+    }
+  ]
+}

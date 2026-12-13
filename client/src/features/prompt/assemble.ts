@@ -49,6 +49,7 @@ import { hiddenNames, type NamedPerson, shownText } from '~/features/chat/naming
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
 import { renderStoryString } from './instruct';
 import { oneLine } from './party';
+import { rollOutcome } from './rollOutcome';
 
 export interface PromptCharacter {
   id: string;
@@ -1000,7 +1001,9 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
   const rolled = roundRoll(input.history, story);
   const told =
     narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
-      ? PROMPT.roll_told.replaceAll('{{roll}}', newest.content.trim())
+      ? PROMPT.roll_told
+          .replaceAll('{{outcome}}', rollOutcome(newest.content.trim()))
+          .replaceAll('{{roll}}', newest.content.trim())
       : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''
         ? (new RegExp(PROMPT.attempt_words, 'i').test(newest.content)
             ? PROMPT.act_tried
