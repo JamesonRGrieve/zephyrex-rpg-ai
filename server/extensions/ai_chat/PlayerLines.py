@@ -305,6 +305,19 @@ def strip_markup(text: str) -> str:
     return re.sub(rf"\[(?:{colours})\](.*?)\[/(?:{colours})\]", r"\1", "\n".join(kept), flags=re.IGNORECASE | re.DOTALL)
 
 
+def banners_as_prose(text: str) -> str:
+    """A line's location banners as the story model reads them: the place and where it is, as prose ("Harrowgate
+    Customs House, Harrowgate."). The banner is the app's mark of a scene change, never words for a model to copy
+    (scen198: "Narrator: [location: Harrowgate Customs House | Harrowgate]" closed a voice's turn, and the magistrate
+    retold the narration as his speech). Twin of playerLines.ts's bannersAsProse."""
+    banner = re.compile(r"\s*\[location:\s*(.+?)\s*\]\s*", re.IGNORECASE)
+
+    def joined(found: re.Match[str]) -> str:
+        return ", ".join(part.strip() for part in found.group(1).split("|") if part.strip()) + "."
+
+    return "\n".join(banner.sub(joined, line) if banner.fullmatch(line) else line for line in text.split("\n"))
+
+
 def banner_place(inner: str) -> str:
     """A banner's place, without where it is (``The Pale Tallow | Transit Levels, Desoleum`` → the first)."""
     return inner.split("|")[0].strip()

@@ -284,3 +284,10 @@ def test_an_unsure_mover_goes_to_a_place_their_line_names_or_out_when_surely_gon
     # A sure answer stands as it is.
     sure = {"q": {"choice": "Stay at Halloway House", "probability": 0.9}}
     assert unsure_moves(sure, sure, picks, stay, {"q": "Approaches the spice house"}, new) == sure
+
+
+@pytest.mark.parametrize("case", CASES["arrived_cases"], ids=[case["name"] for case in CASES["arrived_cases"]])
+def test_a_mover_already_where_their_line_takes_them_is_asked_nothing(case: dict[str, Any]) -> None:
+    # scen198: the seat's walk to the Customs House, asked again after it landed, sent them back to the Lantern.
+    questions, _picks, _fallbacks = map_questions(case["movers"], case["persons"], CASES["locations"])
+    assert sorted(questions) == case["asked"]

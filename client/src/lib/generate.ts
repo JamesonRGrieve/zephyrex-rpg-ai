@@ -1417,7 +1417,7 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
     if (deciding === null) return undecided;
     const chat = await chats.find(asked.chat_id, owner.id);
     if (chat === null) throw notFound(chats.modelName);
-    const fields = chats.fields(chat) as { campaign_id: string | null };
+    const fields = chats.fields(chat) as { campaign_id: string | null; character_ids: string[] };
     const frame =
       fields.campaign_id === null
         ? null
@@ -1426,7 +1426,7 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
           });
     const play = await prisma.campaignPlay.findUnique({ where: { chatId: chat.id } });
     const playingId = play?.playingId ?? null;
-    const { prompt } = await generationInputs(
+    const { prompt, world } = await generationInputs(
       owner.id,
       { chat_id: asked.chat_id, leaf_id: asked.leaf_id, speaker_id: null, mode: 'narrate', endpoint_id: null, forbid: null },
       Math.random,
@@ -1450,6 +1450,13 @@ export async function needsRoll(nextRequest: NextRequest): Promise<Response> {
     // Every story line goes to the decision model (the operator, 2026-11-25: "a roll should've been triggered and
     // didn't"): a plain attempt picks the test, any other action may be no roll, speech has its own instructions.
     if (acted === undefined) return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
+    // Only the party rolls: the seat and the PCs (party.ts's rule). An NPC's act is the GM's to tell, never a check of
+    // its own (scen198's Tavern Start: Mags's Sleight of Hand to stand up, the watchman's unprompted Insight). A cast
+    // member with no world record is judged as before.
+    const worldPersons = new Set(world.filter((entity) => entity.kind === 'person').map((entity) => entity.id));
+    const party = new Set(partyOf(world, fields.character_ids, playingId).map((one) => one.id));
+    if (worldPersons.has(asked.character_id) && !party.has(asked.character_id))
+      return Response.json({ needs_roll: { decided: true, kind: 'none', ...blank } });
     const { questions, picks } = rollQuestions(
       options,
       frame?.resolutionMode ?? 'narrative',

@@ -77,6 +77,14 @@ export function mapQuestions(
     const options = tickOptions({ ...person, routine: null, motivations: [mover.action] }, locations, clock).filter(
       (id) => leaves || !holding.has(id) || named(id),
     );
+    // Already where their own line takes them: arrived, asked nothing (contract map-step-cases.$arrived).
+    const placeName = (id: string) => real.get(id)?.name ?? '';
+    if (
+      here !== null &&
+      namesPlace(action, placeName(here)) &&
+      !options.some((id) => id !== here && namesPlace(action, placeName(id)))
+    )
+      continue;
     if (options.length < (here === null ? 1 : 2)) continue;
     const labels: Record<string, string> = {};
     // Each place said with what the world says of it, or its name, as the server's map_questions (scen106: "slips

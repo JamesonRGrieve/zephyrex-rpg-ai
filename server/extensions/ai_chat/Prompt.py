@@ -32,7 +32,11 @@ from zephyrex.extensions.ai_chat.Instruct import render_story_string  # type: ig
 from zephyrex.extensions.ai_chat.Macros import MacroContext, expand_all, expand_macros  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Naming import hidden_names, shown_text  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Party import one_line  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.PlayerLines import company_lines, meta_lines  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
+    banners_as_prose,
+    company_lines,
+    meta_lines,
+)
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
@@ -449,7 +453,7 @@ def _story_only(turn: Mapping[str, Any]) -> dict[str, Any] | None:
     noise = {*meta_lines(str(turn["content"])), *company_lines(str(turn["content"]))}
     content = "\n".join(
         line
-        for line in without_table_lines(str(turn["content"])).split("\n")
+        for line in banners_as_prose(without_table_lines(str(turn["content"]))).split("\n")
         if line.strip() not in noise and not (line.strip() and instruction_echo(line))
     ).strip()
     return {**turn, "content": content} if content else None

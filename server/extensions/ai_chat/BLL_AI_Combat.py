@@ -381,6 +381,20 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
             # fight (run105e, 2026-12-08: "Orla Fenn holds." and "Tobin Reddle holds.", left at a fight's end, were read
             # as a new fight at 0.62 and 0.75 on lines that read a letter aloud and went down a stair).
             return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="a roll line"))
+        if str(getattr(line, "channel", None) or "ic") != "ic":
+            # Out of character never enters the story, so it never starts a fight; asked about, the story line before
+            # it was read as the latest (scen198's ooc-dawn: the GM's answer about the dawn bell was judged on Mags's
+            # "You're barred" two lines up, a fight at 0.53).
+            return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="out of character"))
+        from zephyrex.extensions.ai_chat.PlayerLines import without_banners  # type: ignore[import-not-found]
+
+        if not without_banners(str(shown_text(line))).strip():
+            # The scene banner the round saved is the app's mark, not a story line: the line it follows is the one
+            # asked about (ChatView asks with the banner's id after a scene change).
+            parent = getattr(line, "parent_id", None)
+            line = next((one for one in rows if parent and str(one.id) == str(parent)), None)
+            if line is None:
+                return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no line"))
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text as _shown
 
         if only_holds(str(_shown(line))):

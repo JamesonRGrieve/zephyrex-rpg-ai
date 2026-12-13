@@ -43,7 +43,7 @@ import {
 } from '~/contract';
 import type { DepthInsert, LoreResult } from '~/features/lore/activate';
 import { applyRegex, type RegexScript } from '~/features/chat/regex';
-import { companyLines, metaLines } from '~/features/chat/playerLines';
+import { bannersAsProse, companyLines, metaLines } from '~/features/chat/playerLines';
 import { instructionEcho, withoutTableLines } from '~/features/chat/voiceGuard';
 import { hiddenNames, type NamedPerson, shownText } from '~/features/chat/naming';
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
@@ -1032,7 +1032,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     .flatMap((turn) => {
       if ((turn.role !== 'narrator' && turn.role !== 'character') || turn.channel === 'roll') return [turn];
       const noise = new Set([...metaLines(turn.content), ...companyLines(turn.content)]);
-      const content = withoutTableLines(turn.content)
+      const content = bannersAsProse(withoutTableLines(turn.content))
         .split('\n')
         .filter((line) => !noise.has(line.trim()) && !(line.trim() !== '' && instructionEcho(line)))
         .join('\n')

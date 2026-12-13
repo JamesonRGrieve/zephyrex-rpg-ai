@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import cases from '../../../../contract/player-lines-cases.json';
 import {
   type PlayerLine,
+  bannersAsProse,
   beforeNarratorLine,
   dropStaleLocation,
   formatPlayerLines,
@@ -135,5 +136,15 @@ describe('withoutMetaNotes (PlayerLines.without_meta_notes)', () => {
     const kept =
       'Brakka Ironmantle (to Fennick Quill): "Note this: we leave at dawn."\nThe note: unsigned, smelling of tar.';
     expect(withoutMetaNotes(kept)).toBe(kept);
+  });
+});
+
+describe('bannersAsProse', () => {
+  // scen198: "Narrator: [location: Harrowgate Customs House | Harrowgate]" closed a voice's turn as raw markup.
+  it('reads a banner as its place, and leaves other lines', () => {
+    expect(bannersAsProse('[location: Harrowgate Customs House | Harrowgate]\nThe rain hammers the quay.')).toBe(
+      'Harrowgate Customs House, Harrowgate.\nThe rain hammers the quay.',
+    );
+    expect(bannersAsProse('No banner [location: here] inside a line.')).toBe('No banner [location: here] inside a line.');
   });
 });

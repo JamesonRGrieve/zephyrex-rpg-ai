@@ -502,8 +502,13 @@ const STAKES = String.raw`[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ o
 const ROLL_LABEL_ALONE = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\.`;
 const ATTACK_STAKES = String.raw`[^\n]*? (?:attacks [^\n]*? with|casts [^\n]*? at) [^\n]*?\. To (?:hit|save): [^\n]*`;
 const ROUND = String.raw`(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\.`;
+// The stakes split into parts, each its own line (scen198's Mags Thornbury: "[Roll] Fennick Quill tries to scramble
+// away ...: Athletics (medium), DC 15.", then "Success (15 or more): ..." and "Failure: ..." as three lines of hers).
+const STAKES_PART = String.raw`(?:[^\n]*? tries to [^\n]*?: [A-Z][\w' ]*?(?: \([a-z -]+\))?(?:, with (?:advantage|disadvantage))?, DC \d+\.|(?:Success(?: \(\d+ or more\))?|Failure|A natural (?:1|20)|A roll of (?:1|100)): [^\n]*)`;
+// Said under a speaker's name, in quotes, as a structured line ('Mags Thornbury (to everyone): "Failure: ..."').
+const SAID = String.raw`(?:[^\n:"]+?(?: \([^)\n]*\))?: )?"?`;
 const ROLL_ECHO = new RegExp(
-  String.raw`^\s*(?:\[Roll\]\s*)?(?:${ROLL_LABEL}\s*${ROLL_RESULT}|${ROLL_LABEL_ALONE}|${ROLL_RESULT}|${STAKES}|${ATTACK_STAKES}|${ROUND})(?: As stated: [^\n]*)?\s*$`,
+  String.raw`^\s*${SAID}(?:\[Roll\]\s*)?(?:${ROLL_LABEL}\s*${ROLL_RESULT}|${ROLL_LABEL_ALONE}|${ROLL_RESULT}|${STAKES}|${STAKES_PART}|${ATTACK_STAKES}|${ROUND})(?: As stated: [^\n]*)?"?\s*$`,
   'u',
 );
 

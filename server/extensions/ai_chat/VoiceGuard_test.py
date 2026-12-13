@@ -112,6 +112,11 @@ def test_a_line_that_only_repeats_the_group_nudge_is_dropped() -> None:
         "Fennick Quill has not acted yet this round.",
         "[Roll] Mags Thornbury tries to coax the engine back to life: Persuasion (medium), DC 15. Success (15 or more):"
         " It roars. Failure: It does not. A natural 1: A backfire. A natural 20: It purrs.",
+        # scen198: the stakes split into Mags Thornbury's quoted lines, and their tail as narration.
+        'Mags Thornbury (to everyone): "[Roll] Fennick Quill tries to scramble away: Athletics (medium), DC 15."',
+        'Mags Thornbury (to everyone): "Success (15 or more): Fennick Quill slips away."',
+        'Mags Thornbury (to everyone): "Failure: The watchman is too quick."',
+        "A natural 1: Fennick Quill trips into a puddle. A natural 20: Fennick Quill vanishes like smoke.",
     ],
 )
 def test_a_beat_that_only_repeats_a_roll_line_is_a_roll_echo(line: str) -> None:
@@ -138,6 +143,8 @@ def test_story_that_mentions_a_roll_is_not_a_roll_echo() -> None:
     assert not roll_echo('Mira Kettle: "We rolled into town at dawn."')
     assert not roll_echo("Bram Holloway: Fine.")
     assert not roll_echo("The line holds.")
+    assert not roll_echo('Delia Marsh (to everyone): "Failure is not an option, Mags."')
+    assert not roll_echo('Mags Thornbury (to everyone): "You\'re barred."')
 
 
 def test_a_cast_description_behind_a_name_label_is_a_replay() -> None:

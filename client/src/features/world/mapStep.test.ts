@@ -7,6 +7,10 @@ import type { DecideAnswer } from '~/features/decide/decide';
 import { groupHeads, lineLeaves, mapQuestions, movers, sceneChanges, sceneQuestions, seatPlace, sureMoves } from './mapStep';
 
 describe('the map step cases both twins run', () => {
+  // scen198: the seat's walk to the Customs House, asked again after it landed, sent them back to the Lantern.
+  it.each(cases.arrived_cases)('$name', (one) => {
+    expect(Object.keys(mapQuestions(one.movers, one.persons, cases.locations).questions).sort()).toEqual(one.asked);
+  });
   it.each(cases.sure_cases)('$name', (one) => {
     const { answers, level, sure } = one;
     const questions = 'questions' in one ? (one.questions as Record<string, { instructions: string }>) : {};

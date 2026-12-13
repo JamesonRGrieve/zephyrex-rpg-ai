@@ -507,11 +507,19 @@ _ROLL_LABEL_ALONE = (
 # The combat round's own line (features/chat/combat.ts: "X holds." and waitingLine), which scen190's watchman said as
 # his own line, 2026-12-12: "The Quay Watchman holds. Fennick Quill has not acted yet this round."
 _ROUND = r"(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\."
+# The stakes split into parts, each its own line (scen198's Mags Thornbury: "[Roll] Fennick Quill tries to scramble
+# away ...: Athletics (medium), DC 15.", then "Success (15 or more): ..." and "Failure: ..." as three lines of hers).
+_STAKES_PART = (
+    r"(?:[^\n]*? tries to [^\n]*?: [A-Z][\w' ]*?(?: \([a-z -]+\))?(?:, with (?:advantage|disadvantage))?, DC \d+\."
+    r"|(?:Success(?: \(\d+ or more\))?|Failure|A natural (?:1|20)|A roll of (?:1|100)): [^\n]*)"
+)
+# Said under a speaker's name, in quotes, as a structured line ("Mags Thornbury (to everyone): \"Failure: ...\"").
+_SAID = r"(?:[^\n:\"]+?(?: \([^)\n]*\))?: )?\"?"
 _ROLL_ECHO = re.compile(
     # A roll line read back marked as the table's (contract prompt.$roll_mark) may come back with its mark.
-    rf"\s*(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}"
-    rf"|{_ATTACK_STAKES}|{_ROUND})"
-    rf"(?: As stated: [^\n]*)?\s*"
+    rf"\s*{_SAID}(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}"
+    rf"|{_STAKES_PART}|{_ATTACK_STAKES}|{_ROUND})"
+    rf"(?: As stated: [^\n]*)?\"?\s*"
 )
 
 

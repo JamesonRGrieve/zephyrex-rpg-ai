@@ -329,6 +329,27 @@ export function beforeNarratorLine(text: string): string {
 }
 
 /**
+ * A line's location banners as the story model reads them: the place and where it is, as prose ("Harrowgate Customs
+ * House, Harrowgate."). The banner is the app's mark of a scene change, never words for a model to copy (scen198:
+ * "Narrator: [location: Harrowgate Customs House | Harrowgate]" closed a voice's turn). Twin of PlayerLines.py's
+ * banners_as_prose.
+ */
+export function bannersAsProse(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      const banner = /^\s*\[location:\s*(.+?)\s*\]\s*$/iu.exec(line);
+      if (banner === null) return line;
+      const parts = (banner[1] ?? '')
+        .split('|')
+        .map((part) => part.trim())
+        .filter((part) => part !== '');
+      return `${parts.join(', ')}.`;
+    })
+    .join('\n');
+}
+
+/**
  * A line's text without the narrator's markup, for speech and summaries (the operator: screens and
  * colours): `[screen: …]` and `[/screen]` lines go and their contents stay; a palette colour's tags go
  * and its words stay. Anything else in brackets is left as written.

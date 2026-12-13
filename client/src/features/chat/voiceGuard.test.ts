@@ -25,6 +25,11 @@ describe('roll lines read back (twin of VoiceGuard_test.py; scen195, 2026-12-13)
     'Rolled 15 (13 on the die) against 15: succeeds.',
     '[Roll] Mags Thornbury tries to coax the engine back to life: Persuasion (medium), DC 15. Success (15 or more): It roars. Failure: It does not. A natural 1: A backfire. A natural 20: It purrs.',
     'The Quay Watchman holds. Fennick Quill has not acted yet this round.',
+    // scen198: the stakes split into Mags Thornbury's quoted lines, and their tail as narration.
+    'Mags Thornbury (to everyone): "[Roll] Fennick Quill tries to scramble away: Athletics (medium), DC 15."',
+    'Mags Thornbury (to everyone): "Success (15 or more): Fennick Quill slips away."',
+    'Mags Thornbury (to everyone): "Failure: The watchman is too quick."',
+    'A natural 1: Fennick Quill trips into a puddle. A natural 20: Fennick Quill vanishes like smoke.',
   ])('%s is a roll echo', (line) => {
     expect(rollEcho(line)).toBe(true);
   });
@@ -32,6 +37,7 @@ describe('roll lines read back (twin of VoiceGuard_test.py; scen195, 2026-12-13)
   it('story that mentions a roll is none', () => {
     expect(rollEcho('The dice rattle across the table and the barkeep laughs.')).toBe(false);
     expect(rollEcho('Bram: Fine.')).toBe(false);
+    expect(rollEcho('Delia Marsh (to everyone): "Failure is not an option, Mags."')).toBe(false);
   });
 
   it('takes the mark off a line of the story', () => {

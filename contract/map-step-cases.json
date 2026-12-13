@@ -424,5 +424,26 @@
       "id": "wren",
       "action": "carries the crate back down the corridor to the Galley."
     }
+  ],
+  "$arrived": "A mover whose own line names the place they are already in has arrived where it takes them: asked no question (scen198, 2026-12-13: \"goes the three streets down to the Customs House\" moved the seat there, then was asked again on each later line of the round and sent the seat back to The Leaning Lantern at 0.69). A line that also names another place they could go is still asked.",
+  "arrived_cases": [
+    {
+      "name": "already where the line takes them: no question",
+      "persons": [{ "id": "wren", "name": "Wren", "location_id": "galley" }],
+      "movers": [{ "id": "wren", "action": "charges down to the Galley." }],
+      "asked": []
+    },
+    {
+      "name": "names where they are and somewhere else: still asked",
+      "persons": [{ "id": "wren", "name": "Wren", "location_id": "galley" }],
+      "movers": [{ "id": "wren", "action": "walks out of the Galley up to the Hab Deck." }],
+      "asked": ["wren"]
+    },
+    {
+      "name": "not there yet: asked",
+      "persons": [{ "id": "wren", "name": "Wren", "location_id": "bridge" }],
+      "movers": [{ "id": "wren", "action": "charges down to the Galley." }],
+      "asked": ["wren"]
+    }
   ]
 }

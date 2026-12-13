@@ -5004,6 +5004,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             acted = story_now[-1]
         if acted is None:
             return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
+        # Only the party rolls: the seat and the PCs (Party.py's rule). An NPC's act is the GM's to tell, never a check
+        # of its own (scen198's Tavern Start: "Mags Thornbury tries to push herself up: Sleight of Hand", the
+        # watchman's unprompted Insight, Mags's Strength deciding whether Delia helps her). A cast member with no
+        # world record is judged as before.
+        world_persons = {entity["id"] for entity in context["world"] if entity.get("kind") == "person"}
+        party = {one["id"] for one in party_of(context["world"], chat.character_ids or [], playing_id)}
+        if asked.character_id in world_persons and asked.character_id not in party:
+            return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
         options = await test_options(self.model_registry, str(self.requester.id), asked.character_id)
         questions, picks = roll_questions(
             options, mode, actor, is_attempt(acted["content"]), is_speech(acted["content"])

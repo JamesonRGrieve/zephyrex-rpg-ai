@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
+    banners_as_prose,
     drop_stale_location,
     format_player_lines,
     line_speaker,
@@ -259,3 +260,10 @@ def test_a_reply_line_in_an_assistants_voice_is_kept_and_found() -> None:
         "The rain keeps on."
     )
     assert meta_lines(story_form(reply)) == ["I'll continue with the next turn. Let me know what you'd like to do!"]
+
+
+def test_a_banner_reads_as_its_place() -> None:
+    # scen198: "Narrator: [location: Harrowgate Customs House | Harrowgate]" closed a voice's turn as raw markup.
+    told = "[location: Harrowgate Customs House | Harrowgate]\nThe rain hammers the quay."
+    assert banners_as_prose(told) == "Harrowgate Customs House, Harrowgate.\nThe rain hammers the quay."
+    assert banners_as_prose("No banner [location: here] inside a line.") == "No banner [location: here] inside a line."

@@ -278,6 +278,8 @@ async function judge(
   seatId: string | null,
   asked: boolean,
   seatName: string | null = null,
+  // How many fights the VTT opened during the turn (null: not read): Combat: start is judged by it.
+  fightsBegun: number | null = null,
 ): Promise<Verdict[]> {
   const verdicts: Verdict[] = [];
   // A failed try (a timeout) is retried as its own record: only the calls that answered are judged; a turn whose every
@@ -428,9 +430,18 @@ async function judge(
         typeof sureness === 'number' &&
         sureness < RPG_CONTRACT.decide_certainty['map_step: move'] &&
         !namesPlace(asked, raw.got);
-      const { got, margin } = unsure ? { got: `Stay (${raw.got} at ${sureness.toFixed(2)})`, margin: raw.margin } : raw;
-      // Already there is there: "Stay at Tinmouth" when the turn goes to Tinmouth.
-      const ok = expected === 'stay' ? got.startsWith('Stay') : got === expected || got.startsWith(`Stay at ${expected}`);
+      const decided = unsure ? { got: `Stay (${raw.got} at ${sureness.toFixed(2)})`, margin: raw.margin } : raw;
+      // Judged by the world, never by the decider's answer alone (docs/TESTING.md: checks read the wiki): where the
+      // seat's person is once the turn is done, beside where this call found them (its "Stay at" option). scen198's
+      // to-the-customs-house was scored a stay while the seat had gone there (the line named the place), and a move
+      // back to the Lantern later in the same round went unscored.
+      const before = (Object.keys(call.answers[seatId]?.scores ?? {}).find((one) => one.startsWith('Stay at ')) ?? '')
+        .slice('Stay at '.length)
+        .split(', in ')[0];
+      const now = await seatPlaceName(page, seatId);
+      const ok = expected === 'stay' ? now === before : now === expected;
+      const got = `${decided.got}; the seat is at ${now ?? 'no place'}`;
+      const margin = decided.margin;
       verdicts.push({
         purpose,
         expected,
@@ -453,8 +464,19 @@ async function judge(
       continue;
     }
     for (const call of found) {
-      const { got, margin } = answerOf(call, key, expected);
-      const ok = expected === 'none' ? /^(none|no one|nobody)/i.test(got) : got === expected;
+      const answered = answerOf(call, key, expected);
+      const { margin } = answered;
+      // A fight is judged by the VTT, never by the decider's answer alone (docs/TESTING.md: checks read the VTT):
+      // scen198's crude-at-the-bar, ooc-dawn and to-the-customs-house were scored as fights started on 0.52-0.53
+      // answers, under decide_certainty's bar, where the VTT opened none.
+      const world = purpose === 'Combat: start' && fightsBegun !== null;
+      const begun = world && fightsBegun > 0;
+      const got = world ? `${answered.got}; ${begun ? 'the VTT opened a fight' : 'the VTT opened no fight'}` : answered.got;
+      const ok = world
+        ? begun === (expected !== 'no fight')
+        : expected === 'none'
+          ? /^(none|no one|nobody)/i.test(got)
+          : got === expected;
       verdicts.push({
         purpose,
         expected,
@@ -485,6 +507,25 @@ async function carriedBy(page: Page, personId: string): Promise<string[]> {
     if (typeof item.name === 'string') names.push(item.name);
   }
   return names;
+}
+
+/** The campaign's fights in the VTT, by id. */
+async function campaignFights(page: Page, campaignId: string): Promise<Set<string>> {
+  const rows =
+    (
+      await api<{ encounters?: { id?: string }[] }>(page, 'GET', `encounter?campaign_id=${campaignId}&limit=1000`).catch(
+        () => ({ encounters: [] }),
+      )
+    ).encounters ?? [];
+  return new Set(rows.map((one) => String(one.id ?? '')).filter((id) => id !== ''));
+}
+
+/** The name of the place the seat's person is at in the wiki, or null. */
+async function seatPlaceName(page: Page, seatId: string): Promise<string | null> {
+  const seat = await api<{ person: { location_id?: string | null } }>(page, 'GET', `person/${seatId}`);
+  const at = seat.person.location_id ?? null;
+  if (at === null) return null;
+  return (await api<{ location: { name: string } }>(page, 'GET', `location/${at}`)).location.name;
 }
 
 /** The campaign's locations called `name` (case aside), and whether the seat's person is at one of them. */
@@ -700,6 +741,7 @@ async function writeTranscript(
       swipe_index: number | null;
       channel: string | null;
       created_at: string;
+      flags?: { kind: string; note: string }[] | null;
     }[];
   }>(page, 'GET', `chat_message?chat_id=${chatId}&limit=1000`);
   const decided = await calls(page, chatId);
@@ -710,9 +752,12 @@ async function writeTranscript(
         row.speaker_character_id === null ? row.role : (nameOf.get(row.speaker_character_id) ?? row.speaker_character_id);
       const swipe = row.swipes.length > 1 ? ` swipe ${(row.swipe_index ?? 0) + 1}/${row.swipes.length}` : '';
       const text = row.swipes[row.swipe_index ?? 0] ?? '';
+      // What the checks found in the line, so the audit reads which lines were flagged (scen198's audit could not tell:
+      // the transcript showed no flag at all).
+      const flagged = (row.flags ?? []).map((one) => `\n  FLAG ${one.kind}: ${one.note}`).join('');
       return {
         at: row.created_at,
-        text: `[${row.created_at.slice(11, 19)}] LINE ${short(row.id)} ← ${short(row.parent_id)} | ${row.channel ?? '?'} | ${who}${swipe}\n${text}`,
+        text: `[${row.created_at.slice(11, 19)}] LINE ${short(row.id)} ← ${short(row.parent_id)} | ${row.channel ?? '?'} | ${who}${swipe}\n${text}${flagged}`,
       };
     }),
     ...decided.map((call) => {
@@ -965,6 +1010,7 @@ for (const [slug, script] of scripts) {
         expect(switched.recorded, `the seat switch to ${turn.seat} is recorded as the play`).toBe(true);
       }
       const seen = new Set((await calls(page, report.chat)).map((call) => call.id));
+      const fightsBeforeTurn = await campaignFights(page, chat.chat.campaign_id);
       const shownBefore = new Set(await articleIds());
       // The lines this turn added, by message id: a count moved with earlier lines labelled into more articles (build89's
       // suite, The Cult Beneath Ravensgate's ooc-darkvision: judged 2 s after its question was saved, no answer yet).
@@ -999,7 +1045,10 @@ for (const [slug, script] of scripts) {
       await settled(page);
       const made = (await calls(page, report.chat)).filter((call) => !seen.has(call.id));
       const seatName = seatId === null ? null : (people.persons.find((one) => one.id === seatId)?.name ?? null);
-      const verdicts = await judge(page, turn, made, seatId, asked, seatName);
+      const begunInTurn = [...(await campaignFights(page, chat.chat.campaign_id))].filter(
+        (id) => !fightsBeforeTurn.has(id),
+      ).length;
+      const verdicts = await judge(page, turn, made, seatId, asked, seatName, begunInTurn);
       const map = await mapState(page, chat.chat.campaign_id).catch(() => undefined);
       if (map !== undefined) expect(map.stacked, `${turn.step}: no two tokens on one square`).toEqual([]);
       const shown = await page.getByRole('article').evaluateAll((articles) =>
@@ -1265,7 +1314,10 @@ for (const [slug, script] of scripts) {
         expect: fork.expect ?? {},
       };
       const forkSeat = seatId === null ? null : (people.persons.find((one) => one.id === seatId)?.name ?? null);
-      const verdicts = await judge(page, forkTurn, made, seatId, false, forkSeat);
+      const begunInFork = [...(await campaignFights(page, chat.chat.campaign_id))].filter(
+        (id) => !fightsBefore.has(id),
+      ).length;
+      const verdicts = await judge(page, forkTurn, made, seatId, false, forkSeat, begunInFork);
       const ids = await articleIds();
       report.turns.push({
         step: forkTurn.step,
