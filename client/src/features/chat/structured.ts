@@ -257,9 +257,10 @@ export function structuredRuns(
     // The table's mark on a roll line read back is never the story's (scen195, 2026-12-13).
     let whole = unmarked(item.text).trim();
     // A speech line written as a beat ("The barrel-armed landlady (to Fennick Quill): "What ...?"" as narration,
-    // scen195, 2026-12-13) is that speaker's say.
+    // scen195, 2026-12-13) is that speaker's say; one tagged as the seat stays as written, the model's line, never the
+    // seat's (flagged seat_acted below).
     const tagged = TAGGED.exec(whole);
-    if (tagged !== null) {
+    if (tagged !== null && !(seatName !== '' && same(tagged[1] ?? '', seatName))) {
       whole = (tagged[3] ?? '').trim();
       Object.assign(fields, { kind: 'say', speaker: (tagged[1] ?? '').trim(), target: (tagged[2] ?? '').trim() });
     }

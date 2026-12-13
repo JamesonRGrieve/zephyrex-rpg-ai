@@ -187,6 +187,10 @@
       {
         "role": "assistant",
         "content": "Ada (to the cook): \"Thanks.\""
+      },
+      {
+        "role": "user",
+        "content": "([Write the next reply only as Ada.])"
       }
     ],
     "absent": ["Bram"]

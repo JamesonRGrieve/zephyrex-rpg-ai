@@ -1329,7 +1329,8 @@ class TestGenerate:
         ).json()["prompt"]
         assert prompt["messages"][0]["content"].startswith("You are the game master, narrating this story.")
         assert "- Ada: Ada fixes engines." in prompt["messages"][0]["content"]
-        assert prompt["messages"][-1]["content"] == "User: I step inside."
+        # The closing is said inside the person's turn (contract prompt.$closing).
+        assert prompt["messages"][-1]["content"].startswith("User: I step inside.\n\n(User's latest line has already")
 
     def test_a_structured_narration_is_saved_one_message_per_speaker(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
@@ -1401,9 +1402,18 @@ class TestGenerate:
         saved = json.loads(next(block for block in frames if block.startswith("event: saved")).split("data: ", 1)[1])[
             "messages"
         ]
-        # The narration and the barkeep the model wrote too are not Ada's to write: only her run is kept.
-        assert [(one["role"], one["speaker_character_id"], one["text"]) for one in saved] == [
-            ("character", ada["id"], 'Ada sets down her wrench.\nAda (to everyone): "Trouble."'),
+        # The narration and the barkeep the model wrote too are not Ada's to write: kept on their own runs and flagged
+        # (the operator, 2026-12-13: nothing a model writes is dropped on its own).
+        assert [(one["role"], one["text"]) for one in saved] == [
+            ("narrator", "The bar goes quiet."),
+            ("character", 'Ada sets down her wrench.\nAda (to everyone): "Trouble."'),
+            ("character", 'Barkeep (to Ada, shouts): "OUT!"'),
+        ]
+        assert saved[1]["speaker_character_id"] == ada["id"]
+        assert [[flag["kind"] for flag in one.get("flags") or []] for one in saved] == [
+            ["voice_others"],
+            [],
+            ["voice_others"],
         ]
 
     def test_a_wiki_campaigns_own_framing_frames_the_narrator(self, server: TestClient, model_url: str) -> None:
@@ -1430,7 +1440,7 @@ class TestGenerate:
         # No campaign frame row (a vault scenario): the wiki campaign's own framing is the frame.
         assert "Premise: A rain-soaked river town." in prompt["messages"][0]["content"]
 
-    def test_a_structured_echo_of_the_persons_line_is_asked_again(self, server: TestClient, model_url: str) -> None:
+    def test_a_structured_echo_of_the_persons_line_is_kept(self, server: TestClient, model_url: str) -> None:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
@@ -1446,17 +1456,15 @@ class TestGenerate:
             headers=_headers(user),
         )
         assert answer.status_code == 200, answer.text
-        # The echo is no answer (build33's play-test): nothing of it is saved, and the turn is asked once more.
-        assert len(RECEIVED) == 2
-        assert any(
-            str(message["content"]).startswith("Your last answer only repeated")
-            for message in RECEIVED[1]["body"]["messages"]
-        )
+        # An echo of the person's line (build33's play-test) is kept and flagged, never re-asked (the operator,
+        # 2026-12-13: nothing a model writes is dropped on its own; a fault is fixed in its prompt).
+        assert len(RECEIVED) == 1
         frames = [block for block in answer.text.split("\n\n") if block.strip()]
         saved = [
             json.loads(block.split("data: ", 1)[1])["messages"] for block in frames if block.startswith("event: saved")
         ]
-        assert len(saved) == 1 and saved[0][0]["text"] == "The bar goes quiet."
+        assert len(saved) == 1 and saved[0][0]["text"] == "I squat over the hearth and spit on it."
+        assert "retold" in [flag["kind"] for flag in saved[0][0].get("flags") or []]
 
     def test_a_model_still_loading_gets_heartbeats_not_silence(
         self, server: TestClient, model_url: str, monkeypatch: pytest.MonkeyPatch
@@ -3661,7 +3669,7 @@ class TestGenerate:
         )
         assert inspected.status_code == 200, inspected.text
         prompt = inspected.json()["prompt"]
-        assert prompt["messages"][-1]["content"].startswith("Write User's next reply")
+        assert prompt["messages"][-1]["content"].startswith("I hand her the spanner.\n\n(Write User's next reply")
         assert prompt["tokens"] == sum(message["tokens"] for message in prompt["messages"])
         assert RECEIVED == []
         assert (

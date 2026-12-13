@@ -249,9 +249,10 @@ def structured_runs(
         # "[Roll] The half-orc dockhand (to Sister Maelis Varn): ..." as his line.
         whole = unmarked(str(item["text"])).strip()
         # A speech line written as a beat ("The barrel-armed landlady (to Fennick Quill): \"What ...?\"" as narration,
-        # scen195, 2026-12-13) is that speaker's say.
+        # scen195, 2026-12-13) is that speaker's say; one tagged as the seat stays as written, the model's, never the
+        # seat's (flagged seat_acted below).
         tagged = _TAGGED.fullmatch(whole)
-        if tagged is not None:
+        if tagged is not None and not (seat_name and _same(tagged.group(1), seat_name)):
             kind, whole = "say", tagged.group(3).strip()
             fields.update(kind="say", speaker=tagged.group(1).strip(), target=tagged.group(2).strip())
         if not whole:

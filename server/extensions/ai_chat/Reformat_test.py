@@ -183,7 +183,8 @@ def test_a_line_the_reply_credits_is_that_persons_own() -> None:
 
 def test_a_characters_turn_never_keeps_anothers_line() -> None:
     # The operator's test-play, 2026-11-24 (chat 64e11be8): Mira's turn wrote Delphine's line, plus a code
-    # fence, and both were saved as Mira's.
+    # fence, and both were saved as Mira's. A line for someone who isn't here is kept as written and flagged (the
+    # operator, 2026-12-13: nothing a model writes is dropped on its own).
     from zephyrex.extensions.ai_chat.BLL_AI_Chat import credited_runs
 
     people = [{"id": "mira", "name": "Mira Kettle"}, {"id": "del", "name": "Delphine Halloway"}]
@@ -194,10 +195,14 @@ def test_a_characters_turn_never_keeps_anothers_line() -> None:
         'Orrin Halloway (to Mira Kettle): "I am not here."'
     )
     runs = credited_runs(text, people, "mira")
+    orrin = 'Orrin Halloway (to Mira Kettle): "I am not here."'
     assert [(run["speaker_id"], [line["text"] for line in run["lines"]]) for run in runs] == [
         ("mira", ["folds her arms."]),
         ("del", ["I want him off my property."]),
+        ("mira", [orrin]),
     ]
+    found = [(flag["kind"], flag["spans"]) for run in runs for flag in run.get("flags") or []]
+    assert ("absent_speaker", [orrin]) in found
     # A character's own action line, already in its form, is saved as written.
     assert credited_runs("Mira folds her arms.", people, "mira") == []
     # One left in the past tense, or under a pronoun, is put in its form (live run, 2026-11-24).
@@ -211,9 +216,10 @@ def test_a_characters_turn_never_keeps_anothers_line() -> None:
     assert [line["text"] for line in later[0]["lines"]] == ["Later: they left."]
 
 
-def test_with_multi_actor_off_anothers_line_is_cut_never_theirs() -> None:
+def test_with_multi_actor_off_anothers_line_is_kept_as_written_never_theirs() -> None:
     # The operator, 2026-11-24: "a setting for multi-actor turns that can be toggled off so each character
-    # turn (/narrator) is one model call"; each person then speaks on their own turn.
+    # turn (/narrator) is one model call"; each person then speaks on their own turn. Another's line stays in the
+    # turn in its own words, credited to them and flagged, never made the turn's own speech (2026-12-13).
     from zephyrex.extensions.ai_chat.BLL_AI_Chat import credited_runs
 
     people = [{"id": "mira", "name": "Mira Kettle"}, {"id": "del", "name": "Delphine Halloway"}]
@@ -221,9 +227,12 @@ def test_with_multi_actor_off_anothers_line_is_cut_never_theirs() -> None:
     split = credited_runs(text, people, "mira", True)
     cut = credited_runs(text, people, "mira", False)
     assert [run["speaker_id"] for run in split] == ["mira", "del"]
+    delphine = 'Delphine Halloway (to Mira Kettle): "I want him off my property."'
     assert [(run["speaker_id"], [line["text"] for line in run["lines"]]) for run in cut] == [
-        ("mira", ["folds her arms."])
+        ("mira", ["folds her arms.", delphine])
     ]
+    assert [line["kind"] for line in cut[0]["lines"]] == ["do", "narrate"]
+    assert ("voice_others", [delphine]) in [(flag["kind"], flag["spans"]) for flag in cut[0].get("flags") or []]
 
 
 def test_with_multi_actor_off_the_narrator_voices_no_one() -> None:

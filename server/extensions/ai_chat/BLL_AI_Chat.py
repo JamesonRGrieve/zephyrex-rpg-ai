@@ -176,6 +176,7 @@ from zephyrex.extensions.ai_chat.Play import (  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not-found]
     PLAYER_LINES,
     company_lines,
+    line_speaker,
     location_line,
     meta_lines,
     parse_player_lines,
@@ -3273,6 +3274,8 @@ def credited_runs(
     items = parse_player_lines(plain, people)
     credits_others = any(item.get("speaker_id") and str(item["speaker_id"]) != own for item in items)
     names = {str(one["id"]): str(one["name"]) for one in people}
+    # Each line as the model wrote it, by who it credits: a stray line is kept in its own words, never as the turn's.
+    written = [(line_speaker(line, people), line.strip()) for line in plain.splitlines() if line.strip()]
     runs: list[dict[str, Any]] = []
     retargeted = False
     for item in items:
@@ -3284,7 +3287,11 @@ def credited_runs(
             stray = ("absent_speaker", str(item.get("text") or ""))
         speaker = str(item["speaker_id"]) if item.get("speaker_id") else own
         if speaker is not None and speaker != own and (not split or speaker not in names):
-            stray = ("voice_others" if speaker in names else "absent_speaker", str(item.get("text") or ""))
+            said = str(item.get("text") or "")
+            as_written = next((line for who, line in written if who == speaker and said in line), said)
+            stray = ("voice_others" if speaker in names else "absent_speaker", as_written)
+            item = {**item, "kind": "narrate", "manner": None, "target_id": None, "target_name": None}
+            item["text"] = as_written
             speaker = own
         to_you = str(item.get("target_name") or "").strip().lower() == "you"
         retargeted = retargeted or bool(to_you and seat)
