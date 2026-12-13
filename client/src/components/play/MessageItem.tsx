@@ -9,6 +9,7 @@
  * button in reach of a thumb, and the menu holds the rest.
  */
 import { type ReplyStats, statsLabel } from '~/features/chat/replyStats';
+import type { StatedOutcome } from '~/features/chat/rollStakes';
 import { type Revision, RevisionButton } from './RevisionButton';
 import { type DecisionCall, DecisionCalls } from './DecisionCalls';
 import { type LineLabel, labelledLines } from '~/features/chat/labelLines';
@@ -20,6 +21,7 @@ import {
   Brain,
   ChevronLeft,
   ChevronRight,
+  Dices,
   Ellipsis,
   EyeOff,
   FastForward,
@@ -183,6 +185,37 @@ function Pager({
   );
 }
 
+/** A roll's possible outcomes, folded under its line: each way it can fall and what that brings, as said before the
+ * dice; a roll with none stated says so, so a gap is seen rather than hidden. */
+export function RollOutcomes({
+  stated,
+}: {
+  stated: { goal: string; outcomes: readonly StatedOutcome[] } | null;
+}): ReactElement {
+  return (
+    <details className='group mt-2 rounded-md border bg-muted/40 text-sm'>
+      <summary className='flex min-h-11 cursor-pointer items-center gap-2 px-3 text-muted-foreground'>
+        <Dices className='size-4' aria-hidden /> Possible outcomes
+      </summary>
+      {stated === null ? (
+        <p className='px-3 pb-3 text-muted-foreground'>No outcomes were stated before this roll.</p>
+      ) : (
+        <div className='grid gap-2 px-3 pb-3'>
+          <p className='text-foreground [overflow-wrap:anywhere]'>{stated.goal}</p>
+          <dl className='grid gap-1'>
+            {stated.outcomes.map((one) => (
+              <div key={one.when} className='grid gap-0.5'>
+                <dt className='font-medium text-foreground'>{one.when}</dt>
+                <dd className='text-muted-foreground [overflow-wrap:anywhere]'>{one.brings}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </details>
+  );
+}
+
 /** A reply's reasoning (A45), folded: shown only when asked for, never read back to the model. */
 function Reasoning({ text, writing }: { text: string; writing: boolean }): ReactElement {
   return (
@@ -317,6 +350,7 @@ export function MessageItem({
   decisions = [],
   names = [],
   naming = [],
+  outcomes,
   ...actions
 }: {
   message: MessageView;
@@ -341,6 +375,9 @@ export function MessageItem({
   labels?: readonly LineLabel[] | null;
   /** The decision models' calls about this message, side by side under it. */
   decisions?: readonly DecisionCall[];
+  /** A roll's possible outcomes as stated before the dice (its stakes line), or null when none were; only for a roll
+   * line (the operator, 2026-12-13: "I need to see the possible outcomes of every dice roll in the details"). */
+  outcomes?: { goal: string; outcomes: StatedOutcome[] } | null;
 } & MessageActions): ReactElement {
   const [editing, setEditing] = useState<string | null>(null);
   // The X-card's optional reason, while its box is open.
@@ -456,6 +493,7 @@ export function MessageItem({
                 );
               })()
             )}
+            {message.channel === 'roll' && outcomes !== undefined && <RollOutcomes stated={outcomes} />}
             {(message.images ?? []).length > 0 && (
               <ul className='mt-2 flex flex-wrap gap-2' aria-label='Pictures'>
                 {(message.images ?? []).map((url, index) => (

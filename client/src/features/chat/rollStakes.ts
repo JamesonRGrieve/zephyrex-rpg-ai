@@ -106,3 +106,27 @@ export function outcomeOf(rollLine: string, threshold: Threshold, stakes: Stakes
 export function withOutcome(rollLine: string, threshold: Threshold, stakes: Stakes): string {
   return `${rollLine} As stated: ${ending(outcomeOf(rollLine, threshold, stakes))}`;
 }
+
+/** One way a roll can fall and what it brings, as the stakes line said it before the dice. */
+export interface StatedOutcome {
+  /** "Success (15 or more)", "Failure", "A natural 1", "A natural 20" (or the d100 pack's "A roll of 100/1"). */
+  when: string;
+  brings: string;
+}
+
+/**
+ * The goal and the possible outcomes in a stakes line (stakesLine's own shape), for a roll's details (the operator,
+ * 2026-12-13: "I need to see the possible outcomes of every dice roll in the details"); null for any other line.
+ */
+export function statedOutcomes(line: string): { goal: string; outcomes: StatedOutcome[] } | null {
+  const said =
+    /^(.*? tries to .*?: [^.]*?\.) (Success(?: \(\d+ or more\))?): (.*?) (Failure): (.*?) (A natural 1|A roll of 100): (.*?) (A natural 20|A roll of 1): (.*)$/su.exec(
+      line.trim(),
+    );
+  if (said === null) return null;
+  const [, goal = '', ...rest] = said;
+  const outcomes: StatedOutcome[] = [];
+  for (let index = 0; index + 1 < rest.length; index += 2)
+    outcomes.push({ when: rest[index] ?? '', brings: (rest[index + 1] ?? '').trim() });
+  return { goal, outcomes };
+}

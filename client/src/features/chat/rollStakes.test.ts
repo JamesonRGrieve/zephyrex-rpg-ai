@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { outcomeOf, stakesLine, withOutcome } from './rollStakes';
+import { outcomeOf, stakesLine, statedOutcomes, withOutcome } from './rollStakes';
 
 // The operator's Missing Merchant feedback, 2026-12-11: what the roll is for, and every outcome, before the dice.
 const STAKES = {
@@ -38,5 +38,22 @@ describe('rollStakes', () => {
     const d100 = { dc: null, kind: 'd100-under' };
     expect(outcomeOf('Q: Charm. Rolled 1 against 45: succeeds, a natural 1.', d100, STAKES)).toBe(STAKES.critical_success);
     expect(stakesLine('Q', 'Charm', d100, STAKES)).toContain('Success: The barkeep laughs it off. Failure:');
+  });
+
+  it('reads the possible outcomes back from a stakes line, and nothing from any other line', () => {
+    const read = statedOutcomes(stakesLine('Quentin Ashford', 'Deception (medium)', D20, STAKES));
+    expect(read?.outcomes.map((one) => one.when)).toEqual([
+      'Success (15 or more)',
+      'Failure',
+      'A natural 1',
+      'A natural 20',
+    ]);
+    expect(read?.outcomes.map((one) => one.brings)).toEqual([
+      'The barkeep laughs it off.',
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    ]);
+    expect(statedOutcomes('Quentin Ashford: Deception (medium). Rolled 12 against 15: fails.')).toBeNull();
   });
 });

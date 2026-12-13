@@ -181,6 +181,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             STORY,
             applicable,
             clue_lines,
+            item_in_line,
             item_reason,
             round_rolls,
             story_questions,
@@ -399,6 +400,12 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
                 if named is not None:
                     problem["reason"] = item_reason(ctx, str(named["name"]))
                     problem["item"] = {"id": str(named["id"]), "name": str(named["name"])}
+            # No campaign kind matched (or no campaign): still named, in the line's own words (the operator,
+            # 2026-12-13: the warning "still doesn't say what the item is"); nothing to add to the inventory then.
+            if problem["check"] == "inventory" and "item" not in problem:
+                said = item_in_line(str(ctx["line"]))
+                if said is not None:
+                    problem["reason"] = item_reason(ctx, said)
 
         # What the records can follow, applied here (the GM's own campaign; a refusal leaves it unapplied).
         changes: dict[str, Any] = {}

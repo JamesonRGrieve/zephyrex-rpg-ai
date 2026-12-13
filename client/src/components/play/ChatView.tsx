@@ -166,7 +166,7 @@ async function everyRow(
 const CONTEXT_SIDEBAR = <ContextSidebar />;
 import { MapView } from './MapView';
 import { checkInspiration, inspirationOf, spendInspiration } from '~/features/chat/inspiration';
-import { rollStakes, stakesLine, testThreshold, withOutcome } from '~/features/chat/rollStakes';
+import { rollStakes, stakesLine, statedOutcomes, testThreshold, withOutcome } from '~/features/chat/rollStakes';
 import { decideRoll, makeRoll, type NeededRoll, testLine } from '~/features/chat/rollStep';
 import { carryFromLine, storyCheck, storyNote } from '~/features/chat/storyCheck';
 import { completeText, metaBreak, narrateSegments, plainDashes, replayOf, seatCut } from '~/features/chat/voiceGuard';
@@ -664,6 +664,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
   }, [reply.state]);
 
   const byId = (id: string) => all.find((message) => message.id === id);
+  // A saved line's shown text (its chosen swipe), '' when there is no such line.
+  const shownSwipe = (message: (typeof all)[number] | undefined): string =>
+    message === undefined ? '' : (message.swipes[message.swipe_index ?? 0] ?? '');
 
   /** Who the person chose to speak next in a group (A10); null lets the cast's order decide. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -3542,6 +3545,15 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               // A note the table GM proposes (A11) is shown apart, for a player to add; the answer without it.
               const proposal = message.channel === 'gm' && message.role === 'narrator' ? proposedNote(regexed.text) : null;
               const shown = proposal === null ? regexed : { ...regexed, text: proposal.rest };
+              // A roll line's possible outcomes: its own when it is the stakes line, else its stakes line's (the line it
+              // follows); null when none were stated (the operator, 2026-12-13).
+              const rollOutcomes =
+                message.channel === 'roll'
+                  ? (statedOutcomes(view.text) ??
+                    (message.parent_id == null
+                      ? null
+                      : statedOutcomes(shownSwipe(byId(message.parent_id)))))
+                  : undefined;
               return (
                 <li key={view.id}>
                   <MessageItem
@@ -3549,6 +3561,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                     names={everyName}
                     naming={naming}
                     message={shown}
+                    outcomes={rollOutcomes}
                     cost={replyCost.get(message.id)}
                     proposal={
                       proposal === null

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import (  # type: ignore[import-not-found]
     place_now,
     seat_place_name,
@@ -16,6 +18,7 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     STORY,
     applicable,
     clue_lines,
+    item_in_line,
     item_reason,
     options_of,
     round_rolls,
@@ -274,3 +277,19 @@ def test_the_place_check_holds_a_line_to_a_place_only_while_the_story_names_it()
     ]
     assert seat_place_name(world, "q") == "The Copper Kettle"
     assert seat_place_name(world, None) is None
+
+
+@pytest.mark.parametrize(
+    ("line", "item"),
+    [
+        ("Mira pulls out her brass spyglass and sweeps the docks.", "her brass spyglass"),
+        ("Inspector Mira Kettle draws a pistol from her coat.", "a pistol"),
+        ("Mira unlocks the door with a silver key.", "a silver key"),
+        ("Mira lights a cigarette.", "a cigarette"),
+        ("Mira opens.", None),
+        ("Mira watches the door.", None),
+    ],
+)
+def test_the_item_a_line_uses_is_named_in_its_own_words(line: str, item: str | None) -> None:
+    # The operator, 2026-12-13: the warning "still doesn't say what the item is" when no campaign kind matched it.
+    assert item_in_line(line) == item

@@ -121,6 +121,32 @@ def item_reason(ctx: Mapping[str, Any], item: str) -> str:
     return _fill(str(CHECKS["inventory"]["reason_item"]), {**ctx, "item": item})
 
 
+# Where a thing's words end: a word that starts what is done with it, a clause, or a person's name.
+_ITEM_END = re.compile(
+    r"\s+(?:on|at|to|from|into|onto|with|against|in|toward|towards|over|under|across|through|and|but|then|as|while|"
+    r"before|after|for|so|until|because|which|that)\b|[.,;:!?\"\u201c\u201d]",
+    re.IGNORECASE,
+)
+
+
+def item_in_line(line: str) -> str | None:
+    """The thing a line has its speaker use, in the line's own words: what follows its first item word ("draws"),
+    up to where what is done with it begins ("Mira pulls out her brass spyglass and sweeps the docks." gives "her
+    brass spyglass"); at most four words, None when no item word has words after it. Read from the text, never a
+    model's naming (the operator, 2026-12-13: the warning "still doesn't say what the item is")."""
+    used = _words("item_words").search(line)
+    if used is None:
+        return None
+    rest = line[used.end() :]
+    # What opens or unlocks a thing is what it is done with ("unlocks the door with a silver key": the key).
+    tool = re.search(r"\bwith\s+", rest, re.IGNORECASE) if used.group(0).lower() in ("opens", "unlocks") else None
+    if tool is not None:
+        rest = rest[tool.end() :]
+    end = _ITEM_END.search(rest)
+    words = (rest[: end.start()] if end is not None else rest).split()
+    return " ".join(words[:4]) or None
+
+
 def _source(ctx: Mapping[str, Any], name: str) -> list[Any]:
     """A check's records by name: what the speaker carries is on their sheet, the rest on the context itself."""
     if name == "gear":

@@ -65,6 +65,48 @@ export const WithReasoning: Story = {
   },
 };
 
+/** A roll line's possible outcomes, folded under it until asked for (the operator, 2026-12-13). */
+export const RollWithOutcomes: Story = {
+  args: {
+    message: {
+      ...ADA_REPLY,
+      role: 'system',
+      channel: 'roll',
+      speaker: 'Roll',
+      text: 'Ada Vance: Mechanics (medium). Rolled 16 (13 on the die) against 15: succeeds.',
+    },
+    outcomes: {
+      goal: 'Ada Vance tries to restart the pump: Mechanics (medium), DC 15.',
+      outcomes: [
+        { when: 'Success (15 or more)', brings: 'The pump coughs and runs.' },
+        { when: 'Failure', brings: 'The pump stays dead.' },
+        { when: 'A natural 1', brings: 'A seal bursts and floods the bay.' },
+        { when: 'A natural 20', brings: 'The pump runs better than new.' },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('The pump coughs and runs.')).not.toBeVisible();
+    await userEvent.click(canvas.getByText('Possible outcomes'));
+    await expect(canvas.getByText('A natural 1')).toBeVisible();
+    await expect(canvas.getByText('A seal bursts and floods the bay.')).toBeVisible();
+  },
+};
+
+/** A roll with no outcomes stated says so, never hides the gap. */
+export const RollWithoutOutcomes: Story = {
+  args: {
+    message: { ...ADA_REPLY, role: 'system', channel: 'roll', speaker: 'Roll', text: 'Ada Vance: Athletics. Rolled 9 against 12: fails.' },
+    outcomes: null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Possible outcomes'));
+    await expect(canvas.getByText('No outcomes were stated before this roll.')).toBeVisible();
+  },
+};
+
 /** Bubbles: your lines on the right, in the accent colour (A49). */
 export const Bubbles: Story = {
   args: { message: USER_LINE, layout: 'bubbles' },
