@@ -739,6 +739,8 @@ for (const [slug, script] of scripts) {
         verdicts: Verdict[];
         /** The turn's saved lines' faults (storyFaults). */
         faults?: ReturnType<typeof storyFaults>;
+        /** Who spoke or acted this turn from a place the seat is not (the wiki's own places). */
+        elsewhere?: string[];
         at: string;
         seat?: Awaited<ReturnType<typeof switchSeat>>;
         map?: Awaited<ReturnType<typeof mapState>>;
@@ -933,6 +935,28 @@ for (const [slug, script] of scripts) {
         return stated && / As stated: /u.test(line) ? [] : [line];
       });
       expect.soft(unstated, `${turn.step}: every roll states its purpose and outcomes first, then follows them`).toEqual([]);
+      // Everyone who speaks or acts is where the seat is, read from the wiki itself, not the app's own presence (the
+      // operator, 2026-12-13: "I just left the scene, went somewhere else alone ... and Mira shouted at me"; the
+      // suite's checks had reused the app's guards and so shared their blind spots).
+      const elsewhere: string[] = [];
+      if (seatId !== null) {
+        const placeOf = async (id: string) =>
+          (await api<{ person: { location_id?: string | null } }>(page, 'GET', `person/${id}`)).person.location_id ?? null;
+        const seatAt = await placeOf(seatId);
+        const speakers = [
+          ...new Set(
+            rows.chat_messages
+              .filter((row) => freshIds.has(row.id) && row.role === 'character' && row.channel === 'ic')
+              .map((row) => row.speaker_character_id)
+              .filter((id): id is string => id !== null && id !== seatId),
+          ),
+        ];
+        for (const id of speakers) {
+          const at = await placeOf(id);
+          if (seatAt !== null && at !== null && at !== seatAt) elsewhere.push(nameOf.get(id) ?? id);
+        }
+      }
+      expect.soft(elsewhere, `${turn.step}: no one speaks or acts from somewhere the seat is not`).toEqual([]);
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,
@@ -940,6 +964,7 @@ for (const [slug, script] of scripts) {
         lines: told,
         verdicts,
         faults,
+        ...(elsewhere.length === 0 ? {} : { elsewhere }),
         at: new Date().toISOString(),
         ...(switched === undefined ? {} : { seat: switched }),
         ...(map === undefined ? {} : { map }),
