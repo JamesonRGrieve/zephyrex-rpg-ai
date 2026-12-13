@@ -216,6 +216,61 @@
           ]
         }
       }
+    },
+    {
+      "name": "\"against the party\" is against all of it: the wiki named him hostile to one PC, and the seat joins his foes (scen198 garrow)",
+      "people": [
+        {
+          "id": "brakka",
+          "name": "Brakka Ironmantle"
+        },
+        {
+          "id": "garrow",
+          "name": "Garrow Venn"
+        },
+        {
+          "id": "brannoc",
+          "name": "Brannoc Two-Fists"
+        }
+      ],
+      "party": [
+        "brakka",
+        "garrow"
+      ],
+      "named": [
+        "brannoc"
+      ],
+      "chat_dispositions": {},
+      "attitudes": {
+        "brannoc": {
+          "brakka": "hostile"
+        }
+      },
+      "questions": [
+        "disposition_brannoc"
+      ],
+      "answers": {
+        "disposition_brannoc": {
+          "choice": "hostile"
+        }
+      },
+      "stances": {
+        "brakka": {
+          "stance": "friendly",
+          "hostile_to": []
+        },
+        "garrow": {
+          "stance": "friendly",
+          "hostile_to": []
+        },
+        "brannoc": {
+          "stance": "hostile",
+          "hostile_to": [
+            "brakka",
+            "garrow"
+          ]
+        }
+      }
     }
   ],
   "open_cases": [

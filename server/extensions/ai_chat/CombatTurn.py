@@ -454,8 +454,8 @@ def answered_stances(
     party: Sequence[str],
 ) -> dict[str, dict[str, Any]]:
     """The stances with the decision model's answers in (one among the three stances only; any other answer
-    leaves what was recorded, or nothing, so the VTT's own rule stands for them). Someone it turns hostile
-    with no one recorded is hostile to the party."""
+    leaves what was recorded, or nothing, so the VTT's own rule stands for them). Someone it answers hostile is
+    hostile to the whole party, beside whomever else they were recorded hostile to."""
     found = {who: dict(stance) for who, stance in stances.items()}
     for key in questions:
         choice = ((answers or {}).get(key) or {}).get("choice")
@@ -463,8 +463,11 @@ def answered_stances(
             continue
         who = key.removeprefix("disposition_")
         hostile_to = list((found.get(who) or {}).get("hostile_to") or [])
-        if choice == "hostile" and not hostile_to:
-            hostile_to = [str(one) for one in party if str(one) != who]
+        # "Against the party" is against all of it, the seat included (scen198 garrow, 2026-12-13: the wiki named
+        # Brannoc hostile to the four authored PCs only, the decision model answered him "against the party", and his
+        # foes stayed those four, so Garrow, the seat, was no foe of his).
+        if choice == "hostile":
+            hostile_to = list(dict.fromkeys([*hostile_to, *(str(one) for one in party if str(one) != who)]))
         found[who] = {"stance": str(choice), "hostile_to": hostile_to if choice == "hostile" else []}
     return found
 
