@@ -1773,7 +1773,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (own !== null && own.reason === 'which target' && own.choices.length > 1) {
           // The line names its action but not whom (run105e, 2026-12-08: Brakka's "at the nearest of them", ten turns
           // of "matches nothing"): the GM asks, the options only the action's own targets, and the pick aims the line.
-          const choices = own.choices;
+          // As the party knows them (the operator, 2026-12-04: "The target selector in action/speak shows true names not
+          // present aliases"), and the pick aims the line in those words: a name no PC has learned never enters the story.
+          const choices = own.choices.map((one) => caption(shownName(one, naming)));
           const picked = await new Promise<string | null>((resolve) =>
             setAsking({ prompt: `Whom does ${now.name} strike?`, options: choices, asker: 'The GM', resolve }),
           );

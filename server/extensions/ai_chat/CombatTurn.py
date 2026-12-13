@@ -32,12 +32,14 @@ def combat_questions(
     who: str,
     by_line: bool = False,
     seen_as: Mapping[str, Sequence[str]] | None = None,
+    sides: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str], dict[str, str]]:
     """The questions for one turn (action, target), asked together, and what each answer picks:
     (questions, action label → action id, target label → person id). None asked off its turn. ``by_line``:
     the person's own turn, their line read for which option it describes (contract action_question_line).
     ``seen_as``: each target's descriptions by person id (the wiki's unnamed_as and aliases), said beside its side, so a
-    line that names someone as the party sees them aims at them (contract combat_turn.$target_seen_as)."""
+    line that names someone as the party sees them aims at them (contract combat_turn.$target_seen_as). ``sides``: each
+    target's side toward this combatant by person id (side_toward), else hostile or friendly from the VTT's flag."""
     if not options.get("turn") or not options.get("action_available"):
         return {}, {}, {}
     actions = [one for one in options.get("actions") or [] if one.get("id") and one.get("name")]
@@ -72,7 +74,7 @@ def combat_questions(
     # The hostile first: a combatant aims at its enemies unless the story says otherwise.
     targets.sort(key=lambda one: not one.get("hostile"))
     by_target = {str(one["name"]): str(one["person_id"]) for one in targets if one.get("name")}
-    sides: Mapping[str, str] = COMBAT["target_described"]
+    said_as: Mapping[str, str] = COMBAT["target_described"]
     if by_target:
         unchecked = f" {COMBAT['reach_unchecked']}" if options.get("reach") == "unchecked" else ""
         questions["target"] = {
@@ -83,13 +85,31 @@ def combat_questions(
             + unchecked,
             # Each said as a side (contract combat_turn.$target_described).
             "criteria": {
-                str(one["name"]): sides["hostile" if one.get("hostile") else "friendly"].replace("{{name}}", name)
+                str(one["name"]): said_as[target_side(one, sides)].replace("{{name}}", name)
                 + _seen_as((seen_as or {}).get(str(one.get("person_id"))) or (), str(one["name"]))
                 for one in targets
                 if one.get("name")
             },
         }
     return questions, by_action, by_target
+
+
+def side_toward(own: str | None, theirs: str | None, hostile: bool) -> str:
+    """Where a target stands toward a combatant: "hostile" when the two are enemies (the VTT's pairwise flag),
+    "friendly" only when both hold the same side toward the party (friendly, or both hostile to it), else "apart".
+    scen198's described, 2026-12-13: with no flag read as friendly, Garrow Venn's target question put the neutral
+    landlady, the dice man and the bystanders "on Garrow Venn's side", and the half-orc the party had just fought among
+    them."""
+    if hostile:
+        return "hostile"
+    return "friendly" if own is not None and own == theirs and own in ("friendly", "hostile") else "apart"
+
+
+def target_side(target: Mapping[str, Any], sides: Mapping[str, str] | None) -> str:
+    """A target's side as worked out (side_toward), else the VTT's flag alone."""
+    if sides is not None and str(target.get("person_id")) in sides:
+        return sides[str(target.get("person_id"))]
+    return "hostile" if target.get("hostile") else "friendly"
 
 
 def _seen_as(descriptions: Sequence[str], name: str) -> str:

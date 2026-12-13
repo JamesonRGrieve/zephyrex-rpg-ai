@@ -794,12 +794,19 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
     async def combat_turn_route(self, body: CombatTurnRequestEnvelope) -> CombatTurnEnvelope:
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import AIChatManager, ChatManager
-        from zephyrex.extensions.ai_chat.CombatTurn import COMBAT, aim_choices, combat_pick, combat_questions
+        from zephyrex.extensions.ai_chat.CombatTurn import (
+            COMBAT,
+            aim_choices,
+            combat_pick,
+            combat_questions,
+            side_toward,
+            target_side,
+        )
         from zephyrex.extensions.ai_chat.WikiReads import world_entities_by_id
 
         asked = body.combat_turn
         requester = str(self.requester.id)
-        ChatManager(requester_id=requester, model_registry=self.model_registry).get(id=asked.chat_id)
+        chat = ChatManager(requester_id=requester, model_registry=self.model_registry).get(id=asked.chat_id)
         read = loaded_ability(self.model_registry, "rpg_combat", "combat_options")
         act = loaded_ability(self.model_registry, "rpg_combat", "take_combat_action")
         if read is None or act is None:
@@ -831,6 +838,27 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             for target, row in by_id.items()
             if target != str(asked.person_id)
         }
+        # Each target's side toward this combatant: against, with, or apart (CombatTurn.side_toward), from every
+        # combatant's disposition toward the party in the running fight.
+        current = loaded_ability(self.model_registry, "rpg_combat", "current_encounter")
+        order = await called(current, requester, str(chat.campaign_id)) if current is not None else None
+        if isinstance(order, dict) and isinstance(order.get("encounter"), dict):
+            order = order["encounter"]
+        stood = {
+            str(one.get("person_id")): str(one.get("disposition") or "neutral")
+            for one in (order.get("combatants") if isinstance(order, dict) else None) or []
+            if isinstance(one, dict) and one.get("person_id")
+        }
+        sides = (
+            {
+                str(one.get("person_id")): side_toward(
+                    stood.get(str(asked.person_id)), stood.get(str(one.get("person_id"))), bool(one.get("hostile"))
+                )
+                for one in options.get("targets") or []
+            }
+            if stood
+            else None
+        )
         name = str(person.get("name") or "They")
         line_text = ""
         if asked.line_id:
@@ -844,7 +872,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             line_text = shown_text(said)
         by_line = bool(asked.line_id)
         questions, by_action, by_target = combat_questions(
-            options, name, str(person.get("summary") or ""), by_line, seen_as
+            options, name, str(person.get("summary") or ""), by_line, seen_as, sides
         )
         if not questions:
             await passed()
@@ -869,7 +897,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             return f"{one.get('name')}{''.join(f', {text}' for text in shown)}"
 
         state = f"{name}, {options.get('hp')}/{options.get('hp_max')} hit points, in a fight against: " + ", ".join(
-            f"{fighter(one)} ({'hostile' if one.get('hostile') else 'friendly'}, {one.get('hp')} hit points)"
+            f"{fighter(one)} ({COMBAT['side_word'][target_side(one, sides)]}, {one.get('hp')} hit points)"
             for one in options.get("targets") or []
         )
         if by_line:

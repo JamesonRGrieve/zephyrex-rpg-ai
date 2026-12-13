@@ -2086,10 +2086,17 @@
     "action_question_line": "It is {{name}}'s turn in the fight, and {{name}}'s player wrote what they do (the scene). Which of these does that line describe? Choose only one of the options listed, or {{hold}} if it describes none of them.",
     "target_question_line": "Whom does that line aim at? Choose only one of these.",
     "reach_unchecked": "(Distance isn't checked: every target listed is in reach.)",
-    "$target_described": "A target said as a side, not a bare word (run103's brakka, replayed on dev, 2026-12-06: \"swings her warhammer at the nearest of them\" aimed at the friendly Constable Pell at 0.25, under the line-target cut, so nothing was resolved; said as sides, a foe at 0.48; Pell's \"first riverman\" held at 0.79).",
+    "$target_described": "A target said as a side, not a bare word (run103's brakka, replayed on dev, 2026-12-06: \"swings her warhammer at the nearest of them\" aimed at the friendly Constable Pell at 0.25, under the line-target cut, so nothing was resolved; said as sides, a foe at 0.48; Pell's \"first riverman\" held at 0.79). Three sides, not two (scen198's described, 2026-12-13): with every target not flagged hostile said as friendly, Garrow Venn's question put the neutral landlady and the bystanders on his side; a target is on someone's side only when both hold the same side toward the party.",
     "target_described": {
       "hostile": "against {{name}}'s side",
-      "friendly": "on {{name}}'s side"
+      "friendly": "on {{name}}'s side",
+      "apart": "neither with {{name}} nor against them"
+    },
+    "$side_word": "Each fighter's side in the state's fight list, as the target question says it (target_described).",
+    "side_word": {
+      "hostile": "hostile",
+      "friendly": "friendly",
+      "apart": "standing apart"
     },
     "$target_seen_as": "Beside a target's side, how the party sees them (the wiki's unnamed_as and aliases): scen198's described, 2026-12-13: Garrow's \"shoves her [the landlady] back into the bar\" scored Mags Thornbury below the top four, listed by her name alone, and the GM's question answered blind made it a punch at his ally Brakka. Said beside each side and in the state's fight list (decide198b): Mags at 0.95, 5 of 5; in the criteria alone 0.36.",
     "target_seen_as": "; seen as {{descriptions}}",

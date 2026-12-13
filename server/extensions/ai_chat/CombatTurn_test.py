@@ -88,6 +88,26 @@ def test_a_target_is_said_with_how_the_party_sees_them() -> None:
     }
 
 
+def test_a_target_is_with_against_or_apart() -> None:
+    # scen198's described: every target not flagged hostile was said "on Garrow Venn's side", the neutral landlady and
+    # bystanders with them (contract combat_turn.$target_described).
+    from zephyrex.extensions.ai_chat.CombatTurn import side_toward  # type: ignore[import-not-found]
+
+    assert side_toward("friendly", "neutral", False) == "apart"
+    assert side_toward("friendly", "friendly", False) == "friendly"
+    assert side_toward("hostile", "hostile", False) == "friendly"
+    assert side_toward("neutral", "neutral", False) == "apart"
+    assert side_toward("friendly", "friendly", True) == "hostile"
+    assert side_toward(None, "friendly", False) == "apart"
+    questions, _by_action, _by_target = combat_questions(
+        OPTIONS, "Guard", "", True, None, {"p-wren": "hostile", "p-bram": "apart"}
+    )
+    assert questions["target"]["criteria"] == {
+        "Wren": "against Guard's side",
+        "Bram": "neither with Guard nor against them",
+    }
+
+
 def test_each_action_is_said_in_words_before_its_numbers() -> None:
     # run103's brakka: "swings her warhammer" scored hold 0.72 against a Warhammer described only by its numbers.
     questions, _by_action, _by_target = combat_questions(OPTIONS, "Guard", "", True)
