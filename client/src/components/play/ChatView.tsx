@@ -549,6 +549,30 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       notify('Feedback not saved', error instanceof Error ? error.message : undefined);
     }
   };
+  /** The person's mark on a message taken back: each of its rows with that verdict deleted (the operator, 2026-12-13: "I
+   * can't undo a thumbs up by tapping again"). */
+  const withdrawFeedback = async (messageId: string, verdict: 'good' | 'bad') => {
+    const rows = (feedbackList.data ?? []).filter(
+      (row) => Reflect.get(Object(row), 'message_id') === messageId && Reflect.get(Object(row), 'verdict') === verdict,
+    );
+    try {
+      for (const row of rows) {
+        const stamp = (key: string) => {
+          const value: unknown = Reflect.get(Object(row), key);
+          return typeof value === 'string' ? value : null;
+        };
+        await client.delete(`/v1/message_feedback/${stamp('id') ?? ''}`, {
+          updated_at: stamp('updated_at'),
+          created_at: stamp('created_at'),
+        });
+      }
+      notify(verdict === 'good' ? 'No longer marked good' : 'Flag taken back');
+    } catch (error) {
+      notify('Feedback not changed', error instanceof Error ? error.message : undefined);
+    } finally {
+      void feedbackList.mutate();
+    }
+  };
   // Who the party knows by name (the wiki's known_names; the operator, 2026-11-25: "NPCs should have generic
   // descriptions unless the player knows their name which gets replaced as names are learned"): every person of
   // the world with their description and whether the party has learned their name. Without the read (an older
@@ -3624,6 +3648,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
                         ? {
                             given: feedbackGiven.get(message.id) ?? null,
                             send: (verdict, reason, note) => void sendFeedback(message.id, verdict, reason, note),
+                            withdraw: (verdict) => void withdrawFeedback(message.id, verdict),
                           }
                         : undefined
                     }

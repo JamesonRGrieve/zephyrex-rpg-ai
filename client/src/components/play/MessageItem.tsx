@@ -112,7 +112,12 @@ export interface MessageActions {
    * Feedback for manual review (the operator, 2026-11-23: "per message feedback… the context behind every
    * instance of stupidity"): the server keeps the message's whole context with it.
    */
-  onFeedback?: { given: 'good' | 'bad' | null; send: (verdict: 'good' | 'bad', reason: string, note: string) => void };
+  onFeedback?: {
+    given: 'good' | 'bad' | null;
+    send: (verdict: 'good' | 'bad', reason: string, note: string) => void;
+    /** Takes the person's mark back (the operator, 2026-12-13: "I can't undo a thumbs up by tapping again"). */
+    withdraw?: (verdict: 'good' | 'bad') => void;
+  };
   /** The X-card on this message, with an optional reason (the operator, 2026-11-23). */
   onXCard?: (reason: string) => void;
   /** Hides the message from the model, or shows it to the model again (gap 10). */
@@ -732,9 +737,14 @@ export function MessageItem({
                   variant='ghost'
                   size='icon'
                   className='size-9'
-                  aria-label={actions.onFeedback.given === 'good' ? 'Marked good' : 'Good reply'}
+                  aria-label={actions.onFeedback.given === 'good' ? 'Marked good; tap to undo' : 'Good reply'}
                   aria-pressed={actions.onFeedback.given === 'good'}
-                  onClick={() => actions.onFeedback?.send('good', '', '')}
+                  // A second tap takes the mark back (the operator, 2026-12-13).
+                  onClick={() =>
+                    actions.onFeedback?.given === 'good' && actions.onFeedback.withdraw !== undefined
+                      ? actions.onFeedback.withdraw('good')
+                      : actions.onFeedback?.send('good', '', '')
+                  }
                 >
                   <ThumbsUp aria-hidden className={actions.onFeedback.given === 'good' ? 'fill-current' : undefined} />
                 </Button>

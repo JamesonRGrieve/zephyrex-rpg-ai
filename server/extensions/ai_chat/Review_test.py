@@ -121,3 +121,16 @@ def test_decision_calls_are_kept_under_the_message_and_feedback_snapshots_them(
     other_asks = {"message_feedback": {"message_id": reply["id"], "verdict": "good"}}
     refused = server.post("/v1/message_feedback", json=other_asks, headers=_headers(other))
     assert refused.status_code == 422, refused.text
+
+
+def test_a_mark_on_a_message_can_be_taken_back(server: TestClient) -> None:
+    # The operator, 2026-12-13: "I can't undo a thumbs up by tapping again": the page deletes the mark's row.
+    user = create_user(server)  # type: ignore[no-untyped-call]
+    chat = _make(server, user, "chat", title="Inn")
+    line = _make(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=["Rain."])
+    mark = _make(server, user, "message_feedback", message_id=line["id"], verdict="good")
+    etag = server.get(f"/v1/message_feedback/{mark['id']}", headers=_headers(user)).headers["ETag"]
+    gone = server.delete(f"/v1/message_feedback/{mark['id']}", headers={**_headers(user), "If-Match": etag})
+    assert gone.status_code in (200, 204), gone.text
+    left = server.get(f"/v1/message_feedback?chat_id={chat['id']}", headers=_headers(user)).json()
+    assert left["message_feedbacks"] == []

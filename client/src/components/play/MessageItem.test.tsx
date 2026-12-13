@@ -57,6 +57,15 @@ describe('MessageItem', () => {
     expect(send).toHaveBeenCalledWith('good', '', '');
   });
 
+  it('takes a thumbs up back on a second tap (the operator, 2026-12-13)', async () => {
+    const send = vi.fn();
+    const withdraw = vi.fn();
+    render(<MessageItem message={ADA_REPLY} onFeedback={{ given: 'good', send, withdraw }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Marked good; tap to undo' }));
+    expect(withdraw).toHaveBeenCalledWith('good');
+    expect(send).not.toHaveBeenCalled();
+  });
+
   // The operator, 2026-11-25: "Tap-hold to scroll opens the menu on the 3 dots which is not standard UI".
   it('opens the "…" menu on a finished tap, never on a touch that starts a scroll', async () => {
     render(<MessageItem message={ADA_REPLY} onXCard={vi.fn()} />);
