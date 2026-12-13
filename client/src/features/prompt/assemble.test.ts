@@ -77,7 +77,7 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     const told = (roll: string) =>
       assemblePrompt({
         characters: [CHARACTERS.ada],
-        speaker_id: null,
+        speaker_id: CHARACTERS.ada.id,
         persona: { name: 'Fennick Quill', description: '' },
         author_note: '',
         history: [
