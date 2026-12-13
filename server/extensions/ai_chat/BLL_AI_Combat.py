@@ -828,9 +828,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
         # The person and everyone they might aim at, in one read: a target is said with how the party sees them
         # (contract combat_turn.$target_seen_as).
         aimed = [str(one.get("person_id")) for one in options.get("targets") or [] if one.get("person_id")]
-        rows = await asyncio.to_thread(
-            world_entities_by_id, self.model_registry, requester, [asked.person_id, *aimed]
-        )
+        rows = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, [asked.person_id, *aimed])
         by_id = {str(row.get("id")): row for row in rows if isinstance(row, Mapping)}
         person: dict[str, Any] = dict(by_id.get(str(asked.person_id)) or {})
         seen_as = {
@@ -883,6 +881,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
+
         # Each named with how the party sees them too, as the target question says them (decide198b, 2026-12-13: with
         # the descriptions here and in the criteria, Garrow's shove at "the landlady" chose Mags at 0.95, 5 of 5,
         # against 0.36 with the criteria alone and Brakka at 0.27 with neither).

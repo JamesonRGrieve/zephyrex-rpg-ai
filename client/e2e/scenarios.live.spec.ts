@@ -250,7 +250,11 @@ async function answerDialog(page: Page): Promise<void> {
   const buttons = dialog.getByRole('button');
   const labels = (await buttons.allInnerTexts().catch(() => [] as string[])).map((one) => one.trim());
   const said = seatLine.toLowerCase();
-  const words = (label: string) => label.toLowerCase().split(/[^\p{L}'-]+/u).filter((word) => word.length >= 4);
+  const words = (label: string) =>
+    label
+      .toLowerCase()
+      .split(/[^\p{L}'-]+/u)
+      .filter((word) => word.length >= 4);
   const named = labels.findIndex(
     (label) => label !== '' && (said.includes(label.toLowerCase()) || words(label).some((word) => said.includes(word))),
   );
@@ -259,7 +263,7 @@ async function answerDialog(page: Page): Promise<void> {
     at: new Date().toISOString(),
     text:
       `[${new Date().toISOString().slice(11, 19)}]   ASK ${text.split('\n')[0] ?? ''} [${labels.filter(Boolean).join('; ')}] ` +
-      `→ ${labels[pick] ?? '?'}${named >= 0 ? ' (named in the seat\'s line)' : ' (FIRST TAKEN: the seat\'s line names none of them)'}`,
+      `→ ${labels[pick] ?? '?'}${named >= 0 ? " (named in the seat's line)" : " (FIRST TAKEN: the seat's line names none of them)"}`,
   });
   // A dialog can close by itself (build89's suite, The Vaults Under Grimstone Keep: gone before the click, which then
   // waited out the 10 minutes): a short try.
@@ -1115,7 +1119,12 @@ for (const [slug, script] of scripts) {
       await expect
         .poll(
           async () => {
-            if (await page.getByRole('dialog').isVisible().catch(() => false)) {
+            if (
+              await page
+                .getByRole('dialog')
+                .isVisible()
+                .catch(() => false)
+            ) {
               asked = true;
               await answerDialog(page);
             }

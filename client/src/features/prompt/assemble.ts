@@ -1008,7 +1008,11 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
         (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '') +
         // The seat's own check is told up to what it found (contract prompt.$roll_seat_check).
         (input.persona?.name.trim() &&
-        newest.content.trim().replace(/^\[Roll\]/, '').trim().startsWith(`${input.persona.name.trim()}:`)
+        newest.content
+          .trim()
+          .replace(/^\[Roll\]/, '')
+          .trim()
+          .startsWith(`${input.persona.name.trim()}:`)
           ? PROMPT.roll_seat_check.replaceAll('{{seat_name}}', input.persona.name.trim())
           : '')
       : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''

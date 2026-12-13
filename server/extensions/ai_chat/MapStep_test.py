@@ -304,5 +304,9 @@ def test_the_scene_step_reads_no_roll_lines() -> None:
     ]
     text = scene_text(turns)
     assert "Delia" not in text and "Tobin Reddle slips out" in text
-    people = [{"id": "d", "name": "Delia Marsh"}, {"id": "t", "name": "Tobin Reddle"}, {"id": "g", "name": "Garrow Venn"}]
+    people = [
+        {"id": "d", "name": "Delia Marsh"},
+        {"id": "t", "name": "Tobin Reddle"},
+        {"id": "g", "name": "Garrow Venn"},
+    ]
     assert set(scene_questions(text, people, ["d", "t", "g"], "g")) == {"scene_t"}

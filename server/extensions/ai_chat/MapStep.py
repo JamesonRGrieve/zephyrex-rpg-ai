@@ -84,6 +84,7 @@ def map_questions(
             for id_ in options
             if leaves or id_ not in holding or named_in(str((real.get(id_) or {}).get("name") or ""), action)
         ]
+
         # Already where their own line takes them: arrived, asked nothing (contract map-step-cases.$arrived).
         def place_name(id_: str) -> str:
             return str((real.get(id_) or {}).get("name") or "")
