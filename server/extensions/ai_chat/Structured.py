@@ -30,6 +30,7 @@ _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "\r", "b"
 # A speech line's own tag: who, to whom, then the quoted words (the shape run_text writes).
 _TAGGED = re.compile(r"([^()\n:\"\u201c\u201d]{2,60}?) \(to ([^)\n]+)\): [\"\u201c](.*?)[\"\u201d]", re.DOTALL)
 
+
 def turn_schema() -> dict[str, Any]:
     """The JSON schema for one turn; ``text`` comes last, so an item's other fields are known first."""
 
