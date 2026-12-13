@@ -4,9 +4,9 @@ Revision ID: f4a6c8e0b2d3
 Revises: a9c1e3b5d7f2
 Create Date: 2026-12-13 12:00:00.000000
 
-What the checks found in a model's line, kept beside it as written (the operator, 2026-12-13: nothing a model writes is
-dropped, cut or rewritten on its own; contract output_flags): ChatMessageModel.flags, [{kind, note, spans}], null until a
-check finds something.
+What the checks found in a model's line, kept beside it as written (the operator, 2026-12-13: nothing a model writes
+is dropped, cut or rewritten on its own; contract output_flags): ChatMessageModel.flags, [{kind, note, spans}], null
+until a check finds something.
 """
 
 from collections.abc import Sequence
@@ -29,7 +29,7 @@ def upgrade() -> None:
                 "flags",
                 sa.JSON(),
                 nullable=True,
-                comment="What the checks found in a model's line, kept as written: [{kind, note, spans}] (output_flags)",
+                comment="What the checks found in a model's line, kept as written: [{kind, note, spans}]",
             )
         )
 

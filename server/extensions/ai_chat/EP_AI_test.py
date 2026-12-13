@@ -3077,7 +3077,10 @@ class TestGenerate:
         user = create_user(server)
         ada = _cast(server, user, "character", name="Ada", description="A pilot.").json()["character"]
         _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
-        system = "You are {{char}} ({{description}}) on {{model}}. Mood: {{getvar::mood}}.{{setvar::seen::yes}} Said: {{lastUserMessage}}"
+        system = (
+            "You are {{char}} ({{description}}) on {{model}}. Mood: {{getvar::mood}}.{{setvar::seen::yes}}"
+            " Said: {{lastUserMessage}}"
+        )
         chat = _chat(
             server,
             user,

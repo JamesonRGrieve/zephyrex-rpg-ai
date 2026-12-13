@@ -243,9 +243,9 @@ def test_a_line_asking_for_a_roll_never_enters_the_story() -> None:
 
 
 def test_a_reply_line_in_an_assistants_voice_is_kept_and_found() -> None:
-    # The operator, 2026-12-13: nothing a model writes is dropped on its own. Run100's pell (chat 8a8a8ef6): the lines in
-    # an assistant's voice stay in the saved reply, found for its flag (stepped_out), and out of what the story model
-    # reads (Prompt.py's _story_only).
+    # The operator, 2026-12-13: nothing a model writes is dropped on its own. Run100's pell (chat 8a8a8ef6): the lines
+    # in an assistant's voice stay in the saved reply, found for its flag (stepped_out), and out of what the story
+    # model reads (Prompt.py's _story_only).
     from zephyrex.extensions.ai_chat.PlayerLines import meta_lines, story_form
 
     reply = (

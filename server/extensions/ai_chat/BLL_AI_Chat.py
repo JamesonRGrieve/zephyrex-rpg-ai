@@ -1231,7 +1231,7 @@ class ChatMessageModel(ApplicationModel, UpdateMixinModel, metaclass=ModelMeta):
         None, description="Each line labelled by the decision model: kind, actor, target, manner, icon (label_lines)"
     )
     flags: list[dict[str, Any]] | None = Field(
-        None, description="What the checks found in a model's line, kept as written: [{kind, note, spans}] (output_flags)"
+        None, description="What the checks found in a model's line, kept as written: [{kind, note, spans}]"
     )
 
     table_comment: ClassVar[str] = "Zephyrex RPG AI chat messages"
@@ -5774,8 +5774,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # (build60's live run, 2026-11-24, chat d219ba90: Delphine Halloway's words saved as Bram Holloway's),
             # and aimed at whom the prose says, else at the seat, whose line the reply answers.
             items = grounded(items, prose, described, seat_name)
-            # What it retells is kept and flagged, as in a structured turn (_save_structured; build96's Tavern Start: the
-            # narrator re-telling Fennick's own lines and the opening's beats word for word).
+            # What it retells is kept and flagged, as in a structured turn (_save_structured; build96's Tavern Start:
+            # the narrator re-telling Fennick's own lines and the opening's beats word for word).
             retold = retold_texts(
                 items, as_seen(context, [str(turn["content"]) for turn in story_turns]), told_lines(context)
             )
@@ -6776,7 +6776,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             context.get("seat_kept") or (),
             retold_texts(within, as_seen(context, earlier), told_lines(context)),
         )
-        # A runaway list is stopped at max_items (the stream's guard); what it went on to repeat is said on the last run.
+        # A runaway list is stopped at max_items (the stream's guard): the rest it said is flagged on the last run.
         if len(every) > len(within) and result["runs"]:
             last = result["runs"][-1]
             last["flags"] = with_flag(last.get("flags"), "repeated", [str(every[len(within)]["text"])], seat_name)

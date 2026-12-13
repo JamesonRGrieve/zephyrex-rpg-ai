@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
 from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import (  # type: ignore[import-not-found]
     place_now,
     seat_place_name,
