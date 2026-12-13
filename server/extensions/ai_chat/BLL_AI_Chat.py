@@ -273,6 +273,7 @@ from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-
     paragraph_cut,
     plain_dashes,
     seat_cut,
+    seat_hits,
     voice_seat_cut,
     without_instruction_lines,
     without_table_lines,
@@ -5744,7 +5745,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             )
             if not items:
                 return {"reformatted": False, "reason": RETOLD, "runs": [], "cut": False}
-            result = structured_runs(items, people, seat_name)
+            result = structured_runs(items, people, seat_name, "", context.get("seat_kept") or ())
             # Every present person's action is their action line, present tense, by construction (the operator,
             # 2026-11-24: "HOW THE FUCK ARE WE STILL NOT TAGGING ACTIONS?"): what the formatter left as narration is
             # named for its second try, and moved in any case.
@@ -6718,7 +6719,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         ]
         within = partial_items(items.text)[: int(VOICE_GUARD["runaway"]["max_items"])]
         result = structured_runs(
-            fresh_items(within, as_seen(context, earlier), told_lines(context)), people, seat_name, latest
+            fresh_items(within, as_seen(context, earlier), told_lines(context)),
+            people,
+            seat_name,
+            latest,
+            context.get("seat_kept") or (),
         )
         if asked.mode != "narrate":
             # A voice writes for itself alone (the operator: no character writes for the others).
@@ -6738,6 +6743,34 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             return None
         return newest_below(self._manager(ChatMessageManager).list(chat_id=chat_id), leaf_id)
 
+    async def _seat_kept(
+        self, context: dict[str, Any], parts: Sequence[str], seat_name: str, latest: str, asked: GenerateRequest
+    ) -> frozenset[str]:
+        """The sentences the seat cut would stop at that the decider surely reads as only the seat's declared action
+        told (contract voice_guard.seat_declared), one question each; none when the person declared nothing."""
+        hits = list(dict.fromkeys(hit for part in parts for hit in seat_hits(part, seat_name)))
+        if not hits or not latest.strip():
+            return frozenset()
+        spec = VOICE_GUARD["seat_declared"]
+        about = SimpleNamespace(chat_id=str(context["chat"].id), leaf_id=asked.leaf_id)
+        fill = {"seat": seat_name, "declared": latest.strip()}
+        cleared: set[str] = set()
+        for hit in hits:
+            values = {**fill, "sentence": hit}
+            state = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), str(spec["state"]))
+            question = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), str(spec["question"]))
+            answers = await self._decide(
+                "seat_declared",
+                about,
+                state,
+                {"told": {"type": "choice", "instructions": question, "criteria": [spec["declared"], spec["more"]]}},
+            )
+            answer = (answers or {}).get("told") or {}
+            sure = answer.get("probability")
+            if answer.get("choice") == spec["declared"] and float(sure if sure is not None else 1) >= spec["certainty"]:
+                cleared.add(hit)
+        return frozenset(cleared)
+
     def _save_plain(self, asked: GenerateRequest, context: dict[str, Any], text: str, seat_name: str) -> str | None:
         """A plain reply saved as one line under the turn's leaf (the narrator's, or the speaker's), cut where
         it would have the seat act (seat_cut), then `saved {messages}` as a structured turn's. None when the cut
@@ -6756,7 +6789,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         # No banner (the server's, on a scene change only), no code fence (the operator, 2026-11-24), and no narrator's
         # label (the build80 suite, chat dc2c5286: "Narrator: The half-orc's roar..." saved with it).
         reply = without_instruction_lines(story_reply(reply))
-        kept = seat_cut(reply, seat_name).strip() if narrating and seat_name else reply.strip()
+        cleared = context.get("seat_kept") or ()
+        kept = seat_cut(reply, seat_name, cleared).strip() if narrating and seat_name else reply.strip()
         # A voice's reply ends where it would speak or act as the seat (VoiceGuard.voice_seat_cut; scen191).
         if not narrating and seat_name:
             kept = voice_seat_cut(kept, seat_name).strip()
@@ -7427,6 +7461,21 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     items = ItemStream(people, seat_name) if structured else None
                     async for piece in answer(upstream, items, budget=False):
                         yield piece
+                # What the seat cut would stop at, read against the person's latest line first: a sentence that only
+                # tells their declared action is kept (contract voice_guard.seat_declared; the operator, 2026-12-13).
+                if (body.generate.mode == "narrate" or _context.get("speaker_id") is None) and seat_name:
+                    told_parts = (
+                        [
+                            str(one["text"])
+                            for one in partial_items(items.text)
+                            if one["fields"].get("kind") == "narrate"
+                        ]
+                        if items is not None and items.mode == "json"
+                        else [str(flags["told"])]
+                    )
+                    _context["seat_kept"] = await self._seat_kept(
+                        _context, told_parts, seat_name, latest, body.generate
+                    )
                 # A structured reply's dice are checked before its lines are saved (build87's suite, chat 23783e70: a
                 # narration's "[Screen: Cogitator] SUCCESS: Turn Undead (1d4: 3)" was saved, and only then flagged).
                 rolled_first = (

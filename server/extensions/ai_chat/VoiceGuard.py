@@ -10,7 +10,7 @@ The twin of client/src/features/chat/voiceGuard.ts, held to contract/voice-guard
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai.Echo import echo_ratio, echoes
@@ -307,12 +307,29 @@ def voice_seat_cut(text: str, seat: str) -> str:
     return "\n".join(kept)
 
 
-def seat_cut(text: str, seat: str) -> str:
+def seat_cut(text: str, seat: str, kept: Collection[str] = ()) -> str:
     """A narration cut before its first sentence that acts or speaks for the person's seat: one whose subject is the
     seat (its name, its first name, or "you") followed by a verb other than one of perceiving, at its start or after
-    as, while, when, once, after, before or until; or one that opens with the seat's speech tag ("Fennick Quill:")."""
+    as, while, when, once, after, before or until; or one that opens with the seat's speech tag ("Fennick Quill:").
+    A sentence in `kept` is passed: the decision model read it as only the seat's own declared action told (contract
+    voice_guard.seat_declared; the operator's Missing Merchant, 2026-12-13: "Sprints through the door" answered "as
+    you spill out into the street" and was flagged as narrating what Quentin chose). The seat's speech never is."""
+    for at, sentence, tagged in _seat_hits(text, seat):
+        if not tagged and sentence.strip() in kept:
+            continue
+        return text[:at].rstrip()
+    return text
+
+
+def seat_hits(text: str, seat: str) -> list[str]:
+    """Every sentence seat_cut would cut at that tells what the seat does (its speech tag's never asked about)."""
+    return [sentence.strip() for _, sentence, tagged in _seat_hits(text, seat) if not tagged]
+
+
+def _seat_hits(text: str, seat: str) -> list[tuple[int, str, bool]]:
+    """seat_cut's sentences: where each starts, the sentence, and whether it is the seat's speech tag."""
     if not seat.strip():
-        return text
+        return []
     names = sorted([*_forms(seat), "you"], key=lambda name: -len(name))
     narrator = re.escape(PLAYER_LINES["narrator"])
     alternatives = "|".join(re.escape(name) for name in names)
@@ -328,9 +345,11 @@ def seat_cut(text: str, seat: str) -> str:
     # The seat's own speech, tagged as the cast's is ("Fennick Quill (to everyone): "Locked things are my specialty."",
     # scen185's Tavern Start, 2026-12-12): the narrator speaking for them.
     tagged = re.compile(rf"(?:{narrator}:\s*)?(?:{alternatives})\s*(?:\([^)]*\))?\s*:", re.IGNORECASE)
+    hits: list[tuple[int, str, bool]] = []
     for at, sentence in _sentences(text):
         if tagged.match(sentence):
-            return text[:at].rstrip()
+            hits.append((at, sentence, True))
+            continue
         opening = subject.match(sentence)
         hit = opening or clause.search(sentence)
         if hit is None:
@@ -341,8 +360,8 @@ def seat_cut(text: str, seat: str) -> str:
         # Inside a clause, the party arriving where the seat's own line went is timing (contract $seat_arrival).
         if opening is None and verb.lower() in VOICE_GUARD["seat_arrival"]:
             continue
-        return text[:at].rstrip()
-    return text
+        hits.append((at, sentence, False))
+    return hits
 
 
 def _trigram_count(text: str) -> int:

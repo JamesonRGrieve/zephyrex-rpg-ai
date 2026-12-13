@@ -8,7 +8,7 @@ The twin of client/src/features/chat/structured.ts, held to contract/structured-
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
@@ -227,7 +227,11 @@ class ItemStream:
 
 
 def structured_runs(
-    items: Sequence[Mapping[str, Any]], people: Sequence[Mapping[str, Any]], seat_name: str, latest: str = ""
+    items: Sequence[Mapping[str, Any]],
+    people: Sequence[Mapping[str, Any]],
+    seat_name: str,
+    latest: str = "",
+    kept: Collection[str] = (),
 ) -> dict[str, Any]:
     """The finished items as messages, one per run of the same speaker, cut at the seat's first item."""
     runs: list[dict[str, Any]] = []
@@ -269,7 +273,7 @@ def structured_runs(
         if said is not None and seat_name and re.match(owned, whole):
             return {"runs": runs, "cut": True}
         # Narration keeps what happens to the seat and ends at what it would have them do (seat_cut).
-        text = seat_cut(whole, seat_name).strip() if said is None and seat_name else whole
+        text = seat_cut(whole, seat_name, kept).strip() if said is None and seat_name else whole
         if not text:
             return {"runs": runs, "cut": True}
         person = next((one for one in people if _called(one, said)), None) if said is not None else None

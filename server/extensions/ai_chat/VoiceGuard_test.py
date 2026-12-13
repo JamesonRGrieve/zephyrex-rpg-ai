@@ -191,3 +191,19 @@ def test_the_store_keeps_no_table_words_in_a_story_line() -> None:
     assert without_table_lines("[Roll] The barkeep glares.") == "The barkeep glares."
     assert without_table_lines("The dice rattle across the table.") == "The dice rattle across the table."
 
+
+
+def test_a_sentence_the_decider_cleared_as_the_declared_action_is_kept() -> None:
+    # The operator's Missing Merchant, 2026-12-13: "Sprints through the door" answered with this, flagged as narrating
+    # what Quentin chose.
+    from zephyrex.extensions.ai_chat.VoiceGuard import seat_cut, seat_hits
+
+    told = "The cold fog hits you like a wall as you spill out into the street. The tavern door swings shut behind you."
+    first = "The cold fog hits you like a wall as you spill out into the street."
+    assert seat_cut(told, "Quentin Ashford") == ""
+    assert seat_hits(told, "Quentin Ashford") == [first]
+    assert seat_cut(told, "Quentin Ashford", {first}) == told
+    # The seat's speech is never passed, cleared or not.
+    spoken = 'Quentin Ashford (to everyone): "Run!"'
+    assert seat_hits(spoken, "Quentin Ashford") == []
+    assert seat_cut(spoken, "Quentin Ashford", {spoken}) == ""

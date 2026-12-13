@@ -1497,6 +1497,14 @@
       "sprawled"
     ],
     "$seat_arrival": "Inside a clause only, the party arriving where the seat's own line already went is the scene's timing, never the seat acted for (the operator, 2026-12-11: \"Failed to make a new character and give them dialog\": \"The barkeep looks up as you enter\" would have cut the barkeep out). \"You enter\" opening a sentence is still cut.",
+    "$seat_declared": "The operator's Missing Merchant, 2026-12-13 (\"What does this mean Story check: The GM: The server's checks kept none of this narration. It narrated what Quentin Ashford chose to do.\"): Quentin's \"Sprints through the door\" was answered \"The cold fog hits you like a wall as you spill out into the street\", and the seat cut took it for the narrator choosing for him. Words alone can't tell the declared action told from a new choice, so each sentence the cut would stop at is put to the decider with the person's latest line; one it surely reads as only that action told is passed (seat_cut kept). The seat's speech is never asked about.",
+    "seat_declared": {
+      "state": "{{seat}}'s player declared: {{declared}}\n\nA sentence of the narration that answered it: {{sentence}}",
+      "question": "Does this sentence only tell how {{seat}}'s declared action happens or what comes of it, or does it have {{seat}} do, say, choose, think or feel something the player did not declare?",
+      "declared": "only the declared action",
+      "more": "something not declared",
+      "certainty": 0.7
+    },
     "seat_arrival": [
       "enter",
       "enters",
