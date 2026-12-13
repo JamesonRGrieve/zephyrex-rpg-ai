@@ -1708,7 +1708,9 @@
     "stay_within": "{{place}}, in {{parent}}",
     "$new_place": "A place the story names that the world doesn't have yet is made, as a new speaker is (the operator, 2026-12-13: \"We need the same location creation logic as character creation\"): the Missing Merchant's narration took the party to \"The Copper Kettle tavern\", no such location existed, the scene stayed at Halloway House and every continuity check read the tavern against it. Offered beside the world's places on the server only (the wiki's ensure_location makes it, inside the place that holds the mover's); new_place_name finds its name in the round, else the kind of place said.",
     "new_place": "Somewhere not listed: a new place the story names",
-    "new_place_about": "a place the story takes them to that isn't one of the others",
+    "$new_place_about_scen195": "scen195, 2026-12-13: \"creeps along the wall to the warehouse doors\" and \"kneels at the strongroom door at the back\", moves within the Customs House, chose somewhere not listed at up to 0.81, and made \"The Quay\", \"The Warehouse\" and \"Fennick's\". A part of where they are is never a new place; only a place the line goes to by name or kind, away from where they are.",
+    "new_place_about": "a different place, away from where they are now, that the line takes them to and that isn't one of the others; never a room, door, wall, corner or yard of where they already are",
+    "place_parts": ["door", "doors", "doorway", "wall", "walls", "window", "windows", "roof", "steps", "counter", "floor", "corner", "gate", "gates", "yard", "back", "front", "office"],
     "place_nouns": [
       "tavern",
       "inn",

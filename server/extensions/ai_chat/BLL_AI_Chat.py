@@ -5325,12 +5325,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             if chosen is None or labels.get(str(chosen)) != NEW_PLACE:
                 continue
             # The place named in the round, made once for every mover who goes there, inside what holds where they were.
-            told = "\n".join(turn["content"] for turn in round_turns)
+            # The story's own lines only: a roll's stakes line is the table's (scen195, 2026-12-13: "Fennick's tools" in
+            # a lock-picking stake made a place called "Fennick's").
+            told = "\n".join(turn["content"] for turn in round_turns if turn["channel"] == "ic")
             known = [location["name"] for location in locations] + [one["name"] for one in persons]
             # A name in the mover's own line first (a place only mentioned elsewhere in the round is not where they
-            # went), then one the round says, then the kind of place.
+            # went), then one the round's story says, then the kind of place in the mover's own line alone (scen195:
+            # "the quay" and "the warehouse" taken from the narration made two places no one went to).
             action = next((str(one["action"]) for one in moving if one["id"] == mover_id), "")
-            found = new_place_name(action, known, generic=False) or new_place_name(told, known)
+            found = (
+                new_place_name(action, known, generic=False)
+                or new_place_name(told, known, generic=False)
+                or new_place_name(action, known)
+            )
             place_id = made.get(found[0]) if found is not None else None
             if found is not None and place_id is None and wiki:
                 here = next((one.get("location_id") for one in persons if one["id"] == mover_id), None)

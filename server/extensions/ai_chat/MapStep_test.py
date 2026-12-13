@@ -254,6 +254,10 @@ def test_a_place_the_story_names_that_the_world_lacks_is_found_by_its_name() -> 
     ducks = "Fennick Quill ducks into The Copper Kettle, a narrow tavern two streets over."
     assert new_place_name(ducks, [*known, "Fennick Quill"]) == ("The Copper Kettle", ducks)
     assert new_place_name("Brakka heads into Gullet Lane.", known) == ("Gullet Lane", "Brakka heads into Gullet Lane.")
+    # Someone's thing is no place, and a part of a place is none either (scen195, 2026-12-13).
+    assert new_place_name("The lock refuses to yield to Fennick's tools.", known, generic=False) is None
+    creeps = "Fennick Quill creeps along the wall to the warehouse doors."
+    assert new_place_name(creeps, [*known, "Fennick Quill"]) is None
     # A kind of place with a word or two before it.
     assert new_place_name("They make for a narrow tavern.", known) == ("The Tavern", "They make for a narrow tavern.")
     assert new_place_name("Fog rolls in off the harbour.", ["The Harbour"]) is None

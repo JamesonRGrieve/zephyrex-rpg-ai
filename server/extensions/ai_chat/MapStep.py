@@ -354,6 +354,10 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
             folded = name.casefold()
             if not words or any(folded in one or one in folded for one in taken):
                 continue
+            # Someone's ("Fennick's tools", scen195) is a person's, never a place, unless a kind of place follows it.
+            owner = re.sub(r"['\u2019]s$", "", folded)
+            if owner != folded and match.group(2) is None:
+                continue
             # The name holds a kind of place, or one follows it ("The Copper Kettle tavern"), or is set beside one ("The
             # Copper Kettle, a narrow tavern"), or the line goes into it ("ducks into The Copper Kettle"); a sentence's
             # first word alone ("Fog rolls in") never does.
@@ -367,6 +371,10 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
             return name, sentence
     for sentence in reversed(sentences if generic else []):
         said = re.search(rf"\b(?:the|a|an)\s+(?:[\w'\u2019-]+\s+){{0,2}}?({noun})\b", sentence, re.IGNORECASE)
+        # A part of a place is no place: "to the warehouse doors" goes to a door (scen195, 2026-12-13).
+        parts = "|".join(re.escape(str(one)) for one in MAP_STEP["place_parts"])
+        if said is not None and re.match(rf"\s+(?:{parts})\b", sentence[said.end() :], re.IGNORECASE):
+            said = None
         if said is not None:
             kind = f"The {said.group(1).capitalize()}"
             if kind.casefold() not in taken:
