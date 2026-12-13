@@ -192,7 +192,7 @@ def test_the_seats_own_lines_are_named_theirs() -> None:
 def test_the_seats_own_check_is_told_up_to_what_it_found() -> None:
     # scen198 fennick, chat 72a62f72: an Investigation that found the wire loop came back with Fennick opening the box
     # (contract prompt.$roll_seat_check). Someone else's roll gets no such clause.
-    from zephyrex.extensions.ai_character.Contract import PROMPT  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_character.Contract import PROMPT
 
     clause = str(PROMPT["roll_seat_check"]).replace("{{seat_name}}", "Fennick Quill")
 
