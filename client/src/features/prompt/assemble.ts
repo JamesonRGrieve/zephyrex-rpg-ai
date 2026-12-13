@@ -621,7 +621,9 @@ function historyMessage(
     const own = namesById.get(speakerId);
     return { role: 'assistant', content: includeNames && own !== undefined ? `${own}: ${content}` : content };
   }
-  if (turn.role === 'system' || turn.channel === 'roll') return { role: 'system', content: turn.content };
+  // A roll line is marked as the table's, never a line to copy (contract prompt.$roll_mark).
+  if (turn.channel === 'roll') return { role: 'system', content: String(PROMPT.roll_mark).replace('{{line}}', turn.content) };
+  if (turn.role === 'system') return { role: 'system', content: turn.content };
   // The narrator's own past narration is its own voice.
   if (narrating && turn.role === 'narrator') return { role: 'assistant', content: turn.content };
   const name =

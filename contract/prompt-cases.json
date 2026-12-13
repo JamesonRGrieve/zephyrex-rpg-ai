@@ -145,7 +145,7 @@
         },
         {
           "role": "system",
-          "content": "Lockpicking: 14 against 12, success."
+          "content": "[Roll] Lockpicking: 14 against 12, success."
         }
       ],
       "dropped": 0

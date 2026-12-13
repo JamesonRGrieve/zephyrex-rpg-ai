@@ -80,9 +80,10 @@ def test_a_beat_that_repeats_a_prompt_instruction_is_no_story() -> None:
 
     leaked = (
         "The table just rolled: «Corin Ashvale's attempt matches nothing the VTT can resolve in this fight: no blow"
-        " is struck.». Open your narration with exactly that outcome as it fell: a hit lands and wounds by its"
-        " damage, a miss misses, a failed check fails and a held turn is a pause. Never change, soften, skip or"
-        " re-roll it, and tell no other blow than that one."
+        " is struck.». Open your narration by showing that outcome as it fell, in the story's own words: the roll"
+        " line is already on the page, so never copy it. A hit lands and wounds by its damage, a miss misses, a"
+        " failed check fails and a held turn is a pause. Never change, soften, skip or re-roll it, and tell no other"
+        " blow than that one."
     )
     assert instruction_echo(leaked)
     assert not instruction_echo("The fire bolt sizzles past his shoulder and splashes against the wall beside him.")
@@ -158,3 +159,11 @@ def test_a_voice_reply_ends_where_it_speaks_or_acts_as_the_seat() -> None:
     assert voice_seat_cut(reply, "") == reply
     told = 'Magistrate Corwin Aldous (to everyone): "Fennick Quill works the picks with practiced precision."'
     assert voice_seat_cut(told, "Fennick Quill") == ""
+
+
+def test_a_roll_line_echoed_with_its_mark_is_still_an_echo() -> None:
+    # scen193, 2026-12-13: roll lines are read back marked "[Roll]" (contract prompt.$roll_mark).
+    from zephyrex.extensions.ai_chat.VoiceGuard import roll_echo
+
+    assert roll_echo("[Roll] Ysolde Varrin: Sleight of Hand (medium). Rolled 11 against 15: fails.")
+    assert not roll_echo("[Roll] The riverman's eyes narrow.")

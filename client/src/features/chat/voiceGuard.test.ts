@@ -64,9 +64,9 @@ describe('instructionEcho', () => {
     const { instructionEcho } = await import('./voiceGuard');
     const leaked =
       "The table just rolled: «Corin Ashvale's attempt matches nothing the VTT can resolve in this fight: no blow is " +
-      'struck.». Open your narration with exactly that outcome as it fell: a hit lands and wounds by its damage, a ' +
-      'miss misses, a failed check fails and a held turn is a pause. Never change, soften, skip or re-roll it, and ' +
-      'tell no other blow than that one.';
+      "struck.». Open your narration by showing that outcome as it fell, in the story's own words: the roll line is " +
+      'already on the page, so never copy it. A hit lands and wounds by its damage, a miss misses, a failed check ' +
+      'fails and a held turn is a pause. Never change, soften, skip or re-roll it, and tell no other blow than that one.';
     expect(instructionEcho(leaked)).toBe(true);
     expect(instructionEcho('The fire bolt sizzles past his shoulder and splashes against the wall beside him.')).toBe(false);
   });

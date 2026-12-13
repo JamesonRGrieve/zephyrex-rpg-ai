@@ -433,7 +433,10 @@ def _history_message(
         own = names_by_id.get(speaker_id)
         content = f"{own}: {turn['content']}" if include_names and own else turn["content"]
         return {"role": "assistant", "content": content}
-    if turn["role"] == "system" or turn["channel"] == "roll":
+    if turn["channel"] == "roll":
+        # Marked as the table's, never a line to copy (contract prompt.$roll_mark).
+        return {"role": "system", "content": str(PROMPT["roll_mark"]).replace("{{line}}", str(turn["content"]))}
+    if turn["role"] == "system":
         return {"role": "system", "content": turn["content"]}
     if narrating and turn["role"] == "narrator":
         # The narrator's own past narration is its own voice.
