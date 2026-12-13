@@ -16,6 +16,8 @@ import { rollEcho } from './voiceGuard';
 describe("an attack's outcomes before its roll (the operator, 2026-12-13)", () => {
   const stakes = {
     action: 'Longsword',
+    save_dc: null,
+    on_miss: 'No damage',
     hit_at: 'AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or more)',
     on_hit: '1d8+3 slashing damage',
     on_crit: 'A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage',
@@ -30,6 +32,21 @@ describe("an attack's outcomes before its roll (the operator, 2026-12-13)", () =
         ' damage dice roll 2 times: 2d8+3 slashing damage.',
     );
     expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To hit', 'Hit', 'Miss', 'Critical']);
+    expect(rollEcho(line)).toBe(true);
+  });
+
+  it("a save spell's are the target's saving throw", () => {
+    const line = attackStakesLine('Maelis', 'the Guard', {
+      action: 'Sacred Flame',
+      save_dc: 12,
+      hit_at: 'DC 12 Dexterity saving throw: the target saves on a total of 12 or more (+1: a d20 of 11 or more)',
+      on_hit: 'On a failed save: 1d8 radiant damage',
+      on_miss: 'On a successful save: no damage',
+      on_crit: null,
+      on_fumble: null,
+    });
+    expect(line.startsWith('Maelis casts Sacred Flame at the Guard. To save: DC 12')).toBe(true);
+    expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To save', 'Failed save', 'Saved']);
     expect(rollEcho(line)).toBe(true);
   });
 });

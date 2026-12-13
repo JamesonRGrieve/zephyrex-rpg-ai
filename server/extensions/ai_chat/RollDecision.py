@@ -165,3 +165,17 @@ def advantage_pick(answer: Mapping[str, Any] | None) -> str | None:
 def light_outcome(total: int) -> str:
     """The light dice style's outcome for a total."""
     return next((str(band["outcome"]) for band in DECIDE_ROLL["light"]["bands"] if total >= band["at_least"]), "")
+
+
+def social_at_seat(label: str, line: str, seat: str) -> bool:
+    """Whether a test is someone else's words aimed at the player's character: a social test (contract
+    decide_roll.social_tests) on a line that names the seat, by full or first name. A party member's words to the room
+    are still their own check; what it brings never chooses for the seat (contract roll_stakes.seat_rule). The player
+    decides how their character answers words (the operator, 2026-12-13: "Rolls that impede player agency? Do you even
+    know how DnD works?", on the Barkeep's Persuasion of Quentin)."""
+    social = any(label.strip().lower().startswith(one.lower()) for one in DECIDE_ROLL["social_tests"])
+    if not seat.strip() or not social:
+        return False
+    first = seat.split()[0]
+    forms = [seat.strip(), *([first] if len(first) >= 3 and first.lower() not in ("the", "a", "an") else [])]
+    return any(re.search(rf"(?<![^\W_]){re.escape(form)}(?![^\W_])", line, re.IGNORECASE) for form in forms)

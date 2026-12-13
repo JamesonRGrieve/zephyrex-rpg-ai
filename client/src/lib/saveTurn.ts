@@ -9,7 +9,7 @@ import { type ActionPerson, type SavedPart, actedParts } from '~/features/chat/a
 import { type NamedPerson, describedPeople } from '~/features/chat/naming';
 import { partsOfRuns } from '~/features/chat/reformatRuns';
 import type { ReformatRun } from '~/features/chat/replyStream';
-import { narrateSegments } from '~/features/chat/voiceGuard';
+import { narrateSegments, rollEcho, unmarked } from '~/features/chat/voiceGuard';
 
 /** One of the voiced cast: who a narration's parts may be credited to (never the seat's own character). */
 export interface VoicedPerson extends ActionPerson {
@@ -28,12 +28,26 @@ export function narrationParts(
   naming: readonly NamedPerson[],
   solo: boolean,
 ): SavedPart[] {
-  if (result.runs !== undefined) return partsOfRuns(result.runs, cast);
-  return actedParts(
-    narrateSegments(result.text, cast, seatName).filter((part) => part.text.trim() !== ''),
-    describedPeople(cast, naming),
-    solo,
-  );
+  const parts =
+    result.runs !== undefined
+      ? partsOfRuns(result.runs, cast)
+      : actedParts(
+          narrateSegments(result.text, cast, seatName).filter((part) => part.text.trim() !== ''),
+          describedPeople(cast, naming),
+          solo,
+        );
+  return tableLinesOut(parts);
+}
+
+/**
+ * The parts without the table's own lines read back: the roll mark taken off, and a part that only repeats a roll or
+ * its stated outcomes dropped (the operator's Missing Merchant, 2026-12-13: "[Roll] Inspector Mira Kettle: Persuasion
+ * (medium). Rolled 12 (10 on the die) against 15: fails." saved as the Barkeep's line through a whole reply).
+ */
+export function tableLinesOut(parts: readonly SavedPart[]): SavedPart[] {
+  return parts
+    .map((part) => ({ ...part, text: unmarked(part.text) }))
+    .filter((part) => part.text.trim() !== '' && !rollEcho(part.text));
 }
 
 /** The parts' speakers the chat's cast doesn't hold yet, once each, in order (a line's speaker must be in the cast). */

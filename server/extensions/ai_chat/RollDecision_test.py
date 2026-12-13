@@ -15,6 +15,7 @@ from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-no
     light_outcome,
     roll_pick,
     roll_questions,
+    social_at_seat,
 )
 
 CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "roll-decision-cases.json").read_text())
@@ -77,3 +78,14 @@ def test_an_edge_only_on_a_confident_call() -> None:
     assert advantage_pick({"choice": "advantage", "probability": 0.41}) is None
     assert advantage_pick({"choice": "no edge either way", "probability": 0.95}) is None
     assert advantage_pick(None) is None
+
+
+def test_someone_elses_words_at_the_players_character_are_never_a_check_on_them() -> None:
+    # The operator, 2026-12-13: "Rolls that impede player agency? Do you even know how DnD works?"
+    barkeep = 'The Barkeep (to Quentin Ashford): "Put the knife away, love, and sit down."'
+    assert social_at_seat("Persuasion (medium)", barkeep, "Quentin Ashford")
+    assert social_at_seat("Intimidation", 'The Barkeep: "Quentin, out. Now."', "Quentin Ashford")
+    # Words at someone else, or a test that isn't words, are still rolled.
+    assert not social_at_seat("Persuasion (medium)", 'Mira (to The Barkeep): "Two ales, please."', "Quentin Ashford")
+    assert not social_at_seat("Athletics", "The Barkeep grabs Quentin Ashford's collar.", "Quentin Ashford")
+    assert not social_at_seat("Persuasion", barkeep, "")

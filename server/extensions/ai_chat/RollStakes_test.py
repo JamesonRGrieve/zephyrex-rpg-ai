@@ -31,3 +31,11 @@ def test_an_answer_with_every_outcome_is_the_stakes() -> None:
 def test_an_answer_missing_an_outcome_is_none() -> None:
     assert stakes_of('{"goal": "lie", "success": "It works.", "failure": "It doesn\'t."}') is None
     assert stakes_of("no json at all") is None
+
+
+def test_someone_elses_roll_never_chooses_for_the_players_character() -> None:
+    # The operator, 2026-12-13: the Barkeep's Persuasion stated "Quentin calms down and agrees".
+    told = stakes_messages("The Barkeep", "Persuasion", ["The barkeep glares."], "Quentin Ashford")[0]["content"]
+    assert "Quentin Ashford is the player's own character" in told
+    own = stakes_messages("Quentin Ashford", "Deception (medium)", ["Quentin grins."], "Quentin Ashford")[0]["content"]
+    assert "player's own character" not in own

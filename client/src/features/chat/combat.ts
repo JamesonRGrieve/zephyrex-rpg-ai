@@ -94,8 +94,11 @@ export interface CombatTurn {
  * 81fe4fb): the pack's rules and the target's AC, never this product's. */
 export interface AttackStakes {
   action: string;
+  /** Set for a save spell: its outcomes are the target's saving throw (Zephyrex VTT 341bf55). */
+  save_dc: number | null;
   hit_at: string;
   on_hit: string;
+  on_miss: string | null;
   on_crit: string | null;
   on_fumble: string | null;
 }
@@ -106,10 +109,13 @@ function attackStakes(value: unknown): AttackStakes | null {
   const hitAt = said(Reflect.get(Object(value), 'hit_at'));
   const onHit = said(Reflect.get(Object(value), 'on_hit'));
   if (hitAt === null || onHit === null) return null;
+  const dc = Reflect.get(Object(value), 'save_dc');
   return {
     action: said(Reflect.get(Object(value), 'action')) ?? 'an attack',
+    save_dc: typeof dc === 'number' ? dc : null,
     hit_at: hitAt,
     on_hit: onHit,
+    on_miss: said(Reflect.get(Object(value), 'on_miss')),
     on_crit: said(Reflect.get(Object(value), 'on_crit')),
     on_fumble: said(Reflect.get(Object(value), 'on_fumble')),
   };
@@ -122,11 +128,19 @@ const sentence = (text: string): string => (/[.!?…]$/u.test(text) ? text : `${
  * every dice roll"): whom, with what, what it takes to hit, then what a hit, a miss, and the pack's natural rolls bring.
  */
 export function attackStakesLine(actor: string, target: string, stakes: AttackStakes): string {
+  // A save spell's outcomes are the target's saving throw: failed or saved, never a hit or a miss.
+  if (stakes.save_dc !== null)
+    return [
+      `${actor} casts ${stakes.action} at ${target}.`,
+      `To save: ${sentence(stakes.hit_at)}`,
+      `Failed save: ${sentence(stakes.on_hit)}`,
+      ...(stakes.on_miss === null ? [] : [`Saved: ${sentence(stakes.on_miss)}`]),
+    ].join(' ');
   return [
     `${actor} attacks ${target} with ${stakes.action}.`,
     `To hit: ${sentence(stakes.hit_at)}`,
     `Hit: ${sentence(stakes.on_hit)}`,
-    'Miss: No damage.',
+    `Miss: ${sentence(stakes.on_miss ?? 'No damage')}`,
     ...(stakes.on_crit === null ? [] : [`Critical: ${sentence(stakes.on_crit)}`]),
     ...(stakes.on_fumble === null ? [] : [`Fumble: ${sentence(stakes.on_fumble)}`]),
   ].join(' ');

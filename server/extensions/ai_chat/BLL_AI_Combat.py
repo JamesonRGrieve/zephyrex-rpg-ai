@@ -93,7 +93,8 @@ class CombatTurnRequestEnvelope(PlainModel):
 
 def attack_stakes(options: Mapping[str, Any], action_id: str, target_ids: Sequence[str]) -> dict[str, Any] | None:
     """The chosen attack's outcomes against its first target, as the VTT's combat_options states them before the roll
-    (Zephyrex VTT 81fe4fb: actions[].outcomes[target_id]), with the action's name; None when it states none."""
+    (Zephyrex VTT 341bf55: actions[].outcomes[target_id], a save spell's from the target's side with save_dc set),
+    with the action's name; None when it states none."""
     action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
     outcomes = (action or {}).get("outcomes") or {}
     said = outcomes.get(target_ids[0]) if target_ids and isinstance(outcomes, Mapping) else None
@@ -102,7 +103,7 @@ def attack_stakes(options: Mapping[str, Any], action_id: str, target_ids: Sequen
     return {"action": str((action or {}).get("name") or ""), **{key: said.get(key) for key in _STAKE_KEYS}}
 
 
-_STAKE_KEYS = ("target_ac", "hit_at", "on_hit", "on_crit", "on_fumble")
+_STAKE_KEYS = ("target_ac", "save_dc", "hit_at", "on_hit", "on_miss", "on_crit", "on_fumble")
 
 class CombatTurn(PlainModel):
     acted: bool
@@ -119,7 +120,7 @@ class CombatTurn(PlainModel):
     result: dict[str, Any] | None = None
     #: What the attack could bring, read from the VTT's options before it was taken (the operator, 2026-12-13: "I need
     #: to see the possible outcomes of every dice roll"): the action's name and, against its first target, the pack's
-    #: target_ac, hit_at, on_hit, on_crit and on_fumble. None for an action the VTT states none for (a save spell).
+    #: target_ac, save_dc, hit_at, on_hit, on_miss, on_crit and on_fumble. None for an action the VTT states none for.
     stakes: dict[str, Any] | None = None
     #: With "out of reach": whom the line aims at and with what ("The Quay Watchman, with the Shortsword"). The turn
     #: stays theirs, for another action or a target in reach.

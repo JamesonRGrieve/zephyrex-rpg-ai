@@ -213,6 +213,7 @@ from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-no
     kind_tests,
     roll_pick,
     roll_questions,
+    social_at_seat,
 )
 from zephyrex.extensions.ai_chat.Samplers import sampler_params, sampler_problem  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Search import (  # type: ignore[import-not-found]
@@ -4792,6 +4793,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
     async def roll_stakes_route(self, body: RollStakesRequestEnvelope) -> RollStakesEnvelope:
         """The goal and the four outcomes of a roll, the summary model's from the story, said before the dice (the
         operator's Missing Merchant feedback, 2026-12-11); the threshold and the natural rolls stay the VTT's."""
+        from zephyrex.extensions.ai_chat.BLL_AI_Session import (  # type: ignore[import-not-found,unused-ignore]
+            play_context,
+        )
         from zephyrex.extensions.ai_chat.RollStakes import stakes_messages, stakes_of  # type: ignore[import-not-found]
 
         none = RollStakesEnvelope(roll_stakes=RollStakes(decided=False))
@@ -4819,11 +4823,14 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             for turn in context["history"]
             if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
         ]
+        # The player's character, whom someone else's roll never chooses for (the operator, 2026-12-13).
+        playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
+        seat = names.get(str(playing_id), "") if playing_id is not None else ""
         # Asked twice before the roll goes unstaked: one failed or half answer must not leave the dice unexplained.
         stakes = None
         for attempt in (1, 2):
             try:
-                said = await self._ask(context, sampler, stakes_messages(name, asked.label, lines))
+                said = await self._ask(context, sampler, stakes_messages(name, asked.label, lines, seat))
             except HTTPException as error:
                 logger.warning(
                     "roll_stakes (chat %s, %s, try %d): the model failed: %s", chat.id, name, attempt, error.detail
@@ -5028,6 +5035,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         pick = roll_pick(answers, picks, options, mode)
         if pick is None:
             return undecided
+        # Someone else's words aimed at the player's character are never a check on them: the player decides how
+        # their character answers (the operator, 2026-12-13: "Rolls that impede player agency? Do you even know how
+        # DnD works?", on the Barkeep's Persuasion of Quentin).
+        if (
+            pick["kind"] != "none"
+            and asked.character_id != playing_id
+            and social_at_seat(str(pick.get("label") or pick.get("name") or ""), str(acted["content"]), player)
+        ):
+            return NeedsRollEnvelope(needs_roll=NeedsRoll(decided=True, kind="none"))
         rolled = pick["kind"] != "none"
         # The GM's discretion over the test (the operator, 2026-11-30), asked once the test is known, where the
         # system's test has advantage; a plain roll unless the call is confident.

@@ -14,9 +14,12 @@ from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[i
 ROLL_STAKES = CONTRACT["roll_stakes"]
 
 
-def stakes_messages(name: str, label: str, story: Sequence[str]) -> list[dict[str, str]]:
-    """The summary model's question: the prompt for ``name``'s ``label`` roll, and the story's latest lines."""
+def stakes_messages(name: str, label: str, story: Sequence[str], seat: str = "") -> list[dict[str, str]]:
+    """The summary model's question: the prompt for ``name``'s ``label`` roll, and the story's latest lines. Someone
+    else's roll is told the player's character (``seat``) is never chosen for (contract roll_stakes.seat_rule)."""
     prompt = str(ROLL_STAKES["prompt"]).replace("{{name}}", name).replace("{{label}}", label)
+    if seat and seat != name:
+        prompt += str(ROLL_STAKES["seat_rule"]).replace("{{seat}}", seat)
     window = [line for line in story if line.strip()][-int(ROLL_STAKES["window_lines"]) :]
     return [{"role": "system", "content": prompt}, {"role": "user", "content": "\n".join(window)}]
 

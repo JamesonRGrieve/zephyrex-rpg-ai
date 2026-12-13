@@ -1286,6 +1286,8 @@
       "persuading someone who may refuse": ["Persuasion", "Deception"],
       "performing for a crowd": ["Performance"]
     },
+    "$social_tests": "The operator, 2026-12-13 (\"Rolls that impede player agency? Do you even know how DnD works?\"): someone else's social check aimed at the player's character (the Barkeep's Persuasion on Quentin) is never rolled: the player decides how their character answers words, as at any D&D table. These are matched to the start of the pack's test label.",
+    "social_tests": ["Persuasion", "Deception", "Intimidation", "Performance"],
     "narrative_roll_kinds": [
       "sneaking or hiding",
       "picking or forcing a lock",
@@ -2187,6 +2189,8 @@
     "prompt": "{{name}} is about to make a {{label}} roll. From the story below and {{name}}'s latest line, say what the roll decides. Answer with JSON only: {\"goal\": what {{name}} is trying to do, a short phrase starting with a verb, about this roll alone, in the words of {{name}}'s latest line, \"success\": what happens if it succeeds, \"failure\": what happens if it fails, \"critical_failure\": what a natural 1 brings, worse than a failure, \"critical_success\": what a natural 20 brings, better than a success}. Each outcome one short sentence in the present tense, about the story's people and places only, and one thing that happens, never two joined by \"or\": a failure says plainly that {{name}} does not get what they tried for. Never decide the roll, never name a number or a rule, and never write what {{name}} says or feels.",
     "$prompt_scen190_goal": "scen190, 2026-12-12: the example goal, \"talk the barkeep out of calling the watch\", was given word for word to three tavern rolls it didn't fit (pouring ale over his own head among them). The example is now one no tavern scene can borrow.",
     "$prompt_scen190": "scen190's open-the-box, 2026-12-12: the failure \"something prevents Fennick from opening the lockbox or reveals unwelcome information\" let the narration open the box on a failed roll and still read as consistent with the outcome. Each outcome is now one thing, and a failure is the goal not reached.",
+    "$seat_rule": "The operator, 2026-12-13 (\"Rolls that impede player agency? Do you even know how DnD works?\"): the Barkeep's Persuasion on Quentin stated \"Quentin calms down and agrees\" and, on a natural 1, \"Quentin attacks Mira\". The player alone decides what their character chooses; an outcome is only what happens around and to them.",
+    "seat_rule": " {{seat}} is the player's own character: no outcome decides what {{seat}} chooses, does, says, thinks or feels. Outcomes are only what the world and the other people do.",
     "window_lines": 24,
     "keys": [
       "goal",

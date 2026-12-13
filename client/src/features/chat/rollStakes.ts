@@ -133,13 +133,13 @@ export function statedOutcomes(line: string): { goal: string; outcomes: StatedOu
 
 /** An attack's outcomes line (combat.ts attackStakesLine): whom, with what, then each labelled outcome. */
 function attackOutcomes(line: string): { goal: string; outcomes: StatedOutcome[] } | null {
-  const opened = /^(.*? attacks .*? with .*?\.) (To hit: .*)$/su.exec(line);
+  const opened = /^(.*? (?:attacks .*? with|casts .*? at) .*?\.) ((?:To hit|To save): .*)$/su.exec(line);
   if (opened === null) return null;
   const [, goal = '', rest = ''] = opened;
-  const parts = rest.split(/ (?=(?:To hit|Hit|Miss|Critical|Fumble): )/u);
+  const parts = rest.split(/ (?=(?:To hit|To save|Hit|Miss|Failed save|Saved|Critical|Fumble): )/u);
   const outcomes = parts.flatMap((part) => {
     const at = part.indexOf(': ');
     return at === -1 ? [] : [{ when: part.slice(0, at), brings: part.slice(at + 2).trim() }];
   });
-  return outcomes.length >= 3 ? { goal, outcomes } : null;
+  return outcomes.length >= 2 ? { goal, outcomes } : null;
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** A narration saved as its lines (lib/saveTurn.ts, out of the page's narrateAfter). */
 import { describe, expect, it } from 'vitest';
-import { type SaveDeps, narrationParts, newcomers, saveParts } from './saveTurn';
+import { type SaveDeps, narrationParts, newcomers, saveParts, tableLinesOut } from './saveTurn';
 
 const cast = [
   { id: 'mags', name: 'Mags' },
@@ -60,6 +60,16 @@ describe('narrationParts', () => {
   it("makes a person's action in the prose their action line without the runs", () => {
     const parts = narrationParts({ text: 'Rain falls. Mags vaults the bar.' }, cast, '', [], false);
     expect(parts.map((part) => part.speaker_id)).toEqual([null, 'mags']);
+  });
+});
+
+describe('tableLinesOut (the operator, 2026-12-13)', () => {
+  it('takes the roll mark off and drops a part that only repeats a roll', () => {
+    const parts = tableLinesOut([
+      { speaker_id: 'bar', text: '[Roll] Inspector Mira Kettle: Persuasion (medium). Rolled 12 (10 on the die) against 15: fails.' },
+      { speaker_id: 'bar', text: '[Roll] Put the knife away, love.' },
+    ] as Parameters<typeof tableLinesOut>[0]);
+    expect(parts.map((part) => part.text)).toEqual(['Put the knife away, love.']);
   });
 });
 

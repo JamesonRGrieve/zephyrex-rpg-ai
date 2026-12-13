@@ -8,8 +8,10 @@ from zephyrex.extensions.ai_chat.BLL_AI_Combat import attack_stakes  # type: ign
 
 SAID = {
     "target_ac": 16,
+    "save_dc": None,
     "hit_at": "AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or more)",
     "on_hit": "1d8+3 slashing damage",
+    "on_miss": "No damage",
     "on_crit": "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage",
     "on_fumble": "A natural 1 misses whatever the total",
 }
