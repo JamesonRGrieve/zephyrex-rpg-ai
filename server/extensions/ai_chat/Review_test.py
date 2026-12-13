@@ -126,7 +126,9 @@ def test_decision_calls_are_kept_under_the_message_and_feedback_snapshots_them(
 def test_a_mark_on_a_message_can_be_taken_back(server: TestClient) -> None:
     # The operator, 2026-12-13: "I can't undo a thumbs up by tapping again": the page deletes the mark's row.
     user = create_user(server)  # type: ignore[no-untyped-call]
-    chat = _make(server, user, "chat", title="Inn")
+    world = _make(server, user, "campaign", name="Inn")["id"]
+    ada = _make(server, user, "person", name="Ada", kind="npc", campaign_id=world)
+    chat = _make(server, user, "chat", title="Inn", character_ids=[ada["id"]])
     line = _make(server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=["Rain."])
     mark = _make(server, user, "message_feedback", message_id=line["id"], verdict="good")
     etag = server.get(f"/v1/message_feedback/{mark['id']}", headers=_headers(user)).headers["ETag"]

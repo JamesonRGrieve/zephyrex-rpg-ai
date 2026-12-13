@@ -345,7 +345,7 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
     taken = {name.strip().casefold() for name in known if name.strip()}
     sentences = [one.strip() for one in re.split(r"(?<=[.!?])\s+|\n+", text) if one.strip()]
     proper = re.compile(
-        rf"\b((?:The\s+)?[A-Z][\w'’-]*(?:\s+(?:of\s+the\s+|of\s+)?[A-Z][\w'’-]*){{0,3}})(?:\s+({noun})\b)?"
+        rf"\b((?:The\s+)?[A-Z][\w'\u2019-]*(?:\s+(?:of\s+the\s+|of\s+)?[A-Z][\w'\u2019-]*){{0,3}})(?:\s+({noun})\b)?"
     )
     for sentence in sentences:
         for match in proper.finditer(sentence):

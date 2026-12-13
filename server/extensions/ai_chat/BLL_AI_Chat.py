@@ -5327,8 +5327,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # The place named in the round, made once for every mover who goes there, inside what holds where they were.
             told = "\n".join(turn["content"] for turn in round_turns)
             known = [location["name"] for location in locations] + [one["name"] for one in persons]
-            # A name in the mover's own line first (a place only mentioned elsewhere in the round is not where they went),
-            # then one the round says, then the kind of place.
+            # A name in the mover's own line first (a place only mentioned elsewhere in the round is not where they
+            # went), then one the round says, then the kind of place.
             action = next((str(one["action"]) for one in moving if one["id"] == mover_id), "")
             found = new_place_name(action, known, generic=False) or new_place_name(told, known)
             place_id = made.get(found[0]) if found is not None else None

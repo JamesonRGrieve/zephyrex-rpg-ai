@@ -140,6 +140,13 @@
         "reads": ["id", "name"],
         "for": "an NPC authored mid-play"
       },
+      "ensure_location": {
+        "args": ["model_registry", "requester_id", "campaign_id", "name", "summary", "parent_id"],
+        "returns": "entity",
+        "required": true,
+        "reads": ["id", "name"],
+        "for": "a place the story names, made by map_step"
+      },
       "update_person": {
         "args": ["model_registry", "requester_id", "person_id", "fields"],
         "returns": "entity",
