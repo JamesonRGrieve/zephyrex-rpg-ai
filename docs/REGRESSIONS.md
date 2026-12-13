@@ -44,6 +44,12 @@ what was saved, not only what the page shows).
 | A fight never checked / a roll never fired for a line sent before the account had models (Konnor) | endpoints copied | **missing**: an account with no endpoints is told so before play, never a silent no-op | live |
 | "The combat decision was dumb" (Konnor, 2026-11-25) | **open** | **missing** | live |
 | A model's reply that rolled dice itself | Mechanics.py | `Mechanics_test`, `EP_AI_test` | unit |
+| An NPC's roll was put to the seat as theirs (scen198, 2026-12-13) | bde9312 | `PlayerLines_test`, `playerLines.test.ts` | unit |
+| A combat target was named as the story hadn't named them yet; the strike question showed true names (scen198) | 08ba837, 9866b20 | `CombatTurn_test::test_a_target_is_said_with_how_the_party_sees_them`; the question's shown names: **missing** | unit |
+| A three-sided brawl's targets were all "hostile"; a bystander read as a foe (scen198) | 9866b20 | `CombatTurn_test::test_a_target_is_with_against_or_apart` | unit |
+| A mid-fight deed that is no fight action (a bluff, a grab) was dropped with no check (scen198) | 41e9057 | **missing**: `aiCombatTurns` runs the skill check and takes the turn | unit, live |
+| A miss was told as a hit, and "Rolled 1 (2 on the die)" as a natural 1 (scen198) | f691911 | `roll-outcome-cases.json` (`RollOutcome_test`, `rollOutcome.test.ts`); one-shots shots198f/g | contract |
+| story_check read the speaker's hit points from the sheet, not the fight (scen198) | 5ef4881 | `StoryChecks_test::test_the_speakers_hit_points_come_from_the_fight` | unit |
 
 ## Lines, labels and names
 
@@ -53,6 +59,7 @@ what was saved, not only what the page shows).
 | A screen block was split and flattened; speech aimed at the wrong person; a quote cut by its tag (operator, build60) | aa5408f | `ActionLines_test`, `Reformat_test`, story `AScreenBlock` | unit, story |
 | NPCs named before the party learned their name (Konnor: "Mags Thornbury") | 6bdd303, 94d7fc9, 5f48e9e, 46c0992 | `naming-cases.json`, `Naming_test`, `NamingFor_test`, story `AStrangerByDescription` | contract, unit, story |
 | The chat's own companions read as strangers | 46c0992 | `NamingFor_test` | unit |
+| World-lore entries went in as bare summaries: one cut at "Fennick Quill —…" ran into Brakka's untitled description, read as Fennick's (scen198) | 525d788 | `world-lore-cases.json` (`WorldLore_test`, `worldLore.test.ts`) | contract |
 
 ## Maps and scenes
 
@@ -62,6 +69,8 @@ what was saved, not only what the page shows).
 | Random location banners (operator) | chat.banner_scene_id, MapStep.banner_due | `MapStep_test`; the scene not changing on a turn where no one moved: **missing** (VTT fixture) | unit, VTT |
 | A refused VTT move fell back to the wiki's, moving the place but not the token | 46c0992 | `MovePerson_test` | unit |
 | "Maps are still completely fucked" (operator, 2026-11-25) | VTT's map testing framework | **missing** (VTT phases 1–4) | VTT |
+| A mover already where their line takes them was asked again; a banner wasn't read as its place (scen198) | bde9312 | `map-step-cases.json`, `MapStep_test::test_a_banner_reads_as_its_place` | contract, unit |
+| The scene step read roll lines, asked all 11 fighters whether they had left, and its 15–23 s calls queued the label calls (scen198, Self Hosted AI's replay) | f7a0f08 | `MapStep_test::test_the_scene_step_reads_no_roll_lines` | unit |
 
 ## Campaigns, accounts and the page
 
