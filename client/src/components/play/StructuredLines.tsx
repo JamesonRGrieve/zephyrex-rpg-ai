@@ -415,7 +415,10 @@ const SPEECH_LEAD =
  * sentence end of its own, and nothing before it that opens speech, mid-sentence.
  */
 export function scareQuote(before: string, quoted: string): boolean {
-  const words = quoted.trim().split(/\s+/u).filter((word) => word !== '');
+  const words = quoted
+    .trim()
+    .split(/\s+/u)
+    .filter((word) => word !== '');
   if (words.length === 0 || words.length > 3 || /[.!?…]$/u.test(quoted.trim())) return false;
   const lead = before.trimEnd();
   return lead !== '' && /\p{L}$/u.test(lead) && !SPEECH_LEAD.test(lead);

@@ -141,7 +141,14 @@
         "for": "an NPC authored mid-play"
       },
       "ensure_location": {
-        "args": ["model_registry", "requester_id", "campaign_id", "name", "summary", "parent_id"],
+        "args": [
+          "model_registry",
+          "requester_id",
+          "campaign_id",
+          "name",
+          "summary",
+          "parent_id"
+        ],
         "returns": "entity",
         "required": true,
         "reads": ["id", "name"],
