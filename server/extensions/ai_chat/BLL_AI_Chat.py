@@ -5733,7 +5733,9 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             content: str | None
             if deciding:
                 parts = without_name_scraps(prose_parts(prose), names)
-                state, label_asked = label_questions(parts, names)
+                state, label_asked = label_questions(
+                    parts, names, seat_name if context["playing_id"] is not None else None
+                )
                 # A few parts per call, the calls side by side (Self Hosted AI, 2026-12-04: one call per reply made the
                 # decision tier's p95 4.7 s and kept it on one GPU; split, they spread over both): each call reads the
                 # whole prose and labels only its parts (contract reformat.decide.parts_per_call).

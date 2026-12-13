@@ -147,11 +147,14 @@ def reformat_request(
     }
 
 
-def label_questions(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) -> tuple[str, dict[str, dict[str, Any]]]:
+def label_questions(
+    parts: Sequence[Mapping[str, Any]], names: Sequence[str], you: str | None = None
+) -> tuple[str, dict[str, dict[str, Any]]]:
     """The decision model's state and questions for labelling the parts (the operator, 2026-12-04: "finish the d1 port
     with RPG"; Self Hosted AI's A/B: d1-2b 92.3% on kind against Qwen 9B's 62.9% and Cydonia's 70.1%): per part, its
     kind (never for a quotation, which is speech by rule) and who says or does it, and whom it's aimed at. A speech tag
-    ("she says") is told apart in code, not asked (speech_tag)."""
+    ("she says") is told apart in code, not asked (speech_tag). ``you``: the seat's character, whom the narration
+    calls "you"."""
     decide = REFORMAT["decide"]
     listed = list(dict.fromkeys(names))
     numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(parts, start=1))
@@ -182,7 +185,11 @@ def label_questions(parts: Sequence[Mapping[str, Any]], names: Sequence[str]) ->
         questions[f"target_{at}"] = {
             "type": "choice",
             "instructions": str(decide["target"]).replace("{{n}}", str(at)).replace("{{text}}", said),
-            "criteria": {**{name: "" for name in listed}, **dict(decide["target_others"])},
+            # The seat's option says it is the narration's "you" (contract reformat.decide.$you_target).
+            "criteria": {
+                **{name: str(decide["you_target"]) if name == you else "" for name in listed},
+                **dict(decide["target_others"]),
+            },
         }
     return state, questions
 

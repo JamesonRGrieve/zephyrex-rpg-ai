@@ -618,3 +618,16 @@ def test_a_possessive_never_aims_an_action() -> None:
     shoves = [_aimed_item("do", "Fennick Quill", "Brakka Ironmantle", "shoves him aside")]
     aimed = grounded(shoves, "Fennick Quill shoves him aside", people, None)
     assert aimed[0]["fields"]["target"] == "Brakka Ironmantle"
+
+
+def test_the_seats_target_option_says_it_is_the_narrations_you() -> None:
+    # scen198 fennick: the watchman's "You... you're not supposed to be in here" was aimed at the watchman himself.
+    from zephyrex.extensions.ai_chat.Reformat import label_questions, prose_parts
+
+    parts = prose_parts(PROSE)
+    state, questions = label_questions(parts, ["Mags", "Wren"], "Wren")
+    target = next(question for key, question in questions.items() if key.startswith("target_"))
+    assert target["criteria"]["Wren"] == 'the player\'s character, whom the narration calls "you"'
+    assert target["criteria"]["Mags"] == ""
+    # The state is unchanged: a state line moved a speaker in the one-shots.
+    assert state == label_questions(parts, ["Mags", "Wren"])[0]
