@@ -177,7 +177,8 @@ def unsure_moves(
         answer = (raw or {}).get(mover)
         if not isinstance(answer, Mapping) or answer.get("choice") != new_label:
             continue
-        scores = answer.get("scores") if isinstance(answer.get("scores"), Mapping) else {}
+        scored = answer.get("scores")
+        scores: Mapping[str, Any] = scored if isinstance(scored, Mapping) else {}
         staying = float(scores.get(stay, 0.0)) if stay is not None else 0.0
         if float(answer.get("probability") or 0.0) >= ratio * staying:
             found[mover] = answer

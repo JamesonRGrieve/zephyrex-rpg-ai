@@ -184,12 +184,12 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             item_in_line,
             item_reason,
             round_rolls,
-            voice_problem,
-            voice_question,
             story_questions,
             story_state,
             story_verdicts,
             tone_of,
+            voice_problem,
+            voice_question,
         )
         from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-found]
             advance_clock,

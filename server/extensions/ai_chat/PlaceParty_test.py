@@ -64,7 +64,7 @@ def test_a_fresh_campaign_gets_its_party_on_the_scene(server: TestClient, monkey
     async def scene(_registry: Any, _requester: str, _campaign: str | None) -> dict[str, Any]:
         return {"id": "s1"}
 
-    async def nobody(_registry: Any, _requester: str, _campaign: str | None) -> list[str]:
+    async def nobody(_registry: Any, _requester: str, _campaign: str | None, _seat: str | None = None) -> list[str]:
         return []
 
     async def place(_registry: Any, _requester: str, _campaign: str | None, person: str, near: str | None) -> Any:

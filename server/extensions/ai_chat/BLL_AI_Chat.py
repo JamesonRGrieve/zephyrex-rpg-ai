@@ -6786,8 +6786,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         cleared: set[str] = set()
         for hit in hits:
             values = {**fill, "sentence": hit}
-            state = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), str(spec["state"]))
-            question = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), str(spec["question"]))
+            state = re.sub(r"\{\{(\w+)\}\}", lambda m, v=values: v.get(m.group(1), m.group(0)), str(spec["state"]))
+            question = re.sub(
+                r"\{\{(\w+)\}\}", lambda m, v=values: v.get(m.group(1), m.group(0)), str(spec["question"])
+            )
             answers = await self._decide(
                 "seat_declared",
                 about,

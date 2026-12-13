@@ -489,8 +489,10 @@ async def scene_people(
     scene = await scene_now(model_registry, requester_id, campaign_id) if tokens_of is not None else None
     if scene is None or tokens_of is None:
         return None
-    if seat_id and await asyncio.to_thread(seat_away, model_registry, requester_id, seat_id, scene.get("location_id")):
-        return None
+    if seat_id:
+        away: bool = await asyncio.to_thread(seat_away, model_registry, requester_id, seat_id, scene.get("location_id"))
+        if away:
+            return None
     try:
         tokens = await _call(tokens_of, requester_id, str(scene["id"]))
     except HTTPException:
