@@ -66,7 +66,7 @@ what was saved, not only what the page shows).
 | World-lore entries went in as bare summaries: one cut at "Fennick Quill —…" ran into Brakka's untitled description, read as Fennick's (scen198) | 525d788 | `world-lore-cases.json` (`WorldLore_test`, `worldLore.test.ts`) | contract |
 | "You... you're not supposed to be in here" was aimed at its own speaker, so it read "to everyone" and the turn went on past the seat (scen198) | 7d7354d | `Reformat_test::test_the_seats_target_option_says_it_is_the_narrations_you`; one-shots decide198l/n | unit |
 | "The half-orc roars and drives a fist at her head" was credited to Brakka, and the half-orc's own blows to no one: Reformat offered bare names for people known only by sight (scen198) | a4ba07f | `Reformat_test::test_one_known_only_by_sight_is_offered_as_they_are_seen`; one-shots decide198z/aa: 4 of 30 to 21 of 30 | unit |
-| Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | this commit | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
+| Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | a793138 | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
 
