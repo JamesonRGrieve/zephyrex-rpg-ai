@@ -1,6 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { aiTurn, combatLine, fightRefusal, gmRuns, readEncounter, unresolvedLine, waitingLine } from './combat';
+import {
+  aiTurn,
+  attackStakesLine,
+  combatLine,
+  fightRefusal,
+  gmRuns,
+  readEncounter,
+  unresolvedLine,
+  waitingLine,
+} from './combat';
+import { statedOutcomes } from './rollStakes';
+import { rollEcho } from './voiceGuard';
+
+describe("an attack's outcomes before its roll (the operator, 2026-12-13)", () => {
+  const stakes = {
+    action: 'Longsword',
+    hit_at: 'AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or more)',
+    on_hit: '1d8+3 slashing damage',
+    on_crit: 'A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage',
+    on_fumble: null,
+  };
+
+  it('says whom, with what, and each outcome the VTT stated, and reads back in the details', () => {
+    const line = attackStakesLine('Brann', 'the Guard', stakes);
+    expect(line).toBe(
+      'Brann attacks the Guard with Longsword. To hit: AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or' +
+        ' more). Hit: 1d8+3 slashing damage. Miss: No damage. Critical: A natural 20 hits whatever the total, and the' +
+        ' damage dice roll 2 times: 2d8+3 slashing damage.',
+    );
+    expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To hit', 'Hit', 'Miss', 'Critical']);
+    expect(rollEcho(line)).toBe(true);
+  });
+});
 
 const RAW = {
   id: 'e1',

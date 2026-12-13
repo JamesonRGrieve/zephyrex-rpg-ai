@@ -86,6 +86,50 @@ export interface CombatTurn {
   choices: string[];
   /** With "out of reach": whom the line aims at and with what ("The Quay Watchman, with the Shortsword"). */
   detail: string | null;
+  /** What the attack could bring, as the VTT stated it before the roll; null when it stated none (a save spell). */
+  stakes: AttackStakes | null;
+}
+
+/** An attack's possible outcomes against its target, the VTT's (combat_options actions[].outcomes, Zephyrex VTT
+ * 81fe4fb): the pack's rules and the target's AC, never this product's. */
+export interface AttackStakes {
+  action: string;
+  hit_at: string;
+  on_hit: string;
+  on_crit: string | null;
+  on_fumble: string | null;
+}
+
+const said = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+
+function attackStakes(value: unknown): AttackStakes | null {
+  const hitAt = said(Reflect.get(Object(value), 'hit_at'));
+  const onHit = said(Reflect.get(Object(value), 'on_hit'));
+  if (hitAt === null || onHit === null) return null;
+  return {
+    action: said(Reflect.get(Object(value), 'action')) ?? 'an attack',
+    hit_at: hitAt,
+    on_hit: onHit,
+    on_crit: said(Reflect.get(Object(value), 'on_crit')),
+    on_fumble: said(Reflect.get(Object(value), 'on_fumble')),
+  };
+}
+
+const sentence = (text: string): string => (/[.!?…]$/u.test(text) ? text : `${text}.`);
+
+/**
+ * The attack's outcomes, said before its roll line (the operator, 2026-12-13: "I need to see the possible outcomes of
+ * every dice roll"): whom, with what, what it takes to hit, then what a hit, a miss, and the pack's natural rolls bring.
+ */
+export function attackStakesLine(actor: string, target: string, stakes: AttackStakes): string {
+  return [
+    `${actor} attacks ${target} with ${stakes.action}.`,
+    `To hit: ${sentence(stakes.hit_at)}`,
+    `Hit: ${sentence(stakes.on_hit)}`,
+    'Miss: No damage.',
+    ...(stakes.on_crit === null ? [] : [`Critical: ${sentence(stakes.on_crit)}`]),
+    ...(stakes.on_fumble === null ? [] : [`Fumble: ${sentence(stakes.on_fumble)}`]),
+  ].join(' ');
 }
 
 /** An AI-run combatant's turn, decided among the VTT's options and taken by the VTT; null on any failure. */
@@ -122,6 +166,7 @@ export async function combatTurn(
     targetIds: Array.isArray(targets) ? targets.filter((one): one is string => typeof one === 'string') : [],
     reason: typeof reason === 'string' ? reason : '',
     result: result !== null && typeof result === 'object' ? (result as Record<string, unknown>) : null,
+    stakes: attackStakes(Reflect.get(Object(answer), 'stakes')),
   };
 }
 

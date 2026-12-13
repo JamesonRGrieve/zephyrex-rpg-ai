@@ -500,9 +500,10 @@ const ROLL_LABEL = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(
 const ROLL_RESULT = String.raw`Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\.`;
 const STAKES = String.raw`[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*`;
 const ROLL_LABEL_ALONE = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\.`;
+const ATTACK_STAKES = String.raw`[^\n]*? attacks [^\n]*? with [^\n]*?\. To hit: [^\n]*`;
 const ROUND = String.raw`(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\.`;
 const ROLL_ECHO = new RegExp(
-  String.raw`^\s*(?:\[Roll\]\s*)?(?:${ROLL_LABEL}\s*${ROLL_RESULT}|${ROLL_LABEL_ALONE}|${ROLL_RESULT}|${STAKES}|${ROUND})(?: As stated: [^\n]*)?\s*$`,
+  String.raw`^\s*(?:\[Roll\]\s*)?(?:${ROLL_LABEL}\s*${ROLL_RESULT}|${ROLL_LABEL_ALONE}|${ROLL_RESULT}|${STAKES}|${ATTACK_STAKES}|${ROUND})(?: As stated: [^\n]*)?\s*$`,
   'u',
 );
 

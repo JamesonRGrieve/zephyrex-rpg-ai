@@ -123,10 +123,23 @@ export function statedOutcomes(line: string): { goal: string; outcomes: StatedOu
     /^(.*? tries to .*?: [^.]*?\.) (Success(?: \(\d+ or more\))?): (.*?) (Failure): (.*?) (A natural 1|A roll of 100): (.*?) (A natural 20|A roll of 1): (.*)$/su.exec(
       line.trim(),
     );
-  if (said === null) return null;
+  if (said === null) return attackOutcomes(line.trim());
   const [, goal = '', ...rest] = said;
   const outcomes: StatedOutcome[] = [];
   for (let index = 0; index + 1 < rest.length; index += 2)
     outcomes.push({ when: rest[index] ?? '', brings: (rest[index + 1] ?? '').trim() });
   return { goal, outcomes };
+}
+
+/** An attack's outcomes line (combat.ts attackStakesLine): whom, with what, then each labelled outcome. */
+function attackOutcomes(line: string): { goal: string; outcomes: StatedOutcome[] } | null {
+  const opened = /^(.*? attacks .*? with .*?\.) (To hit: .*)$/su.exec(line);
+  if (opened === null) return null;
+  const [, goal = '', rest = ''] = opened;
+  const parts = rest.split(/ (?=(?:To hit|Hit|Miss|Critical|Fumble): )/u);
+  const outcomes = parts.flatMap((part) => {
+    const at = part.indexOf(': ');
+    return at === -1 ? [] : [{ when: part.slice(0, at), brings: part.slice(at + 2).trim() }];
+  });
+  return outcomes.length >= 3 ? { goal, outcomes } : null;
 }

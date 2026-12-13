@@ -474,6 +474,8 @@ _ROLL_LABEL = (
 _ROLL_RESULT = r"Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\."
 # The stakes said before the dice (features/chat/rollStakes.ts stakesLine).
 _STAKES = r"[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*"
+# An attack's outcomes said before its roll (features/chat/combat.ts attackStakesLine).
+_ATTACK_STAKES = r"[^\n]*? attacks [^\n]*? with [^\n]*?\. To hit: [^\n]*"
 # A label alone only with its difficulty: "Bram: Fine." is a line of the story.
 _ROLL_LABEL_ALONE = (
     r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."
@@ -483,7 +485,7 @@ _ROLL_LABEL_ALONE = (
 _ROUND = r"(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\."
 _ROLL_ECHO = re.compile(
     # A roll line read back marked as the table's (contract prompt.$roll_mark) may come back with its mark.
-    rf"\s*(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}|{_ROUND})"
+    rf"\s*(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}|{_ATTACK_STAKES}|{_ROUND})"
     rf"(?: As stated: [^\n]*)?\s*"
 )
 

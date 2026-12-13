@@ -201,6 +201,8 @@ import { type DecisionCall, readDecisionCall } from './DecisionCalls';
 import { narrationParts, saveParts } from '~/lib/saveTurn';
 import {
   aiTurn,
+  type AttackStakes,
+  attackStakesLine,
   type Combatant,
   combatCheck,
   combatLine,
@@ -1711,6 +1713,23 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
       }
       let parent = after;
       const campaignId: string = chat.campaign_id;
+      // An attack's outcomes, the VTT's, said on the roll channel before its roll line (the operator, 2026-12-13).
+      const sayStakes = async (
+        from: ChatMessage,
+        actor: string,
+        target: string,
+        stakes: AttackStakes,
+      ): Promise<ChatMessage> => {
+        const stated = await append({
+          chat_id: chat.id,
+          parent_id: from.id,
+          role: 'system',
+          channel: 'roll',
+          swipes: [attackStakesLine(actor, target, stakes)],
+        });
+        setLeafId(stated.id);
+        return stated;
+      };
       // The seat's own turn: what its line describes, among the VTT's options, is what its character does. Undefined
       // when the turn was taken and the round goes on; else what the round returns.
       const ownTurn = async (now: Combatant): Promise<ChatMessage | undefined> => {
@@ -1755,6 +1774,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           const names = own.targetIds.map(
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
+          // What the attack could bring, as the VTT stated it before the roll, then the roll (the operator, 2026-12-13).
+          if (own.stakes !== null) parent = await sayStakes(parent, now.name, names[0] ?? 'the target', own.stakes);
           const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,
@@ -1840,6 +1861,9 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             const names = taken.targetIds.map(
               (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
             );
+            // The attack's outcomes, as the VTT stated them before the roll (the operator, 2026-12-13).
+            if (taken.acted && taken.stakes !== null)
+              parent = await sayStakes(parent, turn.name, names[0] ?? 'the target', taken.stakes);
             const rolled = await append({
               chat_id: chat.id,
               parent_id: parent.id,

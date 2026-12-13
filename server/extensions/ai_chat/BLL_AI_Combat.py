@@ -90,6 +90,20 @@ class CombatTurnRequestEnvelope(PlainModel):
     combat_turn: CombatTurnRequest
 
 
+
+def attack_stakes(options: Mapping[str, Any], action_id: str, target_ids: Sequence[str]) -> dict[str, Any] | None:
+    """The chosen attack's outcomes against its first target, as the VTT's combat_options states them before the roll
+    (Zephyrex VTT 81fe4fb: actions[].outcomes[target_id]), with the action's name; None when it states none."""
+    action = next((one for one in options.get("actions") or [] if str(one.get("id")) == action_id), None)
+    outcomes = (action or {}).get("outcomes") or {}
+    said = outcomes.get(target_ids[0]) if target_ids and isinstance(outcomes, Mapping) else None
+    if not isinstance(said, Mapping) or not said.get("hit_at") or not said.get("on_hit"):
+        return None
+    return {"action": str((action or {}).get("name") or ""), **{key: said.get(key) for key in _STAKE_KEYS}}
+
+
+_STAKE_KEYS = ("target_ac", "hit_at", "on_hit", "on_crit", "on_fumble")
+
 class CombatTurn(PlainModel):
     acted: bool
     #: Why nothing was done: "not its turn", "no action", "holds", "no decision model", "the line describes no
@@ -103,6 +117,10 @@ class CombatTurn(PlainModel):
     choices: list[str] = Field(default_factory=list)
     #: The VTT's result: hit, roll, damage, target_hp, target_defeated, steps…
     result: dict[str, Any] | None = None
+    #: What the attack could bring, read from the VTT's options before it was taken (the operator, 2026-12-13: "I need
+    #: to see the possible outcomes of every dice roll"): the action's name and, against its first target, the pack's
+    #: target_ac, hit_at, on_hit, on_crit and on_fumble. None for an action the VTT states none for (a save spell).
+    stakes: dict[str, Any] | None = None
     #: With "out of reach": whom the line aims at and with what ("The Quay Watchman, with the Shortsword"). The turn
     #: stays theirs, for another action or a target in reach.
     detail: str | None = None
@@ -885,6 +903,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
         # A target a move away is approached first: the VTT moves them, then strikes or dashes (d0200cf).
         moving = {"approach": True} if pick.get("approach") else {}
+        stakes = attack_stakes(options, str(pick["action_id"]), [str(one) for one in pick["target_ids"]])
         result = await called(
             act,
             requester,
@@ -901,6 +920,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 action_id=pick["action_id"],
                 target_ids=pick["target_ids"],
                 result=dict(result) if isinstance(result, dict) else None,
+                stakes=stakes,
             )
         )
 
