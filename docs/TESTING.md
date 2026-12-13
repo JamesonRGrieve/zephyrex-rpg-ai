@@ -50,6 +50,12 @@ the transcripts. Play the operator found broken in minutes passed every run:
   and every fork), plus the other scenario scripts when the change touches them.
   - Never a single script and never a subset chosen to save time. A run cut short by a time limit is not a pass; it is
     run again.
+- **A single playthrough first** (the operator, 2026-12-13: "Run a single playthrough first and ensure it passes
+  cleanly before running the matrix as well. No point loading the whole matrix if a basic cookie cutter run falls on
+  its face."): on each new build, `the-tavern-start` alone runs first, without its forks. The matrix starts only once
+  it passes cleanly, meaning its full audit has zero open findings, not just a green exit. If it fails, its findings
+  are fixed and the next build starts again with the single playthrough. It is the gate before the matrix, never a
+  stand-in for it.
 - **Size:** the matrix holds at least 50 forks (71 at 2026-12-13). Every new problem adds a fork or a check (section 5).
 - **Paths it must cover,** each with its own scripts and forks:
   - every seat kind: pregens, an NPC as the seat, and custom characters made each way (described, new, freeform);
@@ -143,3 +149,5 @@ the transcripts. Play the operator found broken in minutes passed every run:
   without the fix.
 - No output is capped or cut to hide a fault.
 - All known problems are fixed before the next build (one build per batch), and the full matrix runs again on it.
+  Every finding from every transcript that ran, a stopped run's included, is fixed before the matrix runs again (the
+  operator, 2026-12-13).
