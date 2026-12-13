@@ -818,8 +818,19 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             raise HTTPException(status_code=422, detail={"message": "No combat options", "code": "no_options"})
         if not options.get("turn"):
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="not its turn"))
-        rows = await asyncio.to_thread(world_entities_by_id, self.model_registry, requester, [asked.person_id])
-        person: dict[str, Any] = dict(next(iter(rows), None) or {})
+        # The person and everyone they might aim at, in one read: a target is said with how the party sees them
+        # (contract combat_turn.$target_seen_as).
+        aimed = [str(one.get("person_id")) for one in options.get("targets") or [] if one.get("person_id")]
+        rows = await asyncio.to_thread(
+            world_entities_by_id, self.model_registry, requester, [asked.person_id, *aimed]
+        )
+        by_id = {str(row.get("id")): row for row in rows if isinstance(row, Mapping)}
+        person: dict[str, Any] = dict(by_id.get(str(asked.person_id)) or {})
+        seen_as = {
+            target: [str(row.get("unnamed_as") or ""), *(str(alias) for alias in row.get("aliases") or [])]
+            for target, row in by_id.items()
+            if target != str(asked.person_id)
+        }
         name = str(person.get("name") or "They")
         line_text = ""
         if asked.line_id:
@@ -832,7 +843,9 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 )
             line_text = shown_text(said)
         by_line = bool(asked.line_id)
-        questions, by_action, by_target = combat_questions(options, name, str(person.get("summary") or ""), by_line)
+        questions, by_action, by_target = combat_questions(
+            options, name, str(person.get("summary") or ""), by_line, seen_as
+        )
         if not questions:
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no action"))
@@ -842,8 +855,21 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
         chats = AIChatManager(requester_id=requester, model_registry=self.model_registry)
+        # Each named with how the party sees them too, as the target question says them (decide198b, 2026-12-13: with
+        # the descriptions here and in the criteria, Garrow's shove at "the landlady" chose Mags at 0.95, 5 of 5,
+        # against 0.36 with the criteria alone and Brakka at 0.27 with neither).
+        def fighter(one: Mapping[str, Any]) -> str:
+            shown = [
+                text
+                for text in dict.fromkeys(
+                    str(said or "").strip() for said in seen_as.get(str(one.get("person_id")), [])
+                )
+                if text and text.casefold() != str(one.get("name") or "").casefold()
+            ]
+            return f"{one.get('name')}{''.join(f', {text}' for text in shown)}"
+
         state = f"{name}, {options.get('hp')}/{options.get('hp_max')} hit points, in a fight against: " + ", ".join(
-            f"{one.get('name')} ({'hostile' if one.get('hostile') else 'friendly'}, {one.get('hp')} hit points)"
+            f"{fighter(one)} ({'hostile' if one.get('hostile') else 'friendly'}, {one.get('hp')} hit points)"
             for one in options.get("targets") or []
         )
         if by_line:

@@ -27,11 +27,17 @@ def described(action: Mapping[str, Any]) -> str:
 
 
 def combat_questions(
-    options: Mapping[str, Any], name: str, who: str, by_line: bool = False
+    options: Mapping[str, Any],
+    name: str,
+    who: str,
+    by_line: bool = False,
+    seen_as: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str], dict[str, str]]:
     """The questions for one turn (action, target), asked together, and what each answer picks:
     (questions, action label → action id, target label → person id). None asked off its turn. ``by_line``:
-    the person's own turn, their line read for which option it describes (contract action_question_line)."""
+    the person's own turn, their line read for which option it describes (contract action_question_line).
+    ``seen_as``: each target's descriptions by person id (the wiki's unnamed_as and aliases), said beside its side, so a
+    line that names someone as the party sees them aims at them (contract combat_turn.$target_seen_as)."""
     if not options.get("turn") or not options.get("action_available"):
         return {}, {}, {}
     actions = [one for one in options.get("actions") or [] if one.get("id") and one.get("name")]
@@ -78,11 +84,23 @@ def combat_questions(
             # Each said as a side (contract combat_turn.$target_described).
             "criteria": {
                 str(one["name"]): sides["hostile" if one.get("hostile") else "friendly"].replace("{{name}}", name)
+                + _seen_as((seen_as or {}).get(str(one.get("person_id"))) or (), str(one["name"]))
                 for one in targets
                 if one.get("name")
             },
         }
     return questions, by_action, by_target
+
+
+def _seen_as(descriptions: Sequence[str], name: str) -> str:
+    """A target's other descriptions, said after its side ("on Garrow Venn's side; seen as the barrel-armed landlady"),
+    or nothing when it has none but its name."""
+    shown: list[str] = []
+    for one in descriptions:
+        text = str(one or "").strip()
+        if text and text.casefold() != name.casefold() and text.casefold() not in (seen.casefold() for seen in shown):
+            shown.append(text)
+    return str(COMBAT["target_seen_as"]).replace("{{descriptions}}", ", ".join(shown)) if shown else ""
 
 
 def _named_in(line: str, name: str) -> bool:

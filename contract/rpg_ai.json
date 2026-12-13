@@ -2091,6 +2091,8 @@
       "hostile": "against {{name}}'s side",
       "friendly": "on {{name}}'s side"
     },
+    "$target_seen_as": "Beside a target's side, how the party sees them (the wiki's unnamed_as and aliases): scen198's described, 2026-12-13: Garrow's \"shoves her [the landlady] back into the bar\" scored Mags Thornbury below the top four, listed by her name alone, and the GM's question answered blind made it a punch at his ally Brakka. Said beside each side and in the state's fight list (decide198b): Mags at 0.95, 5 of 5; in the criteria alone 0.36.",
+    "target_seen_as": "; seen as {{descriptions}}",
     "$start_question": "The operator, 2026-11-25 (\"Wtf was that roll holds line about?\"): \"The half-orc's hand clenches into a fist\" started a fight with no foe in it. Anger, a threat or a brawl brewing is not yet a fight.",
     "$start_context": "The lines leading up to the latest, so a word is read in its scene (the operator, 2026-11-25, \"What did it send the decision model that it started combat?\": \"Garrow Blackthorn cuts in sharply.\", alone, was read as a blade). start_lines: how many story lines the state holds, the latest last.",
     "$start_lines_2026_12_04": "1, the latest line alone (Self Hosted AI's calibration of 272 hand-labelled run98/99 calls, 2026-12-04): with the lines before it, a fresh attack after a finished brawl read as its continuation (\"Fennick Quill smashes a bottle over the constable's head and draws his rapier.\" 0.43); alone, at 0.55, 42 of 43 attacks and 9 false starts, balanced 96.8% against 94.6%.",

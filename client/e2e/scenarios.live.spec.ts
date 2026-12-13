@@ -179,18 +179,83 @@ async function weight(page: Page): Promise<{ memory?: Record<string, number> }> 
   }
 }
 
+/** Every question the app put to the player in this run, as the transcript prints it (scen198's described: "Whom does
+ * Garrow Venn strike?" answered with its first choice, his ally Brakka, and no trace of the question in the transcript). */
+const asks: { at: string; text: string }[] = [];
+/** The seat's latest line, which a question about it is answered from. */
+let seatLine = '';
+/** The campaign whose fight's tokens are noted after each combat turn. */
+let tokenCampaign: string | null = null;
+
+/**
+ * Every combatant's token square after a combat turn (scen198's described, 2026-12-13: AI combatants "dashed" short of a
+ * foe they had closed on the round before, and nothing kept where anyone stood; Zephyrex VTT asked for the squares).
+ */
+async function notePositions(page: Page): Promise<void> {
+  if (tokenCampaign === null) return;
+  const at = new Date().toISOString();
+  try {
+    const fights = await api<{ encounters?: { id: string; status?: string }[] }>(
+      page,
+      'GET',
+      `encounter?campaign_id=${tokenCampaign}&limit=1000`,
+    );
+    const running = (fights.encounters ?? []).filter((one) => one.status === 'running').at(-1);
+    if (running === undefined) return;
+    const fighters = await api<{
+      combatants?: { name?: string | null; scene_token_id?: string | null; is_defeated?: boolean }[];
+    }>(page, 'GET', `combatant?encounter_id=${running.id}&limit=100`);
+    const squares = await Promise.all(
+      (fighters.combatants ?? []).map(async (one) => {
+        if (!one.scene_token_id) return `${one.name ?? '?'} (no token)`;
+        const token = await api<{ scene_token?: { x?: number; y?: number } }>(
+          page,
+          'GET',
+          `scene_token/${one.scene_token_id}`,
+        ).catch(() => ({ scene_token: undefined }));
+        const where = token.scene_token ? `${token.scene_token.x},${token.scene_token.y}` : '?';
+        return `${one.name ?? '?'}${one.is_defeated ? ' (down)' : ''} ${where}`;
+      }),
+    );
+    asks.push({ at, text: `[${at.slice(11, 19)}]   POS ${running.id.slice(0, 8)}: ${squares.join('; ')}` });
+  } catch {
+    // A read that fails notes nothing; the play goes on.
+  }
+}
+
+/** Answers an open dialog: the option the seat's line names when one does, else the first, and notes it either way. */
+async function answerDialog(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog');
+  if (!(await dialog.isVisible().catch(() => false))) return;
+  const text = ((await dialog.innerText().catch(() => '')) || '').trim();
+  const buttons = dialog.getByRole('button');
+  const labels = (await buttons.allInnerTexts().catch(() => [] as string[])).map((one) => one.trim());
+  const said = seatLine.toLowerCase();
+  const words = (label: string) => label.toLowerCase().split(/[^\p{L}'-]+/u).filter((word) => word.length >= 4);
+  const named = labels.findIndex(
+    (label) => label !== '' && (said.includes(label.toLowerCase()) || words(label).some((word) => said.includes(word))),
+  );
+  const pick = named >= 0 ? named : 0;
+  asks.push({
+    at: new Date().toISOString(),
+    text:
+      `[${new Date().toISOString().slice(11, 19)}]   ASK ${text.split('\n')[0] ?? ''} [${labels.filter(Boolean).join('; ')}] ` +
+      `→ ${labels[pick] ?? '?'}${named >= 0 ? ' (named in the seat\'s line)' : ' (FIRST TAKEN: the seat\'s line names none of them)'}`,
+  });
+  // A dialog can close by itself (build89's suite, The Vaults Under Grimstone Keep: gone before the click, which then
+  // waited out the 10 minutes): a short try.
+  await buttons
+    .nth(pick)
+    .click({ timeout: 5000 })
+    .catch(() => undefined);
+}
+
 async function settled(page: Page): Promise<void> {
   const deadline = Date.now() + TURN;
   let last = -1;
   let still = 0;
   while (Date.now() < deadline) {
-    const asked = page.getByRole('dialog');
-    if (await asked.isVisible().catch(() => false))
-      await asked
-        .getByRole('button')
-        .first()
-        .click({ timeout: 5000 })
-        .catch(() => undefined);
+    await answerDialog(page);
     const writing = await page.getByRole('button', { name: 'Stop the reply' }).count();
     const busy = await page.locator('[aria-busy="true"]').count();
     const count = await page.getByRole('article').count();
@@ -760,6 +825,7 @@ async function writeTranscript(
         text: `[${row.created_at.slice(11, 19)}] LINE ${short(row.id)} ← ${short(row.parent_id)} | ${row.channel ?? '?'} | ${who}${swipe}\n${text}${flagged}`,
       };
     }),
+    ...asks,
     ...decided.map((call) => {
       const answers = Object.entries(call.answers)
         .map(([key, answer]) => {
@@ -825,13 +891,17 @@ for (const [slug, script] of scripts) {
     const netLog = testInfo.outputPath('ai-chat-network.log');
     const note = (line: string) => appendFileSync(netLog, `${new Date().toISOString().slice(11, 23)} ${line}\n`);
     const short = (url: string) => url.replace(/^.*\/v1\//, '');
-    const watched = (url: string) => url.includes('/ai_chat/') && !url.includes('/ai_chat/processing');
+    // The line checks too (scen198's described, 2026-12-13: 27 s after each combat line went unrecorded, spent in
+    // /v1/story_check and its carry read).
+    const watched = (url: string) =>
+      (url.includes('/ai_chat/') && !url.includes('/ai_chat/processing')) || url.includes('/v1/story_check');
     page.on('request', (request) => {
       if (watched(request.url())) note(`START ${request.method()} ${short(request.url())}`);
     });
     page.on('response', (response) => {
       if (!watched(response.url())) return;
       note(`HEADERS ${response.status()} ${short(response.url())}`);
+      if (response.url().includes('/ai_chat/combat_turn') && response.status() === 200) void notePositions(page);
       // A refusal's why (suite90, 2026-11-30: a status_line 422 left no trace of which check refused it).
       if (response.status() >= 400)
         void response
@@ -970,6 +1040,7 @@ for (const [slug, script] of scripts) {
     await settled(page);
     save();
     const chat = await api<{ chat: { campaign_id: string; character_ids: string[] } }>(page, 'GET', `chat/${report.chat}`);
+    tokenCampaign = chat.chat.campaign_id;
     const people = await api<{ persons: { id: string; name: string }[] }>(
       page,
       'GET',
@@ -1015,6 +1086,7 @@ for (const [slug, script] of scripts) {
       // The lines this turn added, by message id: a count moved with earlier lines labelled into more articles (build89's
       // suite, The Cult Beneath Ravensgate's ooc-darkvision: judged 2 s after its question was saved, no answer yet).
       const added = async () => new Set((await articleIds()).filter((id) => id !== '' && !shownBefore.has(id))).size;
+      seatLine = turn.items.map((item) => item.text).join(' ');
       for (const item of turn.items) await queue(page, item.kind, item.text);
       await page.getByRole('button', { name: /^Send/ }).click();
       // The GM's question (clarify) opens a dialog while the turn is worked out: noted, then answered first choice.
@@ -1024,16 +1096,9 @@ for (const [slug, script] of scripts) {
       await expect
         .poll(
           async () => {
-            const dialog = page.getByRole('dialog');
-            if (await dialog.isVisible().catch(() => false)) {
+            if (await page.getByRole('dialog').isVisible().catch(() => false)) {
               asked = true;
-              // A dialog can close by itself (build89's suite, The Vaults Under Grimstone Keep: gone before the click,
-              // which then waited out the 10 minutes): a short try, then the poll goes on.
-              await dialog
-                .getByRole('button')
-                .first()
-                .click({ timeout: 5000 })
-                .catch(() => undefined);
+              await answerDialog(page);
             }
             return added();
           },
@@ -1294,6 +1359,7 @@ for (const [slug, script] of scripts) {
       const fightsBefore = new Set((await fights()).map((one) => one.id));
       const atIndex = (await articleIds()).indexOf(String(at));
       await article.getByRole('button', { name: 'Edit' }).click();
+      seatLine = fork.line;
       await article.getByLabel('Edit message').fill(fork.line);
       await article.getByRole('button', { name: 'Save and redo from here' }).click();
       // The branch shows from the copy on: a new line where the old one was, then the story's answer to it.

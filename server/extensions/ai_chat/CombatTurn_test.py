@@ -77,6 +77,17 @@ def test_the_questions_offer_only_the_vtts_actions_and_targets() -> None:
     assert combat_questions({**OPTIONS, "action_available": False}, "Guard", "") == ({}, {}, {})
 
 
+def test_a_target_is_said_with_how_the_party_sees_them() -> None:
+    # scen198's described: "shoves her [the landlady] back into the bar" scored Mags Thornbury, listed by name alone,
+    # below the top four (contract combat_turn.$target_seen_as).
+    seen = {"p-wren": ["the barrel-armed landlady", "Wren", "", "The Barrel-Armed Landlady", "Mags"]}
+    questions, _by_action, _by_target = combat_questions(OPTIONS, "Guard", "", True, seen)
+    assert questions["target"]["criteria"] == {
+        "Wren": "against Guard's side; seen as the barrel-armed landlady, Mags",
+        "Bram": "on Guard's side",
+    }
+
+
 def test_each_action_is_said_in_words_before_its_numbers() -> None:
     # run103's brakka: "swings her warhammer" scored hold 0.72 against a Warhammer described only by its numbers.
     questions, _by_action, _by_target = combat_questions(OPTIONS, "Guard", "", True)
