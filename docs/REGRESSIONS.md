@@ -72,6 +72,7 @@ what was saved, not only what the page shows).
 
 | Problem | Fix | Test | Kind |
 |---|---|---|---|
+| The night clerk, ticked off-screen at near-even scores (0.27/0.26/0.25), was moved to a place the story never had, then found asleep in his office (scen198) | this commit | `world-tick-cases.json` (an unsure pick follows the routine slot; a sure pick moves them), both twins | contract |
 | Halloway House's scene map showed the whole town (operator) | data repair | **missing**: VTT's map play script (its plan, 2026-11-25) | VTT |
 | Random location banners (operator) | chat.banner_scene_id, MapStep.banner_due | `MapStep_test`; the scene not changing on a turn where no one moved: **missing** (VTT fixture) | unit, VTT |
 | A refused VTT move fell back to the wiki's, moving the place but not the token | 46c0992 | `MovePerson_test` | unit |

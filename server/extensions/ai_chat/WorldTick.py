@@ -137,14 +137,19 @@ def tick_moves(
     fallbacks: Mapping[str, str | None],
     persons: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, str | None]]:
-    """The moves the answers make: each NPC to its pick, or its fallback; staying put is no move."""
+    """The moves the answers make: each NPC to its pick when the decision model is sure of it, else its fallback;
+    staying put is no move."""
     moves: list[dict[str, str | None]] = []
     for person in persons:
         options = picks.get(person["id"])
         if options is None:
             continue
         answer = (answers or {}).get(person["id"])
-        picked = options.get(str(answer["choice"])) if isinstance(answer, Mapping) and "choice" in answer else None
+        # Only a sure pick moves anyone (contract world_tick.$certainty); an answer with no probability counts as sure.
+        sure = isinstance(answer, Mapping) and "choice" in answer
+        if sure and isinstance(answer.get("probability"), (int, float)):
+            sure = float(answer["probability"]) >= float(WORLD_TICK["certainty"])
+        picked = options.get(str(answer["choice"])) if sure else None
         to = picked or fallbacks.get(person["id"])
         origin = person.get("location_id")
         if to is not None and to != origin:

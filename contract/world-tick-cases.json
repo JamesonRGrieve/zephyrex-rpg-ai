@@ -233,6 +233,38 @@
           "to": "galley"
         }
       ]
+    },
+    {
+      "name": "an unsure pick (scen198 fennick's night clerk, near-even scores): the routine slot",
+      "answers": {
+        "var": {
+          "choice": "Bay Two",
+          "probability": 0.27
+        }
+      },
+      "moves": [
+        {
+          "person_id": "var",
+          "from": "bridge",
+          "to": "galley"
+        }
+      ]
+    },
+    {
+      "name": "a sure pick moves them",
+      "answers": {
+        "var": {
+          "choice": "Bay Two",
+          "probability": 0.71
+        }
+      },
+      "moves": [
+        {
+          "person_id": "var",
+          "from": "bridge",
+          "to": "bay2"
+        }
+      ]
     }
   ],
   "arrival_cases": [

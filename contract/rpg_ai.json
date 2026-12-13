@@ -1423,6 +1423,8 @@
     "turn_minutes": 10,
     "max_options": 8,
     "max_npcs": 12,
+    "$certainty": "A pick moves someone only when the decision model is sure of it; below this they follow their routine slot, else stay (scen198 fennick, 2026-12-13: the night clerk, ticked off-screen at near-even scores, The Leaning Lantern 0.27, Harrowgate 0.26, Old Library Undercroft 0.25, was moved to the Undercroft, and the story then found him asleep in his office). An answer with no probability counts as sure.",
+    "certainty": 0.5,
     "stay": "Stay at {{place}}",
     "instructions": "It is day {{day}}, {{time}}. Where is {{name}} now? {{activity}}{{motivations}}Pick where their routine and motivations take them, or stay.",
     "activity": "Their routine has them {{activity}} at this hour. ",

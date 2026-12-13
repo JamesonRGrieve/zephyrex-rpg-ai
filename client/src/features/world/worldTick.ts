@@ -171,7 +171,12 @@ export function tickMoves(
     const options = picks[person.id];
     if (options === undefined) continue;
     const answer = answers?.[person.id];
-    const picked = answer !== undefined && answer !== null && 'choice' in answer ? options[answer.choice] : undefined;
+    // Only a sure pick moves anyone (contract world_tick.$certainty); an answer with no probability counts as sure
+    // (WorldTick.py's twin).
+    const chosen = answer !== undefined && answer !== null && 'choice' in answer ? answer : null;
+    const sure =
+      chosen !== null && (typeof chosen.probability !== 'number' || chosen.probability >= WORLD_TICK.certainty);
+    const picked = chosen !== null && sure ? options[chosen.choice] : undefined;
     const to = picked ?? fallbacks[person.id] ?? null;
     const from = person.location_id ?? null;
     if (to !== null && to !== from) moves.push({ person_id: person.id, from, to });
