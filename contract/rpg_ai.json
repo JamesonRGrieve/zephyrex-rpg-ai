@@ -2015,8 +2015,8 @@
       "no_one": "no one",
       "$parts_per_call": "How many parts one labelling call asks about; the calls run side by side (Self Hosted AI, 2026-12-04: one call per reply put the decision tier's p95 at 4.7 s, all on one GPU).",
       "parts_per_call": 3,
-      "$calls_at_once": "How many of one reply's labelling calls are out at a time; the rest wait their turn, and none is sent once one has failed (its answers would be discarded). run105, 2026-12-07: one long reply sent 484 calls at once and held the shared decision tier in timeouts for two hours.",
-      "calls_at_once": 4,
+      "$calls_at_once": "How many of one reply's labelling calls are out at a time; the rest wait their turn, and none is sent once one has failed (its answers would be discarded). run105, 2026-12-07: one long reply sent 484 calls at once and held the shared decision tier in timeouts for two hours. Two, as the pool computes two calls at a time, one per card (Self Hosted AI, 2026-12-13): with four out, two waited in llama-server's queue, so a combat or story check sent meantime waited up to two rounds (about 10 s, 4.9 s a call in one-shot decide198z) instead of one; the reply's labelling takes as long either way. A state cut to each call's own parts was faster (3.5 s a call) but credited fewer lines rightly (decide198ab: 21 against 27 of 61 disagreements), so the whole reply stays.",
+      "calls_at_once": 2,
       "tag_max_words": 6,
       "speech_verbs": [
         "says",

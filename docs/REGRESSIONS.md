@@ -52,6 +52,8 @@ what was saved, not only what the page shows).
 | story_check read the speaker's hit points from the sheet, not the fight (scen198) | 5ef4881 | `StoryChecks_test::test_the_speakers_hit_points_come_from_the_fight` | unit |
 | The turn went on past the player's moment 21 times in 23; the narrator, asked again with nothing new, retold its last reply (scen198) | b48ee50 | `turn-decision-cases.json` `pause_round_case`; one-shots decide198h/j: 7 of 8 player moments, every control kept; the "to everyone" miss stays open with M6 | contract |
 | A blow on the seat was answered for the player: "you gasp and fold", "you go down hard" at 21 HP (scen198) | a972363 (contract in 7d7354d) | `roll-outcome-cases.json` (a hit that leaves its target up); `prompt-cases.json` (the seat line); one-shots shots198g–m: 8 of 8 | contract |
+| "Against the party" made Garrow hostile to Brakka only, so he stood by when the seat joined the fight (scen198) | 910fc80 | `combat-cases.json` ("against the party" is against all of it) | contract |
+| The seat's own Investigation found the wire loop, and the narration had Fennick pull it and open the box (scen198, chat 72a62f72) | 12ae44e | `Prompt_test::test_the_seats_own_check_is_told_up_to_what_it_found`, `assemble.test.ts` (its twin); one-shots shots198p: 4 of 8 against 2 of 8 | unit |
 
 ## Lines, labels and names
 
@@ -63,6 +65,8 @@ what was saved, not only what the page shows).
 | The chat's own companions read as strangers | 46c0992 | `NamingFor_test` | unit |
 | World-lore entries went in as bare summaries: one cut at "Fennick Quill —…" ran into Brakka's untitled description, read as Fennick's (scen198) | 525d788 | `world-lore-cases.json` (`WorldLore_test`, `worldLore.test.ts`) | contract |
 | "You... you're not supposed to be in here" was aimed at its own speaker, so it read "to everyone" and the turn went on past the seat (scen198) | 7d7354d | `Reformat_test::test_the_seats_target_option_says_it_is_the_narrations_you`; one-shots decide198l/n | unit |
+| "The half-orc roars and drives a fist at her head" was credited to Brakka, and the half-orc's own blows to no one: Reformat offered bare names for people known only by sight (scen198) | a4ba07f | `Reformat_test::test_one_known_only_by_sight_is_offered_as_they_are_seen`; one-shots decide198z/aa: 4 of 30 to 21 of 30 | unit |
+| Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | this commit | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
 

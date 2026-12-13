@@ -4298,7 +4298,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         """Each group of parts' labels, a few calls out at a time on a tier other people share (contract
         reformat.decide.calls_at_once; run105, 2026-12-07: one reply's 484 calls at once held it in timeouts for two
         hours). Once one call has failed every answer is discarded, so the calls still waiting are never sent."""
-        out = asyncio.Semaphore(max(1, int(REFORMAT["decide"].get("calls_at_once", 4))))
+        out = asyncio.Semaphore(max(1, int(REFORMAT["decide"].get("calls_at_once", 2))))
         stop = asyncio.Event()
 
         async def label(group: Sequence[int]) -> dict[str, dict[str, Any] | None] | None:
