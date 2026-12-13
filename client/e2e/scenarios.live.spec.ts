@@ -1087,12 +1087,12 @@ for (const [slug, script] of scripts) {
       expect.soft(elsewhere, `${turn.step}: no one speaks or acts from somewhere the seat is not`).toEqual([]);
       // Just in time: who the turn made, what the seat now carries, and who is or isn't with the seat, all read from
       // the wiki (the operator, 2026-12-13: party splits, chaos, just-in-time characters, locations and items).
-      const made = castNow.persons.filter((one) => !knownPersons.has(one.id)).map((one) => one.name);
+      const madeNames = castNow.persons.filter((one) => !knownPersons.has(one.id)).map((one) => one.name);
       for (const one of castNow.persons) knownPersons.add(one.id);
       if (turn.made_person !== undefined) {
         const words = turn.made_person.toLowerCase().split('|');
         expect
-          .soft(made.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: ${turn.made_person} made a person (made: ${made.join(', ') || 'none'})`)
+          .soft(madeNames.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: ${turn.made_person} made a person (made: ${madeNames.join(', ') || 'none'})`)
           .toBe(true);
       }
       if (turn.made_item !== undefined && seatId !== null) {
