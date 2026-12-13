@@ -214,3 +214,31 @@ def test_the_seats_own_check_is_told_up_to_what_it_found() -> None:
 
     assert clause in told("[Roll] Fennick Quill: Investigation (easy). Rolled 21 (19 on the die) against 10: succeeds.")
     assert clause not in told("[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.")
+
+
+def test_the_seats_own_line_is_told_as_done() -> None:
+    # The operator's Missing Merchant stab, 2026-12-13, chat f24fd2f9: the seat's "Stabs the partner in the back" was
+    # saved as Quentin Ashford's character line, never a user line, so the act clause (contract prompt.$act_told) never
+    # reached the narrator and Mira grabbed his wrist. A user line still gets it; another character's line never does.
+    from zephyrex.extensions.ai_character.Contract import PROMPT
+
+    clause = str(PROMPT["act_done"]).split("{{name}}")[1].split("{{line}}")[0]
+
+    def told(role: str, speaker: str | None) -> str:
+        result = assemble_prompt(
+            characters=[CASES["characters"]["ada"]],
+            speaker_id=None,
+            persona={"id": "p-quentin", "name": "Quentin Ashford", "description": ""},
+            author_note="",
+            history=[
+                {"role": role, "channel": "ic", "speaker_character_id": speaker, "content": "Stabs the partner in the back."}
+            ],
+            context_tokens=8192,
+            max_tokens=400,
+            mode="narrate",
+        )
+        return "\n".join(str(message["content"]) for message in result.messages)
+
+    assert clause in told("character", "p-quentin")
+    assert clause in told("user", None)
+    assert clause not in told("character", str(CASES["characters"]["ada"]["id"]))

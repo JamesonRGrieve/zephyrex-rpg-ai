@@ -394,6 +394,17 @@ def named_by_id(characters: Sequence[Mapping[str, Any]], persona: Mapping[str, A
     return names
 
 
+def _own_line(turn: Mapping[str, Any], persona: Mapping[str, Any] | None) -> bool:
+    """Whether a turn is the person's own: a user line, or, in a campaign, their seat's character line (the client saves
+    a seated person's lines as the seat's, as BLL_AI_Chat.by_person reads them). The operator's Missing Merchant stab,
+    2026-12-13, chat f24fd2f9: Quentin Ashford's "Stabs the partner in the back" was saved as his seat's line, so the
+    act clause (contract prompt.$act_told) never reached the narrator, and Mira grabbed his wrist."""
+    if turn["role"] == "user":
+        return True
+    seat = str(persona.get("id") or "") if persona is not None else ""
+    return bool(seat) and turn["role"] == "character" and str(turn.get("speaker_character_id") or "") == seat
+
+
 def _read(turn: Mapping[str, Any]) -> bool:
     """Whether the model reads a turn: neither X-carded (A25) nor hidden by the person (/hide, gap 10), nor the VTT's
     bare hold ("Ysolde's Rivermen holds."), which tells the story nothing and taught the story model to write holds of
@@ -868,7 +879,7 @@ def assemble_prompt(
             if rolled_line.removeprefix("[Roll]").strip().startswith(f"{seat_name}:"):
                 told += str(PROMPT["roll_seat_check"]).replace("{{seat_name}}", seat_name)
         instructions = f"{instructions}\n\n{told}" if instructions else told
-    elif narrating and newest is not None and newest["role"] == "user" and str(newest["content"]).strip():
+    elif narrating and newest is not None and _own_line(newest, persona) and str(newest["content"]).strip():
         # The person's act is done and the narrator tells what comes of it (contract prompt.$act_told): with no roll
         # after it, the narrator refused it, asked the player, or described the room and stopped. In narrative play
         # (and with no campaign) what the line says they do worked; what it says they try or attempt is open (the

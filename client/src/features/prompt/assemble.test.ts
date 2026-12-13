@@ -96,6 +96,30 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     expect(told('[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.')).not.toContain(clause);
   });
 
+  it("tells the seat's own line as done (Prompt.py's twin)", () => {
+    // The operator's Missing Merchant stab, chat f24fd2f9: the seat's character line never got the act clause
+    // (contract prompt.$act_told), and Mira grabbed his wrist. A user line still gets it; another character's never.
+    const clause = PROMPT.act_done.split('{{name}}')[1].split('{{line}}')[0];
+    const told = (role: 'user' | 'character', speaker: string | null) =>
+      assemblePrompt({
+        characters: [CHARACTERS.ada],
+        speaker_id: CHARACTERS.ada.id,
+        persona: { id: 'p-quentin', name: 'Quentin Ashford', description: '' },
+        author_note: '',
+        history: [
+          { role, channel: 'ic', speaker_character_id: speaker, content: 'Stabs the partner in the back.' },
+        ] as PromptInput['history'],
+        context_tokens: 8192,
+        max_tokens: 400,
+        mode: 'narrate',
+      })
+        .messages.map((message) => message.content)
+        .join('\n');
+    expect(told('character', 'p-quentin')).toContain(clause);
+    expect(told('user', null)).toContain(clause);
+    expect(told('character', CHARACTERS.ada.id)).not.toContain(clause);
+  });
+
   it('estimates tokens from length, plus the per-message overhead', () => {
     expect(estimateTokens({ role: 'user', content: 'abcdefgh' })).toBe(6);
     expect(estimateTokens({ role: 'user', content: '' })).toBe(4);

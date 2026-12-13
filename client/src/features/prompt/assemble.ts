@@ -90,6 +90,8 @@ export function characterNote(character: Pick<PromptCharacter, 'extensions'>): C
 }
 
 export interface PromptPersona {
+  /** The seat's person, in a campaign: their own lines are saved as this id's character lines (Prompt.py's twin). */
+  id?: string;
   name: string;
   description: string;
   /**
@@ -508,6 +510,17 @@ export interface AssembledPrompt {
   variables?: { local: Record<string, string>; global: Record<string, string> };
   /** "Start reply with" (audit gap 3): the last message's text, which the stored reply begins with. */
   prefill?: string;
+}
+
+/**
+ * Whether a turn is the person's own: a user line, or, in a campaign, their seat's character line (Prompt.py's
+ * _own_line). The operator's Missing Merchant stab, 2026-12-13: the seat's "Stabs the partner in the back" never got
+ * the act clause, and Mira grabbed his wrist.
+ */
+export function ownLine(turn: PromptTurn, persona: PromptPersona | null): boolean {
+  if (turn.role === 'user') return true;
+  const seat = persona?.id ?? '';
+  return seat !== '' && turn.role === 'character' && turn.speaker_character_id === seat;
 }
 
 /** The person's name when no persona is chosen. */
@@ -1015,7 +1028,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
           .startsWith(`${input.persona.name.trim()}:`)
           ? PROMPT.roll_seat_check.replaceAll('{{seat_name}}', input.persona.name.trim())
           : '')
-      : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''
+      : narrating && newest !== undefined && ownLine(newest, input.persona) && newest.content.trim() !== ''
         ? (new RegExp(PROMPT.attempt_words, 'i').test(newest.content)
             ? PROMPT.act_tried
             : input.frame?.resolution_mode === 'mechanical' || input.frame?.resolution_mode === 'hybrid'

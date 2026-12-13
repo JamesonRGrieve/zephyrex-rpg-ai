@@ -503,7 +503,8 @@ export async function generationInputs(
     prompt: {
       characters: aiCharacters,
       speaker_id: speakerId,
-      persona,
+      // With the seat's id, so its own lines are read as the person's (ownLine; the Missing Merchant stab, 2026-12-13).
+      persona: persona !== null && playingId !== null ? { ...persona, id: playingId } : persona,
       author_note: chatFields.author_note,
       history,
       context_tokens: sampler.context_tokens,
