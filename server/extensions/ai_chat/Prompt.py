@@ -860,6 +860,10 @@ def assemble_prompt(
         told = (
             str(PROMPT["roll_told"]).replace("{{outcome}}", roll_outcome(rolled_line)).replace("{{roll}}", rolled_line)
         )
+        # A blow on the seat is the player's to answer (contract prompt.$roll_seat).
+        seat_name = str(persona["name"]).strip() if persona is not None and persona.get("name") else ""
+        if seat_name:
+            told += str(PROMPT["roll_seat"]).replace("{{seat_name}}", seat_name)
         instructions = f"{instructions}\n\n{told}" if instructions else told
     elif narrating and newest is not None and newest["role"] == "user" and str(newest["content"]).strip():
         # The person's act is done and the narrator tells what comes of it (contract prompt.$act_told): with no roll

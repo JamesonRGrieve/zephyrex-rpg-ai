@@ -32,11 +32,12 @@ def roll_outcome(roll: str) -> str:
         if attack["result"] == "miss":
             told = str(said["attack_miss"])
         else:
-            told = str(said["attack_hit" if attack["damage"] else "attack_hit_bare"]).replace(
-                "{{damage}}", attack["damage"] or ""
+            # How it ends: down, or still on their feet (contract prompt.roll_outcome.$standing).
+            told = (
+                str(said["attack_hit" if attack["damage"] else "attack_hit_bare"])
+                .replace("{{damage}}", attack["damage"] or "")
+                .replace("{{then}}", str(said["down" if attack["down"] else "standing"]))
             )
-            if attack["down"]:
-                told += str(said["down"])
         told = told.replace("{{actor}}", actor).replace("{{target}}", target)
     elif check is not None:
         die = check["die"]

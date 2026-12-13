@@ -1003,7 +1003,9 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
       ? PROMPT.roll_told
           .replaceAll('{{outcome}}', rollOutcome(newest.content.trim()))
-          .replaceAll('{{roll}}', newest.content.trim())
+          .replaceAll('{{roll}}', newest.content.trim()) +
+        // A blow on the seat is the player's to answer (contract prompt.$roll_seat).
+        (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '')
       : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''
         ? (new RegExp(PROMPT.attempt_words, 'i').test(newest.content)
             ? PROMPT.act_tried

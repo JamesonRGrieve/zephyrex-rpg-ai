@@ -24,8 +24,10 @@ export function rollOutcome(roll: string): string {
     const target = (attack.target ?? '').trim();
     if (attack.result === 'miss') told = said.attack_miss;
     else {
-      told = (attack.damage ? said.attack_hit : said.attack_hit_bare).replaceAll('{{damage}}', attack.damage ?? '');
-      if (attack.down) told += said.down;
+      // How it ends: down, or still on their feet (contract prompt.roll_outcome.$standing).
+      told = (attack.damage ? said.attack_hit : said.attack_hit_bare)
+        .replaceAll('{{damage}}', attack.damage ?? '')
+        .replaceAll('{{then}}', attack.down ? said.down : said.standing);
     }
     told = told.replaceAll('{{actor}}', actor).replaceAll('{{target}}', target);
   } else if (check !== undefined) {

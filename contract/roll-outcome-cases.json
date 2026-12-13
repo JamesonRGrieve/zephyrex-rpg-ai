@@ -7,6 +7,11 @@
       "outcome": "What happened: Brakka Ironmantle's attack on the half-orc dockhand misses; it touches no one. "
     },
     {
+      "name": "a hit that leaves its target up (scen198's fennick, the half-orc's mace)",
+      "roll": "the half-orc dockhand closes 20 ft. The half-orc dockhand attacks Fennick Quill (rolled 14): hit, 6 damage; 21 HP left.",
+      "outcome": "What happened: The half-orc dockhand's attack on Fennick Quill hits, for 6 damage; Fennick Quill stays on their feet. "
+    },
+    {
       "name": "a hit that drops its target",
       "roll": "Tobin Reddle attacks Brannoc Two-Fists (rolled 20): hit, 9 damage; 0 HP left; down.",
       "outcome": "What happened: Tobin Reddle's attack on Brannoc Two-Fists hits, for 9 damage. Brannoc Two-Fists goes down. "
@@ -14,7 +19,7 @@
     {
       "name": "a hit with no damage said",
       "roll": "Corin Ashvale attacks the thin dice man: hit.",
-      "outcome": "What happened: Corin Ashvale's attack on the thin dice man hits. "
+      "outcome": "What happened: Corin Ashvale's attack on the thin dice man hits; the thin dice man stays on their feet. "
     },
     {
       "name": "a failed check whose total is 1 on a die of 2 (scen198's fennick, the gold split)",
