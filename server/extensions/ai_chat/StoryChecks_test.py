@@ -333,3 +333,13 @@ def test_the_last_roll_is_what_it_came_to_never_the_outcomes_stated_before_it() 
         {"role": "system", "channel": "roll", "content": "Sister Maelis Varn holds."},
     ]
     assert round_rolls(history, "q", 4) == ["Mira: Dexterity. Rolled 8 (6 on the die) against 15: fails."]
+
+
+def test_the_speakers_hit_points_come_from_the_fight() -> None:
+    # Zephyrex VTT f2b3600: current_encounter's combatants carry hp, so the check no longer reads the speaker's combat
+    # options for them (probe198: that read was 7.7 s a call in scen198's Lantern fight).
+    from zephyrex.extensions.ai_chat.BLL_AI_StoryCheck import fight_hp  # type: ignore[import-not-found]
+
+    fight = {"combatants": [{"person_id": "p-a", "hp": 3, "hp_max": 32}, {"person_id": "p-b", "hp": 9, "hp_max": 9}]}
+    assert fight_hp(fight, "p-a") == {"hp": 3, "hp_max": 32}
+    assert fight_hp(fight, "p-c") is None and fight_hp(None, "p-a") is None and fight_hp(fight, None) is None

@@ -133,6 +133,21 @@ def sheet_facts(sheet: Any, combat: Any = None) -> dict[str, Any] | None:
     return {"hp": hp, "hp_max": top, "conditions": conditions, "gear": gear}
 
 
+def fight_hp(encounter: Any, person_id: str | None) -> dict[str, Any] | None:
+    """A combatant's hit points as the fight holds them ({hp, hp_max}), from the VTT's current_encounter; None when
+    they aren't in it."""
+    if not isinstance(encounter, dict) or not person_id:
+        return None
+    return next(
+        (
+            {"hp": one.get("hp"), "hp_max": one.get("hp_max")}
+            for one in encounter.get("combatants") or []
+            if isinstance(one, dict) and str(one.get("person_id") or "") == str(person_id)
+        ),
+        None,
+    )
+
+
 def shifted(current: str, change: str) -> str:
     """One step warmer or colder along STANCES; an unknown stance counts as neutral."""
     at = STANCES.index(current) if current in STANCES else STANCES.index("neutral")
@@ -225,7 +240,6 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         # move or spend it), and an attitude written back.
         encounter_of = loaded_ability(self.model_registry, "rpg_combat", "current_encounter")
         sheet_of = loaded_ability(self.model_registry, "rpg_dice", "character_sheet")
-        fight_options = loaded_ability(self.model_registry, "rpg_combat", "combat_options")
         tests_of = loaded_ability(self.model_registry, "rpg_dice", "test_options")
         items_of = loaded_ability(self.model_registry, "rpg_scene", "items_here")
         rest_of = loaded_ability(self.model_registry, "rpg_combat", "rest")
@@ -268,11 +282,10 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
         encounter = await ability(encounter_of, requester, wiki) if wiki else None
         in_combat = isinstance(encounter, dict) and encounter.get("status") == "running"
         sheet = await ability(sheet_of, requester, speaker_id) if speaker_id else None
-        combat = (
-            await ability(fight_options, requester, str(encounter["id"]), speaker_id)
-            if in_combat and speaker_id and isinstance(encounter, dict)
-            else None
-        )
+        # The speaker's hit points in the fight, from the fight itself (Zephyrex VTT f2b3600: current_encounter's
+        # combatants carry hp and hp_max). Their combat options, read here for those two numbers alone, doubled the
+        # VTT's slowest read on every narrated combat line (probe198, 2026-12-13: 7.7 s a call in the Lantern fight).
+        combat = fight_hp(encounter, speaker_id) if in_combat and speaker_id else None
         tests_raw = await ability(tests_of, requester, speaker_id) if in_combat and speaker_id else None
         tests = [
             {"id": str(one.get("slug")), "name": str(one.get("name"))}
