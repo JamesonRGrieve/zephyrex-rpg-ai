@@ -152,7 +152,16 @@ export function pauseQuestion(
     [DECIDE_TURN.continue]: { kind: 'continue' },
   };
   const instructions = DECIDE_TURN.continue_instructions[seat].replaceAll('{{player}}', player);
-  return { question: { type: 'choice', instructions, criteria: Object.keys(options) }, picks: options };
+  // What each option means, where it has been measured (contract decide_turn.$continue_criteria).
+  const meant: { pause: string; continue: string } | undefined = Reflect.get(DECIDE_TURN.continue_criteria, seat);
+  const criteria =
+    meant === undefined
+      ? Object.keys(options)
+      : {
+          [pause]: meant.pause.replaceAll('{{player}}', player),
+          [DECIDE_TURN.continue]: meant.continue.replaceAll('{{player}}', player),
+        };
+  return { question: { type: 'choice', instructions, criteria }, picks: options };
 }
 
 /** What the decision model's answer picks, or null when it named no option. */

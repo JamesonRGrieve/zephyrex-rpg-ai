@@ -1173,8 +1173,15 @@
     "continue": "Continue the story",
     "continue_instructions": {
       "gm": "You decide whether it is the GM's turn now or the story goes on first. Pick the pause when the story needs the GM to rule, narrate or respond: a question to the GM, a call for a roll, a scene beat. Pick continue while the characters are talking among themselves or someone would answer someone else first.",
-      "character": "You decide whether it is {{player}}'s turn now or the story goes on first. Pick the pause only when the story has just come to {{player}}: someone asked {{player}} something, the scene waits on {{player}}'s choice, or {{player}} was called on to roll. Pick continue when anyone else would speak or the GM would narrate before {{player}} acts, above all when {{player}} has just asked the others something.",
+      "character": "You decide whether it is {{player}}'s turn now or the story goes on first. Pick the pause when the story has come to {{player}}: someone asked or confronted {{player}}, the GM has just told what came of {{player}}'s last action, or the scene waits on what {{player}} does next. Pick continue when someone other than {{player}} is about to speak or act, or the GM has more to tell before {{player}} can act, above all when {{player}} has just asked the others something.",
       "none": "You decide whether it is {{player}}'s turn now or the story goes on first. Pick the pause only when the story has just come to {{player}}: someone asked {{player}} something, or the scene waits on {{player}}'s choice. Pick continue when anyone else would speak or the GM would narrate first, above all when {{player}} has just asked the others something."
+    },
+    "$continue_criteria": "What each option means, in the player's seat (scen198 fennick, 2026-12-13): with the bare two names the decision model went on 21 times in 23, past \"You're holding the strongroom key\" and the keeper speaking to Fennick, and the narrator, asked three times running with nothing new, retold its last reply. One-shots on 13 recorded calls from three chats (decide198h/j): the recorded wording paused 2 of the 8 player moments; this wording with these meanings 7 of 8, every control still going on. The miss was a line tagged \"to everyone\" with companions listed present. The GM's and no seat are not yet measured.",
+    "continue_criteria": {
+      "character": {
+        "pause": "the last line leaves the next move to {{player}}: someone spoke to or confronted {{player}}, or the GM told what came of {{player}}'s action and nothing else is under way",
+        "continue": "someone other than {{player}} is in the middle of speaking or acting or was just spoken to, or the GM has a change of scene to tell"
+      }
     },
     "pause": {
       "gm": "Pause for the GM",

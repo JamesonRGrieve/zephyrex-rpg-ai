@@ -816,8 +816,11 @@
     "player": "Quentin Ashford",
     "question": {
       "type": "choice",
-      "instructions": "You decide whether it is Quentin Ashford's turn now or the story goes on first. Pick the pause only when the story has just come to Quentin Ashford: someone asked Quentin Ashford something, the scene waits on Quentin Ashford's choice, or Quentin Ashford was called on to roll. Pick continue when anyone else would speak or the GM would narrate before Quentin Ashford acts, above all when Quentin Ashford has just asked the others something.",
-      "criteria": ["Pause for Quentin Ashford", "Continue the story"]
+      "instructions": "You decide whether it is Quentin Ashford's turn now or the story goes on first. Pick the pause when the story has come to Quentin Ashford: someone asked or confronted Quentin Ashford, the GM has just told what came of Quentin Ashford's last action, or the scene waits on what Quentin Ashford does next. Pick continue when someone other than Quentin Ashford is about to speak or act, or the GM has more to tell before Quentin Ashford can act, above all when Quentin Ashford has just asked the others something.",
+      "criteria": {
+        "Pause for Quentin Ashford": "the last line leaves the next move to Quentin Ashford: someone spoke to or confronted Quentin Ashford, or the GM told what came of Quentin Ashford's action and nothing else is under way",
+        "Continue the story": "someone other than Quentin Ashford is in the middle of speaking or acting or was just spoken to, or the GM has a change of scene to tell"
+      }
     },
     "options": {
       "Pause for Quentin Ashford": {

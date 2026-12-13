@@ -144,7 +144,17 @@ def pause_question(
         return None
     options = {pause: {"kind": "pause"}, str(DECIDE_TURN["continue"]): {"kind": "continue"}}
     instructions = str(DECIDE_TURN["continue_instructions"][seat]).replace("{{player}}", player)
-    return {"type": "choice", "instructions": instructions, "criteria": list(options)}, options
+    # What each option means, where it has been measured (contract decide_turn.$continue_criteria).
+    meant = DECIDE_TURN["continue_criteria"].get(seat)
+    criteria: list[str] | dict[str, str] = (
+        {
+            pause: str(meant["pause"]).replace("{{player}}", player),
+            str(DECIDE_TURN["continue"]): str(meant["continue"]).replace("{{player}}", player),
+        }
+        if meant
+        else list(options)
+    )
+    return {"type": "choice", "instructions": instructions, "criteria": criteria}, options
 
 
 def turn_pick(answer: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]]) -> dict[str, str] | None:
