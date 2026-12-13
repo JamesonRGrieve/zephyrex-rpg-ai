@@ -56,6 +56,17 @@ interface Turn {
   /** A place the story names that the world didn't have: after the turn it is one location of that name, and the seat
    * is there (the operator, 2026-12-13: "We need the same location creation logic as character creation"). */
   made_place?: string;
+  /** Someone the story met this turn made a person of the campaign (just in time): a person new since the last turn
+   * whose name holds one of these words ("fiddler|musician"), case aside (the operator, 2026-12-13: "tests for just in time created characters,
+   * locations and items"). Read from the wiki, never the app's own decision. */
+  made_person?: string;
+  /** Something the seat took, bought or found is theirs now: an item in the seat's wiki inventory whose name holds
+   * one of these words ("knife|dagger"). */
+  made_item?: string;
+  /** People at the seat's wiki place after the turn (a party that went together). */
+  together?: string[];
+  /** People not at the seat's wiki place after the turn (a party split: the operator, 2026-12-13). */
+  apart?: string[];
 }
 /**
  * A fork point (the operator, 2026-11-29: "2 story-rich fork points ... to provide completely different outcomes and
@@ -459,6 +470,24 @@ async function judge(
   return verdicts;
 }
 
+/** The names of what a person carries now, from the wiki (entity_inventory → item_instance → item). */
+async function carriedBy(page: Page, personId: string): Promise<string[]> {
+  const rows = (answer: unknown): Record<string, unknown>[] =>
+    (Object.values(Object(answer)).find((value) => Array.isArray(value)) as Record<string, unknown>[] | undefined) ?? [];
+  const one = (answer: unknown): Record<string, unknown> =>
+    (Object.values(Object(answer)).find((value) => value !== null && typeof value === 'object' && !Array.isArray(value)) as
+      | Record<string, unknown>
+      | undefined) ?? {};
+  const held = rows(await api<unknown>(page, 'GET', `entity_inventory?target_entity_id=${personId}&limit=200`));
+  const names: string[] = [];
+  for (const row of held) {
+    const instance = one(await api<unknown>(page, 'GET', `item_instance/${String(row.item_instance_id)}`));
+    const item = one(await api<unknown>(page, 'GET', `item/${String(instance.item_id)}`));
+    if (typeof item.name === 'string') names.push(item.name);
+  }
+  return names;
+}
+
 /** The campaign's locations called `name` (case aside), and whether the seat's person is at one of them. */
 async function placeMade(page: Page, campaignId: string, name: string, seatId: string | null) {
   const rows = await api<{ locations: { id: string; name: string }[] }>(
@@ -639,6 +668,102 @@ async function mapState(page: Page, campaignId: string) {
   return { scene: view.name ?? scene.name, art: Boolean(view.background_url), tokens: view.tokens.length, stacked };
 }
 
+/**
+ * The run's whole transcript for a reader (docs/TESTING.md, *Reading every transcript*): every saved line on every
+ * branch, in the order it was written, with its speaker, channel and parent, and every decision the models made, with
+ * the options they scored, between the lines it came between. Then the script's turns with what each expected. Written
+ * pass or fail, so a run that died mid-way is read too (the operator, 2026-12-13: "if you don't read the chat logs how
+ * do you expect to find decision model or continuity problems?").
+ */
+async function writeTranscript(
+  page: Page,
+  chatId: string,
+  out: string,
+  head: string,
+  turns: { step: string; sent: Item[]; why?: string; verdicts: Verdict[]; elsewhere?: string[] }[],
+): Promise<void> {
+  const chat = await api<{ chat: { campaign_id?: string | null } }>(page, 'GET', `chat/${chatId}`);
+  const people = chat.chat.campaign_id
+    ? await api<{ persons: { id: string; name: string }[] }>(page, 'GET', `person?campaign_id=${chat.chat.campaign_id}&limit=500`)
+    : { persons: [] };
+  const nameOf = new Map(people.persons.map((one) => [one.id, one.name]));
+  const rows = await api<{
+    chat_messages: {
+      id: string;
+      parent_id: string | null;
+      role: string;
+      speaker_character_id: string | null;
+      swipes: string[];
+      swipe_index: number | null;
+      channel: string | null;
+      created_at: string;
+    }[];
+  }>(page, 'GET', `chat_message?chat_id=${chatId}&limit=1000`);
+  const decided = await calls(page, chatId);
+  const short = (id: string | null) => (id === null ? '-' : id.slice(0, 8));
+  const entries: { at: string; text: string }[] = [
+    ...rows.chat_messages.map((row) => {
+      const who = row.speaker_character_id === null ? row.role : (nameOf.get(row.speaker_character_id) ?? row.speaker_character_id);
+      const swipe = row.swipes.length > 1 ? ` swipe ${(row.swipe_index ?? 0) + 1}/${row.swipes.length}` : '';
+      const text = row.swipes[row.swipe_index ?? 0] ?? '';
+      return {
+        at: row.created_at,
+        text: `[${row.created_at.slice(11, 19)}] LINE ${short(row.id)} ← ${short(row.parent_id)} | ${row.channel ?? '?'} | ${who}${swipe}\n${text}`,
+      };
+    }),
+    ...decided.map((call) => {
+      const answers = Object.entries(call.answers)
+        .map(([key, answer]) => {
+          if (answer === null) return `${key}: (no answer)`;
+          const scores = Object.entries(answer.scores ?? {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([option, score]) => `${option} ${score.toFixed(2)}`)
+            .join('; ');
+          return `${key}: ${answer.choice ?? answer.probability ?? '?'}${scores ? ` [${scores}]` : ''}`;
+        })
+        .join(' | ');
+      return {
+        at: call.created_at,
+        text: `[${call.created_at.slice(11, 19)}]   DECIDE ${call.purpose} (on ${short(call.message_id)}, ${call.status}): ${answers}`,
+      };
+    }),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const plan = turns.map(
+    (turn) =>
+      `- ${turn.step}: ${turn.sent.map((item) => `${item.kind}: ${item.text}`).join(' / ')}\n  why: ${turn.why ?? ''}\n  ` +
+      `decisions: ${turn.verdicts.map((one) => `${one.purpose} expected ${one.expected}, got ${one.got}${one.ok ? '' : ' ✗'}`).join('; ')}` +
+      (turn.elsewhere && turn.elsewhere.length > 0 ? `\n  elsewhere: ${turn.elsewhere.join('; ')}` : ''),
+  );
+  writeFileSync(
+    out,
+    `${head}\n\n## The turns played\n\n${plan.join('\n')}\n\n## Everything saved and decided\n\n${entries.map((one) => one.text).join('\n\n')}\n`,
+  );
+}
+
+/** The run in progress, for its transcript once the test ends, pass or fail. */
+let running: {
+  report: { chat: string; scenario: string; seat: string; turns: Parameters<typeof writeTranscript>[4] };
+  out: string;
+} | null = null;
+
+test.afterEach(async ({ page }) => {
+  const run = running;
+  running = null;
+  if (run === null || run.report.chat === '') return;
+  try {
+    await writeTranscript(
+      page,
+      run.report.chat,
+      run.out,
+      `# ${run.report.scenario}, seat ${run.report.seat}, chat ${run.report.chat}`,
+      run.report.turns,
+    );
+  } catch (error) {
+    console.log(`transcript not written: ${String(error)}`);
+  }
+});
+
 for (const [slug, script] of scripts) {
   test(`${script.scenario}: a complete run, every turn's decisions held to their expectations`, async ({
     page,
@@ -789,6 +914,7 @@ for (const [slug, script] of scripts) {
     await page.getByRole('button', { name: 'Start the campaign' }).click();
     await expect(page).toHaveURL(/\/play\/[\w-]+$/, { timeout: 15 * 60_000 });
     report.chat = page.url().split('/').pop() ?? '';
+    running = { report, out: testInfo.outputPath(`transcript-${slug}.md`) };
     await expect(page.getByRole('button', { name: `Your seat: ${asGm ? 'the GM' : script.seat}` })).toBeVisible({
       timeout: 120_000,
     });
@@ -818,6 +944,8 @@ for (const [slug, script] of scripts) {
 
     // The seat's own line of each step (the first new line of its turn), for the forks to edit.
     const seatLines = new Map<string, string>();
+    // The campaign's persons as of the last turn, to tell who a turn made (made_person).
+    const knownPersons = new Set<string>(people.persons.map((one) => one.id));
     const articleIds = () =>
       page.getByRole('article').evaluateAll((articles) => articles.map((one) => one.getAttribute('data-message-id') ?? ''));
     const playTurn = async (turn: Turn, branch: string) => {
@@ -957,6 +1085,37 @@ for (const [slug, script] of scripts) {
         }
       }
       expect.soft(elsewhere, `${turn.step}: no one speaks or acts from somewhere the seat is not`).toEqual([]);
+      // Just in time: who the turn made, what the seat now carries, and who is or isn't with the seat, all read from
+      // the wiki (the operator, 2026-12-13: party splits, chaos, just-in-time characters, locations and items).
+      const made = castNow.persons.filter((one) => !knownPersons.has(one.id)).map((one) => one.name);
+      for (const one of castNow.persons) knownPersons.add(one.id);
+      if (turn.made_person !== undefined) {
+        const words = turn.made_person.toLowerCase().split('|');
+        expect
+          .soft(made.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: ${turn.made_person} made a person (made: ${made.join(', ') || 'none'})`)
+          .toBe(true);
+      }
+      if (turn.made_item !== undefined && seatId !== null) {
+        const carried = await carriedBy(page, seatId);
+        const words = turn.made_item.toLowerCase().split('|');
+        expect
+          .soft(carried.some((name) => words.some((word) => name.toLowerCase().includes(word))), `${turn.step}: the seat carries ${turn.made_item} (carries: ${carried.join(', ') || 'nothing'})`)
+          .toBe(true);
+      }
+      if ((turn.together !== undefined || turn.apart !== undefined) && seatId !== null) {
+        const placeOf = async (id: string) =>
+          (await api<{ person: { location_id?: string | null } }>(page, 'GET', `person/${id}`)).person.location_id ?? null;
+        const seatAt = await placeOf(seatId);
+        const idOf = (name: string) => castNow.persons.find((one) => one.name === name)?.id;
+        for (const name of turn.together ?? []) {
+          const id = idOf(name);
+          expect.soft(id !== undefined && (await placeOf(id)) === seatAt, `${turn.step}: ${name} is with the seat`).toBe(true);
+        }
+        for (const name of turn.apart ?? []) {
+          const id = idOf(name);
+          expect.soft(id !== undefined && (await placeOf(id)) !== seatAt, `${turn.step}: ${name} is not with the seat`).toBe(true);
+        }
+      }
       report.turns.push({
         step: branch === '' ? turn.step : `${branch}: ${turn.step}`,
         sent: turn.items,

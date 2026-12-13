@@ -1,0 +1,199 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Wren Tallow",
+  "start": {
+    "make": "described",
+    "name": "Wren Tallow",
+    "concept": "A nervous halfling cartographer who maps every room she enters and pockets anything shiny."
+  },
+  "turns": [
+    {
+      "step": "introduce-herself",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs onto a stool at the party's table and unrolls a half-finished map of the Leaning Lantern."
+        },
+        {
+          "kind": "Say",
+          "text": "Wren Tallow, maps and surveys. You lot look like you're about to go somewhere interesting."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "A custom character (the builder filled from who she is) joins the party at the Lantern.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "wander-off-to-map",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "slips away from the table without a word and wanders down the street, sketching every doorway, until she reaches the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "Wandering off alone mid-scene: she is at the Customs House, the party isn't.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "pocket-a-seal",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pockets the brass customs seal lying on the clerk's windowsill."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "stay"
+      },
+      "why": "Something shiny, taken: hers in the wiki.",
+      "made_item": "seal"
+    },
+    {
+      "step": "gm-the-watch-finds-her",
+      "seat": "GM",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "A watchman rounds the corner and sees a halfling with a map at the Customs House window."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM's seat narrates her half of the story."
+    },
+    {
+      "step": "brakka-notices",
+      "seat": "Brakka Ironmantle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "looks round the table and realises the halfling with the maps is gone."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "A pregen seat at the Lantern: Wren is not here and never speaks here.",
+      "apart": [
+        "Wren Tallow"
+      ]
+    },
+    {
+      "step": "wren-runs",
+      "seat": "Wren Tallow",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stuffs the map in her shirt and runs from the watchman back toward the Leaning Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "Back in the custom seat: running back to the party.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    }
+  ],
+  "forks": [
+    {
+      "name": "wren-hides-from-the-watch",
+      "at": "gm-the-watch-finds-her",
+      "line": "Wren Tallow squeezes into the gap under the Customs House steps and holds her breath.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Stealth",
+        "map_step": "stay"
+      },
+      "why": "The custom seat answers the GM's watchman by hiding: Stealth, at the Customs House, alone.",
+      "turns": [
+        {
+          "step": "wren-sketches-the-watch",
+          "seat": "Wren Tallow",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "sketches the watchman's boots from under the steps."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "needs_roll": "none",
+            "map_step": "stay"
+          },
+          "why": "Still alone; no party member speaks here.",
+          "apart": [
+            "Brakka Ironmantle",
+            "Sister Maelis Varn",
+            "Corin Ashvale"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wren-sells-the-seal",
+      "at": "pocket-a-seal",
+      "line": "Wren Tallow walks to a fence's stall in the Rope Market and tries to sell the customs seal.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none"
+      },
+      "made_place": "Rope Market",
+      "why": "A market the world doesn't have yet: made, she is there, and whoever runs the stall becomes a person.",
+      "turns": [
+        {
+          "step": "haggle-the-seal",
+          "seat": "Wren Tallow",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "Genuine customs brass. Twenty silver and I never saw you."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "map_step": "stay"
+          },
+          "why": "The fence is made a person.",
+          "made_person": "fence|stallholder|trader|merchant"
+        }
+      ]
+    }
+  ]
+}

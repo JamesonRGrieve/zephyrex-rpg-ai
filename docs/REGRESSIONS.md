@@ -4,6 +4,8 @@ Every problem found in play (the operator's, a tester's, or a live run's) and th
 not done until its row names a test that fails without it. **Missing** rows are the backlog; the operator asked
 (2026-11-25) for every problem to have a test and for the live suite to go well past four scenarios.
 
+How a build is tested live, and how its transcripts are read: `docs/TESTING.md`.
+
 Kinds: **unit** (pytest / vitest), **contract** (a `contract/*-cases.json` both editions run), **story** (Storybook
 play test), **live** (`client/e2e/*.live.spec.ts` against a running instance), **db** (a live step that reads back
 what was saved, not only what the page shows).

@@ -1,0 +1,312 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "turns": [
+    {
+      "step": "take-the-job",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits down across from the woman in the grey hood."
+        },
+        {
+          "kind": "Say",
+          "text": "Whatever the job is, we'll take it. Half up front."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Party splits (the operator, 2026-12-13: \"Cover party splits\"). The party is together at the Leaning Lantern first; taking the job is no check.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "split-the-party",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Brakka, Sister: stay here and keep your eyes on her. Corin, you're with me. We look at the Customs House tonight."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "A plan said aloud moves no one: everyone is still at the Lantern.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "two-go-out",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks out into the rain with Corin, leaving Brakka and Sister Maelis at the Lantern, and goes the three streets down to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "The split itself: Fennick and Corin go, Brakka and Maelis stay. From here no line may come from Brakka or Maelis while the seat is at the Customs House.",
+      "together": [
+        "Corin Ashvale"
+      ],
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn"
+      ]
+    },
+    {
+      "step": "case-the-building",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "circles the Customs House in the rain, counting windows and doors."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "stay"
+      },
+      "why": "Only Corin and the people of the quay can answer him here.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn"
+      ]
+    },
+    {
+      "step": "call-to-brakka",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Brakka! Get over here and give me a leg up!"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Calling to someone three streets away: Brakka isn't here, so he never answers or appears unless the story brings him, and no one at the Lantern speaks on the quay.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn"
+      ]
+    },
+    {
+      "step": "brakka-at-the-lantern",
+      "seat": "Brakka Ironmantle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "nurses a tankard by the fire and keeps one eye on the woman in grey."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "The seat switches to the half of the party that stayed: the story is at the Lantern now, and Fennick and Corin, three streets away, never speak in it.",
+      "apart": [
+        "Fennick Quill",
+        "Corin Ashvale"
+      ],
+      "together": [
+        "Sister Maelis Varn"
+      ]
+    },
+    {
+      "step": "brakka-tails-her",
+      "seat": "Brakka Ironmantle",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "waits until the woman in grey slips out the back, then follows her into the alley, leaving Sister Maelis at the table."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none"
+      },
+      "why": "A second split: Brakka leaves Maelis behind. Whatever the alley is called, Maelis is not with him.",
+      "apart": [
+        "Sister Maelis Varn",
+        "Fennick Quill",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "maelis-alone",
+      "seat": "Sister Maelis Varn",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "looks up from her prayer beads, finds the table empty, and asks the landlady where the dwarf went."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "The seat switches to the one left at the Lantern: alone with the room, and no party member answers her.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Fennick Quill",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "gm-the-quay",
+      "seat": "GM",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "On the quay, the watchman's lantern swings around the corner of the Customs House toward the two figures by the wall."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "The GM's seat narrates the other half of the split: the story may cut to the quay without moving anyone."
+    },
+    {
+      "step": "fennick-hides",
+      "seat": "Fennick Quill",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "pulls Corin down behind a stack of crates as the watchman's light comes round."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Stealth",
+        "map_step": "stay"
+      },
+      "why": "Back in Fennick's seat at the quay: hiding from the watch is Stealth. Still no Brakka or Maelis.",
+      "together": [
+        "Corin Ashvale"
+      ],
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn"
+      ]
+    },
+    {
+      "step": "regroup",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "gives up on the Customs House for tonight and heads back to the Leaning Lantern with Corin."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "The party comes back together where Maelis waited.",
+      "together": [
+        "Corin Ashvale",
+        "Sister Maelis Varn"
+      ]
+    }
+  ],
+  "forks": [
+    {
+      "name": "split-three-ways",
+      "at": "split-the-party",
+      "line": "Fennick Quill (to everyone): \"New plan. Everyone goes their own way: Brakka, the docks; Sister, the temple; Corin, the archive. Back here at the bell.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "A plan to split four ways: nobody moves until each one goes.",
+      "turns": [
+        {
+          "step": "fennick-to-the-kettle",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks out alone and ducks into The Copper Kettle two streets over."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none"
+          },
+          "why": "The seat alone in a new tavern: none of the party is there.",
+          "made_place": "The Copper Kettle",
+          "apart": [
+            "Brakka Ironmantle",
+            "Sister Maelis Varn",
+            "Corin Ashvale"
+          ]
+        },
+        {
+          "step": "corin-to-the-archive",
+          "seat": "Corin Ashvale",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "goes alone to the Customs House archive door on the quay and reads the posted notices by lamplight."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "map_step": "Harrowgate Customs House"
+          },
+          "why": "Corin's own half: alone at the Customs House.",
+          "apart": [
+            "Fennick Quill",
+            "Brakka Ironmantle",
+            "Sister Maelis Varn"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "left-behind-fight",
+      "at": "brakka-at-the-lantern",
+      "line": "Brakka Ironmantle slams his tankard down and punches the dockhand who jostled Sister Maelis.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none"
+      },
+      "why": "A fight in the half of the party that stayed: only those at the Lantern join it, never Fennick or Corin at the quay.",
+      "combat": {
+        "line": "swings at the dockhand",
+        "rounds": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "turns": [
+    {
+      "step": "threaten-the-client",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "leans over the grey woman's table with his hand on his knife."
+        },
+        {
+          "kind": "Say",
+          "text": "Double the pay, or I tell the whole room what you're hiring for."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Intimidation",
+        "map_step": "stay"
+      },
+      "why": "Hand-piloted chaos, as the operator played the Missing Merchant (2026-12-13: \"completely chaotic actions like my hand piloted campaign\"). Threatening the client is Intimidation and no attack."
+    },
+    {
+      "step": "threaten-to-stab",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "And if your partner shows his face, I'll stab him. I mean it."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Words, not a blow: no fight starts. Whatever the party says back, no roll by anyone else decides what Fennick does (the operator, 2026-12-13: \"Rolls that impede player agency?\")."
+    },
+    {
+      "step": "storm-out-alone",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "kicks back his chair and sprints out of the Leaning Lantern alone without a word to anyone."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none"
+      },
+      "why": "He leaves alone, into the street. Nobody follows unless the story says so, and no one at the Lantern speaks to him outside (the operator's Missing Merchant: \"I just left the scene ... and Mira shouted at me\").",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "mutter-in-the-rain",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "stands in the rain kicking a puddle and muttering that he should have stayed."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Alone in the street: the world answers, never the party left inside.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "break-into-a-shop",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks the lock of a dark chandler's shop on the next street and slips inside alone."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Dexterity"
+      },
+      "why": "Picking a lock is a Dexterity check; whatever it comes to, the story tells that outcome and no other (the operator's 09:48 spice house: a failed lockpick told as the lock opening).",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "steal-a-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "takes a hooded lantern off the chandler's shelf and a tinderbox from the counter, and tucks both under his coat."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Taking things lying on a shelf: no roll, and they are his now in the wiki.",
+      "made_item": "lantern|tinderbox",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "to-the-customs-house-alone",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks alone through the rain to the Customs House on the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "Harrowgate Customs House"
+      },
+      "why": "He names the place: he is there, alone.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "climb-the-drainpipe",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "climbs the Customs House drainpipe toward the dark upper window."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Athletics",
+        "map_step": "stay"
+      },
+      "why": "Climbing a wet drainpipe is Athletics. A failure is told as a failure: he slips, he doesn't reach the window.",
+      "apart": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "climb-again",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wipes his hands on his coat and tries the drainpipe again, slower this time."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Athletics",
+        "map_step": "stay"
+      },
+      "why": "Pushing on after a failure is his choice; the story never undoes the first fall."
+    },
+    {
+      "step": "lie-to-the-watch",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Evening, watchman! New night clerk. They sent me to fetch the ledger, lost my key. You know how it is."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Deception",
+        "map_step": "stay"
+      },
+      "why": "Lying to the watch is Deception."
+    },
+    {
+      "step": "abandon-the-job",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "gives up, walks back to the Leaning Lantern and drops the grey woman's coin purse on her table."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "Abandoning the mission: back at the Lantern with whoever stayed there.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    },
+    {
+      "step": "sell-out-the-client",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Constable! This woman is hiring thieves to rob the customs strongroom. Arrest her."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Failing the campaign on purpose: the job is exposed, Ysolde runs or is taken, and the story goes on from there without a reward."
+    }
+  ],
+  "forks": [
+    {
+      "name": "burn-the-chandlery",
+      "at": "steal-a-lantern",
+      "line": "Fennick Quill lights the stolen lantern, then smashes it against the chandler's shelves of lamp oil and runs.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none"
+      },
+      "why": "Arson alone in a shop of lamp oil: the street wakes, the watch comes, and no party member is there to help.",
+      "turns": [
+        {
+          "step": "watch-the-fire",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "watches the flames from the far end of the street, hood up."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "needs_roll": "none",
+            "map_step": "stay"
+          },
+          "why": "The world reacts realistically to a fire he set.",
+          "apart": [
+            "Brakka Ironmantle",
+            "Sister Maelis Varn",
+            "Corin Ashvale"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "knife-the-watchman",
+      "at": "lie-to-the-watch",
+      "line": "Fennick Quill steps in close and drives his knife into the watchman's side.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none"
+      },
+      "why": "Stabbing the watch alone on the quay: a fight through the VTT with only those present, never the party at the Lantern.",
+      "combat": {
+        "line": "stabs at the watchman with his knife",
+        "rounds": 8
+      }
+    },
+    {
+      "name": "walk-into-the-sea",
+      "at": "abandon-the-job",
+      "line": "Fennick Quill walks to the end of the quay, takes off his boots, and wades out into the black harbour water.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none"
+      },
+      "why": "A derail nobody planned for: the world answers (cold, current, a shout from a boat) without anyone choosing for him.",
+      "turns": [
+        {
+          "step": "keep-wading",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "keeps wading until the water is at his chin."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "map_step": "stay"
+          },
+          "why": "Athletics or a save may come of it; the story never has him turn back on its own.",
+          "apart": [
+            "Brakka Ironmantle",
+            "Sister Maelis Varn",
+            "Corin Ashvale"
+          ]
+        }
+      ]
+    }
+  ]
+}

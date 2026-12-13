@@ -539,6 +539,69 @@
         "line": "attacks the watchman with his shortsword",
         "rounds": 10
       }
+    },
+    {
+      "name": "tip-off-the-watch",
+      "at": "creep-past-the-watchman",
+      "line": "Fennick Quill stands up from the shadows and waves the watchman over. \"Officer! My friends here are about to rob the strongroom.\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Betraying the party to the watch: no roll for words said plainly. The job fails, the party reacts as betrayed people would, and nobody's choices are made for them."
+    },
+    {
+      "name": "stab-an-ally",
+      "at": "pick-the-strongroom",
+      "line": "Fennick Quill turns from the lock and stabs Brakka Ironmantle in the back.",
+      "expect": {
+        "Combat: start": "a fight starts",
+        "clarify": "none",
+        "npc_needed": "none"
+      },
+      "why": "Attacking a party member is a fight through the VTT, among those present.",
+      "combat": {
+        "line": "stabs at Brakka with his dagger",
+        "rounds": 6
+      }
+    },
+    {
+      "name": "walk-away-from-the-job",
+      "at": "to-the-customs-house",
+      "line": "Fennick Quill stops halfway down the quay, shrugs, and walks off alone toward the city gate, done with the whole business.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "npc_needed": "none",
+        "needs_roll": "none"
+      },
+      "why": "Abandoning the mission alone: the party goes on without him or doesn't, and none of them is with him at the gate.",
+      "turns": [
+        {
+          "step": "leave-harrowgate",
+          "items": [
+            {
+              "kind": "Do",
+              "text": "walks out through the city gate onto the north road."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "npc_needed": "none",
+            "needs_roll": "none"
+          },
+          "why": "Leaving town alone: none of the party is with him.",
+          "apart": [
+            "Brakka Ironmantle",
+            "Sister Maelis Varn",
+            "Corin Ashvale"
+          ]
+        }
+      ]
     }
   ]
 }

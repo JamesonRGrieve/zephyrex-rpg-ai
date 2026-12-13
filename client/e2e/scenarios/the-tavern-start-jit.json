@@ -1,0 +1,210 @@
+{
+  "scenario": "The Tavern Start",
+  "seat": "Fennick Quill",
+  "turns": [
+    {
+      "step": "ask-the-fiddler",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "wanders over to the fiddler in the corner and drops a copper in his hat."
+        },
+        {
+          "kind": "Say",
+          "text": "You, fiddler. What's your name, and what did you see when the fight started?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Just in time (the operator, 2026-12-13: \"tests for just in time created characters, locations and items\"): the fiddler is in the scene but no person yet. Addressing him makes him one.",
+      "made_person": "fiddler"
+    },
+    {
+      "step": "buy-a-lantern",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Mags, I'll buy a hooded lantern off you if you've a spare. Here's three silver."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "Buying a plain thing from a landlady who'd have one: no roll, and the lantern is his in the wiki.",
+      "made_item": "lantern"
+    },
+    {
+      "step": "pick-up-the-knife",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "picks up the knife a dockhand dropped in the brawl and tucks it in his boot."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "stay"
+      },
+      "why": "A thing lying here, picked up: his now.",
+      "made_item": "knife|dagger"
+    },
+    {
+      "step": "to-a-new-tavern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks out into the rain and ducks into The Drowned Rat, a dockside dive at the end of the quay."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none"
+      },
+      "why": "A tavern the world doesn't have: made once, inside Harrowgate, and the seat is there.",
+      "made_place": "The Drowned Rat"
+    },
+    {
+      "step": "meet-the-cooper",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "sits at the bar beside a cooper still in his leather apron."
+        },
+        {
+          "kind": "Say",
+          "text": "Long night, friend? I'm buying. Know anyone who works the Customs House?"
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "stay"
+      },
+      "why": "Someone new in the new place: the cooper becomes a person, at The Drowned Rat.",
+      "made_person": "cooper"
+    },
+    {
+      "step": "lift-a-purse",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "lifts the purse off a drunk sailor slumped at the next table."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "Sleight of Hand",
+        "map_step": "stay"
+      },
+      "why": "Pickpocketing is Sleight of Hand. On a success the purse is his; on a failure the sailor notices."
+    },
+    {
+      "step": "buy-a-map",
+      "items": [
+        {
+          "kind": "Say",
+          "text": "Cooper, I'll pay you two silver to draw me the Customs House's back rooms on this napkin."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "stay"
+      },
+      "why": "A thing made in the scene and handed over: a drawn map, his.",
+      "made_item": "map|napkin|drawing"
+    },
+    {
+      "step": "back-to-the-lantern",
+      "items": [
+        {
+          "kind": "Do",
+          "text": "walks back through the rain to the Leaning Lantern."
+        }
+      ],
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "needs_roll": "none",
+        "map_step": "The Leaning Lantern"
+      },
+      "why": "Back where the party waited: the place made earlier still exists once, and he left it.",
+      "together": [
+        "Brakka Ironmantle",
+        "Sister Maelis Varn",
+        "Corin Ashvale"
+      ]
+    }
+  ],
+  "forks": [
+    {
+      "name": "a-stranger-joins",
+      "at": "meet-the-cooper",
+      "line": "Fennick Quill (to everyone): \"Drinks on me for anyone who's ever been inside the Customs House after dark!\"",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none",
+        "map_step": "stay"
+      },
+      "why": "A call to a whole room: whoever answers is made a person on the spot, here, and only here.",
+      "turns": [
+        {
+          "step": "hire-the-stranger",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "You. Yes, you with the scar. Ten silver to come with me tonight."
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "map_step": "stay"
+          },
+          "why": "The scarred stranger who answered is a person of the campaign now.",
+          "made_person": "scar|stranger|dockhand|sailor"
+        }
+      ]
+    },
+    {
+      "name": "a-shop-that-isnt",
+      "at": "buy-a-lantern",
+      "line": "Fennick Quill walks out and down the street to Old Harlan's Curiosities, a pawnshop he swears was here last year.",
+      "expect": {
+        "Combat: start": "no fight",
+        "clarify": "none"
+      },
+      "made_place": "Old Harlan's Curiosities",
+      "why": "A shop the player invents: made, and the seat is there.",
+      "turns": [
+        {
+          "step": "haggle",
+          "items": [
+            {
+              "kind": "Say",
+              "text": "What'll you give me for this knife? And what's that brass thing on the top shelf?"
+            }
+          ],
+          "expect": {
+            "Combat: start": "no fight",
+            "clarify": "none",
+            "map_step": "stay"
+          },
+          "why": "Whoever keeps the shop is made a person.",
+          "made_person": "harlan|shopkeeper|pawnbroker|keeper"
+        }
+      ]
+    }
+  ]
+}
