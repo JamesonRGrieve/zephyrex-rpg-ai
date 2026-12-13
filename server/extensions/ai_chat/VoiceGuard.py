@@ -485,7 +485,8 @@ _ROLL_LABEL_ALONE = (
 _ROUND = r"(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\."
 _ROLL_ECHO = re.compile(
     # A roll line read back marked as the table's (contract prompt.$roll_mark) may come back with its mark.
-    rf"\s*(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}|{_ATTACK_STAKES}|{_ROUND})"
+    rf"\s*(?:\[Roll\]\s*)?(?:{_ROLL_LABEL}\s*{_ROLL_RESULT}|{_ROLL_LABEL_ALONE}|{_ROLL_RESULT}|{_STAKES}"
+    rf"|{_ATTACK_STAKES}|{_ROUND})"
     rf"(?: As stated: [^\n]*)?\s*"
 )
 
