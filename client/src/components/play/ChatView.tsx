@@ -334,6 +334,8 @@ export function messageViews(
 
 /** At most this many decided turns follow one line before the table waits for the person. */
 const DECIDE_ROUND_LIMIT = 4;
+/** Turns in a row whose reply was not kept before a decided round ends (the operator, 2026-12-13). */
+const DROPPED_TURNS_LIMIT = 2;
 /** How many times the decision model is asked before the round falls back to the narrator. */
 const DECIDE_TRIES = 3;
 /** The play screen's views, as the app bar's tabs; a later view is one more entry. */
@@ -2663,6 +2665,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         if (fought !== undefined && fought.id !== parent.id) return;
       }
       let undecided = false;
+      // Turns in a row whose reply was not kept (the model rolled dice itself, retold the story, or wrote nothing).
+      let dropped = 0;
       for (let step = 0; step < DECIDE_ROUND_LIMIT; step += 1) {
         if (superseded()) return;
         // The decision model gets three tries when it chokes (the operator, 2026-11-22).
@@ -2706,7 +2710,17 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           usable && next.character_id !== null
             ? await replyAfter(parent.id, current, next.character_id)
             : await narrateAfter(parent.id);
-        if (saved === null) return;
+        // A turn whose reply was not kept is picked again, never the end of the round (the operator's Missing Merchant,
+        // 2026-12-13: "Mira started typing then stopped and now it's one response again": the GM's interjection was
+        // only an invented roll, dropped, and the round ended after one reply). A stop ends it; two drops running end
+        // it too, said by each drop's own notice.
+        if (saved === null) {
+          if (superseded()) return;
+          dropped += 1;
+          if (dropped >= DROPPED_TURNS_LIMIT) return;
+          continue;
+        }
+        dropped = 0;
         parent = saved;
         current = [...current, saved];
         if (!(await rollAfter(saved))) return;
