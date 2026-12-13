@@ -16,7 +16,7 @@ import {
 } from './turnDecision';
 
 describe('the turn decision cases both twins run', () => {
-  it('asks first only whether it is the player\'s turn or the story goes on (the operator, 2026-12-13)', () => {
+  it("asks first only whether it is the player's turn or the story goes on (the operator, 2026-12-13)", () => {
     const one = cases.pause_round_case;
     const picks = one.picks as Record<string, TurnPick>;
     expect(pauseQuestion(picks, one.seat as TurnSeat, one.player)).toEqual({ question: one.question, picks: one.options });

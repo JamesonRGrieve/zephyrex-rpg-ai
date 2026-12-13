@@ -47,21 +47,14 @@
           "name": "Ada"
         }
       ],
-      "muted": [
-        "c"
-      ],
+      "muted": ["c"],
       "seated": "b",
       "seat": "character",
       "player": "Bram",
       "question": {
         "type": "choice",
         "instructions": "You choose who speaks next in a roleplay where the player plays Bram. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Bram is addressed, it's Bram's moment to act, or a choice is Bram's to make. Never let another character answer or act for Bram.",
-        "criteria": [
-          "Ada",
-          "Ada (2)",
-          "The GM interjects",
-          "Pause for Bram"
-        ]
+        "criteria": ["Ada", "Ada (2)", "The GM interjects", "Pause for Bram"]
       },
       "picks": {
         "Ada": {
@@ -99,11 +92,7 @@
       "question": {
         "type": "choice",
         "instructions": "You choose who speaks next in a roleplay where the player is the GM. Pick a character whose voice the scene needs now. Pick the pause when the story needs the GM to rule, narrate or respond: a question to the GM, a call for a roll, a scene beat. Don't pause while the party is only bantering.",
-        "criteria": [
-          "Ada",
-          "Bram",
-          "Pause for the GM"
-        ]
+        "criteria": ["Ada", "Bram", "Pause for the GM"]
       },
       "picks": {
         "Ada": {
@@ -134,11 +123,7 @@
       "question": {
         "type": "choice",
         "instructions": "You choose who speaks next in a roleplay with Sam. Pick a character whose voice the scene needs now, or the pause when it's Sam's turn to speak or act.",
-        "criteria": [
-          "Ada",
-          "The GM interjects",
-          "Pause for Sam"
-        ]
+        "criteria": ["Ada", "The GM interjects", "Pause for Sam"]
       },
       "picks": {
         "Ada": {
@@ -177,19 +162,12 @@
       "seated": null,
       "seat": "character",
       "player": "Calloway",
-      "reachable": [
-        "var",
-        "ilsa"
-      ],
+      "reachable": ["var", "ilsa"],
       "after_person": true,
       "question": {
         "type": "choice",
         "instructions": "You choose who speaks next in a roleplay where the player plays Calloway. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Calloway is addressed, it's Calloway's moment to act, or a choice is Calloway's to make. Never let another character answer or act for Calloway. Only the characters listed as present can speak; nobody else is in the scene.",
-        "criteria": [
-          "Vardane",
-          "Ilsa Marrow",
-          "The GM interjects"
-        ]
+        "criteria": ["Vardane", "Ilsa Marrow", "The GM interjects"]
       },
       "picks": {
         "Vardane": {
@@ -229,19 +207,12 @@
       "seated": null,
       "seat": "character",
       "player": "Calloway",
-      "reachable": [
-        "var",
-        "ilsa"
-      ],
+      "reachable": ["var", "ilsa"],
       "after_person": true,
       "question": {
         "type": "choice",
         "instructions": "You choose who speaks next in a roleplay where the player plays Calloway. Pick a character whose voice the scene needs now, or the GM when the scene needs narration or a consequence. Pick the pause when Calloway is addressed, it's Calloway's moment to act, or a choice is Calloway's to make. Never let another character answer or act for Calloway. Only the characters listed as present or on vox can speak; nobody else is in the scene.",
-        "criteria": [
-          "Vardane",
-          "Ilsa Marrow",
-          "The GM interjects"
-        ]
+        "criteria": ["Vardane", "Ilsa Marrow", "The GM interjects"]
       },
       "picks": {
         "Vardane": {
@@ -403,10 +374,7 @@
         }
       ],
       "presence": {
-        "tokens": [
-          "var",
-          "kord"
-        ],
+        "tokens": ["var", "kord"],
         "scene_location": "bridge",
         "location_parents": {},
         "person_locations": {
@@ -415,10 +383,7 @@
         "recent": [],
         "vox": []
       },
-      "present": [
-        "var",
-        "kord"
-      ],
+      "present": ["var", "kord"],
       "vox": []
     },
     {
@@ -461,9 +426,7 @@
         ],
         "vox": []
       },
-      "present": [
-        "var"
-      ],
+      "present": ["var"],
       "vox": []
     },
     {
@@ -503,10 +466,7 @@
         ],
         "vox": []
       },
-      "present": [
-        "kord",
-        "ilsa"
-      ],
+      "present": ["kord", "ilsa"],
       "vox": []
     },
     {
@@ -540,15 +500,9 @@
             "text": "Vardane, are you hearing this?"
           }
         ],
-        "vox": [
-          "var",
-          "hal"
-        ]
+        "vox": ["var", "hal"]
       },
-      "present": [
-        "var",
-        "kord"
-      ],
+      "present": ["var", "kord"],
       "vox": []
     },
     {
@@ -587,18 +541,10 @@
             "text": "Opening the vox to the bridge."
           }
         ],
-        "vox": [
-          "hal",
-          "var"
-        ]
+        "vox": ["hal", "var"]
       },
-      "present": [
-        "kord"
-      ],
-      "vox": [
-        "hal",
-        "var"
-      ]
+      "present": ["kord"],
+      "vox": ["hal", "var"]
     },
     {
       "name": "away on vox but not called: not reached",
@@ -634,13 +580,9 @@
             "text": "I check the pipes."
           }
         ],
-        "vox": [
-          "hal"
-        ]
+        "vox": ["hal"]
       },
-      "present": [
-        "kord"
-      ],
+      "present": ["kord"],
       "vox": []
     },
     {
@@ -669,16 +611,10 @@
             "text": "Vardane, are you hearing this?"
           }
         ],
-        "vox": [
-          "var"
-        ]
+        "vox": ["var"]
       },
-      "present": [
-        "kord"
-      ],
-      "vox": [
-        "var"
-      ]
+      "present": ["kord"],
+      "vox": ["var"]
     },
     {
       "name": "a fresh campaign, no tokens or places (live chat a2807c9b): the party is present, and whoever the line names",
@@ -708,16 +644,9 @@
           }
         ],
         "vox": [],
-        "party": [
-          "brenna",
-          "tam"
-        ]
+        "party": ["brenna", "tam"]
       },
-      "present": [
-        "brenna",
-        "tam",
-        "hesk"
-      ],
+      "present": ["brenna", "tam", "hesk"],
       "vox": []
     },
     {
@@ -737,22 +666,15 @@
         }
       ],
       "presence": {
-        "tokens": [
-          "tam"
-        ],
+        "tokens": ["tam"],
         "scene_location": null,
         "location_parents": {},
         "person_locations": {},
         "recent": [],
         "vox": [],
-        "party": [
-          "brenna",
-          "tam"
-        ]
+        "party": ["brenna", "tam"]
       },
-      "present": [
-        "tam"
-      ],
+      "present": ["tam"],
       "vox": []
     },
     {
@@ -780,14 +702,9 @@
         },
         "recent": [],
         "vox": [],
-        "party": [
-          "brenna",
-          "tam"
-        ]
+        "party": ["brenna", "tam"]
       },
-      "present": [
-        "tam"
-      ],
+      "present": ["tam"],
       "vox": []
     },
     {
@@ -807,10 +724,7 @@
         }
       ],
       "presence": {
-        "tokens": [
-          "garrow",
-          "grey"
-        ],
+        "tokens": ["garrow", "grey"],
         "scene_location": null,
         "location_parents": {},
         "person_locations": {},
@@ -826,11 +740,7 @@
         ],
         "vox": []
       },
-      "present": [
-        "hester",
-        "grey",
-        "garrow"
-      ],
+      "present": ["hester", "grey", "garrow"],
       "vox": []
     }
   ],
@@ -843,12 +753,8 @@
     ],
     "scene": {
       "place": "Bay Two",
-      "present": [
-        "Kord"
-      ],
-      "vox": [
-        "Vardane"
-      ]
+      "present": ["Kord"],
+      "vox": ["Vardane"]
     },
     "state": "Scene: Bay Two\nPresent: Kord\nOn vox: Vardane\n\nCalloway: *yawn*"
   },
@@ -911,10 +817,7 @@
     "question": {
       "type": "choice",
       "instructions": "You decide whether it is Quentin Ashford's turn now or the story goes on first. Pick the pause only when the story has just come to Quentin Ashford: someone asked Quentin Ashford something, the scene waits on Quentin Ashford's choice, or Quentin Ashford was called on to roll. Pick continue when anyone else would speak or the GM would narrate before Quentin Ashford acts, above all when Quentin Ashford has just asked the others something.",
-      "criteria": [
-        "Pause for Quentin Ashford",
-        "Continue the story"
-      ]
+      "criteria": ["Pause for Quentin Ashford", "Continue the story"]
     },
     "options": {
       "Pause for Quentin Ashford": {

@@ -1365,7 +1365,10 @@ export async function nextTurn(nextRequest: NextRequest): Promise<Response> {
     if (first !== null) {
       const paused = await askDecider(deciding, state, { next: first.question }, nextRequest.signal);
       const said = paused?.next;
-      const went = said !== null && said !== undefined && 'choice' in said && said.choice in first.picks ? first.picks[said.choice] : undefined;
+      const went =
+        said !== null && said !== undefined && 'choice' in said && said.choice in first.picks
+          ? first.picks[said.choice]
+          : undefined;
       if (went === undefined) return undecided;
       if (went.kind === 'pause') return Response.json({ next_turn: { decided: true, kind: 'pause', character_id: null } });
       offered = Object.fromEntries(Object.entries(picks).filter(([, pick]) => pick.kind !== 'pause'));

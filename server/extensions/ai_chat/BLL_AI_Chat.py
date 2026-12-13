@@ -4969,7 +4969,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # off his feet was read as talking). A roll either reading finds is made.
             lines = [line for line in str(acted["content"]).split("\n") if line.strip()]
             done = [line for line in lines if not is_speech(line)]
-            if done and len(done) < len(lines) and (roll_pick(answers, picks, options, mode) or {}).get("kind") == "none":
+            if (
+                done
+                and len(done) < len(lines)
+                and (roll_pick(answers, picks, options, mode) or {}).get("kind") == "none"
+            ):
                 deeds = turn_state([{"name": actor, "text": "\n".join(done)}])
                 again = await self._decide("needs_roll", asked, deeds, {"gate": questions["gate"]})
                 if (again or {}).get("gate") and roll_pick(again, picks, options, mode) is None:
