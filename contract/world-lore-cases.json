@@ -2,7 +2,7 @@
   "$comment": "World Info over the wiki: cases both twins run (client/src/features/lore/worldLore.test.ts, server/extensions/ai_chat/WorldLore_test.py).",
   "entry_cases": [
     {
-      "name": "S4c: name, aliases and keywords as keys, the summary as content, the wiki's defaults",
+      "name": "S4c: name, aliases and keywords as keys, the summary as content under the entity's name, the wiki's defaults",
       "entity": {
         "id": "p1",
         "name": "Inquisitor Vey",
@@ -28,7 +28,7 @@
         ],
         "secondary_keys": [],
         "selective_logic": "and_any",
-        "content": "Vey hunts heretics.",
+        "content": "Inquisitor Vey: Vey hunts heretics.",
         "enabled": true,
         "constant": false,
         "position": "before_char",
@@ -83,7 +83,7 @@
           "storm"
         ],
         "selective_logic": "not_any",
-        "content": "A hive world.",
+        "content": "Hive Solenne: A hive world.",
         "enabled": true,
         "constant": true,
         "position": "after_an",
@@ -126,7 +126,7 @@
         ],
         "secondary_keys": [],
         "selective_logic": "and_any",
-        "content": "x.",
+        "content": "X: x.",
         "enabled": true,
         "constant": false,
         "position": "before_char",
@@ -167,7 +167,7 @@
         ],
         "secondary_keys": [],
         "selective_logic": "and_any",
-        "content": "d.",
+        "content": "D: d.",
         "enabled": true,
         "constant": false,
         "position": "at_depth",

@@ -3,8 +3,8 @@
 entries Lore.py's activation reads, so SillyTavern's activation runs over wiki records.
 
 The twin of client/src/features/lore/worldLore.ts, held to contract/world-lore-cases.json: keys are an
-entity's name, aliases and keywords; content its summary; its lore block (wiki S4d) sets the rest, else
-the wiki's lore defaults. Deleted entities, entities with nothing to say, and ``outlet`` entries are
+entity's name, aliases and keywords; content its summary under its name (world_lore.content); its lore
+block (wiki S4d) sets the rest, else the wiki's lore defaults. Deleted entities, entities with nothing to say, and ``outlet`` entries are
 left out.
 """
 
@@ -63,7 +63,9 @@ def world_lore_entry(entity: Mapping[str, Any]) -> dict[str, Any] | None:
             pick("secondary_keys", lambda value: isinstance(value, list) and all(isinstance(k, str) for k in value))
         ),
         "selective_logic": pick("selective_logic", lambda value: value in LOGICS),
-        "content": summary,
+        "content": str(WORLD_LORE["content"]).replace("{{name}}", str(entity["name"]).strip()).replace(
+            "{{summary}}", summary
+        ),
         "enabled": True,
         "constant": pick("always_active", lambda value: isinstance(value, bool)),
         "position": mapped,

@@ -1132,6 +1132,8 @@
       "group": "",
       "group_weight": 100
     },
+    "$content": "Each entry names whose it is (scen198 fennick, 2026-12-13: the entries went in as bare summaries, \"Description Level 1 Dwarf Fighter…\" with no name, right after the half-orc's summary cut at \"Fennick Quill —…\", so Brakka's description read as Fennick's, and a Mace and an ability card stood as loose text).",
+    "content": "{{name}}: {{summary}}",
     "positions": {
       "before_character": "before_char",
       "after_character": "after_char",
