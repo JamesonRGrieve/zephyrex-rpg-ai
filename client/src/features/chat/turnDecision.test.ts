@@ -7,6 +7,7 @@ import {
   type Presence,
   type TurnPick,
   type TurnSeat,
+  pauseQuestion,
   presentCast,
   turnPick,
   turnQuestion,
@@ -15,6 +16,13 @@ import {
 } from './turnDecision';
 
 describe('the turn decision cases both twins run', () => {
+  it('asks first only whether it is the player\'s turn or the story goes on (the operator, 2026-12-13)', () => {
+    const one = cases.pause_round_case;
+    const picks = one.picks as Record<string, TurnPick>;
+    expect(pauseQuestion(picks, one.seat as TurnSeat, one.player)).toEqual({ question: one.question, picks: one.options });
+    const noPause = Object.fromEntries(Object.entries(picks).filter(([, pick]) => pick.kind !== 'pause'));
+    expect(pauseQuestion(noPause, one.seat as TurnSeat, one.player)).toBeNull();
+  });
   it.each(cases.seat_cases)('$name', ({ chat_seat: chatSeat, playing, seat }) => {
     expect(turnSeat(chatSeat, playing)).toBe(seat);
   });

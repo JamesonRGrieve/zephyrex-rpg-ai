@@ -1931,6 +1931,45 @@ class TestGenerate:
         assert "Pause for the GM" in offered[0]
         assert answer.json()["next_turn"]["kind"] == "pause"
 
+    def test_when_the_story_goes_on_the_second_round_picks_whom_without_the_pause(
+        self, server: TestClient, model_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The operator, 2026-12-13: "Two rounds. Just players turn or continue storytelling. If it rolls continue
+        # storytelling then roll for whom." (the Missing Merchant: the pause won 0.34 against four companions' 0.44).
+        from zephyrex.extensions.ai_chat import BLL_AI_Chat  # type: ignore[import-not-found]
+
+        user = create_user(server)
+        brenna = _cast(server, user, "character", name="Brenna").json()["character"]
+        _create(server, user, "model_endpoint", name="Local", base_url=model_url, model="tiny", is_default=True)
+        _create(server, user, "model_endpoint", name="Judge", base_url=model_url, model="tiny", roles=["decide"])
+        chat = _chat(server, user, "chat", title="Mill", character_ids=[brenna["id"]], seat="gm").json()["chat"]
+        gm = _create(
+            server, user, "chat_message", chat_id=chat["id"], role="narrator", swipes=["Rain on the mill steps."]
+        ).json()["chat_message"]
+        hers = _create(
+            server,
+            user,
+            "chat_message",
+            chat_id=chat["id"],
+            parent_id=gm["id"],
+            role="narrator",
+            swipes=["The door creaks wider."],
+            generated=True,
+        ).json()["chat_message"]
+        offered: list[tuple[str, list[str]]] = []
+
+        async def decide(_self: Any, purpose: str, _asked: Any, _state: str, questions: dict[str, Any]) -> Any:
+            offered.append((purpose, list(questions["next"]["criteria"])))
+            return {"next": {"choice": "Continue the story" if purpose == "next_turn: pause" else "Brenna"}}
+
+        monkeypatch.setattr(BLL_AI_Chat.AIChatManager, "_decide", decide)
+        asked = {"next_turn": {"chat_id": chat["id"], "leaf_id": hers["id"]}}
+        answer = server.post("/v1/ai_chat/next_turn", json=asked, headers=_headers(user))
+        assert answer.status_code == 200, answer.text
+        assert offered[0] == ("next_turn: pause", ["Pause for the GM", "Continue the story"])
+        assert offered[1][0] == "next_turn" and "Brenna" in offered[1][1] and "Pause for the GM" not in offered[1][1]
+        assert answer.json()["next_turn"] == {"decided": True, "kind": "character", "character_id": brenna["id"]}
+
     def test_needs_roll_is_undecided_without_a_usable_decision(self, server: TestClient, model_url: str) -> None:
         # The operator, 2026-11-21: after a character's line the decision model says whether it needs a
         # roll; without one, or without a usable answer, there's no roll step.

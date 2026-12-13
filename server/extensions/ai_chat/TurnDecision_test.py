@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.TurnDecision import (  # type: ignore[import-not-found]
+    pause_question,
     present_cast,
     turn_pick,
     turn_question,
@@ -55,3 +56,11 @@ def test_the_recent_story() -> None:
 @pytest.mark.parametrize("case", CASES["presence_cases"], ids=[case["name"] for case in CASES["presence_cases"]])
 def test_who_is_in_the_scene(case: dict[str, Any]) -> None:
     assert present_cast(case["cast"], case["presence"]) == {"present": case["present"], "vox": case["vox"]}
+
+
+def test_the_first_round_asks_only_the_players_turn_or_the_story_going_on() -> None:
+    # The operator, 2026-12-13: "Two rounds. Just players turn or continue storytelling."
+    case = CASES["pause_round_case"]
+    assert pause_question(case["picks"], case["seat"], case["player"]) == (case["question"], case["options"])
+    no_pause = {name: pick for name, pick in case["picks"].items() if pick["kind"] != "pause"}
+    assert pause_question(no_pause, case["seat"], case["player"]) is None

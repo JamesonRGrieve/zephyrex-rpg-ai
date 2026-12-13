@@ -1124,6 +1124,13 @@
       "none": "You choose who speaks next in a roleplay with {{player}}. Pick a character whose voice the scene needs now, or the pause when it's {{player}}'s turn to speak or act."
     },
     "gm": "The GM interjects",
+    "$continue": "Two rounds (the operator, 2026-12-13: \"Two rounds. Just players turn or continue storytelling. If it rolls continue storytelling then roll for whom.\"): first whether it is the player's turn or the story goes on, then, only when it goes on, who speaks. One question with the pause beside every speaker split the speakers' share: the operator's Missing Merchant, 2026-12-13, Quentin asked the party \"Then what?\" and the pause won at 0.34 while the four companions held 0.44 between them.",
+    "continue": "Continue the story",
+    "continue_instructions": {
+      "gm": "You decide whether it is the GM's turn now or the story goes on first. Pick the pause when the story needs the GM to rule, narrate or respond: a question to the GM, a call for a roll, a scene beat. Pick continue while the characters are talking among themselves or someone would answer someone else first.",
+      "character": "You decide whether it is {{player}}'s turn now or the story goes on first. Pick the pause only when the story has just come to {{player}}: someone asked {{player}} something, the scene waits on {{player}}'s choice, or {{player}} was called on to roll. Pick continue when anyone else would speak or the GM would narrate before {{player}} acts, above all when {{player}} has just asked the others something.",
+      "none": "You decide whether it is {{player}}'s turn now or the story goes on first. Pick the pause only when the story has just come to {{player}}: someone asked {{player}} something, or the scene waits on {{player}}'s choice. Pick continue when anyone else would speak or the GM would narrate first, above all when {{player}} has just asked the others something."
+    },
     "pause": {
       "gm": "Pause for the GM",
       "character": "Pause for {{player}}",

@@ -135,6 +135,26 @@ export function turnQuestion(
   return { question: { type: 'choice', instructions, criteria: Object.keys(picks) }, picks };
 }
 
+/**
+ * The first of two rounds (the operator, 2026-12-13: "Two rounds. Just players turn or continue storytelling. If it
+ * rolls continue storytelling then roll for whom."): the pause turnQuestion offered, or the story going on; null when
+ * it offered no pause. On "continue", turnQuestion is asked again with no pause, for whom. TurnDecision.py's twin.
+ */
+export function pauseQuestion(
+  picks: Readonly<Record<string, TurnPick>>,
+  seat: TurnSeat,
+  player: string,
+): { question: DecideQuestion; picks: Record<string, TurnPick | { kind: 'continue' }> } | null {
+  const pause = Object.entries(picks).find(([, pick]) => pick.kind === 'pause')?.[0];
+  if (pause === undefined) return null;
+  const options: Record<string, TurnPick | { kind: 'continue' }> = {
+    [pause]: { kind: 'pause' },
+    [DECIDE_TURN.continue]: { kind: 'continue' },
+  };
+  const instructions = DECIDE_TURN.continue_instructions[seat].replaceAll('{{player}}', player);
+  return { question: { type: 'choice', instructions, criteria: Object.keys(options) }, picks: options };
+}
+
 /** What the decision model's answer picks, or null when it named no option. */
 export function turnPick(
   answer: DecideAnswer | null | undefined,

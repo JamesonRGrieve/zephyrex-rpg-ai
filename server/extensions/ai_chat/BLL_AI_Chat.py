@@ -258,6 +258,7 @@ from zephyrex.extensions.ai_chat.Thinking import (  # type: ignore[import-not-fo
     thinking_mode,
 )
 from zephyrex.extensions.ai_chat.TurnDecision import (  # type: ignore[import-not-found]
+    pause_question,
     present_cast,
     turn_pick,
     turn_question,
@@ -4748,6 +4749,20 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ],
             {"place": place, "present": named(reach["present"]), "vox": named(reach["vox"])},
         )
+        # Two rounds (the operator, 2026-12-13): the player's turn or the story goes on, then, if it goes on, whom.
+        first = pause_question(picks, seat, player)
+        if first is not None:
+            paused = await self._decide("next_turn: pause", asked, state, {"next": first[0]})
+            went = turn_pick((paused or {}).get("next"), first[1])
+            if went is None:
+                return undecided
+            if went["kind"] == "pause":
+                return NextTurnEnvelope(next_turn=NextTurn(decided=True, kind="pause", character_id=None))
+            picks = {label: pick for label, pick in picks.items() if pick["kind"] != "pause"}
+            # No one else to go on with: it is the player's turn after all.
+            if not picks:
+                return NextTurnEnvelope(next_turn=NextTurn(decided=True, kind="pause", character_id=None))
+            question = {**question, "criteria": list(picks)}
         answers = await self._decide(
             "next_turn",
             asked,
@@ -7395,6 +7410,23 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                 # loop, each saved plain once the formatter had dropped every item as retold): the page asks again with
                 # the retold spans forbidden (ChatView storyWrite, replayOf).
                 retold = reformatted is not None and reformatted.get("reason") == RETOLD
+
+                def unsaved(why: str) -> None:
+                    # A reply the server keeps none of is said in the log with why and how it began (the operator's
+                    # Missing Merchant, 2026-12-12: two replies to a resent line, 676 and 228 characters, ended with
+                    # nothing saved and nothing in the log to say why).
+                    logger.warning(
+                        "generate %s (chat %s): nothing saved (%s): %r",
+                        body.generate.mode,
+                        body.generate.chat_id,
+                        why,
+                        str(flags["told"])[:240],
+                    )
+
+                if body.generate.server_save and not flags["saved"] and retold:
+                    unsaved("it only retold the story")
+                elif body.generate.server_save and not flags["saved"] and not str(flags["told"]).strip():
+                    unsaved("the reply was empty")
                 if body.generate.server_save and not flags["saved"] and not retold and str(flags["told"]).strip():
                     # An asynchronous turn is saved by the server (the operator, 2026-11-23: "on reconnecting the
                     # result is there"): the reformatted runs, else the reply as one line, in the shape a
@@ -7442,6 +7474,8 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                             )
                             if plain is not None:
                                 yield plain
+                            else:
+                                unsaved("the seat cut left nothing")
                     # What the turn told the party, learned in the background: names said aloud, places and things
                     # (the operator, 2026-11-26: name discovery; nothing called it before).
                     from zephyrex.extensions.ai_chat.BLL_AI_Learned import (  # type: ignore[import-not-found]

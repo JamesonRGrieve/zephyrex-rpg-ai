@@ -891,5 +891,38 @@
       }
     ],
     "state": "GM: Rain hammers the shutters.\nMags Thornbury (to everyone): \"Out!\"\nMags Thornbury vaults the bar.\nCorin Ashvale: Ducks under the table.\nGM: The door bangs open."
+  },
+  "pause_round_case": {
+    "name": "the first round: the player's turn or the story goes on (the operator, 2026-12-13)",
+    "picks": {
+      "Bram Holloway": {
+        "kind": "character",
+        "id": "bram"
+      },
+      "The GM interjects": {
+        "kind": "gm"
+      },
+      "Pause for Quentin Ashford": {
+        "kind": "pause"
+      }
+    },
+    "seat": "character",
+    "player": "Quentin Ashford",
+    "question": {
+      "type": "choice",
+      "instructions": "You decide whether it is Quentin Ashford's turn now or the story goes on first. Pick the pause only when the story has just come to Quentin Ashford: someone asked Quentin Ashford something, the scene waits on Quentin Ashford's choice, or Quentin Ashford was called on to roll. Pick continue when anyone else would speak or the GM would narrate before Quentin Ashford acts, above all when Quentin Ashford has just asked the others something.",
+      "criteria": [
+        "Pause for Quentin Ashford",
+        "Continue the story"
+      ]
+    },
+    "options": {
+      "Pause for Quentin Ashford": {
+        "kind": "pause"
+      },
+      "Continue the story": {
+        "kind": "continue"
+      }
+    }
   }
 }

@@ -132,6 +132,21 @@ def turn_question(
     return question, picks
 
 
+def pause_question(
+    picks: Mapping[str, Mapping[str, str]], seat: str, player: str
+) -> tuple[dict[str, Any], dict[str, dict[str, str]]] | None:
+    """The first of two rounds (the operator, 2026-12-13: "Two rounds. Just players turn or continue storytelling. If
+    it rolls continue storytelling then roll for whom."): the pause turn_question offered, or the story going on; None
+    when it offered no pause (after the person's own line someone answers). On "continue", turn_question is asked
+    again with no pause, for whom."""
+    pause = next((label for label, pick in picks.items() if pick.get("kind") == "pause"), None)
+    if pause is None:
+        return None
+    options = {pause: {"kind": "pause"}, str(DECIDE_TURN["continue"]): {"kind": "continue"}}
+    instructions = str(DECIDE_TURN["continue_instructions"][seat]).replace("{{player}}", player)
+    return {"type": "choice", "instructions": instructions, "criteria": list(options)}, options
+
+
 def turn_pick(answer: Mapping[str, Any] | None, picks: Mapping[str, Mapping[str, str]]) -> dict[str, str] | None:
     """What the decision model's answer picks, or None when it named no option."""
     if not isinstance(answer, Mapping) or "choice" not in answer:

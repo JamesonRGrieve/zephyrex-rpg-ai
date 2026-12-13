@@ -286,8 +286,9 @@ def plain_dashes(text: str) -> str:
 def voice_seat_cut(text: str, seat: str) -> str:
     """Someone else's reply up to the first line that is the seat's: a line headed with the seat's name ("Fennick Quill
     (to everyone): ...", "Fennick Quill: ...") or one that opens on what the seat does ("Fennick Quill retrieves his
-    lockpicks"), or a line in another's name whose quotation does. scen191, 2026-12-12: the watchman's, Maelis's and the Magistrate's turns came back as Fennick's lines
-    and were saved as theirs, and the watchman rolled to pick the office lock. A line spoken to the seat ("Fennick
+    lockpicks"), or a line in another's name whose quotation does. scen191, 2026-12-12: the watchman's, Maelis's and
+    the Magistrate's turns came back as Fennick's lines and were saved as theirs, and the watchman rolled to pick the
+    office lock. A line spoken to the seat ("Fennick
     Quill, look") and one about what is theirs ("Fennick Quill's hands") are not the seat's."""
     if not seat.strip():
         return text

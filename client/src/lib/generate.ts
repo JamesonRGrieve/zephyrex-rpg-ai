@@ -78,7 +78,15 @@ import {
   traitsOf,
 } from '~/features/models/narratorStyle';
 import { KEEPALIVE, withHeartbeat } from '~/lib/heartbeat';
-import { presentCast, turnPick, turnQuestion, turnSeat, turnState } from '~/features/chat/turnDecision';
+import {
+  pauseQuestion,
+  presentCast,
+  type TurnPick,
+  turnPick,
+  turnQuestion,
+  turnSeat,
+  turnState,
+} from '~/features/chat/turnDecision';
 import { canonInReach, wikiCampaignOf, worldLoreEntries } from '~/features/lore/worldLore';
 import { type CastEntity, seatPerson, worldCast, worldKnownTo } from '~/features/prompt/worldCast';
 import { sceneLocation } from '~/features/campaign/sceneLocation';
@@ -1350,8 +1358,24 @@ export async function nextTurn(nextRequest: NextRequest): Promise<Response> {
         vox: named(vox),
       },
     );
-    const answers = await askDecider(deciding, state, { next: question }, nextRequest.signal);
-    const pick = turnPick(answers?.next, picks);
+    // Two rounds (the operator, 2026-12-13): the player's turn or the story goes on, then, if it goes on, whom.
+    const first = pauseQuestion(picks, seat, player);
+    let nextQuestion = question;
+    let offered: Record<string, TurnPick> = picks;
+    if (first !== null) {
+      const paused = await askDecider(deciding, state, { next: first.question }, nextRequest.signal);
+      const said = paused?.next;
+      const went = said !== null && said !== undefined && 'choice' in said && said.choice in first.picks ? first.picks[said.choice] : undefined;
+      if (went === undefined) return undecided;
+      if (went.kind === 'pause') return Response.json({ next_turn: { decided: true, kind: 'pause', character_id: null } });
+      offered = Object.fromEntries(Object.entries(picks).filter(([, pick]) => pick.kind !== 'pause'));
+      // No one else to go on with: it is the player's turn after all.
+      if (Object.keys(offered).length === 0)
+        return Response.json({ next_turn: { decided: true, kind: 'pause', character_id: null } });
+      nextQuestion = { type: 'choice', instructions: question.instructions, criteria: Object.keys(offered) };
+    }
+    const answers = await askDecider(deciding, state, { next: nextQuestion }, nextRequest.signal);
+    const pick = turnPick(answers?.next, offered);
     if (pick === null) return undecided;
     return Response.json({
       next_turn: { decided: true, kind: pick.kind, character_id: pick.kind === 'character' ? pick.id : null },
