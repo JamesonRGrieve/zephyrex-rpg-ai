@@ -70,6 +70,32 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     expect(nudged(narrated([asked, own], 'reply'))).toBe(false);
   });
 
+  it("tells the seat's own check up to what it found (Prompt.py's twin)", () => {
+    // scen198 fennick, chat 72a62f72: an Investigation that found the wire loop came back with Fennick opening the box
+    // (contract prompt.$roll_seat_check). Someone else's roll gets no such clause.
+    const clause = PROMPT.roll_seat_check.replaceAll('{{seat_name}}', 'Fennick Quill');
+    const told = (roll: string) =>
+      assemblePrompt({
+        characters: [CHARACTERS.ada],
+        speaker_id: null,
+        persona: { name: 'Fennick Quill', description: '' },
+        author_note: '',
+        history: [
+          { role: 'user', channel: 'ic', speaker_character_id: null, content: 'I go over the lockbox.' },
+          { role: 'system', channel: 'roll', speaker_character_id: null, content: roll },
+        ] as PromptInput['history'],
+        context_tokens: 8192,
+        max_tokens: 400,
+        mode: 'narrate',
+      })
+        .messages.map((message) => message.content)
+        .join('\n');
+    expect(told('[Roll] Fennick Quill: Investigation (easy). Rolled 21 (19 on the die) against 10: succeeds.')).toContain(
+      clause,
+    );
+    expect(told('[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.')).not.toContain(clause);
+  });
+
   it('estimates tokens from length, plus the per-message overhead', () => {
     expect(estimateTokens({ role: 'user', content: 'abcdefgh' })).toBe(6);
     expect(estimateTokens({ role: 'user', content: '' })).toBe(4);

@@ -1005,7 +1005,12 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
           .replaceAll('{{outcome}}', rollOutcome(newest.content.trim()))
           .replaceAll('{{roll}}', newest.content.trim()) +
         // A blow on the seat is the player's to answer (contract prompt.$roll_seat).
-        (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '')
+        (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '') +
+        // The seat's own check is told up to what it found (contract prompt.$roll_seat_check).
+        (input.persona?.name.trim() &&
+        newest.content.trim().replace(/^\[Roll\]/, '').trim().startsWith(`${input.persona.name.trim()}:`)
+          ? PROMPT.roll_seat_check.replaceAll('{{seat_name}}', input.persona.name.trim())
+          : '')
       : narrating && newest !== undefined && newest.role === 'user' && newest.content.trim() !== ''
         ? (new RegExp(PROMPT.attempt_words, 'i').test(newest.content)
             ? PROMPT.act_tried

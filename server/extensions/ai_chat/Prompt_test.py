@@ -187,3 +187,30 @@ def test_the_seats_own_lines_are_named_theirs() -> None:
     assert named_by_id(cast, seat) == {"c-mira": "Inspector Mira Kettle", "p-quentin": "Quentin Ashford"}
     assert named_by_id(cast, {"name": "Quentin Ashford"}) == {"c-mira": "Inspector Mira Kettle"}
     assert named_by_id(cast, None) == {"c-mira": "Inspector Mira Kettle"}
+
+
+def test_the_seats_own_check_is_told_up_to_what_it_found() -> None:
+    # scen198 fennick, chat 72a62f72: an Investigation that found the wire loop came back with Fennick opening the box
+    # (contract prompt.$roll_seat_check). Someone else's roll gets no such clause.
+    from zephyrex.extensions.ai_character.Contract import PROMPT  # type: ignore[import-not-found]
+
+    clause = str(PROMPT["roll_seat_check"]).replace("{{seat_name}}", "Fennick Quill")
+
+    def told(roll: str) -> str:
+        result = assemble_prompt(
+            characters=[CASES["characters"]["ada"]],
+            speaker_id=None,
+            persona={"name": "Fennick Quill", "description": ""},
+            author_note="",
+            history=[
+                {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "I go over the lockbox."},
+                {"role": "system", "channel": "roll", "speaker_character_id": None, "content": roll},
+            ],
+            context_tokens=8192,
+            max_tokens=400,
+            mode="narrate",
+        )
+        return "\n".join(str(message["content"]) for message in result.messages)
+
+    assert clause in told("[Roll] Fennick Quill: Investigation (easy). Rolled 21 (19 on the die) against 10: succeeds.")
+    assert clause not in told("[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.")
