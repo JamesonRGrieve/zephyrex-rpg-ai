@@ -319,3 +319,19 @@ def test_whose_words_a_line_is_is_asked_among_those_present_and_another_flags_it
     assert voice_question({**ctx, "role": "person"}) is None
     assert voice_question({**ctx, "present": [{"id": "b", "name": "The Barkeep"}]}) is None
 
+
+
+def test_the_last_roll_is_what_it_came_to_never_the_outcomes_stated_before_it() -> None:
+    # The operator's Missing Merchant, 2026-12-13: shown "Success: ... picks the lock" beside the failed result, the
+    # check called "the lock disengages" consistent.
+    history = [
+        {"role": "character", "speaker_character_id": "q", "channel": "ic", "content": "Quentin jimmies the lock."},
+        {
+            "role": "system",
+            "channel": "roll",
+            "content": "Mira tries to Pick the lock: Dexterity, DC 15. Success (15 or more): Mira picks the lock.",
+        },
+        {"role": "system", "channel": "roll", "content": "Mira: Dexterity. Rolled 8 (6 on the die) against 15: fails."},
+        {"role": "system", "channel": "roll", "content": "Sister Maelis Varn holds."},
+    ]
+    assert round_rolls(history, "q", 4) == ["Mira: Dexterity. Rolled 8 (6 on the die) against 15: fails."]

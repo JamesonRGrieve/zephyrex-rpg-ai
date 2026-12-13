@@ -262,8 +262,20 @@ def round_rolls(history: Sequence[Mapping[str, Any]], playing_id: str | None, li
         seat = turn.get("role") == "user" or (playing_id is not None and speaker == str(playing_id))
         if seat and turn.get("channel") in ("ic", None):
             start = index + 1
-    rolls = [str(turn["content"]) for turn in history[start:] if turn.get("channel") == "roll"]
+    # Only what a roll came to: its result line ("Rolled 8 (6 on the die) against 15: fails. As stated: ..."), never the
+    # outcomes stated before it, or a hold (the operator's Missing Merchant, 2026-12-13: Mira's failed lockpick
+    # was followed by "the lock disengages", and the check, shown "Success: ... picks the lock" beside the result,
+    # called it consistent at 0.77).
+    rolls = [
+        str(turn["content"])
+        for turn in history[start:]
+        if turn.get("channel") == "roll" and _ROLLED.search(str(turn["content"]))
+    ]
     return rolls[-limit:] if limit > 0 else []
+
+
+# A roll's result line, as the VTT's dice tell it.
+_ROLLED = re.compile(r"\brolled \d+\b", re.IGNORECASE)
 
 
 def theft_notes(state: Mapping[str, Any] | None) -> list[dict[str, str]]:
