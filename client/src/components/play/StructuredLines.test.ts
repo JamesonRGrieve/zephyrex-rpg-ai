@@ -32,7 +32,7 @@ describe('readLines', () => {
       },
     ]);
     // Speech still comes apart: after a word of saying, or a whole sentence quoted.
-    expect(readLines('Quentin Ashford mutters "fine."', ['Quentin Ashford'], true).map((line) => line.kind)).toEqual([
+    expect(readLines('Quentin Ashford mutters "fine."', ['Quentin Ashford'], true)?.map((line) => line.kind)).toEqual([
       'do',
       'say',
     ]);
