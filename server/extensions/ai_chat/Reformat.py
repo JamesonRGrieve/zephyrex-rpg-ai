@@ -161,7 +161,11 @@ def label_questions(
     half-orc dockhand"), their option's description, so a part that says "the half-orc" is his (scen198, 2026-12-13:
     one-shots decide198z/aa, his blows credited to him 4 of 30 with bare names, 21 of 30 with the description)."""
     decide = REFORMAT["decide"]
-    sighted = dict(seen or {})
+    # "a stranger" tells no one apart, and it drew a role-named person's lines to the first name listed (scen199: the
+    # bartender's gossip, "Bartender": "a stranger", went to Brakka Ironmantle 14 of 14; with no description, to the
+    # bartender 14 of 14, one-shots decide199d).
+    nothing = str(CONTRACT["naming"]["nothing_known"]).lower()
+    sighted = {name: text for name, text in dict(seen or {}).items() if str(text).strip().lower() != nothing}
     listed = list(dict.fromkeys(names))
     numbered = "\n".join(f"{at}. {part['text']}" for at, part in enumerate(parts, start=1))
     state = str(decide["state"]).replace("{{names}}", ", ".join(listed) or "no one").replace("{{parts}}", numbered)

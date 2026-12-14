@@ -649,6 +649,17 @@ def test_one_known_only_by_sight_is_offered_as_they_are_seen() -> None:
     assert state == label_questions(parts, ["Mags", "Wren"])[0]
 
 
+def test_a_stranger_is_never_an_options_description() -> None:
+    # scen199: the bartender's gossip went to Brakka Ironmantle, the first listed, while "Bartender" was offered as
+    # "a stranger" (one-shots decide199d: Brakka 14 of 14; with no description, the bartender 14 of 14).
+    from zephyrex.extensions.ai_chat.Reformat import label_questions, prose_parts
+
+    parts = prose_parts(PROSE)
+    _state, questions = label_questions(parts, ["Brakka", "Bartender"], None, {"Bartender": "a stranger"})
+    speaker = next(question for key, question in questions.items() if key.startswith("speaker_"))
+    assert speaker["criteria"]["Bartender"] == ""
+
+
 def test_whom_a_tag_says_it_to_never_says_it() -> None:
     # scen199's landlady: "The landlady (to Fennick Quill): ..." named only the seat outside the quotes, and her words
     # were saved as Fennick's own.
