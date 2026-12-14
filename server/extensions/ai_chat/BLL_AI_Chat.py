@@ -222,6 +222,7 @@ from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-no
     DECIDE_ROLL,
     advantage_pick,
     advantage_question,
+    deeds_stand,
     is_attempt,
     is_speech,
     kind_tests,
@@ -5081,7 +5082,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             answers = await self._decide("needs_roll", asked, turn_only, {"gate": questions["gate"]})
             # A turn of words and deeds read as ordinary is read again on its deeds alone: the words outweigh them
             # (scen190 and scen191's combat-trip, 3/3: "Brakka, he's all yours!" then knocking the half-orc's mate
-            # off his feet was read as talking). A roll either reading finds is made.
+            # off his feet was read as talking). A roll either reading finds is made, when the deeds' reading is at least
+            # as sure as the first (scen199's landlady: "slides two silver across for the broken table" beside a
+            # question, read as asking at 0.51, was read again as slipping something unseen at 0.30 and rolled Sleight
+            # of Hand; combat-trip's shove was 0.28 over talking's 0.25).
             lines = [line for line in str(acted["content"]).split("\n") if line.strip()]
             done = [line for line in lines if not is_speech(line)]
             if (
@@ -5091,7 +5095,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             ):
                 deeds = turn_state([{"name": actor, "text": "\n".join(done)}])
                 again = await self._decide("needs_roll", asked, deeds, {"gate": questions["gate"]})
-                if (again or {}).get("gate") and roll_pick(again, picks, options, mode) is None:
+                if deeds_stand(answers, again) and roll_pick(again, picks, options, mode) is None:
                     answers = again
             # A confident yes leaves the pick open until the test is chosen; a no (or an unsure yes) is already no roll.
             if (answers or {}).get("gate") and roll_pick(answers, picks, options, mode) is None:

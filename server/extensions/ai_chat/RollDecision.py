@@ -98,6 +98,23 @@ def kind_tests(roll: Mapping[str, Any], kind: str) -> dict[str, Any]:
     return {**roll, "criteria": narrowed} if narrowed else dict(roll)
 
 
+def deeds_stand(first: Mapping[str, Any] | None, again: Mapping[str, Any] | None) -> bool:
+    """Whether the gate's second reading, on a turn's deeds alone, stands over its first: when it answered, and at least
+    as surely (scen199's landlady: paying for a table beside a question, asking at 0.51, slipping something unseen at
+    0.30, rolled Sleight of Hand; combat-trip: a shove at 0.28 over talking at 0.25)."""
+
+    def sure(answer: Mapping[str, Any] | None) -> float | None:
+        gate = (answer or {}).get("gate")
+        probability = gate.get("probability") if isinstance(gate, Mapping) else None
+        return float(probability) if isinstance(probability, (int, float)) else None
+
+    second = sure(again)
+    if second is None:
+        return False
+    before = sure(first)
+    return before is None or second >= before
+
+
 def roll_pick(
     answers: Mapping[str, Any] | None,
     picks: Mapping[str, Mapping[str, str]],

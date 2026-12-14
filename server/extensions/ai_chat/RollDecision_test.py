@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
     advantage_pick,
     advantage_question,
+    deeds_stand,
     is_attempt,
     light_outcome,
     roll_pick,
@@ -89,3 +90,14 @@ def test_someone_elses_words_at_the_players_character_are_never_a_check_on_them(
     assert not social_at_seat("Persuasion (medium)", 'Mira (to The Barkeep): "Two ales, please."', "Quentin Ashford")
     assert not social_at_seat("Athletics", "The Barkeep grabs Quentin Ashford's collar.", "Quentin Ashford")
     assert not social_at_seat("Persuasion", barkeep, "")
+
+
+def test_a_reading_on_deeds_stands_only_as_surely() -> None:
+    # scen199's landlady: asking at 0.51, then paying for the table read as slipping something unseen at 0.30, rolled
+    # Sleight of Hand. combat-trip: a shove at 0.28 over talking at 0.25 rolled Athletics, rightly.
+    def gate(choice: str, probability: float) -> dict[str, Any]:
+        return {"gate": {"choice": choice, "probability": probability}}
+
+    assert not deeds_stand(gate("asking or answering", 0.51), gate("slipping something unseen", 0.30))
+    assert deeds_stand(gate("talking, joking or planning", 0.25), gate("a hard climb, jump, swim, trip or shove", 0.28))
+    assert not deeds_stand(gate("asking or answering", 0.51), None)
