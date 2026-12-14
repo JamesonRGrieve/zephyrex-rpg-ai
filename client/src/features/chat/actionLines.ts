@@ -363,6 +363,13 @@ function who(
       }
     }
   }
+  // A subject pronoun in a contraction ("She's been here since sundown", scen199's Ysolde, saved as "Ysolde Varrin
+  // She's been here..."): theirs, the contraction kept as the stored form's ("'s been here..."). ActionLines.py's twin.
+  const short = /^(\w+)['’](s|d|ll)\s+([\s\S]*)/u.exec(stripped);
+  if (short !== null && PRONOUNS.includes((short[1] ?? '').toLowerCase())) {
+    const found = antecedent((short[1] ?? '').toLowerCase(), recent, people, false, namedIn(short[3] ?? '', people));
+    if (found !== null) return [found, `'${short[2] ?? ''} ${short[3] ?? ''}`, true];
+  }
   const first = /^(\w+)\s+([\s\S]*)/.exec(stripped);
   const word = (first?.[1] ?? '').toLowerCase();
   const besides = first === null ? [] : namedIn(first[2] ?? '', people);
@@ -712,7 +719,7 @@ function ownLine(
   names: ReadonlyMap<string, string>,
   wrong: string[],
 ): Placed {
-  const [actor, rest] = who(text, people, [speaker]);
+  const [actor, rest, owned] = who(text, people, [speaker]);
   // Their own name before an aside ("Kettle, who's been silent until now, taps her pipe", chat d219ba90) is the
   // name the stored form already gives: stored "Inspector Mira Kettle, who's been silent...", never "Kettle Kettle".
   const name = names.get(speaker) ?? '';
@@ -724,7 +731,7 @@ function ownLine(
       return { ...line, speaker_id: speaker, text: text.slice(form.length) };
     }
   }
-  const fixed = action(actor === speaker ? rest : text);
+  const fixed = owned && actor === speaker ? rest : action(actor === speaker ? rest : text);
   if (fixed !== text) wrong.push(`${names.get(speaker) ?? ''} ${text}`.trim());
   return { ...line, speaker_id: speaker, text: fixed };
 }

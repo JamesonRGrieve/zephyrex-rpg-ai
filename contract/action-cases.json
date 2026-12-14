@@ -1436,6 +1436,78 @@
         "Her eyes flick to Inspector Mira Kettle, a silent plea for intervention."
       ],
       "solo": []
+    },
+    {
+      "name": "\"She's been here since sundown\" in her own action is hers, as \"'s been here...\", never her name before \"She's\" (scen199's Ysolde)",
+      "runs": [
+        {
+          "speaker_id": "del",
+          "speaker_name": "Delphine Halloway",
+          "lines": [
+            {
+              "kind": "do",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Her grey cloak lies folded on the bench. She's been here since sundown, watching the room."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "do",
+            "do"
+          ],
+          [
+            "'s grey cloak lies folded on the bench.",
+            "'s been here since sundown, watching the room."
+          ]
+        ]
+      ],
+      "wrong": [
+        "Delphine Halloway Her grey cloak lies folded on the bench.",
+        "Delphine Halloway She's been here since sundown, watching the room."
+      ],
+      "solo": []
+    },
+    {
+      "name": "\"She's\" after her name in narration is her action, the contraction kept (scen199's Ysolde)",
+      "runs": [
+        {
+          "speaker_id": null,
+          "speaker_name": null,
+          "lines": [
+            {
+              "kind": "narrate",
+              "manner": null,
+              "target_id": null,
+              "target_name": null,
+              "text": "Delphine Halloway waits by the door. She's been here since sundown."
+            }
+          ]
+        }
+      ],
+      "runs_out": [
+        [
+          "del",
+          [
+            "do",
+            "do"
+          ],
+          [
+            "waits by the door.",
+            "'s been here since sundown."
+          ]
+        ]
+      ],
+      "wrong": [
+        "Delphine Halloway waits by the door.",
+        "She's been here since sundown."
+      ],
+      "solo": []
     }
   ],
   "typed_cases": [

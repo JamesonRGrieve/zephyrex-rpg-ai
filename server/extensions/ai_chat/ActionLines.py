@@ -309,6 +309,13 @@ def _who(
                     # Her name, her report, her seal: a thing of hers, told by the narrator.
                     return None, sentence, False
                 return str(person["id"]), f"'s {match.group(2)}" if owned else match.group(2), owned
+    # A subject pronoun in a contraction ("She's been here since sundown", scen199's Ysolde, saved as "Ysolde Varrin
+    # She's been here..."): theirs, the contraction kept as the stored form's ("'s been here...").
+    short = re.match(r"(\w+)['\u2019](s|d|ll)\s+(.*)", stripped, re.DOTALL)
+    if short is not None and short.group(1).lower() in ACTIONS["subject_pronouns"]:
+        found = antecedent(short.group(1).lower(), recent, people, besides=_named_in(short.group(3), people))
+        if found is not None:
+            return found, f"'{short.group(2)} {short.group(3)}", True
     first = re.match(r"(\w+)\s+(.*)", stripped, re.DOTALL)
     word = first.group(1).lower() if first is not None else ""
     besides = _named_in(first.group(2), people) if first is not None else []
@@ -610,7 +617,7 @@ def _own_line(
     wrong: list[str],
 ) -> dict[str, Any]:
     """An action line of the speaker's, its own subject taken off and its first verb in the present."""
-    actor, rest, _owned = _who(text, people, [str(speaker)])
+    actor, rest, owned = _who(text, people, [str(speaker)])
     # Their own name before an aside ("Kettle, who's been silent until now, taps her pipe", chat d219ba90) is the
     # name the stored form already gives: stored "Inspector Mira Kettle, who's been silent...", never "Kettle Kettle".
     name = names.get(str(speaker), "")
@@ -619,7 +626,7 @@ def _own_line(
             fixed = text[len(form) :]
             wrong.append(f"{name} {text}".strip())
             return {**line, "speaker_id": speaker, "text": fixed}
-    fixed = _action(rest if actor == str(speaker) else text)
+    fixed = rest if owned and actor == str(speaker) else _action(rest if actor == str(speaker) else text)
     if fixed != text:
         wrong.append(f"{names.get(str(speaker), '')} {text}".strip())
     return {**line, "speaker_id": speaker, "text": fixed}
