@@ -1097,6 +1097,8 @@ def table_gm_prompt(
         table_notes_text(table_notes),
         PROMPT["summary_prefix"] + summary if summary.strip() else "",
         "\n".join([TABLE["recent_story_heading"], *recent]) if recent else "",
+        # How to answer, last before a retry's note: after the story, the story went on (contract table.$answer_prompt).
+        TABLE["answer_prompt"],
         # A retry after the voice guard caught the last answer's voice (TableVoice.py).
         forbid_text(forbid),
     ]

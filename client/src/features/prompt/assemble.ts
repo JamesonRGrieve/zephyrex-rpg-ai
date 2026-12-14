@@ -1234,6 +1234,8 @@ export function tableGmPrompt(
     tableNotesText(input.table_notes),
     summary.trim() === '' ? '' : PROMPT.summary_prefix + summary,
     recent.length === 0 ? '' : [TABLE.recent_story_heading, ...recent].join('\n'),
+    // How to answer, last before a retry's note: after the story, the story went on (contract table.$answer_prompt).
+    TABLE.answer_prompt,
     // A retry after the voice guard caught the last answer's voice (lib/tableVoice.ts).
     forbidText(input.forbid),
   ];
