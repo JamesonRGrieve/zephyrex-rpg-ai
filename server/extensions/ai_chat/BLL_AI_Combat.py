@@ -945,27 +945,31 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             answers, options, by_action, by_target, line_text if by_line else None, about, name if by_line else ""
         )
         if pick is None and by_line:
-            # The line names its action but not whom (run105e, 2026-12-08: Brakka's and Garrow's "at the nearest of
-            # them" in a fight they started, ten turns each of "matches nothing"): the person is asked whom, among the
-            # action's own targets, and the turn stays theirs until they answer.
+            # Whom the line surely names is settled before anyone is asked whom (scen199's jump-the-watchman, 2026-12-14:
+            # "attacks the watchman with his shortsword", the watchman sure at 0.97 but out of the shortsword's reach,
+            # was asked as "Whom does Fennick Quill strike?" among those in reach only, and the blow landed on Corin
+            # Ashvale, his own party). In order: a line at someone already down holds; a sure target out of reach is
+            # said so; only a line that names no one surely is asked whom (unpicked_turn).
             whom = aim_choices(answers, options, by_action)
-            if len(whom) > 1:
-                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="which target", choices=whom))
-            # Their line strikes at someone already down (scen183's jump-the-watchman, 2026-12-11: "attacks the
-            # watchman with his shortsword" at a watchman out of the fight, ten times; the turn stayed the seat's, the
-            # round never moved, and the fight never ended): the blow has no one to land on, so they hold and the order
-            # moves on.
-            if await self._at_the_fallen(requester, asked.encounter_id, line_text, options):
-                await passed()
-                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the target is down"))
-            # Their line's weapon can't reach whom it aims at (the VTT's reach on the scene's grid; scen184's
-            # jump-the-watchman, 2026-12-12: a shortsword at a watchman across the room, "matches nothing" ten rounds
-            # running): said so, and the turn stays theirs for another action or a target in reach.
             far = out_of_reach(answers, options, by_action, by_target)
-            if far is not None:
-                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="out of reach", detail=far))
+            fallen = far is None and await self._at_the_fallen(requester, asked.encounter_id, line_text, options)
+            reason, detail = unpicked_turn(whom, fallen, far)
+            if reason == "the target is down":
+                # Their line strikes at someone already down (scen183's jump-the-watchman, 2026-12-11: ten turns at a
+                # watchman out of the fight, and the round never moved): the blow has no one to land on, so they hold
+                # and the order moves on.
+                await passed()
+                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason))
+            if reason == "which target":
+                # The line names its action but not whom (run105e, 2026-12-08: Brakka's "at the nearest of them"): the
+                # person is asked whom, among the action's own targets, and the turn stays theirs until they answer.
+                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason, choices=list(detail or [])))
+            if reason == "out of reach":
+                # Their line's weapon can't reach whom it aims at (scen184's jump-the-watchman, 2026-12-12): said so, and
+                # the turn stays theirs for another action or a target in reach.
+                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason, detail=str(detail)))
             # Their line describes none of the options: the turn stays theirs, for them to say again.
-            return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="the line describes no action"))
+            return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason))
         if pick is None:
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="holds"))
@@ -1032,6 +1036,21 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             one for one in fighters if not one.get("is_defeated") and str(one["person_id"]) in targets and named(one)
         ]
         return bool(fallen) and not standing
+
+
+def unpicked_turn(whom: Sequence[str], fallen: bool, far: str | None) -> tuple[str, Any]:
+    """Why a person's line picked no option, and what goes with it, in the order they are settled: a sure target out of
+    reach (far, said so), a line only at the fallen (they hold), a line that names no one surely and has two or more to
+    choose from (whom, asked), else a line that describes no action. A sure target is never swapped for a question
+    among others (scen199's jump-the-watchman, 2026-12-14: the watchman at 0.97, out of reach, and the GM's question
+    offered only those in reach; the blow landed on Corin Ashvale)."""
+    if far is not None:
+        return "out of reach", far
+    if fallen:
+        return "the target is down", None
+    if len(whom) > 1:
+        return "which target", list(whom)
+    return "the line describes no action", None
 
 
 def out_of_reach(

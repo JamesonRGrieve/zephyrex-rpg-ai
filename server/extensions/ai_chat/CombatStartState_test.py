@@ -234,3 +234,18 @@ def test_a_line_whose_weapon_cant_reach_its_target_says_so() -> None:
     assert BLL_AI_Combat.out_of_reach(bow, options, by_action, by_target) is None
     unsure = {**answers, "target": {"choice": "The Quay Watchman", "probability": 0.2}}
     assert BLL_AI_Combat.out_of_reach(unsure, options, by_action, by_target) is None
+
+
+def test_a_sure_target_out_of_reach_is_never_swapped_for_a_question() -> None:
+    # scen199's jump-the-watchman, 2026-12-14: "attacks the watchman", sure at 0.97 and out of the shortsword's reach, was
+    # asked as "Whom does Fennick Quill strike?" among those in reach, and the blow landed on Corin Ashvale.
+    assert BLL_AI_Combat.unpicked_turn(["Corin Ashvale", "Brakka"], False, "The Quay Watchman, with the Shortsword") == (
+        "out of reach",
+        "The Quay Watchman, with the Shortsword",
+    )
+    assert BLL_AI_Combat.unpicked_turn(["Corin Ashvale", "Brakka"], True, None) == ("the target is down", None)
+    assert BLL_AI_Combat.unpicked_turn(["Corin Ashvale", "Brakka"], False, None) == (
+        "which target",
+        ["Corin Ashvale", "Brakka"],
+    )
+    assert BLL_AI_Combat.unpicked_turn(["Corin Ashvale"], False, None) == ("the line describes no action", None)
