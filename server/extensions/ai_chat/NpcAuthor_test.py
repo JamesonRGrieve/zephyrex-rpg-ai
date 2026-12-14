@@ -190,7 +190,7 @@ def test_a_voice_in_a_tag_is_its_owners() -> None:
     people = [{"id": "watch", "name": "The Quay Watchman"}, {"id": "mags", "name": "Mags Thornbury"}]
     person, figure = credited_speaker("The watchman's voice carries down:", people)
     assert person is not None and person["id"] == "watch" and figure is None
-    person, figure = credited_speaker("Mags Thornbury’s voice (to everyone):", people)
+    person, figure = credited_speaker("Mags Thornbury\u2019s voice (to everyone):", people)
     assert person is not None and person["id"] == "mags"
     # An owner no one is yet is the figure, never the words after the possessive.
     person, figure = credited_speaker("The clerk's voice carries down:", people)

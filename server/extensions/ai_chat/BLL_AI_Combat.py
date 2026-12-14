@@ -945,11 +945,11 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             answers, options, by_action, by_target, line_text if by_line else None, about, name if by_line else ""
         )
         if pick is None and by_line:
-            # Whom the line surely names is settled before anyone is asked whom (scen199's jump-the-watchman, 2026-12-14:
-            # "attacks the watchman with his shortsword", the watchman sure at 0.97 but out of the shortsword's reach,
-            # was asked as "Whom does Fennick Quill strike?" among those in reach only, and the blow landed on Corin
-            # Ashvale, his own party). In order: a line at someone already down holds; a sure target out of reach is
-            # said so; only a line that names no one surely is asked whom (unpicked_turn).
+            # Whom the line surely names is settled before anyone is asked whom (scen199's jump-the-watchman,
+            # 2026-12-14: "attacks the watchman with his shortsword", the watchman sure at 0.97 but out of the
+            # shortsword's reach, was asked as "Whom does Fennick Quill strike?" among those in reach only, and the blow
+            # landed on Corin Ashvale, his own party). In order: a line at someone already down holds; a sure target out
+            # of reach is said so; only a line that names no one surely is asked whom (unpicked_turn).
             whom = aim_choices(answers, options, by_action)
             far = out_of_reach(answers, options, by_action, by_target)
             fallen = far is None and await self._at_the_fallen(requester, asked.encounter_id, line_text, options)
@@ -965,8 +965,8 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 # person is asked whom, among the action's own targets, and the turn stays theirs until they answer.
                 return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason, choices=list(detail or [])))
             if reason == "out of reach":
-                # Their line's weapon can't reach whom it aims at (scen184's jump-the-watchman, 2026-12-12): said so, and
-                # the turn stays theirs for another action or a target in reach.
+                # Their line's weapon can't reach whom it aims at (scen184's jump-the-watchman, 2026-12-12): said so,
+                # and the turn stays theirs for another action or a target in reach.
                 return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason, detail=str(detail)))
             # Their line describes none of the options: the turn stays theirs, for them to say again.
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason))
