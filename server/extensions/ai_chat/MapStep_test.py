@@ -344,7 +344,7 @@ def test_a_move_the_line_names_is_made_however_unsure_the_decider() -> None:
     # 0.42; sure_moves kept it for the name, then tick_moves' world_tick certainty of 0.5 dropped it, and the seat
     # stayed at the Lantern. The whole chain the route runs: sure_moves, unsure_moves, tick_moves.
     from zephyrex.extensions.ai_chat.MapStep import sure_moves, unsure_moves
-    from zephyrex.extensions.ai_chat.WorldTick import tick_moves
+    from zephyrex.extensions.ai_chat.WorldTick import tick_moves  # type: ignore[import-not-found]
 
     new = "Somewhere not listed: a new place the story names"
     stay = "Stay at The Leaning Lantern, in Harrowgate"
