@@ -937,7 +937,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no attack"))
         about: dict[str, str] = {}
-        called: dict[str, str] = {}
+        called_as: dict[str, str] = {}
         if by_line:
             # What the world says of each target, for the line's words to find the one it names.
             ids = [str(one.get("person_id")) for one in options.get("targets") or [] if one.get("person_id")]
@@ -958,7 +958,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 for one in found
             }
             # What each is called, read first (CombatTurn.line_target, scen200's Tavern Start, 2026-12-14).
-            called = {
+            called_as = {
                 str(one.get("id")): " ".join(
                     str(part)
                     for part in (one.get("name"), " ".join(one.get("aliases") or []), one.get("unnamed_as"))
@@ -974,7 +974,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             line_text if by_line else None,
             about,
             name if by_line else "",
-            called if by_line else None,
+            called_as if by_line else None,
         )
         if pick is None and by_line:
             # Whom the line surely names is settled before anyone is asked whom (scen199's jump-the-watchman,

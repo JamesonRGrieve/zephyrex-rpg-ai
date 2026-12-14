@@ -91,7 +91,7 @@ def test_a_target_is_said_with_how_the_party_sees_them() -> None:
 def test_a_target_is_with_against_or_apart() -> None:
     # scen198's described: every target not flagged hostile was said "on Garrow Venn's side", the neutral landlady and
     # bystanders with them (contract combat_turn.$target_described).
-    from zephyrex.extensions.ai_chat.CombatTurn import side_toward  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.CombatTurn import side_toward
 
     assert side_toward("friendly", "neutral", False) == "apart"
     assert side_toward("friendly", "friendly", False) == "friendly"
