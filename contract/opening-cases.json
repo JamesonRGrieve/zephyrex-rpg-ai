@@ -113,10 +113,7 @@
       ],
       "scene": {
         "location_id": "bay",
-        "entity_ids": [
-          "cal",
-          "ilsa"
-        ]
+        "entity_ids": ["cal", "ilsa"]
       },
       "default": "bridge",
       "text": "[location: Bay Two]\n\nThe ship drifts, its engines cold.\n\nWith you: Kord, Ilsa Marrow.",
@@ -334,10 +331,7 @@
       ],
       "scene": null,
       "default": null,
-      "party": [
-        "fen",
-        "brakka"
-      ],
+      "party": ["fen", "brakka"],
       "text": "[location: The Leaning Lantern]\n\nRain hammers the shutters.\n\nWith you: Brakka Ironmantle, the grey-hooded woman, Tobin Reddle.",
       "location_id": "lantern",
       "starts": {

@@ -248,9 +248,7 @@ def _owned(line: str, targets: Sequence[Mapping[str, Any]], about: Mapping[str, 
         re.sub(r"['\u2019]s$", "", word)
         for at, word in enumerate(tokens)
         if re.search(r"['\u2019]s$", word)
-        and any(
-            _matches(after, known) for after in tokens[at + 1 : at + 3] for words in told for known in words
-        )
+        and any(_matches(after, known) for after in tokens[at + 1 : at + 3] for words in told for known in words)
     }
     return _words(line) - owners
 

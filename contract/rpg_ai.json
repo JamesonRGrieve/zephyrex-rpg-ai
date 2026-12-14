@@ -1337,7 +1337,12 @@
     "$kind_tests": "Which of the system's tests each gate kind is asked among, once the gate says it rolls (scen187, 2026-12-12: the gate read a strongroom lock at 0.98 and a lockbox's trap search as a lock, then the test question, over every test, picked Stealth for both). Only the system's own tests are asked; a kind none of whose tests the system has is asked over all of them, as before.",
     "kind_tests": {
       "sneaking or hiding": ["Stealth"],
-      "picking or forcing a lock": ["Dexterity", "Sleight of Hand", "Strength", "Athletics"],
+      "picking or forcing a lock": [
+        "Dexterity",
+        "Sleight of Hand",
+        "Strength",
+        "Athletics"
+      ],
       "searching for something hidden": ["Investigation", "Perception"],
       "watching or listening unseen": ["Perception", "Stealth"],
       "following tracks": ["Survival", "Perception"],
