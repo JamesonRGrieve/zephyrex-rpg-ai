@@ -96,7 +96,7 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     expect(told('[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.')).not.toContain(clause);
   });
 
-  it('tells a roll as what the world does (Prompt.py\'s twin)', () => {
+  it("tells a roll as what the world does (Prompt.py's twin)", () => {
     // scen203, 2026-12-14: one failed lock pick told as "You work at it again" (contract prompt.$roll_world).
     const clause = PROMPT.roll_world.replaceAll('{{seat_name}}', 'Fennick Quill');
     const told = (persona: { name: string; description: string } | null) =>

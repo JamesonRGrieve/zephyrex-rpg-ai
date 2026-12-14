@@ -61,4 +61,3 @@ def test_scen203s_lines_are_flagged() -> None:
         " precisely what it seems, a simple strongbox with no additional protections."
     )
     assert "seat_acted" in [one["kind"] for one in found(search, CASES["seat"]) or []]
-

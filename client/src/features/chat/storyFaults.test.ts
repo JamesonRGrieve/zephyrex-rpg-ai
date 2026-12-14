@@ -103,18 +103,37 @@ describe('storyFaults', () => {
 // audit found, so the suite fails on it without anyone reading the transcript.
 describe('storyFaults on scen203', () => {
   const SEAT = 'Fennick Quill';
-  const TAVERN = ['Fennick Quill', 'Brakka Ironmantle', 'Brannoc Two-Fists', "Brannoc's Mates", 'Delia Marsh', 'Ysolde Varrin'];
+  const TAVERN = [
+    'Fennick Quill',
+    'Brakka Ironmantle',
+    'Brannoc Two-Fists',
+    "Brannoc's Mates",
+    'Delia Marsh',
+    'Ysolde Varrin',
+  ];
   const kinds = (lines: SavedLine[], earlier: string[] = [], descriptions: Record<string, string> = {}) =>
     storyFaults(lines, SEAT, TAVERN, earlier, descriptions).map((one) => one.fault);
 
   it.each([
-    ['317b4305', 'Rain hammers the cobblestones as you make the wet walk down to the quay. The Customs House squats at the water\'s edge.'],
-    ['1424b33b', "The half-orc's mate twists aside as Fennick Quill lunges, the halfling's shoulder missing his ribs by inches."],
-    ['5709c873', 'The pick slips in the mechanism with a soft click, but the lock doesn\'t turn. You work at it again, feeling the pins resist your efforts.'],
-    ['27fc7202', "The alley is dark and empty. You make good time back to the Lantern's cellar door. You knock twice, the signal Ysolde gave you."],
-    ['01afb31b', 'The small lock resists your tools stubbornly. You work at it for another minute, but it won\'t budge.'],
+    [
+      '317b4305',
+      "Rain hammers the cobblestones as you make the wet walk down to the quay. The Customs House squats at the water's edge.",
+    ],
+    [
+      '1424b33b',
+      "The half-orc's mate twists aside as Fennick Quill lunges, the halfling's shoulder missing his ribs by inches.",
+    ],
+    [
+      '5709c873',
+      "The pick slips in the mechanism with a soft click, but the lock doesn't turn. You work at it again, feeling the pins resist your efforts.",
+    ],
+    [
+      '27fc7202',
+      "The alley is dark and empty. You make good time back to the Lantern's cellar door. You knock twice, the signal Ysolde gave you.",
+    ],
+    ['01afb31b', "The small lock resists your tools stubbornly. You work at it for another minute, but it won't budge."],
     ['c7f049e9', 'The cellar door groans as you slide the bolt back. Cold morning air seeps in.'],
-  ])('finds the narrator telling the seat\'s act (%s)', (id, text) => {
+  ])("finds the narrator telling the seat's act (%s)", (id, text) => {
     expect(kinds([line(id, 'narrator', null, text)])).toContain('the narrator acts for the seat');
   });
 
@@ -138,7 +157,9 @@ describe('storyFaults on scen203', () => {
       "The story hasn't told how long until dawn.\n\nI'd estimate at least 4-5 hours until dawn based on typical tavern hours.";
     const gm = (id: string, text: string): SavedLine => ({ id, role: 'narrator', speaker: null, text, channel: 'gm' });
     expect(kinds([gm('a38c4d32', guessed)])).toEqual(['the table guessed']);
-    expect(kinds([gm('a', 'It\'s well past midnight, perhaps two or three hours before dawn.')])).toEqual(['the table guessed']);
+    expect(kinds([gm('a', "It's well past midnight, perhaps two or three hours before dawn.")])).toEqual([
+      'the table guessed',
+    ]);
     expect(kinds([gm('b', "The story hasn't said how long until dawn. It's night in Harrowgate.")])).toEqual([]);
     expect(kinds([gm('c', "The story hasn't established the time, so I cannot estimate how long until dawn.")])).toEqual([]);
   });
@@ -147,7 +168,8 @@ describe('storyFaults on scen203', () => {
     const descriptions = {
       'Brannoc Two-Fists': 'A half-orc dockhand the size of a wardrobe, who starts the brawl over a crooked dice game.',
     };
-    const helps = 'Brannoc Two-Fists helps the half-orc dockhand up, supporting his injured arm, and they both limp toward the door.';
+    const helps =
+      'Brannoc Two-Fists helps the half-orc dockhand up, supporting his injured arm, and they both limp toward the door.';
     expect(kinds([line('10d60f88', 'character', 'Brannoc Two-Fists', helps)], [], descriptions)).toEqual([
       'someone acts on themselves',
     ]);
