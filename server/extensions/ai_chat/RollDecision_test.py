@@ -11,6 +11,7 @@ from zephyrex.extensions.ai_character.Contract import REPOSITORY_ROOT  # type: i
 from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-not-found]
     advantage_pick,
     advantage_question,
+    attempt_stands,
     deeds_stand,
     is_attempt,
     light_outcome,
@@ -101,3 +102,12 @@ def test_a_reading_on_deeds_stands_only_as_surely() -> None:
     assert not deeds_stand(gate("asking or answering", 0.51), gate("slipping something unseen", 0.30))
     assert deeds_stand(gate("talking, joking or planning", 0.25), gate("a hard climb, jump, swim, trip or shove", 0.28))
     assert not deeds_stand(gate("asking or answering", 0.51), None)
+
+
+def test_an_attempt_word_stands_only_on_a_sure_kind_that_rolls() -> None:
+    # scen199: "climbs onto the bar ... pours her best ale over his own head", lying or bluffing at 0.16, rolled
+    # Deception. scen190's lockbox, picking a lock at 0.98, still rolls.
+    assert not attempt_stands({"gate": {"choice": "lying or bluffing", "probability": 0.16}})
+    assert attempt_stands({"gate": {"choice": "picking or forcing a lock", "probability": 0.98}})
+    assert not attempt_stands({"gate": {"choice": "talking, joking or planning", "probability": 0.9}})
+    assert not attempt_stands(None)

@@ -98,6 +98,22 @@ def kind_tests(roll: Mapping[str, Any], kind: str) -> dict[str, Any]:
     return {**roll, "criteria": narrowed} if narrowed else dict(roll)
 
 
+def attempt_stands(read: Mapping[str, Any] | None) -> bool:
+    """Whether a line with an attempt word is a stated attempt: its deeds read as a kind that rolls, at the gate's
+    certainty (scen199: climbing onto the bar to pour ale over his own head, lying or bluffing at 0.16, rolled
+    Deception; scen190's lockbox, picking a lock at 0.98, rolls)."""
+    gate = (read or {}).get("gate")
+    if not isinstance(gate, Mapping):
+        return False
+    probability = gate.get("probability")
+    sure = float(CONTRACT["decide_certainty"]["needs_roll: gate"])
+    return (
+        gate.get("choice") not in set(DECIDE_ROLL["gate_ordinary"])
+        and isinstance(probability, (int, float))
+        and probability >= sure
+    )
+
+
 def deeds_stand(first: Mapping[str, Any] | None, again: Mapping[str, Any] | None) -> bool:
     """Whether the gate's second reading, on a turn's deeds alone, stands over its first: when it answered, and at least
     as surely (scen199's landlady: paying for a table beside a question, asking at 0.51, slipping something unseen at

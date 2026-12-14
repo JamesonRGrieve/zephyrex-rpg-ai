@@ -222,6 +222,7 @@ from zephyrex.extensions.ai_chat.RollDecision import (  # type: ignore[import-no
     DECIDE_ROLL,
     advantage_pick,
     advantage_question,
+    attempt_stands,
     deeds_stand,
     is_attempt,
     is_speech,
@@ -5107,6 +5108,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             # A stated attempt rolls whatever the kind, but its test is still asked among those its kind is made with
             # (scen190, 2026-12-12: "picks the lockbox's own little lock" was asked over every test and rolled
             # Stealth). The kind is read off the turn alone, as the gate's; only a test question is narrowed by it.
+            unsure: dict[str, Any] | None = None
             if "roll" in questions:
                 # The attempt is in what they do: its spoken lines are left out of the kind's reading (scen191,
                 # 2026-12-12: "picks the lockbox's lock" beside "Corin, look over my shoulder" read as talking).
@@ -5118,9 +5120,15 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     "criteria": dict(DECIDE_ROLL["gate_kinds"]),
                 }
                 read = await self._decide("needs_roll: kind", asked, turn_only, {"gate": gate})
+                # An attempt word is a stated attempt only when its deeds read surely as a kind that rolls (scen199:
+                # "climbs onto the bar, belches at the landlady, and pours her best ale over his own head", read as
+                # lying or bluffing at 0.16, rolled Deception): otherwise that reading is the gate's, and no roll.
+                if not attempt_stands(read):
+                    questions, picks = roll_questions(options, mode, actor, False, is_speech(acted["content"]))
+                    unsure = read or {}
                 kind = str(((read or {}).get("gate") or {}).get("choice") or "")
                 questions = {**questions, "roll": kind_tests(questions["roll"], kind)}
-            answers = await self._decide("needs_roll", asked, state, questions)
+            answers = unsure if unsure is not None else await self._decide("needs_roll", asked, state, questions)
         pick = roll_pick(answers, picks, options, mode)
         if pick is None:
             return undecided
