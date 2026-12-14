@@ -50,5 +50,7 @@ describe('the turn decision cases both twins run', () => {
     );
     // A line is labelled once: the narrator's own label off, a line naming its speaker unlabelled (chat 68b3c588).
     expect(turnState(cases.labelled_once_case.lines)).toBe(cases.labelled_once_case.state);
+    // The person's own latest line shows past the window (scen199).
+    expect(turnState(cases.own_line_case.lines)).toBe(cases.own_line_case.state);
   });
 });

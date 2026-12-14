@@ -51,6 +51,8 @@ def test_the_recent_story() -> None:
         assert turn_state(CASES[name]["lines"], CASES[name]["scene"]) == CASES[name]["state"]
     # A line is labelled once: the narrator's own label off, a line naming its speaker unlabelled (chat 68b3c588).
     assert turn_state(CASES["labelled_once_case"]["lines"]) == CASES["labelled_once_case"]["state"]
+    # The person's own latest line shows past the window (scen199).
+    assert turn_state(CASES["own_line_case"]["lines"]) == CASES["own_line_case"]["state"]
 
 
 @pytest.mark.parametrize("case", CASES["presence_cases"], ids=[case["name"] for case in CASES["presence_cases"]])

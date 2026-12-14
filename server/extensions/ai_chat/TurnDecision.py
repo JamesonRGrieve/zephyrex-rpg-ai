@@ -176,10 +176,18 @@ def _state_line(name: str, text: str) -> str:
     return f"{name}: {told}"
 
 
-def turn_state(lines: Sequence[Mapping[str, str]], scene: Mapping[str, Any] | None = None) -> str:
+def turn_state(lines: Sequence[Mapping[str, Any]], scene: Mapping[str, Any] | None = None) -> str:
     """What the decision model reads: the scene and who is in it (when known), then the story's last
-    lines, each "Name: text"."""
-    story = "\n".join(_state_line(line["name"], line["text"]) for line in list(lines)[-int(DECIDE_TURN["window"]) :])
+    lines, each "Name: text": the window's lines, and back to the person's own latest line (a line marked "own") when it
+    lies further back (scen199, 2026-12-14: the GM's answer to Fennick's line came as 13 lines, his line fell out of the
+    12, and with no sight of it "Continue the story" won twice at 0.84 and 0.88; the GM, asked again with nothing new,
+    retold its last reply)."""
+    listed = list(lines)
+    start = max(0, len(listed) - int(DECIDE_TURN["window"]))
+    own = [at for at, line in enumerate(listed) if line.get("own")]
+    if own:
+        start = min(start, own[-1])
+    story = "\n".join(_state_line(str(line["name"]), str(line["text"])) for line in listed[start:])
     if scene is None:
         return story
 

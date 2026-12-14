@@ -189,14 +189,18 @@ function stateLine(name: string, text: string): string {
 
 /**
  * What the decision model reads: the scene and who is in it (when known), then the story's last
- * lines, each "Name: text".
+ * lines, each "Name: text": the window's lines, and back to the person's own latest line (one marked `own`) when it
+ * lies further back (scen199, 2026-12-14: the GM's 13-line answer pushed Fennick's line out of the 12, and the story
+ * went on twice past it).
  */
 export function turnState(
-  lines: readonly { name: string; text: string }[],
+  lines: readonly { name: string; text: string; own?: boolean }[],
   scene: { place: string | null; present: readonly string[]; vox: readonly string[] } | null = null,
 ): string {
+  const lastOwn = lines.findLastIndex((line) => line.own === true);
+  const start = Math.max(0, lines.length - DECIDE_TURN.window);
   const story = lines
-    .slice(-DECIDE_TURN.window)
+    .slice(lastOwn >= 0 ? Math.min(start, lastOwn) : start)
     .map((line) => stateLine(line.name, line.text))
     .join('\n');
   if (scene === null) return story;

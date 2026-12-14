@@ -1353,6 +1353,7 @@ export async function nextTurn(nextRequest: NextRequest): Promise<Response> {
               ? (names.get(turn.speaker_character_id ?? '') ?? PROMPT.narrator_name)
               : TABLE.gm_name,
         text: turn.content,
+        own: byPerson(turn, playingId) || gmLine(turn, seat === 'gm'),
       })),
       {
         place: locations.find((location) => location.id === at)?.name ?? null,

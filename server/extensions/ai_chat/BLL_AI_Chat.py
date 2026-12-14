@@ -4824,6 +4824,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
                     if turn["role"] == "character"
                     else CONTRACT["table"]["gm_name"],
                     "text": turn["content"],
+                    "own": by_person(turn, playing_id) or gm_line(turn, seat == "gm"),
                 }
                 for turn in story_turns
             ],
