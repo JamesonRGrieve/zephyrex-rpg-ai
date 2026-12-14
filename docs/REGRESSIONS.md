@@ -126,6 +126,9 @@ what was saved, not only what the page shows).
 | An Investigation at the bar was rolled with no stakes stated first (scen202) | 37d0250 | `scenarios.live.spec` (every roll states its purpose and outcomes first) | live |
 | A trap-search's stakes promised a wire and a poison vial the story never held, and a Persuasion's failure quoted the half-orc (scen202) | 37d0250 | narr202 one-shots (6/8 to 1/8; 1/8 to 0/8); contract `$prompt_scen202` | prompt |
 | The table GM guessed "perhaps 8 to 10 hours" to the dawn bell (scen202) | 37d0250 | narr202 one-shots (4/8 to 0/8); `prompt-cases.json` (table GM) | prompt, contract |
+| The seat walked to the Customs House and stayed at the Lantern on the map: a move kept because the line names the place, at 0.42, was dropped again by the world tick's 0.5 bar (scen203) | 5a06d07 | `map-step-cases.json` sure_cases (0.42 kept as sure); MapStep_test, mapStep.test | server, client, contract |
+| Narrations told the seat's own act ("as you make the wet walk", "You knock twice", "You work at it again") as the narrate instruction asked (scen203) | 5a06d07 | ms203 one-shots (14/24 to 6/24); Prompt_test, assemble.test (roll_world) | prompt, contract |
+| A shove's stated save said "Fennick Quill casts Shove (knock prone)" (scen203) | 5a06d07 | combat.test (an unarmed save is used, never cast) | client |
 
 ## Campaigns, accounts and the page
 
