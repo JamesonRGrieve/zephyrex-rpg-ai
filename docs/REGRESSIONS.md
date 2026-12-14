@@ -120,6 +120,12 @@ what was saved, not only what the page shows).
 | Picking the lockbox's lock rolled Investigation on "to read what is inside" (scen201) | d95951e | `RollGate_test::test_the_test_is_asked_among_those_the_kind_is_made_with` | unit |
 | "Aye, Mags. Just passing through." from an unknown voice was saved as Mags's own line (scen201) | d95951e | rf201 decider one-shots (57 calls); contract `$speaker_others_scen201` | prompt |
 | A reply of four story paragraphs and five voiced lines was stopped as a runaway, losing lines (scen201) | d95951e | `voice-guard-cases.json` runaway (scen201 cases) | contract |
+| "Brakka, he's all yours!" then a shove at "the half-orc's mate" shoved Brakka, and the VTT turned her on the seat for ten rounds (scen202) | 37d0250 | `CombatTurn_test::test_a_friend_is_never_shoved_for_being_spoken_to` | unit |
+| The tavern brawl ran on, Brannoc striking Corin, while the seat stood at the Customs House (scen202) | 37d0250 | `CombatTurn_test::test_a_fight_the_party_has_walked_away_from_is_over` | unit |
+| The open hooks never reached a scenario's narrator (it always has a frame), and Ysolde's job was told as a wool run (scen202) | 37d0250 | `WikiReads_test::test_a_framed_campaigns_hooks_are_its_wiki_campaigns` | unit |
+| An Investigation at the bar was rolled with no stakes stated first (scen202) | 37d0250 | `scenarios.live.spec` (every roll states its purpose and outcomes first) | live |
+| A trap-search's stakes promised a wire and a poison vial the story never held, and a Persuasion's failure quoted the half-orc (scen202) | 37d0250 | narr202 one-shots (6/8 to 1/8; 1/8 to 0/8); contract `$prompt_scen202` | prompt |
+| The table GM guessed "perhaps 8 to 10 hours" to the dawn bell (scen202) | 37d0250 | narr202 one-shots (4/8 to 0/8); `prompt-cases.json` (table GM) | prompt, contract |
 
 ## Campaigns, accounts and the page
 
