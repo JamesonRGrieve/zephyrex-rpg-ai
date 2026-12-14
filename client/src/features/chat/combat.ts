@@ -108,6 +108,8 @@ export interface CombatTurn {
   stakes: AttackStakes | null;
   /** The action's own name ("Magic Missile"), for the roll line to say; null when the server gave none. */
   actionName: string | null;
+  /** The action's kind ("attack", "spell", "unarmed"); null when the server gave none. */
+  actionKind: string | null;
 }
 
 /** An attack's possible outcomes against its target, the VTT's (combat_options actions[].outcomes, Zephyrex VTT
@@ -202,6 +204,7 @@ export async function combatTurn(
     result: result !== null && typeof result === 'object' ? (result as Record<string, unknown>) : null,
     stakes: attackStakes(Reflect.get(Object(answer), 'stakes')),
     actionName: said(Reflect.get(Object(answer), 'action_name')),
+    actionKind: said(Reflect.get(Object(answer), 'action_kind')),
   };
 }
 
@@ -211,6 +214,7 @@ export function combatLine(
   targets: readonly string[],
   result: Record<string, unknown> | null,
   action: string | null = null,
+  kind: string | null = null,
 ): string {
   if (result === null) return `${actor} holds.`;
   // A spell is named, so the story tells that spell (scen200, 2026-12-14: Magic Missile, unnamed, was told as flame).
@@ -227,14 +231,34 @@ export function combatLine(
     const rest: Record<string, unknown> = { ...result };
     delete rest.moved;
     return far === ''
-      ? combatLine(actor, targets, rest, action)
-      : `${actor} closes${far}. ${combatLine(actor, targets, rest, action)}`;
+      ? combatLine(actor, targets, rest, action, kind)
+      : `${actor} closes${far}. ${combatLine(actor, targets, rest, action, kind)}`;
   }
   // A healing spell (the VTT's slots, 12e8acb): what it restored, never a hit or a miss.
   if (typeof result.healed === 'number') {
     const who = targets.join(', ') || 'themselves';
     const now = typeof result.target_hp === 'number' ? `; ${result.target_hp} HP now` : '';
     return `${actor} heals ${who}: ${result.healed} HP restored${now}.`;
+  }
+  // A grapple or shove (Zephyrex VTT 43b6e05): the target saves against it; a failed save grapples, knocks prone or
+  // pushes them, and no damage is done. Never told as a spell cast.
+  if (kind === 'unarmed' && typeof result.save_dc === 'number') {
+    const who = targets.join(', ') || 'the target';
+    const total = typeof result.total === 'number' ? result.total : result.roll;
+    const rolled = typeof total === 'number' ? `, rolled ${total}` : '';
+    const ability = typeof result.save_ability === 'string' ? result.save_ability : 'strength';
+    const save = `${ability.charAt(0).toUpperCase()}${ability.slice(1)} save`;
+    const condition = typeof result.condition === 'string' ? result.condition.trim().toLowerCase() : '';
+    const then =
+      result.saved === true
+        ? 'nothing happens'
+        : condition !== ''
+          ? `${who} now ${condition}`
+          : Array.isArray(result.pushed_to)
+            ? `${who} pushed back 5 ft`
+            : 'nothing happens';
+    const used = action !== null && action.trim() !== '' ? action.trim() : 'a grapple';
+    return `${actor} uses ${used} on ${who}: ${save} against DC ${result.save_dc}${rolled}: ${result.saved === true ? 'saved' : 'failed'}; ${then}.`;
   }
   // A save spell (the VTT's cantrips, bc54aa7): the target rolls against the caster's DC; the roll is theirs.
   if (typeof result.save_ability === 'string' && typeof result.save_dc === 'number') {

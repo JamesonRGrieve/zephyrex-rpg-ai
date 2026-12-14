@@ -46,6 +46,16 @@
       "name": "a turn the VTT resolved nothing for (scen200 02dfa128, the line copied into the story)",
       "roll": "Fennick Quill's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",
       "outcome": "What happened: Fennick Quill's attempt comes to nothing in the story's own words; no blow lands. "
+    },
+    {
+      "name": "a shove that knocks its target prone (Zephyrex VTT 43b6e05)",
+      "roll": "Fennick Quill uses Shove (knock prone) on the half-orc's two mates: Strength save against DC 12, rolled 7: failed; the half-orc's two mates now prone.",
+      "outcome": "What happened: Fennick Quill's Shove (knock prone) works on the half-orc's two mates: the half-orc's two mates now prone. No blow lands and no one is hurt. "
+    },
+    {
+      "name": "a grapple the target slips",
+      "roll": "Brakka Ironmantle closes 5 ft. Brakka Ironmantle uses Grapple on the half-orc dockhand: Athletics save against DC 13, rolled 15: saved; nothing happens.",
+      "outcome": "What happened: the half-orc dockhand slips Brakka Ironmantle's Grapple; nothing happens, no blow lands and no one is hurt. "
     }
   ]
 }

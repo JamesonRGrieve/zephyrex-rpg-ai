@@ -216,6 +216,21 @@ describe('combatLine for a spell that never misses', () => {
       'Corin Ashvale casts Magic Missile at Brannoc Two-Fists: 9 damage; 23 HP left.',
     );
   });
+
+  it("tells a grapple or shove as the target's save and what it did, never a spell cast (Zephyrex VTT 43b6e05)", () => {
+    const failed = { saved: false, save_dc: 12, save_ability: 'strength', roll: 5, total: 7, hit: true, damage: 0, condition: 'Prone' };
+    expect(combatLine('Fennick Quill', ["the half-orc's two mates"], failed, 'Shove (knock prone)', 'unarmed')).toBe(
+      "Fennick Quill uses Shove (knock prone) on the half-orc's two mates: Strength save against DC 12, rolled 7: failed; the half-orc's two mates now prone.",
+    );
+    const pushed = { saved: false, save_dc: 12, save_ability: 'dexterity', roll: 3, total: 4, hit: true, damage: 0, pushed_to: [4, 5] };
+    expect(combatLine('Brakka Ironmantle', ['the half-orc dockhand'], pushed, 'Shove (push 5 ft)', 'unarmed')).toBe(
+      'Brakka Ironmantle uses Shove (push 5 ft) on the half-orc dockhand: Dexterity save against DC 12, rolled 4: failed; the half-orc dockhand pushed back 5 ft.',
+    );
+    const saved = { saved: true, save_dc: 13, save_ability: 'strength', roll: 14, total: 16, hit: false, damage: 0 };
+    expect(combatLine('Brakka Ironmantle', ['the half-orc dockhand'], saved, 'Grapple', 'unarmed')).toBe(
+      'Brakka Ironmantle uses Grapple on the half-orc dockhand: Strength save against DC 13, rolled 16: saved; nothing happens.',
+    );
+  });
 });
 
 describe('combatLine for a levelled attack spell', () => {

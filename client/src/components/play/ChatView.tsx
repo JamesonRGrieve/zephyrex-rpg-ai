@@ -1817,7 +1817,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             parent_id: parent.id,
             role: 'system',
             channel: 'roll',
-            swipes: [combatLine(now.name, names, own.result, own.actionName)],
+            swipes: [combatLine(now.name, names, own.result, own.actionName, own.actionKind)],
           });
           setLeafId(rolled.id);
           // The GM tells their own NPC's blow: the roll line only, never the AI narrating over them.
@@ -1907,7 +1907,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
               channel: 'roll',
               swipes: [
                 [
-                  combatLine(turn.name, names, taken.acted ? taken.result : null, taken.actionName),
+                  combatLine(turn.name, names, taken.acted ? taken.result : null, taken.actionName, taken.actionKind),
                   waiting && waitingLine(waiting),
                 ]
                   .filter(Boolean)

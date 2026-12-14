@@ -116,6 +116,9 @@ class CombatTurn(PlainModel):
     #: The action's own name ("Magic Missile"), for the roll line to say (scen200, 2026-12-14: "Corin Ashvale casts at
     #: Brannoc Two-Fists: 9 damage" named no spell, and the story told a bolt of crimson flame).
     action_name: str | None = None
+    #: The action's kind ("attack", "spell", "unarmed"): a grapple or shove is told as the target's save and what it
+    #: did, never as a spell cast (Zephyrex VTT 43b6e05).
+    action_kind: str | None = None
     target_ids: list[str] = Field(default_factory=list)
     #: With "which target": whom the line's action can be aimed at, by name, foes first.
     choices: list[str] = Field(default_factory=list)
@@ -1017,18 +1020,15 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             **moving,
         )
         await passed()
+        chosen: Mapping[str, Any] = next(
+            (one for one in options.get("actions") or [] if str(one.get("id")) == str(pick["action_id"])), {}
+        )
         return CombatTurnEnvelope(
             combat_turn=CombatTurn(
                 acted=True,
                 action_id=pick["action_id"],
-                action_name=next(
-                    (
-                        str(one.get("name"))
-                        for one in options.get("actions") or []
-                        if str(one.get("id")) == str(pick["action_id"]) and one.get("name")
-                    ),
-                    None,
-                ),
+                action_name=str(chosen.get("name") or "") or None,
+                action_kind=str(chosen.get("kind") or "") or None,
                 target_ids=pick["target_ids"],
                 result=dict(result) if isinstance(result, dict) else None,
                 stakes=stakes,

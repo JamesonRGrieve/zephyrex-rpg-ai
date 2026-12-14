@@ -13,6 +13,13 @@ const ATTACK =
 const CHECK =
   /(?:^|\.\s+)(?<who>[^.:]+?): (?<label>[^.(]+?)(?: \([a-z -]+\))?(?:, with (?:advantage|disadvantage))?\. Rolled -?\d+(?: \((?<die>\d+) on the die\))? against \d+: (?<result>succeeds|fails)/u;
 
+/**
+ * A grapple or shove (combat.ts combatLine, Zephyrex VTT 43b6e05): "Brakka Ironmantle uses Grapple on the half-orc
+ * dockhand: Strength save against DC 13, rolled 9: failed; the half-orc dockhand is grappled."
+ */
+const MANEUVER =
+  /(?:^|\.\s+)(?<actor>[^.]+?) uses (?<action>[^.:]+?) on (?<target>[^.:]+?): [A-Za-z]+ save against DC \d+(?:, rolled -?\d+)?: (?<result>saved|failed); (?<then>[^.]+)\./u;
+
 /** A person's turn the VTT resolved nothing for (combat.ts unresolvedLine). */
 const UNRESOLVED = /(?:^|\.\s+)(?<actor>[^.]+?)'s attempt matches nothing the VTT can resolve/u;
 
@@ -31,7 +38,15 @@ export function rollOutcome(roll: string): string {
   const attack = ATTACK.exec(roll)?.groups;
   const check = CHECK.exec(roll)?.groups;
   const unresolved = UNRESOLVED.exec(roll)?.groups;
-  if (attack === undefined && check === undefined && unresolved !== undefined)
+  const maneuver = MANEUVER.exec(roll)?.groups;
+  if (maneuver !== undefined)
+    // The target's save decides it; no blow lands either way (contract prompt.roll_outcome.$maneuver).
+    told = (maneuver.result === 'saved' ? said.maneuver_saved : said.maneuver_failed)
+      .replaceAll('{{actor}}', (maneuver.actor ?? '').trim())
+      .replaceAll('{{action}}', (maneuver.action ?? '').trim())
+      .replaceAll('{{target}}', (maneuver.target ?? '').trim())
+      .replaceAll('{{then}}', (maneuver.then ?? '').trim());
+  else if (attack === undefined && check === undefined && unresolved !== undefined)
     // Told in the story's words, never the line's (contract prompt.roll_outcome.$unresolved).
     told = said.unresolved.replaceAll('{{actor}}', (unresolved.actor ?? '').trim());
   else if (attack !== undefined) {

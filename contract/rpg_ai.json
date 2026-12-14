@@ -395,6 +395,9 @@
       "check": "{{who}}'s {{label}} check {{result}}, {{die}}.",
       "$unresolved": "scen200 02dfa128, 2026-12-14: after \"Fennick Quill's attempt matches nothing the VTT can resolve in this fight\" the narrator copied the line into the story. One-shots narr200 (8 a variant): with this lead, the kick and punch were told as glancing off in the story's own words, 0 of 8 copied.",
       "unresolved": "{{actor}}'s attempt comes to nothing in the story's own words; no blow lands.",
+    "$maneuver": "Zephyrex VTT 43b6e05's Grapple and Shove: the target saves, and a failed save grapples, knocks prone or pushes them, with no damage. Told as that, so the narrator never wounds anyone with it.",
+    "maneuver_failed": "{{actor}}'s {{action}} works on {{target}}: {{then}}. No blow lands and no one is hurt.",
+    "maneuver_saved": "{{target}} slips {{actor}}'s {{action}}; nothing happens, no blow lands and no one is hurt.",
       "natural_1": "on a natural 1",
       "natural_20": "on a natural 20",
       "die": "the die showing {{die}}, so no natural 1 or 20 outcome applies",
@@ -2126,8 +2129,13 @@
     "$action_described": "Each option says what it is in words, its numbers after (run103, 2026-12-06: \"swings her warhammer\" scored Warhammer 0.06 and hold 0.72 when Warhammer's description was only \"+4 to hit, 1d8+2 bludgeoning; melee\"; replayed with \"an attack with the warhammer (...)\", 0.98, and Pell's cudgel came to Club at 0.77). An unarmed blow is no longer a hold: the VTT offers every combatant the SRD Unarmed Strike (73613e8).",
     "$action_named": "An action said in the words a line uses for it (scen200, 2026-12-14, the 132 person's-turn calls replayed on the decider): \"knocks the half-orc's mate off his feet\" was a Shortsword (0.31, Unarmed Strike 0.27) and \"kicks a stool into the half-orc's knees and punches him\" held (0.43); with Unarmed Strike said as below, Unarmed Strike 0.57 and 0.75, and Brakka's grab-and-heave over the bar 0.79 from hold. One call went the other way, a tray of tankards smashed on a head, Unarmed Strike 0.36 to hold 0.37. Adding something picked up and smashed drew talk and a palmed die onto Unarmed Strike (7 calls), so it is left out. The VTT's Shove and Grapple actions (kind unarmed) are coming.",
     "action_named": {
-      "Unarmed Strike": "a punch, kick, headbutt, elbow or knee, or a shove, trip or grab that knocks someone down or holds them, with no weapon ({{summary}})"
+      "Unarmed Strike": "a punch, kick, headbutt, elbow or knee, or a shove, trip or grab that knocks someone down or holds them, with no weapon ({{summary}})",
+      "Grapple": "grabbing or seizing someone and holding on so they can't get away",
+      "Shove (knock prone)": "tripping, sweeping, tackling or shoving someone so they fall down or off their feet",
+      "Shove (push 5 ft)": "shoving or pushing someone back or away from you"
     },
+    "$action_beside_unarmed": "Zephyrex VTT 43b6e05 offers Grapple and the two Shoves (kind \"unarmed\"); beside them an Unarmed Strike is blows only. Replayed on scen200's and earlier fight calls (shove200, 10 calls): the trip to Shove (knock prone) 0.52, the kick and punch to Unarmed Strike 0.89, the grab and heave to Grapple 0.64, the shove back into the bar to Shove (push 5 ft) 0.87, weapon lines unchanged, the dice throw still a hold. Saying \"with no weapon\" on these lost the dice throw, and \"throwing\" drew it. Known: \"stabs Brakka in the back\" names no blade and was already a three-way tie (Dagger 0.35, Shortsword 0.33, hold 0.24); with three more options hold leads it (0.34).",
+    "action_beside_unarmed": {"Unarmed Strike": "a punch, kick, headbutt, elbow or knee ({{summary}})"},
     "action_described": {
       "attack": "an attack with the {{name}} ({{summary}})",
       "spell": "casting {{name}} ({{summary}})",

@@ -29,3 +29,8 @@ def test_a_vtt_blow_is_known_from_a_check_or_a_hold() -> None:
     assert a_blow_told("Brakka Ironmantle attacks the half-orc dockhand (rolled 3): miss.")
     assert not a_blow_told("Fennick Quill: Stealth (hard). Rolled 6 (2 on the die) against 20: fails.")
     assert not a_blow_told("Tobin Reddle holds.")
+    # A grapple or shove is the VTT's turn too (Zephyrex VTT 43b6e05).
+    assert a_blow_told(
+        "Fennick Quill uses Grapple on the half-orc dockhand: Strength save against DC 12, rolled 7: failed; "
+        "the half-orc dockhand now grappled."
+    )

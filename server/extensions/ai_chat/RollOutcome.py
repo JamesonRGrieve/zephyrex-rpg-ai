@@ -21,6 +21,13 @@ _CHECK = re.compile(
 )
 
 
+#: A grapple or shove (combat.ts combatLine, Zephyrex VTT 43b6e05): "Brakka Ironmantle uses Grapple on the half-orc
+#: dockhand: Strength save against DC 13, rolled 9: failed; the half-orc dockhand is grappled."
+_MANEUVER = re.compile(
+    r"(?:^|\.\s+)(?P<actor>[^.]+?) uses (?P<action>[^.:]+?) on (?P<target>[^.:]+?): [A-Za-z]+ save against DC \d+"
+    r"(?:, rolled -?\d+)?: (?P<result>saved|failed); (?P<then>[^.]+)\."
+)
+
 #: A person's turn the VTT resolved nothing for (combat.ts unresolvedLine).
 _UNRESOLVED = re.compile(r"(?:^|\.\s+)(?P<actor>[^.]+?)'s attempt matches nothing the VTT can resolve")
 
@@ -29,8 +36,8 @@ _HP_LEFT = re.compile(r"; [^.;]*?HP left(?=[.;])")
 
 
 def a_blow_told(roll: str) -> bool:
-    """Whether a roll line is the VTT's attack, hit or miss (combat.ts combatLine)."""
-    return _ATTACK.search(roll) is not None
+    """Whether a roll line is the VTT's attack, hit or miss, or its grapple or shove (combat.ts combatLine)."""
+    return _ATTACK.search(roll) is not None or _MANEUVER.search(roll) is not None
 
 
 def roll_quoted(roll: str) -> str:
@@ -45,7 +52,17 @@ def roll_outcome(roll: str) -> str:
     attack = _ATTACK.search(roll)
     check = _CHECK.search(roll)
     unresolved = _UNRESOLVED.search(roll)
-    if attack is None and check is None and unresolved is not None:
+    maneuver = _MANEUVER.search(roll)
+    if maneuver is not None:
+        # The target's save decides it; no blow lands either way (contract prompt.roll_outcome.$maneuver).
+        told = (
+            str(said["maneuver_saved" if maneuver["result"] == "saved" else "maneuver_failed"])
+            .replace("{{actor}}", maneuver["actor"].strip())
+            .replace("{{action}}", maneuver["action"].strip())
+            .replace("{{target}}", maneuver["target"].strip())
+            .replace("{{then}}", maneuver["then"].strip())
+        )
+    elif attack is None and check is None and unresolved is not None:
         # Told in the story's words, never the line's (contract prompt.roll_outcome.$unresolved).
         told = str(said["unresolved"]).replace("{{actor}}", unresolved["actor"].strip())
     elif attack is not None:

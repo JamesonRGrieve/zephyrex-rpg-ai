@@ -15,13 +15,18 @@ from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[i
 COMBAT: dict[str, Any] = CONTRACT["combat_turn"]
 
 
-def described(action: Mapping[str, Any]) -> str:
+def described(action: Mapping[str, Any], grappling: bool = False) -> str:
     """One of the VTT's actions as an option's description: what it is in words, its numbers after (contract
-    combat_turn.action_described, by the action's kind; a kind it doesn't know is said as "other")."""
+    combat_turn.action_described, by the action's kind; a kind it doesn't know is said as "other"). ``grappling``:
+    the VTT offers its grapple and shoves this turn (kind "unarmed"), so an Unarmed Strike is said as blows only
+    (contract combat_turn.$action_beside_unarmed)."""
     templates: Mapping[str, str] = COMBAT["action_described"]
     name = str(action.get("name") or "")
     # An action the line names in other words than its own, said in those (contract combat_turn.$action_named).
-    named: Mapping[str, str] = COMBAT.get("action_named") or {}
+    named: Mapping[str, str] = {
+        **(COMBAT.get("action_named") or {}),
+        **((COMBAT.get("action_beside_unarmed") or {}) if grappling else {}),
+    }
     template = named.get(name) or templates.get(str(action.get("kind") or ""), templates["other"])
     summary = str(action.get("summary") or "")
     text = template.replace("{{name}}", name.lower() if action.get("kind") == "attack" else name)
@@ -54,6 +59,7 @@ def combat_questions(
     if not actions:
         return {}, {}, {}
     hold = str(COMBAT["hold"])
+    grappling = any(one.get("kind") == "unarmed" for one in actions)
     by_action = {str(one["name"]): str(one["id"]) for one in actions}
     questions: dict[str, dict[str, Any]] = {
         "action": {
@@ -66,7 +72,7 @@ def combat_questions(
             # 29/38 bare; every miss bare was a line naming an action never offered, a spell or a punch).
             # Each said in words, its numbers after (contract combat_turn.$action_described).
             "criteria": {
-                **{str(one["name"]): described(one) for one in actions},
+                **{str(one["name"]): described(one, grappling) for one in actions},
                 hold: str(COMBAT["hold_line" if by_line else "hold_turn"]),
             },
         }

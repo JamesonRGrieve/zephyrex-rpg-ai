@@ -129,6 +129,18 @@ def test_an_unarmed_strike_is_said_as_the_kicks_shoves_and_trips_it_covers() -> 
     assert all(word in said for word in ("kick", "shove", "trip"))
 
 
+def test_beside_the_vtts_grapple_and_shoves_an_unarmed_strike_is_blows_only() -> None:
+    # Zephyrex VTT 43b6e05 (kind "unarmed"): replayed, the trip went to Shove (knock prone) 0.52, the grab and heave to
+    # Grapple 0.64, the kick and punch stayed Unarmed Strike 0.89 (contract combat_turn.$action_beside_unarmed).
+    strike = {"id": "attack:unarmed", "kind": "attack", "name": "Unarmed Strike", "summary": "+3 to hit; melee"}
+    shove = {"id": "unarmed:shove-prone", "kind": "unarmed", "name": "Shove (knock prone)", "summary": ""}
+    options = {"turn": True, "action_available": True, "actions": [strike, shove], "targets": []}
+    criteria = combat_questions(options, "Fennick Quill", "")[0]["action"]["criteria"]
+    assert "trip" not in criteria["Unarmed Strike"] and "kick" in criteria["Unarmed Strike"]
+    assert "off their feet" in criteria["Shove (knock prone)"]
+    assert "trip" in described(strike)
+
+
 def test_a_pick_outside_the_options_holds() -> None:
     _questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "")
     answers = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
