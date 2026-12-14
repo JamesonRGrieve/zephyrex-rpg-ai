@@ -129,6 +129,10 @@ what was saved, not only what the page shows).
 | The seat walked to the Customs House and stayed at the Lantern on the map: a move kept because the line names the place, at 0.42, was dropped again by the world tick's 0.5 bar (scen203) | 5a06d07 | `map-step-cases.json` sure_cases (0.42 kept as sure); MapStep_test, mapStep.test | server, client, contract |
 | Narrations told the seat's own act ("as you make the wet walk", "You knock twice", "You work at it again") as the narrate instruction asked (scen203) | 5a06d07 | ms203 one-shots (14/24 to 6/24); Prompt_test, assemble.test (roll_world) | prompt, contract |
 | A shove's stated save said "Fennick Quill casts Shove (knock prone)" (scen203) | 5a06d07 | combat.test (an unarmed save is used, never cast) | client |
+| Delia Marsh spoke a [Roll] and its stated outcomes, and the suite passed it: storyFaults never counted the table's lines in the story (scen203) | 7ce7182 | storyFaults.test (c5f7182a, 49f7b7e9); outputFlags.test, OutputFlags_test (table_line) | client, e2e |
+| The table GM guessed "at least 4-5 hours" to dawn and the suite passed it (scen203) | 7ce7182 | storyFaults.test ("the table guessed", a38c4d32; "I cannot estimate" passes) | client, e2e |
+| The mate's act was saved as Brannoc's, "Brannoc Two-Fists helps the half-orc dockhand up", and the suite passed it (scen203) | 7ce7182 | storyFaults.test (descriptorOf, 10d60f88) | client, e2e |
+| The narrator retold the seat's act, the mate's lunge was said again, a line under the seat's name told its search: each pinned on scen203's own lines | 7ce7182 | storyFaults.test (six narrations, 465a3fd1); OutputFlags_test (5e0685e9); MapStep_test (the 0.42 move through tick_moves) | client, server |
 
 ## Campaigns, accounts and the page
 
