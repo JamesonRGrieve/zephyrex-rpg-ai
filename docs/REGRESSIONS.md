@@ -54,6 +54,16 @@ what was saved, not only what the page shows).
 | A blow on the seat was answered for the player: "you gasp and fold", "you go down hard" at 21 HP (scen198) | a972363 (contract in 7d7354d) | `roll-outcome-cases.json` (a hit that leaves its target up); `prompt-cases.json` (the seat line); one-shots shots198g–m: 8 of 8 | contract |
 | "Against the party" made Garrow hostile to Brakka only, so he stood by when the seat joined the fight (scen198) | 910fc80 | `combat-cases.json` ("against the party" is against all of it) | contract |
 | The seat's own Investigation found the wire loop, and the narration had Fennick pull it and open the box (scen198, chat 72a62f72) | 12ae44e | `Prompt_test::test_the_seats_own_check_is_told_up_to_what_it_found`, `assemble.test.ts` (its twin); one-shots shots198p: 4 of 8 against 2 of 8 | unit |
+| "knocks the half-orc's mate off his feet" was a Shortsword stab, and a kick and a punch held (scen200) | 20b4474 | `CombatTurn_test::test_an_unarmed_strike_is_said_as_the_kicks_shoves_and_trips_it_covers` | unit |
+| "the half-orc's knees" matched Tobin, whose description names the half-orc, as well as Brannoc, and the kick was lost (scen200) | 20b4474 | `CombatTurn_test::test_what_a_target_is_called_decides_before_what_the_world_says_of_them` | unit |
+| The narration of Brakka's killing blow started a new fight at 0.90, and the bystanders held a round (scen200) | 20b4474 | `RollOutcome_test::test_a_vtt_blow_is_known_from_a_check_or_a_hold`; the combat_check route: **missing** | unit |
+| Corin's Magic Missile, unnamed in its roll line, was told as a bolt of crimson flame (scen200) | 20b4474 | `combat.test.ts` (names the spell when the turn says which) | unit |
+| Brannoc, hit to 1 HP, was narrated dead: the cue quoted "1 HP left" (scen200 b3ef6c43) | 20b4474 | `roll-outcome-cases.json` (quoted without it; the standing wording) | contract |
+| The narrator copied "matches nothing the VTT can resolve" into the story (scen200 02dfa128) | 20b4474 | `roll-outcome-cases.json` (a turn the VTT resolved nothing for) | contract |
+| A failed Persuasion's stakes had the half-orc swing at Fennick, a blow no die rolled (scen200) | 20b4474 | `RollStakes_test::test_only_the_failures_are_read_for_a_blow_and_a_sure_one_is_asked_again` | unit |
+| The watchman's "Halt! Who's there?" opened a fight (scen200; the next line, a lantern swung toward the party, stays a known false start) | 20b4474 | start200 replay (33 calls) in `$start_question_scen200`; a decision case: **missing** | contract |
+| Picking the lockbox's lock read as opening something not locked, and no roll was made (scen200) | 20b4474 | gate200 replay in `$gate_kinds_scen200`; a decision case: **missing** | contract |
+| After the seat's failed Perception the narrator retold his search in the third person, saved as his line (scen200 70ad3e87) | 20b4474 | one-shots in `$roll_seat_check_scen200`; `Prompt_test`: **missing** | contract |
 
 ## Lines, labels and names
 
@@ -81,6 +91,9 @@ what was saved, not only what the page shows).
 | "Fennick Quill tries to Fennick Quill tries to convince the Quay Watchman...": the roll's goal opened with the name or the roll line's words, 10/30 in one-shots (scen199) | 12e185f | one-shots stakes199b and stakes199c (0/30 with the verb-phrase wording) | one-shot |
 | The bartender's gossip was saved under Brakka Ironmantle (then retold as hers): reformat offered "Bartender" as "a stranger", and the decider took the first name listed, 14/14 (scen199, 160cb9e1, e0319b36) | 27001d2 | `Reformat_test::test_a_stranger_is_never_an_options_description`; one-shots decide199d | unit, one-shot |
 | After the seat's own miss or dash, the narrator had the watchman's club land on Fennick with no roll: every roll's note carried the blow-on-the-seat clause (scen199 c17453c8, 405f70b2) | 41d1372 | `Prompt_test::test_only_a_roll_on_the_seat_gets_the_seats_clause`; one-shots blow199a-e | unit, one-shot |
+| The narrator set Brannoc's real name beside how he is shown, and the naming swap doubled it ("the half-orc dockhand—the half-orc dockhand—") (scen200 839f0bcc) | 20b4474 | `naming-cases.json` (hidden, the worked example) | contract |
+| Ysolde, never introduced, was named in narration: the wiki kept a stale known_to_party (scen200) | 698fbcb (wiki 338d714) | the wiki's `vault_import/importer_test.py` | unit |
+| How much time a line passes read "hours" on a walk down a street, and the clock ran six hours in one scene (scen200) | 20b4474 | `StoryChecks_test::test_how_much_time_a_line_passes_is_asked_with_what_each_answer_means` | unit |
 | Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | a793138 | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
@@ -94,6 +107,7 @@ what was saved, not only what the page shows).
 | "Maps are still completely fucked" (operator, 2026-11-25) | VTT's map testing framework | **missing** (VTT phases 1–4) | VTT |
 | A mover already where their line takes them was asked again; a banner wasn't read as its place (scen198) | bde9312 | `map-step-cases.json`, `MapStep_test::test_a_banner_reads_as_its_place` | contract, unit |
 | The scene step read roll lines, asked all 11 fighters whether they had left, and its 15–23 s calls queued the label calls (scen198, Self Hosted AI's replay) | f7a0f08 | `MapStep_test::test_the_scene_step_reads_no_roll_lines` | unit |
+| "the Leaning Lantern's cellar" made a new place "Leaning Lantern's", and the party was put there (scen200) | 20b4474 | `MapStep_test::test_a_sure_new_place_never_outweighs_a_listed_place_the_line_names` | unit |
 
 ## Campaigns, accounts and the page
 
