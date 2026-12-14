@@ -51,6 +51,27 @@ describe("an attack's outcomes before its roll (the operator, 2026-12-13)", () =
     expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To save', 'Failed save', 'Saved']);
     expect(rollEcho(line)).toBe(true);
   });
+
+  it('a grapple or shove is used on someone, never cast (scen203)', () => {
+    const line = attackStakesLine(
+      'Fennick Quill',
+      "the half-orc's two mates",
+      {
+        action: 'Shove (knock prone)',
+        save_dc: 11,
+        hit_at: "DC 11 Strength saving throw, the target's better of Strength or Dexterity: it saves on a total of 11",
+        on_hit: 'On a failed save: the target has the Prone condition',
+        on_miss: 'On a successful save: nothing happens',
+        on_crit: null,
+        on_fumble: null,
+      },
+      'unarmed',
+    );
+    expect(line.startsWith("Fennick Quill uses Shove (knock prone) on the half-orc's two mates. To save: DC 11")).toBe(
+      true,
+    );
+    expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To save', 'Failed save', 'Saved']);
+  });
 });
 
 const RAW = {

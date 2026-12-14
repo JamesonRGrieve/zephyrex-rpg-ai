@@ -1022,6 +1022,8 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
       ? PROMPT.roll_told
           .replaceAll('{{outcome}}', rollOutcome(newest.content.trim()))
           .replaceAll('{{roll}}', rollQuoted(newest.content.trim())) +
+        // Told as what the world does, never the seat trying again (contract prompt.$roll_world).
+        (input.persona?.name.trim() ? PROMPT.roll_world.replaceAll('{{seat_name}}', input.persona.name.trim()) : '') +
         // A blow on the seat is the player's to answer (contract prompt.$roll_seat).
         (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '') +
         // The seat's own check is told up to what it found (contract prompt.$roll_seat_check).

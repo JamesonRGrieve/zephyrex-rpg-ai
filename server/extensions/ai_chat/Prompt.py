@@ -893,6 +893,9 @@ def assemble_prompt(
         )
         # A blow on the seat is the player's to answer (contract prompt.$roll_seat).
         seat_name = str(persona["name"]).strip() if persona is not None and persona.get("name") else ""
+        # Told as what the world does, never the seat trying again (contract prompt.$roll_world).
+        if seat_name:
+            told += str(PROMPT["roll_world"]).replace("{{seat_name}}", seat_name)
         roll_text = rolled_line.removeprefix("[Roll]").strip()
         seats_roll = bool(seat_name) and roll_text.startswith(seat_name)
         # Only a roll on the seat gets the seat's clause; any other says no blow answers it (contract

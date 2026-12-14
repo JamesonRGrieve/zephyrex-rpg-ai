@@ -1740,13 +1740,14 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
         actor: string,
         target: string,
         stakes: AttackStakes,
+        kind: string | null,
       ): Promise<ChatMessage> => {
         const stated = await append({
           chat_id: chat.id,
           parent_id: from.id,
           role: 'system',
           channel: 'roll',
-          swipes: [attackStakesLine(actor, target, stakes)],
+          swipes: [attackStakesLine(actor, target, stakes, kind)],
         });
         setLeafId(stated.id);
         return stated;
@@ -1811,7 +1812,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
           // What the attack could bring, as the VTT stated it before the roll, then the roll (the operator, 2026-12-13).
-          if (own.stakes !== null) parent = await sayStakes(parent, now.name, names[0] ?? 'the target', own.stakes);
+          if (own.stakes !== null) parent = await sayStakes(parent, now.name, names[0] ?? 'the target', own.stakes, own.actionKind);
           const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,
@@ -1899,7 +1900,7 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             );
             // The attack's outcomes, as the VTT stated them before the roll (the operator, 2026-12-13).
             if (taken.acted && taken.stakes !== null)
-              parent = await sayStakes(parent, turn.name, names[0] ?? 'the target', taken.stakes);
+              parent = await sayStakes(parent, turn.name, names[0] ?? 'the target', taken.stakes, taken.actionKind);
             const rolled = await append({
               chat_id: chat.id,
               parent_id: parent.id,

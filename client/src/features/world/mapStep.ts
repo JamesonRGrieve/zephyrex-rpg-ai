@@ -265,7 +265,8 @@ export function namesPlace(text: string, place: string): boolean {
  * The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
  * stay, as the server's sure_moves (scen106: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37
  * of three), unless the mover's own line names the place chosen (scen190: "goes the three streets down to the Customs
- * House on the quay" chose the Customs House at 0.56, and stayed). Answers to anything but a mover's question pass.
+ * House on the quay" chose the Customs House at 0.56, and stayed), and then it is sure. Answers to anything but a mover's
+ * question pass.
  */
 export function sureMoves(
   answers: Readonly<Record<string, DecideAnswer | null>> | null,
@@ -278,7 +279,13 @@ export function sureMoves(
     const probability = one !== null && 'probability' in one ? one.probability : undefined;
     const choice = one !== null && 'choice' in one ? one.choice : '';
     const asked = key in questions ? (questions[key].instructions ?? '') : '';
-    if (key in picks && typeof probability === 'number' && probability < level && !namesPlace(asked, choice)) continue;
+    if (key in picks && typeof probability === 'number' && probability < level) {
+      if (!namesPlace(asked, choice)) continue;
+      // Kept as sure, past every bar after this one (scen203, 2026-12-14: the Customs House at 0.42, kept here, then
+      // dropped by tickMoves' world_tick certainty of 0.5, and the seat stayed at the Lantern).
+      sure[key] = { ...(one as DecideAnswer), probability: 1 } as DecideAnswer;
+      continue;
+    }
     sure[key] = one;
   }
   return sure;

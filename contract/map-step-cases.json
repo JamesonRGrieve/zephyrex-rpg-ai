@@ -404,7 +404,28 @@
       "sure": {
         "wren": {
           "choice": "Galley",
-          "probability": 0.56
+          "probability": 1.0
+        }
+      }
+    },
+    {
+      "name": "a named place kept below world_tick's certainty is sure (scen203, 2026-12-14: the Customs House at 0.42 kept, then dropped at 0.5)",
+      "answers": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 0.42
+        }
+      },
+      "questions": {
+        "wren": {
+          "instructions": "After this, where is Wren? walks out with the others and goes the three decks down to the Galley. Pick the place the story now puts them, or stay."
+        }
+      },
+      "level": 0.65,
+      "sure": {
+        "wren": {
+          "choice": "Galley",
+          "probability": 1.0
         }
       }
     }

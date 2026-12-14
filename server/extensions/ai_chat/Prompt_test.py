@@ -217,6 +217,37 @@ def test_the_seats_own_check_is_told_up_to_what_it_found() -> None:
     assert clause not in told("[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.")
 
 
+def test_a_roll_is_told_as_what_the_world_does() -> None:
+    # scen203, 2026-12-14: one failed lock pick told as "You work at it again" (contract prompt.$roll_world).
+    from zephyrex.extensions.ai_character.Contract import PROMPT
+
+    clause = str(PROMPT["roll_world"]).replace("{{seat_name}}", "Fennick Quill")
+
+    def told(persona: dict[str, str] | None) -> str:
+        result = assemble_prompt(
+            characters=[CASES["characters"]["ada"]],
+            speaker_id=None,
+            persona=persona,
+            author_note="",
+            history=[
+                {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "I pick the lock."},
+                {
+                    "role": "system",
+                    "channel": "roll",
+                    "speaker_character_id": None,
+                    "content": "[Roll] Fennick Quill: Dexterity (medium). Rolled 4 (2 on the die) against 15: fails.",
+                },
+            ],
+            context_tokens=8192,
+            max_tokens=400,
+            mode="narrate",
+        )
+        return "\n".join(str(message["content"]) for message in result.messages)
+
+    assert clause in told({"name": "Fennick Quill", "description": ""})
+    assert "never you or" not in told(None)
+
+
 def test_only_a_roll_on_the_seat_gets_the_seats_clause() -> None:
     # scen199 c17453c8, 405f70b2: after Fennick's own miss or dash the watchman's club landed on him, no roll behind it,
     # while the note spoke of a blow on Fennick (one-shots blow199a-e). Any other roll says no blow answers it.

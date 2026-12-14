@@ -152,11 +152,19 @@ const sentence = (text: string): string => (/[.!?…]$/u.test(text) ? text : `${
  * The attack's outcomes, said before its roll line (the operator, 2026-12-13: "I need to see the possible outcomes of
  * every dice roll"): whom, with what, what it takes to hit, then what a hit, a miss, and the pack's natural rolls bring.
  */
-export function attackStakesLine(actor: string, target: string, stakes: AttackStakes): string {
-  // A save spell's outcomes are the target's saving throw: failed or saved, never a hit or a miss.
+export function attackStakesLine(
+  actor: string,
+  target: string,
+  stakes: AttackStakes,
+  /** The action's kind (CombatTurn.actionKind): a grapple or shove is used on someone, never cast (scen203). */
+  kind: string | null = null,
+): string {
+  // A save spell's outcomes are the target's saving throw: failed or saved, never a hit or a miss. A grapple or shove
+  // ("unarmed", Zephyrex VTT 43b6e05) is a save too, but used, never cast (scen203, 2026-12-14: "Fennick Quill casts
+  // Shove (knock prone) at the half-orc's two mates").
   if (stakes.save_dc !== null)
     return [
-      `${actor} casts ${stakes.action} at ${target}.`,
+      kind === 'unarmed' ? `${actor} uses ${stakes.action} on ${target}.` : `${actor} casts ${stakes.action} at ${target}.`,
       `To save: ${sentence(stakes.hit_at)}`,
       `Failed save: ${sentence(stakes.on_hit)}`,
       ...(stakes.on_miss === null ? [] : [`Saved: ${sentence(stakes.on_miss)}`]),

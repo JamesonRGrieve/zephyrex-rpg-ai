@@ -151,8 +151,8 @@ def sure_moves(
     """The answers a mover acts on: one below the level (contract decide_certainty "map_step: move") is dropped, so they
     stay (scen106, 2026-12-09: "slips through the warehouse doors" moved to The Leaning Lantern at 0.37 of three, the
     doors locked), unless the mover's own line names the place chosen (scen190, 2026-12-12: "goes the three streets
-    down to the Customs House on the quay" chose the Customs House at 0.56 beside the town around it, and stayed).
-    Answers to anything but a mover's question pass as they are."""
+    down to the Customs House on the quay" chose the Customs House at 0.56 beside the town around it, and stayed), and
+    then it is sure. Answers to anything but a mover's question pass as they are."""
     sure: dict[str, Any] = {}
     for key, one in (answers or {}).items():
         probability = one.get("probability") if isinstance(one, Mapping) else None
@@ -160,6 +160,9 @@ def sure_moves(
             asked = str(((questions or {}).get(key) or {}).get("instructions") or "")
             if not names_place(asked, str(one.get("choice") or "")):
                 continue
+            # Kept as sure, past every bar after this one (scen203, 2026-12-14: the Customs House at 0.42, kept here,
+            # then dropped by tick_moves' world_tick certainty of 0.5, and the seat stayed at the Lantern).
+            one = {**one, "probability": 1.0}
         sure[key] = one
     return sure
 

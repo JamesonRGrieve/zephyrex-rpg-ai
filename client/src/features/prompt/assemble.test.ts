@@ -96,6 +96,34 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     expect(told('[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.')).not.toContain(clause);
   });
 
+  it('tells a roll as what the world does (Prompt.py\'s twin)', () => {
+    // scen203, 2026-12-14: one failed lock pick told as "You work at it again" (contract prompt.$roll_world).
+    const clause = PROMPT.roll_world.replaceAll('{{seat_name}}', 'Fennick Quill');
+    const told = (persona: { name: string; description: string } | null) =>
+      assemblePrompt({
+        characters: [CHARACTERS.ada],
+        speaker_id: CHARACTERS.ada.id,
+        persona,
+        author_note: '',
+        history: [
+          { role: 'user', channel: 'ic', speaker_character_id: null, content: 'I pick the lock.' },
+          {
+            role: 'system',
+            channel: 'roll',
+            speaker_character_id: null,
+            content: '[Roll] Fennick Quill: Dexterity (medium). Rolled 4 (2 on the die) against 15: fails.',
+          },
+        ] as PromptInput['history'],
+        context_tokens: 8192,
+        max_tokens: 400,
+        mode: 'narrate',
+      })
+        .messages.map((message) => message.content)
+        .join('\n');
+    expect(told({ name: 'Fennick Quill', description: '' })).toContain(clause);
+    expect(told(null)).not.toContain('never you or');
+  });
+
   it("tells the seat's own line as done (Prompt.py's twin)", () => {
     // The operator's Missing Merchant stab, chat f24fd2f9: the seat's character line never got the act clause
     // (contract prompt.$act_told), and Mira grabbed his wrist. A user line still gets it; another character's never.
