@@ -49,16 +49,16 @@ def test_flags_a_request_sets_are_checked() -> None:
 
 
 def test_scen203s_lines_are_flagged() -> None:
-    # scen203, 2026-12-14 (twin of outputFlags.test.ts): Delia Marsh spoke a roll and its stated outcomes (c5f7182a), and
-    # a line saved under the seat's name told the seat's search (5e0685e9).
+    # scen203, 2026-12-14 (twin of outputFlags.test.ts): Delia Marsh spoke a roll and its stated outcomes
+    # (c5f7182a), and a line saved under the seat's name told the seat's search (5e0685e9).
     delia = (
         'Delia Marsh (to everyone): "[Roll] Fennick Quill tries to remember if he saw anyone enter or leave through the'
         " Lantern's cellar door while he was losing at bones: Recall (medium), DC 13.\""
     )
     assert "table_line" in [one["kind"] for one in found(delia, CASES["seat"]) or []]
     search = (
-        "Fennick Quill completes his careful examination but finds nothing suspicious, the lockbox appears to be precisely"
-        " what it seems, a simple strongbox with no additional protections."
+        "Fennick Quill completes his careful examination but finds nothing suspicious, the lockbox appears to be"
+        " precisely what it seems, a simple strongbox with no additional protections."
     )
     assert "seat_acted" in [one["kind"] for one in found(search, CASES["seat"]) or []]
 
