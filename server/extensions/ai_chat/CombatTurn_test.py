@@ -69,7 +69,7 @@ def test_a_fight_opens_only_where_the_rules_decide() -> None:
 
 # scen202: the tavern brawl ran on in the Lantern, Brannoc striking Corin, while the seat stood at the Customs House.
 def test_a_fight_the_party_has_walked_away_from_is_over() -> None:
-    from zephyrex.extensions.ai_chat.BLL_AI_Combat import left_the_fight  # type: ignore[import-not-found]
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import left_the_fight
 
     assert left_the_fight({"scene_id": "lantern"}, {"id": "customs-house"})
     assert not left_the_fight({"scene_id": "lantern"}, {"id": "lantern"})
