@@ -182,6 +182,12 @@ def credited_speaker(
     if found is None:
         return None, None
     phrase = found.group(1).strip()
+    # Someone's voice, laugh or shout is theirs (scen199, 2026-12-14: "The watchman's voice carries down:" was made a new
+    # person, "The Watchman's Voice Carries Down", who joined the fight and was killed): the owner of a possessive is
+    # who says it, and the words after it are no part of who they are.
+    owner = re.match(r"^(.*?[^\W\d_])['\u2019]s?\b\s+\S", phrase)
+    if owner is not None:
+        phrase = owner.group(1).strip()
     words = set(re.findall(r"[\w']+", _bare(phrase)))
     if not words:
         return None, None

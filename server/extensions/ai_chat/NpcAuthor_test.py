@@ -182,3 +182,16 @@ def test_an_action_beat_before_a_quotation_tags_its_speaker() -> None:
     assert beat_tag(["Rain hammers the shutters.", "The half-orc blinks."]) is None
     assert beat_tag(["She pauses."]) is None
     assert beat_tag([]) is None
+
+
+def test_a_voice_in_a_tag_is_its_owners() -> None:
+    # scen199, 2026-12-14: "The watchman's voice carries down:" made a new person, "The Watchman's Voice Carries Down",
+    # who joined the fight and was killed.
+    people = [{"id": "watch", "name": "The Quay Watchman"}, {"id": "mags", "name": "Mags Thornbury"}]
+    person, figure = credited_speaker("The watchman's voice carries down:", people)
+    assert person is not None and person["id"] == "watch" and figure is None
+    person, figure = credited_speaker("Mags Thornbury’s voice (to everyone):", people)
+    assert person is not None and person["id"] == "mags"
+    # An owner no one is yet is the figure, never the words after the possessive.
+    person, figure = credited_speaker("The clerk's voice carries down:", people)
+    assert person is None and figure is not None and figure["name"] == "The Clerk"
