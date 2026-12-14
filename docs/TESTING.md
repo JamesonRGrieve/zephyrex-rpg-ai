@@ -52,7 +52,7 @@ the transcripts. Play the operator found broken in minutes passed every run:
     run again.
 - **A single playthrough first** (the operator, 2026-12-13: "Run a single playthrough first and ensure it passes
   cleanly before running the matrix as well. No point loading the whole matrix if a basic cookie cutter run falls on
-  its face."): on each new build, `the-tavern-start` alone runs first, without its forks. The matrix starts only once
+  its face."): on each new build, `the-tavern-start` alone runs first, without its forks (`NO_FORKS=1`). The matrix starts only once
   it passes cleanly, meaning its full audit has zero open findings, not just a green exit. If it fails, its findings
   are fixed and the next build starts again with the single playthrough. It is the gate before the matrix, never a
   stand-in for it.

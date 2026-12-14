@@ -1356,7 +1356,10 @@ for (const [slug, script] of scripts) {
         })
         .toBe(true);
     };
-    for (const fork of script.forks ?? []) {
+    // The single playthrough runs the main line alone (docs/TESTING.md, "A single playthrough first": its forks wait for
+    // the matrix; scen199, 2026-12-14, ran all six and its fights inherited every branch's people).
+    const forks = process.env.NO_FORKS === '1' ? [] : (script.forks ?? []);
+    for (const fork of forks) {
       const at = seatLines.get(fork.at);
       expect(at, `${fork.name}: the main line's seat line at ${fork.at} is known`).toBeDefined();
       await showLine(String(at), fork.name);
