@@ -2061,11 +2061,20 @@ class TestGenerate:
             speaker_character_id=kord["id"],
             swipes=[said],
         ).json()["chat_message"]
-        RECEIVED.clear()
         asked = {"needs_roll": {"chat_id": chat["id"], "leaf_id": line["id"], "character_id": kord["id"]}}
+        # This fake judge answers no JSON, so the kind is read as nothing sure: the attempt word alone is no roll, and
+        # only the kind was asked (scen199: an unsure kind is the gate's, RollDecision.attempt_stands).
+        RECEIVED.clear()
         answer = server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user))
         assert answer.status_code == 200, answer.text
-        # The attempt reached the decision model with the system's test to choose (after its kind, scen190).
+        decided = [sent for sent in RECEIVED if sent["path"].endswith("/chat/completions")]
+        assert decided and not any("Dexterity" in json.dumps(sent["body"]) for sent in decided)
+        # A kind read surely as one that rolls: the attempt reached the decision model with the system's test to
+        # choose (after its kind, scen190).
+        monkeypatch.setattr(BLL_AI_Chat, "attempt_stands", lambda _read: True)
+        RECEIVED.clear()
+        answer = server.post("/v1/ai_chat/needs_roll", json=asked, headers=_headers(user))
+        assert answer.status_code == 200, answer.text
         decided = [sent for sent in RECEIVED if sent["path"].endswith("/chat/completions")]
         assert decided and any("Dexterity" in json.dumps(sent["body"]) for sent in decided)
 
