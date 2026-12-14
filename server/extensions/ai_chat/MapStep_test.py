@@ -337,3 +337,27 @@ def test_the_scene_step_reads_no_roll_lines() -> None:
         {"id": "g", "name": "Garrow Venn"},
     ]
     assert set(scene_questions(text, people, ["d", "t", "g"], "g")) == {"scene_t"}
+
+
+def test_a_move_the_line_names_is_made_however_unsure_the_decider() -> None:
+    # scen203, 2026-12-14: "goes the three streets down to the Customs House on the quay" chose the Customs House at
+    # 0.42; sure_moves kept it for the name, then tick_moves' world_tick certainty of 0.5 dropped it, and the seat stayed
+    # at the Lantern. The whole chain the route runs: sure_moves, unsure_moves, tick_moves.
+    from zephyrex.extensions.ai_chat.MapStep import sure_moves, unsure_moves
+    from zephyrex.extensions.ai_chat.WorldTick import tick_moves
+
+    new = "Somewhere not listed: a new place the story names"
+    picks = {"fennick": {"Stay at The Leaning Lantern, in Harrowgate": "lantern", "Harrowgate Customs House": "customs"}}
+    action = "walks out into the rain with the others and goes the three streets down to the Customs House on the quay."
+    questions = {"fennick": {"instructions": f"After this, where is Fennick Quill? {action} Pick the place, or stay."}}
+    answers = {
+        "fennick": {
+            "choice": "Harrowgate Customs House",
+            "probability": 0.42,
+            "scores": {"Harrowgate Customs House": 0.42, "Stay at The Leaning Lantern, in Harrowgate": 0.39, new: 0.19},
+        }
+    }
+    sure = sure_moves(answers, picks, 0.65, questions)
+    chosen = unsure_moves(answers, sure, picks, {"fennick": "lantern"}, {"fennick": action}, new)
+    moves = tick_moves(chosen, picks, {"fennick": "lantern"}, [{"id": "fennick", "location_id": "lantern"}])
+    assert moves == [{"person_id": "fennick", "from": "lantern", "to": "customs"}]

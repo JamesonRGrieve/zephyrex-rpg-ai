@@ -5,6 +5,7 @@
  * back to just running tavern start until it is PERFECT"). Pure and model-free; the live scenario suite runs it over
  * every turn's lines, so a fault fails the run however the model's decisions read.
  */
+import { tableLines } from './outputFlags';
 import { metaBreak, seatCut } from './voiceGuard';
 
 export interface SavedLine {
@@ -27,7 +28,9 @@ export interface StoryFault {
     | 'out of the story'
     | 'a line said again'
     | 'the narrator acts for the seat'
-    | 'a line under the wrong name';
+    | 'a line under the wrong name'
+    | "the table's lines in the story"
+    | 'the table guessed';
   text: string;
 }
 
@@ -48,6 +51,25 @@ const speaks = (text: string): boolean =>
   [...text.matchAll(SPEECH)].some((found) => !WRITTEN.test(text.slice(Math.max(0, (found.index ?? 0) - 160), found.index)));
 
 /**
+ * A guess the table GM made where the story has told nothing (scen202's "perhaps 8 to 10 hours", scen203's "I'd estimate
+ * at least 4-5 hours" to the dawn bell; contract table.gm_prompt). "I cannot estimate" is no guess.
+ */
+const GUESS =
+  /\b(?:I'?d (?:estimate|guess|say)|I would (?:estimate|guess|say)|my (?:best )?guess|perhaps|probably|roughly|approximately)\b|\b\d+\s*(?:-|–|to|or)\s*\d+\s*hours?\b/iu;
+
+/**
+ * What the story calls someone before their name is known, from their description ("A half-orc dockhand the size of a
+ * wardrobe, who..." is the half-orc dockhand); null when it doesn't open "A" or "An".
+ */
+export function descriptorOf(description: string): string | null {
+  const found = /^(?:Description\s+)?(?:A|An)\s+(.+?)(?=\s+(?:the|who|with|in|of|from|at|on|that|whose)\b|[,.;]|$)/iu.exec(
+    description.trim(),
+  );
+  // Two words or more: one alone ("thin" of "A thin, sallow man") would find "the thin air".
+  return found !== null && found[1].trim().split(/\s+/u).length >= 2 ? found[1].trim() : null;
+}
+
+/**
  * Each fault in a turn's ``lines`` (``earlier``: the story's lines before it, for repeats). ``seat`` is the person's
  * character, ``cast`` everyone the story credits lines to.
  */
@@ -56,15 +78,25 @@ export function storyFaults(
   seat: string | null,
   cast: readonly string[],
   earlier: readonly string[] = [],
+  /** Each person's description by name, for what the story calls them before their name is known (descriptorOf). */
+  descriptions: Readonly<Record<string, string>> = {},
 ): StoryFault[] {
   const faults: StoryFault[] = [];
   const seen = new Set(earlier.map((one) => one.trim()).filter((one) => one.length > 20));
   const names = [...new Set(cast.filter((name) => name.trim() !== ''))].sort((a, b) => b.length - a.length);
   for (const line of lines) {
     if (line.role !== 'narrator' && line.role !== 'character') continue;
+    const add = (fault: StoryFault['fault']) => faults.push({ id: line.id, fault, text: line.text });
+    // The table GM's answer guesses what the story never told (scen203's ooc-dawn: "I'd estimate at least 4-5 hours").
+    if (line.channel === 'gm') {
+      if (line.role === 'narrator' && GUESS.test(line.text)) add('the table guessed');
+      continue;
+    }
     // The VTT's lines are the rules', not the story's (scen184: "Tobin Reddle holds." counted as a stray word).
     if ((line.channel ?? 'ic') !== 'ic') continue;
-    const add = (fault: StoryFault['fault']) => faults.push({ id: line.id, fault, text: line.text });
+    // A roll or its stated outcomes written into the story (scen203: Delia Marsh speaking "[Roll] Fennick Quill tries to
+    // remember...", then the narrator's "A natural 1: ..."): the table's lines are the table's alone.
+    if (tableLines(line.text).length > 0) add("the table's lines in the story");
     // The barkeep's "Evening. What'll it be?" left in the narrator's line (2026-12-11): speech is always someone's.
     if (line.role === 'narrator' && speaks(line.text)) add('speech in the narration');
     // "Inspector Mira Kettle's eyes flick to Inspector Mira Kettle" (2026-12-11): a pronoun made the wrong name.
@@ -74,6 +106,13 @@ export function storyFaults(
         add('someone acts on themselves');
         break;
       }
+    }
+    // Someone acting on what the story called them before their name (scen203, 10d60f88: "Brannoc Two-Fists helps the
+    // half-orc dockhand up", the mate's act credited to Brannoc, who is the half-orc dockhand). Speech aside.
+    const called = line.role === 'character' && line.speaker !== null ? descriptorOf(descriptions[line.speaker] ?? '') : null;
+    if (called !== null && !faults.some((one) => one.id === line.id && one.fault === 'someone acts on themselves')) {
+      const acted = line.text.replace(/["“][^"“”]*["”]/gu, ' ');
+      if (new RegExp(`\\bthe ${escaped(called)}\\b`, 'iu').test(acted)) add('someone acts on themselves');
     }
     // "Inspector Mira Kettle useless" (2026-12-11): emphasis inside a quotation saved as an action of one word.
     for (const row of line.text.split('\n')) {

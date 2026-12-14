@@ -1174,7 +1174,7 @@ for (const [slug, script] of scripts) {
         }[];
       }>(page, 'GET', `chat_message?chat_id=${report.chat}&limit=1000`);
       // Read again each turn: someone the story brought in (the barkeep) is a person of the campaign from then on.
-      const castNow = await api<{ persons: { id: string; name: string }[] }>(
+      const castNow = await api<{ persons: { id: string; name: string; description?: string | null }[] }>(
         page,
         'GET',
         `person?campaign_id=${chat.chat.campaign_id}&limit=200`,
@@ -1195,6 +1195,8 @@ for (const [slug, script] of scripts) {
         seatName,
         castNow.persons.map((one) => one.name),
         rows.chat_messages.filter((row) => !freshIds.has(row.id)).map(textOf),
+        // What the story calls each person before their name is known (scen203: the mate's act credited to Brannoc).
+        Object.fromEntries(castNow.persons.map((one) => [one.name, one.description ?? ''])),
       );
       // Every roll says first what it is for and what each outcome brings, then acts on the one it came to (the
       // operator's Missing Merchant feedback, 2026-12-12: say what is being rolled for and why; state the outcomes,
