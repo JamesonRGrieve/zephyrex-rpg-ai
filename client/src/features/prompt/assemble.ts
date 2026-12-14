@@ -49,7 +49,7 @@ import { hiddenNames, type NamedPerson, shownText } from '~/features/chat/naming
 import { expandAll, expandMacros, type MacroContext, type MacroNames } from './macros';
 import { renderStoryString } from './instruct';
 import { oneLine } from './party';
-import { rollOutcome } from './rollOutcome';
+import { rollOutcome, rollQuoted } from './rollOutcome';
 
 export interface PromptCharacter {
   id: string;
@@ -1021,7 +1021,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
       ? PROMPT.roll_told
           .replaceAll('{{outcome}}', rollOutcome(newest.content.trim()))
-          .replaceAll('{{roll}}', newest.content.trim()) +
+          .replaceAll('{{roll}}', rollQuoted(newest.content.trim())) +
         // A blow on the seat is the player's to answer (contract prompt.$roll_seat).
         (input.persona?.name.trim() ? PROMPT.roll_seat.replaceAll('{{seat_name}}', input.persona.name.trim()) : '') +
         // The seat's own check is told up to what it found (contract prompt.$roll_seat_check).

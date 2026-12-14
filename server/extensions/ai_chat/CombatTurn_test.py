@@ -121,6 +121,14 @@ def test_each_action_is_said_in_words_before_its_numbers() -> None:
     assert described({"kind": "other", "name": "Dash", "summary": ""}) == "Dash"
 
 
+def test_an_unarmed_strike_is_said_as_the_kicks_shoves_and_trips_it_covers() -> None:
+    # scen200 (2026-12-14): "knocks the half-orc's mate off his feet" was a Shortsword (0.31 against 0.27), and a kick
+    # and a punch held (0.43), with Unarmed Strike said only as "an attack with the unarmed strike".
+    said = described({"kind": "attack", "name": "Unarmed Strike", "summary": "+3 to hit, 1+1 bludgeoning; melee"})
+    assert said.endswith("(+3 to hit, 1+1 bludgeoning; melee)")
+    assert all(word in said for word in ("kick", "shove", "trip"))
+
+
 def test_a_pick_outside_the_options_holds() -> None:
     _questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "")
     answers = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
@@ -617,6 +625,28 @@ def test_a_place_word_or_a_half_word_names_no_one() -> None:
     }
     line = "Brakka Ironmantle wades into the brawl beside the others and punches the half-orc's mate in the jaw."
     assert line_target(line, lantern, about, "Brakka Ironmantle") == "brannoc"
+
+
+def test_what_a_target_is_called_decides_before_what_the_world_says_of_them() -> None:
+    # scen200's Tavern Start, 2026-12-14: Tobin Reddle's summary tells of the half-orc, so "the half-orc's knees" tied
+    # him with the half-orc dockhand and the seat's kick was never struck.
+    from zephyrex.extensions.ai_chat.CombatTurn import line_target
+
+    tavern = [
+        {"person_id": "brannoc", "name": "Brannoc Two-Fists", "hostile": True},
+        {"person_id": "tobin", "name": "Tobin Reddle", "hostile": False},
+    ]
+    about = {
+        "brannoc": "Brannoc Two-Fists the half-orc dockhand A huge dockhand who lost his wages at the dice table.",
+        "tobin": "Tobin Reddle the thin dice man Runs the crooked bones game the half-orc accuses him of loading.",
+    }
+    called = {"brannoc": "Brannoc Two-Fists the half-orc dockhand", "tobin": "Tobin Reddle the thin dice man"}
+    line = "Fennick Quill kicks a stool into the half-orc's knees and punches him hard in the gut."
+    assert line_target(line, tavern, about, "Fennick Quill") is None
+    assert line_target(line, tavern, about, "Fennick Quill", called) == "brannoc"
+    # Nothing either is called by: what the world says still decides.
+    grab = "Fennick Quill grabs the man who runs the bones game"
+    assert line_target(grab, tavern, about, "Fennick Quill", called) == "tobin"
 
 
 def test_a_turn_without_a_blow_is_a_fighting_kind_and_never_an_attack() -> None:

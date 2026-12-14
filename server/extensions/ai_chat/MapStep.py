@@ -177,11 +177,16 @@ def unsure_moves(
     found = dict(sure)
     ratio = float(MAP_STEP["new_place_over_stay"])
     for mover, labels in picks.items():
-        if mover in found:
-            continue
         action = actions.get(mover, "")
         stay = next((label for label, pick in labels.items() if pick == fallbacks.get(mover)), None)
         named = [label for label in labels if label not in (stay, new_label) and names_place(action, label)]
+        if mover in found:
+            # A sure "somewhere not listed" never outweighs a listed place the mover's own line names (scen200's
+            # back-to-the-lantern, 2026-12-14: "heads back through the alley to the Leaning Lantern's cellar" chose
+            # the new place at 0.69 over The Leaning Lantern at 0.15, and made a place called "Leaning Lantern's").
+            if named and (found[mover] or {}).get("choice") == new_label:
+                found[mover] = {"choice": max(named, key=len), "probability": 1.0}
+            continue
         if named:
             found[mover] = {"choice": max(named, key=len), "probability": 1.0}
             continue
@@ -393,7 +398,12 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
     ``generic``, the kind of place said ("towards the tavern" makes "The Tavern"); None when neither."""
     nouns = [str(one) for one in MAP_STEP["place_nouns"]]
     noun = "|".join(re.escape(one) for one in sorted(nouns, key=len, reverse=True))
-    taken = {name.strip().casefold() for name in known if name.strip()}
+    # Known names compared without a leading article or a possessive ending (scen200, 2026-12-14: "to the Leaning
+    # Lantern's cellar" read "Leaning Lantern's" as no known name beside "The Leaning Lantern", and made it a place).
+    def bare(name: str) -> str:
+        return re.sub(r"['’]s$", "", re.sub(r"^the\s+", "", name.strip().casefold()))
+
+    taken = {bare(name) for name in known if name.strip()}
     sentences = [one.strip() for one in re.split(r"(?<=[.!?])\s+|\n+", text) if one.strip()]
     proper = re.compile(
         rf"\b((?:The\s+)?[A-Z][\w'\u2019-]*(?:\s+(?:of\s+the\s+|of\s+)?[A-Z][\w'\u2019-]*){{0,3}})(?:\s+({noun})\b)?"
@@ -403,7 +413,7 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
             name = match.group(1).strip()
             words = [one for one in name.split() if one.casefold() not in {"the", "of"}]
             folded = name.casefold()
-            if not words or any(folded in one or one in folded for one in taken):
+            if not words or any(bare(name) in one or one in bare(name) for one in taken):
                 continue
             # Someone's ("Fennick's tools", scen195) is a person's, never a place, unless a kind of place follows it.
             owner = re.sub(r"['\u2019]s$", "", folded)
@@ -426,8 +436,12 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
         parts = "|".join(re.escape(str(one)) for one in MAP_STEP["place_parts"])
         if said is not None and re.match(rf"\s+(?:{parts})\b", sentence[said.end() :], re.IGNORECASE):
             said = None
+        # Someone's or somewhere's ("the Leaning Lantern's cellar") is a part of what owns it, never a new place
+        # (scen200, 2026-12-14).
+        if said is not None and re.search(r"['’]s\s", said.group(0)):
+            said = None
         if said is not None:
             kind = f"The {said.group(1).capitalize()}"
-            if kind.casefold() not in taken:
+            if bare(kind) not in taken:
                 return kind, sentence
     return None

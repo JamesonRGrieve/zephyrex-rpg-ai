@@ -9,7 +9,7 @@
     {
       "name": "a hit that leaves its target up (scen198's fennick, the half-orc's mace)",
       "roll": "the half-orc dockhand closes 20 ft. The half-orc dockhand attacks Fennick Quill (rolled 14): hit, 6 damage; 21 HP left.",
-      "outcome": "What happened: The half-orc dockhand's attack on Fennick Quill hits, for 6 damage; Fennick Quill stays on their feet. "
+      "outcome": "What happened: The half-orc dockhand's attack on Fennick Quill hits, for 6 damage; Fennick Quill is wounded and still on their feet, still in the fight. End with them still standing. "
     },
     {
       "name": "a hit that drops its target",
@@ -19,7 +19,7 @@
     {
       "name": "a hit with no damage said",
       "roll": "Corin Ashvale attacks the thin dice man: hit.",
-      "outcome": "What happened: Corin Ashvale's attack on the thin dice man hits; the thin dice man stays on their feet. "
+      "outcome": "What happened: Corin Ashvale's attack on the thin dice man hits; the thin dice man is wounded and still on their feet, still in the fight. End with them still standing. "
     },
     {
       "name": "a failed check whose total is 1 on a die of 2 (scen198's fennick, the gold split)",
@@ -35,6 +35,17 @@
       "name": "a line it can't read says nothing",
       "roll": "Corin Ashvale casts at Brannoc Two-Fists: 8 damage.",
       "outcome": ""
+    },
+    {
+      "name": "a hit at 1 HP left, quoted without it (scen200 b3ef6c43, the half-orc killed at 1 HP)",
+      "roll": "Fennick Quill attacks the half-orc dockhand (rolled 19): hit, 4 damage; 1 HP left.",
+      "outcome": "What happened: Fennick Quill's attack on the half-orc dockhand hits, for 4 damage; the half-orc dockhand is wounded and still on their feet, still in the fight. End with them still standing. ",
+      "quoted": "Fennick Quill attacks the half-orc dockhand (rolled 19): hit, 4 damage."
+    },
+    {
+      "name": "a turn the VTT resolved nothing for (scen200 02dfa128, the line copied into the story)",
+      "roll": "Fennick Quill's attempt matches nothing the VTT can resolve in this fight: no blow is struck.",
+      "outcome": "What happened: Fennick Quill's attempt comes to nothing in the story's own words; no blow lands. "
     }
   ]
 }

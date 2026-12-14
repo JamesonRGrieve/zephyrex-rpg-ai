@@ -209,6 +209,13 @@ describe('combatLine for a spell that never misses', () => {
       }),
     ).toBe('Wren Ashfield casts at The ghoul: 9 damage; 3 HP left.');
   });
+
+  it('names the spell when the turn says which (scen200: Magic Missile told as crimson flame)', () => {
+    const missile = { hit: true, roll: 0, natural_roll: null, damage: 9, slot_level: 1, target_hp: 23 };
+    expect(combatLine('Corin Ashvale', ['Brannoc Two-Fists'], missile, 'Magic Missile')).toBe(
+      'Corin Ashvale casts Magic Missile at Brannoc Two-Fists: 9 damage; 23 HP left.',
+    );
+  });
 });
 
 describe('combatLine for a levelled attack spell', () => {

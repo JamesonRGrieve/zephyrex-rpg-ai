@@ -21,13 +21,34 @@ _CHECK = re.compile(
 )
 
 
+#: A person's turn the VTT resolved nothing for (combat.ts unresolvedLine).
+_UNRESOLVED = re.compile(r"(?:^|\.\s+)(?P<actor>[^.]+?)'s attempt matches nothing the VTT can resolve")
+
+#: What a blow left its target, in the roll line ("; 1 HP left").
+_HP_LEFT = re.compile(r"; [^.;]*?HP left(?=[.;])")
+
+
+def a_blow_told(roll: str) -> bool:
+    """Whether a roll line is the VTT's attack, hit or miss (combat.ts combatLine)."""
+    return _ATTACK.search(roll) is not None
+
+
+def roll_quoted(roll: str) -> str:
+    """The roll line as roll_told quotes it: without the hit points a blow left (contract prompt.$roll_quoted)."""
+    return _HP_LEFT.sub("", roll)
+
+
 def roll_outcome(roll: str) -> str:
     """The lead for roll_told ("What happened: ... "), or "" for a line it can't read."""
     said = PROMPT["roll_outcome"]
     told = ""
     attack = _ATTACK.search(roll)
     check = _CHECK.search(roll)
-    if attack is not None:
+    unresolved = _UNRESOLVED.search(roll)
+    if attack is None and check is None and unresolved is not None:
+        # Told in the story's words, never the line's (contract prompt.roll_outcome.$unresolved).
+        told = str(said["unresolved"]).replace("{{actor}}", unresolved["actor"].strip())
+    elif attack is not None:
         actor, target = attack["actor"].strip(), attack["target"].strip()
         if attack["result"] == "miss":
             told = str(said["attack_miss"])

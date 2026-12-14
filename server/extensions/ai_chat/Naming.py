@@ -198,5 +198,13 @@ def hidden_names(cast: Sequence[Mapping[str, Any]], template: str) -> str:
     Empty when the party knows everyone."""
     shown = descriptions(cast)
     by_name = {str(one.get("name") or "").strip().lower(): str(one.get("name") or "").strip() for one in cast}
-    rows = [f"- {caption(described)}: {by_name.get(name, name)}" for name, described in shown.items()]
-    return template.replace("{{people}}", "\n".join(rows)) if rows else ""
+    pairs = [(caption(described), by_name.get(name, name)) for name, described in shown.items()]
+    if not pairs:
+        return ""
+    # The first one shown, for the template's worked example (contract naming.$hidden_scen200).
+    seen, named = pairs[0]
+    return (
+        template.replace("{{people}}", "\n".join(f"- {one}: {name}" for one, name in pairs))
+        .replace("{{example_shown}}", seen[:1].lower() + seen[1:])
+        .replace("{{example_name}}", named)
+    )

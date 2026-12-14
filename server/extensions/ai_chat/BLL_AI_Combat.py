@@ -113,6 +113,9 @@ class CombatTurn(PlainModel):
     #: whom, among ``choices``: the person is asked, and the turn stays theirs).
     reason: str = ""
     action_id: str | None = None
+    #: The action's own name ("Magic Missile"), for the roll line to say (scen200, 2026-12-14: "Corin Ashvale casts at
+    #: Brannoc Two-Fists: 9 damage" named no spell, and the story told a bolt of crimson flame).
+    action_name: str | None = None
     target_ids: list[str] = Field(default_factory=list)
     #: With "which target": whom the line's action can be aimed at, by name, foes first.
     choices: list[str] = Field(default_factory=list)
@@ -397,6 +400,15 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
                 return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="no line"))
         from zephyrex.extensions.ai_chat.BLL_AI_Chat import shown_text as _shown
 
+        parent_line = next((one for one in rows if line.parent_id and str(one.id) == str(line.parent_id)), None)
+        if parent_line is not None and getattr(parent_line, "channel", None) == "roll":
+            from zephyrex.extensions.ai_chat.RollOutcome import a_blow_told  # type: ignore[import-not-found]
+
+            if a_blow_told(str(_shown(parent_line))):
+                # The narration that answers the VTT's blow tells that blow, never a new fight (scen200's Tavern Start,
+                # 2026-12-14: Brakka's warhammer "crushing the half-orc dockhand's skull", told under "hit, 7 damage;
+                # 0 HP left; down.", was a new fight at 0.90, and the bystanders held a round for nothing).
+                return CombatCheckEnvelope(combat_check=CombatCheck(started=False, reason="tells the blow"))
         if only_holds(str(_shown(line))):
             # A line that only says who holds tells no one doing anything, whoever saved it (scen106's seat-switch,
             # 2026-12-09: Ysolde's and Delia's own replies were the VTT's "Ysolde Varrin holds.", saved in character,
@@ -922,6 +934,7 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             await passed()
             return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason="no attack"))
         about: dict[str, str] = {}
+        called: dict[str, str] = {}
         if by_line:
             # What the world says of each target, for the line's words to find the one it names.
             ids = [str(one.get("person_id")) for one in options.get("targets") or [] if one.get("person_id")]
@@ -941,8 +954,24 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
                 )
                 for one in found
             }
+            # What each is called, read first (CombatTurn.line_target, scen200's Tavern Start, 2026-12-14).
+            called = {
+                str(one.get("id")): " ".join(
+                    str(part)
+                    for part in (one.get("name"), " ".join(one.get("aliases") or []), one.get("unnamed_as"))
+                    if part
+                )
+                for one in found
+            }
         pick = combat_pick(
-            answers, options, by_action, by_target, line_text if by_line else None, about, name if by_line else ""
+            answers,
+            options,
+            by_action,
+            by_target,
+            line_text if by_line else None,
+            about,
+            name if by_line else "",
+            called if by_line else None,
         )
         if pick is None and by_line:
             # Whom the line surely names is settled before anyone is asked whom (scen199's jump-the-watchman,
@@ -992,6 +1021,14 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             combat_turn=CombatTurn(
                 acted=True,
                 action_id=pick["action_id"],
+                action_name=next(
+                    (
+                        str(one.get("name"))
+                        for one in options.get("actions") or []
+                        if str(one.get("id")) == str(pick["action_id"]) and one.get("name")
+                    ),
+                    None,
+                ),
                 target_ids=pick["target_ids"],
                 result=dict(result) if isinstance(result, dict) else None,
                 stakes=stakes,

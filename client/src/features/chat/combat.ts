@@ -106,6 +106,8 @@ export interface CombatTurn {
   detail: string | null;
   /** What the attack could bring, as the VTT stated it before the roll; null when it stated none (a save spell). */
   stakes: AttackStakes | null;
+  /** The action's own name ("Magic Missile"), for the roll line to say; null when the server gave none. */
+  actionName: string | null;
 }
 
 /** An attack's possible outcomes against its target, the VTT's (combat_options actions[].outcomes, Zephyrex VTT
@@ -199,12 +201,20 @@ export async function combatTurn(
     reason: typeof reason === 'string' ? reason : '',
     result: result !== null && typeof result === 'object' ? (result as Record<string, unknown>) : null,
     stakes: attackStakes(Reflect.get(Object(answer), 'stakes')),
+    actionName: said(Reflect.get(Object(answer), 'action_name')),
   };
 }
 
 /** The VTT's result as a roll line: who did it, to whom, the roll, the hit and the damage. */
-export function combatLine(actor: string, targets: readonly string[], result: Record<string, unknown> | null): string {
+export function combatLine(
+  actor: string,
+  targets: readonly string[],
+  result: Record<string, unknown> | null,
+  action: string | null = null,
+): string {
   if (result === null) return `${actor} holds.`;
+  // A spell is named, so the story tells that spell (scen200, 2026-12-14: Magic Missile, unnamed, was told as flame).
+  const casts = action !== null && action.trim() !== '' ? `casts ${action.trim()} at` : 'casts at';
   // Moved toward the target first (Zephyrex VTT d0200cf's approach): too far, a Dash and no blow; else the move, then
   // the blow as any other (scen184's jump-the-watchman: a shortsword at a watchman across the room).
   const moved = result.moved;
@@ -216,7 +226,9 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
       return `${actor} dashes${far} toward ${who}, not yet in reach: no blow is struck.`;
     const rest: Record<string, unknown> = { ...result };
     delete rest.moved;
-    return far === '' ? combatLine(actor, targets, rest) : `${actor} closes${far}. ${combatLine(actor, targets, rest)}`;
+    return far === ''
+      ? combatLine(actor, targets, rest, action)
+      : `${actor} closes${far}. ${combatLine(actor, targets, rest, action)}`;
   }
   // A healing spell (the VTT's slots, 12e8acb): what it restored, never a hit or a miss.
   if (typeof result.healed === 'number') {
@@ -233,7 +245,7 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
     const dealt = typeof result.damage === 'number' && result.damage > 0 ? `, ${result.damage} damage` : '';
     const hpLeft = typeof result.target_hp === 'number' && dealt !== '' ? `; ${result.target_hp} HP left` : '';
     const fell = result.target_defeated === true ? '; down' : '';
-    return `${actor} casts at ${who}: ${ability} save against DC ${result.save_dc}${rolled}: ${result.saved === true ? 'saved' : 'failed'}${dealt}${hpLeft}${fell}.`;
+    return `${actor} ${casts} ${who}: ${ability} save against DC ${result.save_dc}${rolled}: ${result.saved === true ? 'saved' : 'failed'}${dealt}${hpLeft}${fell}.`;
   }
   // A spell that strikes without a roll or a save (the VTT's Magic Missile, 2026-12-08: its darts from the spell's own
   // text): what it dealt, never a hit or a miss the dice didn't decide. No d20 was rolled: natural_roll is null and roll 0.
@@ -248,7 +260,7 @@ export function combatLine(actor: string, targets: readonly string[], result: Re
     const dealt = typeof result.damage === 'number' ? `${result.damage} damage` : 'it strikes';
     const hpLeft = typeof result.target_hp === 'number' ? `; ${result.target_hp} HP left` : '';
     const fell = result.target_defeated === true ? '; down' : '';
-    return `${actor} casts at ${who}: ${dealt}${hpLeft}${fell}.`;
+    return `${actor} ${casts} ${who}: ${dealt}${hpLeft}${fell}.`;
   }
   // A monster's Multiattack (the VTT's strikes[], 2026-12-08): each strike's roll, how many hit, the whole damage.
   const strikes = Array.isArray(result.strikes)

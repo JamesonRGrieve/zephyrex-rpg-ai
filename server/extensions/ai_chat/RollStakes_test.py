@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 from zephyrex.extensions.ai_chat.RollStakes import (  # type: ignore[import-not-found]
+    blow_check,
+    retry_messages,
     stakes_messages,
     stakes_of,
     stakes_story,
+    struck,
 )
 
 
@@ -55,3 +58,24 @@ def test_earlier_rolls_are_left_out_of_the_stakes_story() -> None:
         {"channel": "ic", "content": "Fennick climbs onto the bar.", "x_carded": False, "hidden": False},
     ]
     assert stakes_story(history, ["ic", "roll"]) == ["Fennick watches her hands.", "Fennick climbs onto the bar."]
+
+
+def test_only_the_failures_are_read_for_a_blow_and_a_sure_one_is_asked_again() -> None:
+    # scen200 (2026-12-14): "Failure: the half-orc swings at you", a blow no die rolled (contract roll_stakes.$blow).
+    stakes = {
+        "goal": "shove the mate down",
+        "success": "The mate goes sprawling over a stool.",
+        "failure": "The half-orc swings his fist at Fennick Quill.",
+        "critical_failure": "The half-orc grabs Fennick Quill by the collar.",
+        "critical_success": "Both mates go down in a heap.",
+    }
+    state, question = blow_check(stakes)
+    assert "sprawling" not in state and "swings his fist" in state and "collar" in state
+    assert set(question["blow"]["criteria"]) == {"a blow", "no blow"}
+    assert struck({"blow": {"choice": "a blow", "probability": 0.9, "scores": {"a blow": 0.9, "no blow": 0.1}}})
+    assert not struck({"blow": {"choice": "no blow", "probability": 0.6, "scores": {"a blow": 0.4, "no blow": 0.6}}})
+    assert not struck(None)
+    asked = stakes_messages("Fennick Quill", "Persuasion", ["The half-orc roars."])
+    again = retry_messages(asked, '{"failure": "he swings"}', "Fennick Quill")
+    assert again[:2] == asked and again[2] == {"role": "assistant", "content": '{"failure": "he swings"}'}
+    assert again[3]["role"] == "user" and "Fennick Quill" in again[3]["content"]

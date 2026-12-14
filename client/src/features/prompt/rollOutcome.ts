@@ -13,13 +13,28 @@ const ATTACK =
 const CHECK =
   /(?:^|\.\s+)(?<who>[^.:]+?): (?<label>[^.(]+?)(?: \([a-z -]+\))?(?:, with (?:advantage|disadvantage))?\. Rolled -?\d+(?: \((?<die>\d+) on the die\))? against \d+: (?<result>succeeds|fails)/u;
 
+/** A person's turn the VTT resolved nothing for (combat.ts unresolvedLine). */
+const UNRESOLVED = /(?:^|\.\s+)(?<actor>[^.]+?)'s attempt matches nothing the VTT can resolve/u;
+
+/** What a blow left its target, in the roll line ("; 1 HP left"). */
+const HP_LEFT = /; [^.;]*?HP left(?=[.;])/gu;
+
+/** The roll line as roll_told quotes it: without the hit points a blow left (contract prompt.$roll_quoted). */
+export function rollQuoted(roll: string): string {
+  return roll.replace(HP_LEFT, '');
+}
+
 /** The lead for roll_told ("What happened: ... "), or "" for a line it can't read. */
 export function rollOutcome(roll: string): string {
   const said = PROMPT.roll_outcome;
   let told = '';
   const attack = ATTACK.exec(roll)?.groups;
   const check = CHECK.exec(roll)?.groups;
-  if (attack !== undefined) {
+  const unresolved = UNRESOLVED.exec(roll)?.groups;
+  if (attack === undefined && check === undefined && unresolved !== undefined)
+    // Told in the story's words, never the line's (contract prompt.roll_outcome.$unresolved).
+    told = said.unresolved.replaceAll('{{actor}}', (unresolved.actor ?? '').trim());
+  else if (attack !== undefined) {
     const actor = (attack.actor ?? '').trim();
     const target = (attack.target ?? '').trim();
     if (attack.result === 'miss') told = said.attack_miss;

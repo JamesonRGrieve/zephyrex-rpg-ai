@@ -143,6 +143,14 @@ def test_time_attitudes_scene_end_and_stall_events() -> None:
     assert any(event["check"] == "stall" and event["nudge"] for event in events)
 
 
+def test_how_much_time_a_line_passes_is_asked_with_what_each_answer_means() -> None:
+    # scen200 (2026-12-14): a bare "hours" read 0.48 on a walk down a street, and the clock ran six hours in one scene.
+    asked = story_questions(["time_passing"], _ctx())["time_passing"]
+    assert list(asked["criteria"]) == options_of("time_passing", _ctx())
+    assert all(asked["criteria"].values())
+    assert "as it happens" in asked["criteria"]["no time"]
+
+
 def test_clues_and_tone_come_from_the_scenarios_own_documents() -> None:
     documents = [
         {

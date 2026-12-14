@@ -173,6 +173,13 @@ export function namingFor(
 export function hiddenNames(cast: readonly NamedPerson[], template: string): string {
   const shown = descriptions(cast);
   const byName = new Map(cast.map((one) => [one.name.trim().toLowerCase(), one.name.trim()]));
-  const rows = [...shown].map(([name, described]) => `- ${caption(described)}: ${byName.get(name) ?? name}`);
-  return rows.length === 0 ? '' : template.replace('{{people}}', rows.join('\n'));
+  const pairs = [...shown].map(([name, described]) => [caption(described), byName.get(name) ?? name] as const);
+  const first = pairs[0];
+  if (first === undefined) return '';
+  // The first one shown, for the template's worked example (contract naming.$hidden_scen200).
+  const [seen, named] = first;
+  return template
+    .replace('{{people}}', pairs.map(([one, name]) => `- ${one}: ${name}`).join('\n'))
+    .replaceAll('{{example_shown}}', seen.slice(0, 1).toLowerCase() + seen.slice(1))
+    .replaceAll('{{example_name}}', named);
 }

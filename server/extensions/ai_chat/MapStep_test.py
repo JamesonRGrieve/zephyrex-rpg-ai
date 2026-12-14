@@ -287,6 +287,33 @@ def test_an_unsure_mover_goes_to_a_place_their_line_names_or_out_when_surely_gon
     assert unsure_moves(sure, sure, picks, stay, {"q": "Approaches the spice house"}, new) == sure
 
 
+def test_a_sure_new_place_never_outweighs_a_listed_place_the_line_names() -> None:
+    # scen200's back-to-the-lantern, 2026-12-14: the new place at 0.69 over The Leaning Lantern at 0.15 made a place
+    # called "Leaning Lantern's" from "to the Leaning Lantern's cellar".
+    from zephyrex.extensions.ai_chat.MapStep import new_place_name, unsure_moves
+
+    new = "Somewhere not listed: a new place the story names"
+    picks = {
+        "f": {"Stay at Harrowgate Customs House": "customs", "The Leaning Lantern": "lantern", new: "\u0000new-place"}
+    }
+    stay = {"f": "customs"}
+    line = (
+        "Fennick Quill tucks the lockbox under his coat and heads back through the alley"
+        " to the Leaning Lantern's cellar."
+    )
+    sure = {"f": {"choice": new, "probability": 0.69, "scores": {new: 0.69, "The Leaning Lantern": 0.15}}}
+    assert unsure_moves(sure, sure, picks, stay, {"f": line}, new) == {
+        "f": {"choice": "The Leaning Lantern", "probability": 1.0}
+    }
+    # A sure new place with no listed place in the line still stands.
+    assert unsure_moves(sure, sure, picks, stay, {"f": "slips out into the rain"}, new) == sure
+    # And a known place said with no article, as an owner, is never a new one.
+    known = ["The Leaning Lantern", "Harrowgate Customs House"]
+    assert new_place_name(line, known, generic=False) is None
+    # Nor is a kind of place a known one owns.
+    assert new_place_name("The Leaning Lantern's cellar doors loom ahead.", known) is None
+
+
 @pytest.mark.parametrize("case", CASES["arrived_cases"], ids=[case["name"] for case in CASES["arrived_cases"]])
 def test_a_mover_already_where_their_line_takes_them_is_asked_nothing(case: dict[str, Any]) -> None:
     # scen198: the seat's walk to the Customs House, asked again after it landed, sent them back to the Lantern.

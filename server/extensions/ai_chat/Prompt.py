@@ -39,7 +39,7 @@ from zephyrex.extensions.ai_chat.PlayerLines import (  # type: ignore[import-not
 )
 from zephyrex.extensions.ai_chat.Pronouns import pronoun_rule, with_pronouns  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.Regex import apply_regex  # type: ignore[import-not-found]
-from zephyrex.extensions.ai_chat.RollOutcome import roll_outcome  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.RollOutcome import roll_outcome, roll_quoted  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.SpeechOptions import manner_forms, prompt_manners  # type: ignore[import-not-found]
 from zephyrex.extensions.ai_chat.VoiceGuard import (  # type: ignore[import-not-found]
     _hold_form,
@@ -873,7 +873,9 @@ def assemble_prompt(
         rolled_line = str(newest["content"]).strip()
         # What the roll did, said plainly first (contract prompt.$roll_outcome).
         told = (
-            str(PROMPT["roll_told"]).replace("{{outcome}}", roll_outcome(rolled_line)).replace("{{roll}}", rolled_line)
+            str(PROMPT["roll_told"])
+            .replace("{{outcome}}", roll_outcome(rolled_line))
+            .replace("{{roll}}", roll_quoted(rolled_line))
         )
         # A blow on the seat is the player's to answer (contract prompt.$roll_seat).
         seat_name = str(persona["name"]).strip() if persona is not None and persona.get("name") else ""

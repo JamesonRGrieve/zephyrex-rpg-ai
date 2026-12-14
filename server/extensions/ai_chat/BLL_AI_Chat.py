@@ -4876,9 +4876,12 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             play_context,
         )
         from zephyrex.extensions.ai_chat.RollStakes import (  # type: ignore[import-not-found]
+            blow_check,
+            retry_messages,
             stakes_messages,
             stakes_of,
             stakes_story,
+            struck,
         )
 
         none = RollStakesEnvelope(roll_stakes=RollStakes(decided=False))
@@ -4906,9 +4909,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         seat = names.get(str(playing_id), "") if playing_id is not None else ""
         # Asked twice before the roll goes unstaked: one failed or half answer must not leave the dice unexplained.
         stakes = None
+        said = ""
+        messages = stakes_messages(name, asked.label, lines, seat)
         for attempt in (1, 2):
             try:
-                said = await self._ask(context, sampler, stakes_messages(name, asked.label, lines, seat))
+                said = await self._ask(context, sampler, messages)
             except HTTPException as error:
                 logger.warning(
                     "roll_stakes (chat %s, %s, try %d): the model failed: %s", chat.id, name, attempt, error.detail
@@ -4927,6 +4932,19 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
             )
         if stakes is None:
             return none
+        # A failure that strikes someone is asked once more, its answer told back (contract roll_stakes.$blow).
+        if self._decider() is not None:
+            state, question = blow_check(stakes)
+            if struck(await self._decide("roll_stakes: blow", asked, state, question)):
+                again = None
+                try:
+                    again = stakes_of(await self._ask(context, sampler, retry_messages(messages, said, name)))
+                except HTTPException as error:
+                    logger.warning("roll_stakes (chat %s, %s): the retry failed: %s", chat.id, name, error.detail)
+                if again is None:
+                    logger.warning("roll_stakes (chat %s, %s): a failure strikes someone, no retry came", chat.id, name)
+                else:
+                    stakes = again
         return RollStakesEnvelope(roll_stakes=RollStakes(decided=True, **stakes))
 
     @custom_route(

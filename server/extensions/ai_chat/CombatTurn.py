@@ -19,8 +19,10 @@ def described(action: Mapping[str, Any]) -> str:
     """One of the VTT's actions as an option's description: what it is in words, its numbers after (contract
     combat_turn.action_described, by the action's kind; a kind it doesn't know is said as "other")."""
     templates: Mapping[str, str] = COMBAT["action_described"]
-    template = templates.get(str(action.get("kind") or ""), templates["other"])
     name = str(action.get("name") or "")
+    # An action the line names in other words than its own, said in those (contract combat_turn.$action_named).
+    named: Mapping[str, str] = COMBAT.get("action_named") or {}
+    template = named.get(name) or templates.get(str(action.get("kind") or ""), templates["other"])
     summary = str(action.get("summary") or "")
     text = template.replace("{{name}}", name.lower() if action.get("kind") == "attack" else name)
     return text.replace("{{summary}}", summary) if summary else re.sub(r"\s*\(\{\{summary\}\}\)", "", text)
@@ -223,7 +225,11 @@ def _matches(said: str, known: str) -> bool:
 
 
 def line_target(
-    line: str, targets: Sequence[Mapping[str, Any]], about: Mapping[str, str], actor: str = ""
+    line: str,
+    targets: Sequence[Mapping[str, Any]],
+    about: Mapping[str, str],
+    actor: str = "",
+    called: Mapping[str, str] | None = None,
 ) -> str | None:
     """The one target the person's line names (build91's suite: "strikes the ghoul" was played on the bishop, "attacks
     the watchman" on Ysolde for ten rounds): each target read by its label and what the world says of them (``about``:
@@ -243,6 +249,13 @@ def line_target(
     if len(whole) == 1:
         return whole[0]
     said = _words(line) - _words(actor)
+    # What each is called (name, aliases, how the party sees them) decides before what the world says of them
+    # (scen200's Tavern Start, 2026-12-14: "kicks a stool into the half-orc's knees" tied the half-orc dockhand with
+    # Tobin Reddle, whose summary tells of the half-orc accusing him, and the seat's blow was never struck).
+    if called:
+        first = line_target(line, targets, called, actor)
+        if first is not None:
+            return first
     known = {
         str(one["person_id"]): _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}")
         for one in targets
@@ -297,6 +310,7 @@ def combat_pick(
     line: str | None = None,
     about: Mapping[str, str] | None = None,
     actor: str = "",
+    called: Mapping[str, str] | None = None,
 ) -> dict[str, Any] | None:
     """The action to take ({action_id, target_ids}), or None to hold (or an answer outside the options). An attack on a
     friendly target is taken only when the person's own ``line`` names them (build89's suite, The Red Hand Bandits: a
@@ -314,13 +328,13 @@ def combat_pick(
     # The person's own line names its target: that one, whatever the decision model chose.
     allowed = aimable(action)
     reachable = [one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed]
-    named = line_target(line, reachable, about or {}, actor) if line else None
+    named = line_target(line, reachable, about or {}, actor, called) if line else None
     if named is None and line and action.get("kind") == "attack":
         # An attack whose words fit a friend as well as a foe is aimed at the foe they fit (run105e's goblin ambush,
         # 2026-12-08: "shoots the nearest goblin with her longbow" fitted Snikkit and Grukka, the party's own goblin
         # guide, so no one was singled out and the fight sat in round 1 for ten turns). A friend is still struck only
         # when the line names them alone.
-        named = line_target(line, [one for one in reachable if one.get("hostile")], about or {}, actor)
+        named = line_target(line, [one for one in reachable if one.get("hostile")], about or {}, actor, called)
     if named is not None:
         target = named
     elif line:
@@ -361,7 +375,7 @@ def combat_pick(
             if owner:
                 plain = re.sub(rf"(?<!\w){re.escape(owner)}['\u2019]s\b", " ", plain, flags=re.IGNORECASE)
         plain = _POSSESSIVE.sub(" ", plain)
-        if line_target(plain, reachable, about or {}, actor) != target and not _named_in(plain, whole):
+        if line_target(plain, reachable, about or {}, actor, called) != target and not _named_in(plain, whole):
             return None
     return taken
 

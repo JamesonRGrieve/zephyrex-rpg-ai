@@ -197,8 +197,8 @@
   },
   "hidden": {
     "$comment": "The narrator's list of people the party knows only by sight, with their real names (contract naming.hidden fills {{people}}): Naming.hidden_names, naming.ts hiddenNames. Empty when everyone is known.",
-    "template": "Hidden:\n{{people}}",
-    "text": "Hidden:\n- The hooded woman: Delphine Halloway\n- The halfling courier: Tam Quickfoot\n- A dockhand: Joss Varne\n- A second dockhand: Pell Ostry\n- A third dockhand: Wim Carrow\n- The second hooded woman: Ida Marsh\n- The wet-cloaked rivermen: Ysolde's Rivermen",
+    "template": "Hidden:\n{{people}}\nWrite \"{{example_shown}}\", never \"{{example_shown}}, {{example_name}}\".",
+    "text": "Hidden:\n- The hooded woman: Delphine Halloway\n- The halfling courier: Tam Quickfoot\n- A dockhand: Joss Varne\n- A second dockhand: Pell Ostry\n- A third dockhand: Wim Carrow\n- The second hooded woman: Ida Marsh\n- The wet-cloaked rivermen: Ysolde's Rivermen\nWrite \"the hooded woman\", never \"the hooded woman, Delphine Halloway\".",
     "known_cast": [
       {
         "name": "Bram Holloway",

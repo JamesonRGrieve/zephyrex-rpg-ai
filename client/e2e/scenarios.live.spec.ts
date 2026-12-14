@@ -925,6 +925,13 @@ for (const [slug, script] of scripts) {
       if (!watched(response.url())) return;
       note(`HEADERS ${response.status()} ${short(response.url())}`);
       if (response.url().includes('/ai_chat/combat_turn') && response.status() === 200) void notePositions(page);
+      // What each fight call decided, and why (scen200's Tavern Start, 2026-12-14: the seat's kick came back
+      // "matches nothing" and no record said which reason the server gave).
+      if (/\/ai_chat\/combat_(turn|check)/.test(response.url()) && response.status() === 200)
+        void response
+          .text()
+          .then((text) => note(`OUTCOME ${short(response.url())} ${text.replace(/\s+/g, ' ').slice(0, 600)}`))
+          .catch(() => note(`OUTCOME ${short(response.url())} unread`));
       // A refusal's why (suite90, 2026-11-30: a status_line 422 left no trace of which check refused it).
       if (response.status() >= 400)
         void response

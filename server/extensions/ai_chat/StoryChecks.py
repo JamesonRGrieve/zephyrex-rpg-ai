@@ -165,13 +165,24 @@ def options_of(key: str, ctx: Mapping[str, Any]) -> list[str]:
     return [*names[: int(STORY["max_options"]) - 1], NONE]
 
 
+def criteria_of(key: str, ctx: Mapping[str, Any]) -> list[str] | dict[str, str]:
+    """A check's options as the decision model reads them: each with what it means when the contract says
+    (scen200, 2026-12-14: a bare "hours" read 0.48 on a line that walks down a street, and the clock ran six hours
+    in one scene), else the bare names."""
+    options = options_of(key, ctx)
+    meant = CHECKS[key].get("criteria")
+    if not isinstance(meant, Mapping):
+        return options
+    return {one: str(meant.get(one) or "") for one in options}
+
+
 def story_questions(keys: Sequence[str], ctx: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The decision model's questions, one per check, in the decide capability's choice shape."""
     return {
         key: {
             "type": "choice",
             "instructions": _fill(str(CHECKS[key]["question"]), ctx),
-            "criteria": options_of(key, ctx),
+            "criteria": criteria_of(key, ctx),
         }
         for key in keys
     }

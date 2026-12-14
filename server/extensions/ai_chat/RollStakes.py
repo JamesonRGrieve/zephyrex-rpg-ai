@@ -49,3 +49,37 @@ def stakes_of(text: str) -> dict[str, str] | None:
         return None
     stakes = {str(key): " ".join(str(parsed.get(key) or "").split()) for key in ROLL_STAKES["keys"]}
     return stakes if all(stakes.values()) else None
+
+
+def blow_check(stakes: Mapping[str, str]) -> tuple[str, dict[str, dict[str, Any]]]:
+    """The decision model's state and question: whether a failure strikes someone (contract roll_stakes.$blow). Only
+    the failures are read: a test's own success may be a shove or a trip it rolled for."""
+    state = "\n".join(f"{key}: {stakes.get(key, '')}" for key in ("failure", "critical_failure"))
+    question = {
+        "type": "choice",
+        "instructions": str(ROLL_STAKES["blow_question"]),
+        "criteria": dict(ROLL_STAKES["blow_criteria"]),
+    }
+    return state, {"blow": question}
+
+
+def struck(answers: Mapping[str, Any] | None) -> bool:
+    """Whether the decision model is sure a failure strikes someone (contract roll_stakes.blow_certainty)."""
+    answer = (answers or {}).get("blow")
+    if not isinstance(answer, Mapping):
+        return False
+    scores = answer.get("scores")
+    if isinstance(scores, Mapping) and "a blow" in scores:
+        chance = scores["a blow"]
+    else:
+        chance = answer.get("probability") if answer.get("choice") == "a blow" else 0.0
+    return float(chance or 0.0) >= float(ROLL_STAKES["blow_certainty"])
+
+
+def retry_messages(asked: Sequence[Mapping[str, str]], said: str, name: str) -> list[dict[str, str]]:
+    """The same question with the answer told back: its blow named, written again (contract roll_stakes.retry_note)."""
+    return [
+        *[dict(one) for one in asked],
+        {"role": "assistant", "content": said},
+        {"role": "user", "content": str(ROLL_STAKES["retry_note"]).replace("{{name}}", name)},
+    ]
