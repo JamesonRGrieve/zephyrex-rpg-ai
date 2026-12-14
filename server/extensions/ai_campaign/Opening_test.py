@@ -15,5 +15,7 @@ CASES: dict[str, Any] = json.loads((REPOSITORY_ROOT / "contract" / "opening-case
 
 @pytest.mark.parametrize("case", CASES["cases"], ids=[case["name"] for case in CASES["cases"]])
 def test_the_opening(case: dict[str, Any]) -> None:
-    opened = opening_for(case["seated"], case["situation"], case["entities"], case["scene"], case["default"])
+    opened = opening_for(
+        case["seated"], case["situation"], case["entities"], case["scene"], case["default"], case.get("party")
+    )
     assert opened == {"text": case["text"], "location_id": case["location_id"], "starts": case["starts"]}

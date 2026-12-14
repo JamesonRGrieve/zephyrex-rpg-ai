@@ -297,6 +297,8 @@ describe('a fight turn the VTT resolves nothing for', () => {
     // scen198's fennick: a palmed ring mid-brawl, "matches nothing the VTT can resolve", and no roll.
     expect(asksCheck({ reason: 'the line describes no action' }, true)).toBe(true);
     expect(asksCheck({ reason: 'the line describes no action' }, false)).toBe(false);
+    // A calm line the roll gate asks a check of (scen201: Persuasion and Insight mid-brawl, told with no roll).
+    expect(asksCheck({ reason: 'no attack' }, true)).toBe(true);
     expect(asksCheck({ reason: 'which target' }, true)).toBe(false);
     expect(asksCheck(null, true)).toBe(false);
   });

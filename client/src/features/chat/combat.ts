@@ -76,10 +76,13 @@ export async function currentEncounter(campaignId: string): Promise<Encounter | 
 /**
  * Whether the person's fight turn is a skill check: their line names none of their fight actions (a bluff, a grab, a
  * palmed die) and the page can roll one (scen198's fennick, 2026-12-13: three such lines mid-brawl came back
- * "matches nothing the VTT can resolve" with no roll, and the story invented each outcome).
+ * "matches nothing the VTT can resolve" with no roll, and the story invented each outcome). A calm line ("no attack":
+ * a word, a bargain) is one too when the roll gate asks for a check (scen201, 2026-12-14: Fennick's "let me buy you a
+ * drink" to the brawling half-orc was gated Persuasion, and his read of the hooded woman Insight, and both were told
+ * with no roll). With no check asked, the calm line is told as before.
  */
 export function asksCheck(own: Pick<CombatTurn, 'reason'> | null, canCheck: boolean): boolean {
-  return own !== null && own.reason === 'the line describes no action' && canCheck;
+  return own !== null && (own.reason === 'the line describes no action' || own.reason === 'no attack') && canCheck;
 }
 
 /**

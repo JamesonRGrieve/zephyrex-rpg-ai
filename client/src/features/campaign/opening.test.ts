@@ -5,8 +5,10 @@ import cases from '../../../../contract/opening-cases.json';
 import { type OpeningEntity, openingFor } from './opening';
 
 describe('the opening cases both twins run', () => {
-  it.each(cases.cases)('$name', ({ seated, situation, entities, scene, default: fallback, text, location_id, starts }) => {
-    expect(openingFor(seated, situation, entities as OpeningEntity[], scene, fallback)).toEqual({
+  it.each(cases.cases)('$name', (one) => {
+    const { seated, situation, entities, scene, default: fallback, text, location_id, starts } = one;
+    const party = (one as { party?: string[] | null }).party ?? null;
+    expect(openingFor(seated, situation, entities as OpeningEntity[], scene, fallback, party)).toEqual({
       text,
       location_id,
       starts,

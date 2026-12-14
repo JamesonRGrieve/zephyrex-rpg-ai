@@ -919,6 +919,16 @@
       "name": "the repeat comes before the sixth paragraph: the earlier stop wins",
       "text": "Rain hammers the shutters.\n\nThe barkeep glares at you.\nThe barkeep glares at you.\n\nBrakka laughs.\n\nMaelis frowns.\n\nThe fire pops.\n\nA dog",
       "cut": 54
+    },
+    {
+      "name": "scen201: four story paragraphs and five voiced lines are no runaway",
+      "text": "The dwarf catches a stool.\n\nBrakka Ironmantle (to Fennick Quill): \"Brakka Ironmantle.\"\n\nShe swings wide.\n\nBrakka Ironmantle (to everyone): \"Enough.\"\n\nThe priestess steps in.\n\nSister Maelis Varn (to the half-orc dockhand): \"Peace.\"\n\nHer eyes find you.\n\nSister Maelis Varn (to Fennick Quill): \"You're quick.\"\n\nCorin Ashvale: “Agreed.”",
+      "cut": -1
+    },
+    {
+      "name": "voiced lines between them: the sixth story paragraph is still cut",
+      "text": "Rain hammers the shutters.\n\nThe barkeep glares.\n\nMags Thornbury (to everyone): \"Out.\"\n\nBrakka laughs.\n\nMaelis frowns.\n\nThe fire pops.\n\nA dog",
+      "cut": 133
     }
   ]
 }

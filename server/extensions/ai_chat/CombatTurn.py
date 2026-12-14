@@ -201,10 +201,14 @@ _PLAIN = {
 }
 
 
-def _words(text: str) -> set[str]:
-    """A text's telling words: a hyphened word whole ("half-orc" is not "half-elf"), its possessive's ending dropped."""
-    found = (re.sub(r"['\u2019]s$", "", word) for word in re.findall(r"[a-z][a-z'\u2019-]*[a-z]", text.lower()))
-    return {word for word in found if len(word) >= 4 and word not in _PLAIN}
+def _words(text: str, owners: bool = True) -> set[str]:
+    """A text's telling words: a hyphened word whole ("half-orc" is not "half-elf"), its possessive's ending dropped.
+    ``owners`` False: what a target is called or told of leaves its owners out, since "the half-orc's two mates" are
+    not the half-orc (scen201's Tavern Start, 2026-12-14: "kicks a stool into the half-orc's knees" tied Brannoc
+    Two-Fists with Brannoc's Mates on "half-orc", and the seat's blow landed on the mates)."""
+    found = re.findall(r"[a-z][a-z'\u2019-]*[a-z]", text.lower())
+    kept = (word for word in found if owners or not re.search(r"['\u2019]s$", word))
+    return {word for word in (re.sub(r"['\u2019]s$", "", one) for one in kept) if len(word) >= 4 and word not in _PLAIN}
 
 
 def _singular(word: str) -> str:
@@ -228,6 +232,27 @@ def _matches(said: str, known: str) -> bool:
         return True
     short, long = sorted((said, known), key=len)
     return len(short) >= 5 and long.startswith(short)
+
+
+def _owned(line: str, targets: Sequence[Mapping[str, Any]], about: Mapping[str, str]) -> set[str]:
+    """The line's telling words, an owner left out when what it owns names a target: "knocks the half-orc's mate off his
+    feet" aims at the mate, never the half-orc, while "the half-orc's knees" aims at the half-orc (scen201's Tavern
+    Start, 2026-12-14, with Brannoc's Mates beside Brannoc Two-Fists)."""
+    told = [
+        _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}", owners=False)
+        for one in targets
+        if one.get("person_id")
+    ]
+    tokens = re.findall(r"[a-z][a-z'\u2019-]*[a-z]", line.lower())
+    owners = {
+        re.sub(r"['\u2019]s$", "", word)
+        for at, word in enumerate(tokens)
+        if re.search(r"['\u2019]s$", word)
+        and any(
+            _matches(after, known) for after in tokens[at + 1 : at + 3] for words in told for known in words
+        )
+    }
+    return _words(line) - owners
 
 
 def line_target(
@@ -254,7 +279,7 @@ def line_target(
     ]
     if len(whole) == 1:
         return whole[0]
-    said = _words(line) - _words(actor)
+    said = _owned(line, targets, about) - _words(actor)
     # What each is called (name, aliases, how the party sees them) decides before what the world says of them
     # (scen200's Tavern Start, 2026-12-14: "kicks a stool into the half-orc's knees" tied the half-orc dockhand with
     # Tobin Reddle, whose summary tells of the half-orc accusing him, and the seat's blow was never struck).
@@ -263,7 +288,7 @@ def line_target(
         if first is not None:
             return first
     known = {
-        str(one["person_id"]): _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}")
+        str(one["person_id"]): _words(f"{one.get('name') or ''} {about.get(str(one['person_id']), '')}", owners=False)
         for one in targets
         if one.get("person_id")
     }

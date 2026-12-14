@@ -281,6 +281,20 @@ def gm_style_text(frame: Mapping[str, Any] | None) -> str:
     return CAMPAIGN["gm_style_prefix"] + style if style else ""
 
 
+def open_hooks_text(frame: Mapping[str, Any] | None) -> str:
+    """The campaign's open hooks (WikiReads.open_hooks), for the GM's own voices only, like its GM style; nothing when
+    none is open (contract campaign.$open_hooks)."""
+    hooks = [hook for hook in (frame or {}).get("hooks") or [] if str(hook.get("name") or "").strip()]
+    if not hooks:
+        return ""
+    told = [
+        f"- {str(hook['name']).strip()}"
+        + (f": {str(hook.get('description') or '').strip()}" if hook.get("description") else "")
+        for hook in hooks
+    ]
+    return "\n".join([CAMPAIGN["open_hooks_prefix"], *told])
+
+
 def frame_text(frame: Mapping[str, Any] | None) -> str:
     """A campaign's frame as the model reads it (A57): the table's agreement, part by part; parts
     left empty are left out, and nothing when there is no frame."""
@@ -706,7 +720,7 @@ def assemble_prompt(
             ruled = f"{ruled} {PROMPT['narrate_wide']}"
         # The play-test: an in-character line was answered with an apology for being cut off.
         narrate = " ".join(part for part in (PROMPT["narrate_prompt"], PROMPT["in_character"], ruled) if part)
-        main = "\n\n".join(part for part in (narrate, gm_style_text(frame)) if part)
+        main = "\n\n".join(part for part in (narrate, gm_style_text(frame), open_hooks_text(frame)) if part)
     else:
         main = speaker["system_prompt"] if speaker["system_prompt"].strip() else PROMPT["default_system_prompt"]
         # Nobody speaks for anyone else: every other voice at the table, by name and look; and it stays
@@ -1101,6 +1115,7 @@ def table_gm_prompt(
         TABLE["gm_prompt"],
         TABLE["note_prompt"],
         gm_style_text(frame),
+        open_hooks_text(frame),
         safety_text(safety),
         table_notes_text(table_notes),
         PROMPT["summary_prefix"] + summary if summary.strip() else "",

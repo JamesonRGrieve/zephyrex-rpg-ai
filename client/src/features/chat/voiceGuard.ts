@@ -436,9 +436,14 @@ export function replayOf(
 export function paragraphCut(text: string): number {
   let count = 0;
   let cut = -1;
+  let start = 0;
+  const voiced = new RegExp(VOICE_GUARD.runaway.voiced_line, 'u');
   for (const gap of text.matchAll(/\n[ \t]*\n\s*/gu)) {
+    const paragraph = text.slice(start, gap.index).trim();
+    start = gap.index + gap[0].length;
     if (text.slice(0, gap.index).trim() === '') continue;
-    count += 1;
+    // A voiced line is the format's, never the story running on (contract voice_guard.runaway.$voiced_line).
+    if (!voiced.test(paragraph)) count += 1;
     if (count >= VOICE_GUARD.runaway.paragraphs && gap.index + gap[0].length < text.length) {
       cut = gap.index;
       break;

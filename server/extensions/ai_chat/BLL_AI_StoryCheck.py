@@ -199,6 +199,7 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             item_in_line,
             item_reason,
             round_rolls,
+            spoken_entrance,
             story_questions,
             story_state,
             story_verdicts,
@@ -302,6 +303,12 @@ class StoryCheckManager(AbstractBLLManager[Any], RouterMixin):
             for pid, one in persons.items()
             if pid not in here_ids and pid != playing_id and one.get("name")
         ]
+        # A cast member off the scene whose line the story saved is on it now (StoryChecks.spoken_entrance).
+        entered = spoken_entrance(speaker_id, own, off_scene) if wiki else None
+        if entered is not None and await place_in_scene(self.model_registry, requester, wiki, entered, playing_id):
+            here_ids.add(entered)
+            present.append({"id": entered, "name": str(persons[entered].get("name"))})
+            off_scene = [one for one in off_scene if one["id"] != entered]
         # What lies here: the VTT's scene (its map spots too), else the wiki's place the scene shows.
         items_here_raw = await ability(items_of, requester, str(scene["id"])) if isinstance(scene, dict) else None
         if items_here_raw is None and isinstance(scene, dict) and scene.get("location_id"):

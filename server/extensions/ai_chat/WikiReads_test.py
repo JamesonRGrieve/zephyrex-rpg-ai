@@ -157,3 +157,23 @@ def test_a_move_reports_the_scene_the_token_landed_on(monkeypatch: pytest.Monkey
     monkeypatch.setattr(WikiReads, "loaded_ability", lambda _registry, _ext, _name: None)
     assert asyncio.run(WikiReads.move_person_to(None, "u1", "fennick", "customs", "the story")) == (False, None)
     assert asyncio.run(WikiReads.activate_scene(None, "u1", "scene-of-customs")) is False
+
+
+def test_the_open_hooks_are_those_plot_state_says_are_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    # scen201's Tavern Start, 2026-12-14: the narrator never saw The Stranger's Lockbox and invented another job.
+    def plot_state(_registry: Any, _requester: str, _campaign: str) -> list[dict[str, Any]]:
+        return [
+            {"name": "The Stranger's Lockbox", "state": "available", "resolved_at": None, "description": "A lockbox."},
+            {"name": "Old Debt", "state": "resolved", "resolved_at": "2026-12-14T00:00:00Z", "description": "Paid."},
+            {"name": "The Library", "state": "blocked", "resolved_at": None, "description": "Later."},
+            {"name": "The Ledger", "state": "needs_check", "resolved_at": None},
+        ]
+
+    monkeypatch.setattr(
+        WikiReads, "loaded_ability", lambda _registry, _ext, name: plot_state if name == "plot_state" else None
+    )
+    assert WikiReads.open_hooks(None, "me", "camp") == [
+        {"name": "The Stranger's Lockbox", "description": "A lockbox."},
+        {"name": "The Ledger", "description": ""},
+    ]
+    assert WikiReads.open_hooks(None, "me", None) == []

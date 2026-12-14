@@ -295,6 +295,57 @@
         "fen": "inn",
         "bra": "inn"
       }
+    },
+    {
+      "name": "scen201: a person the party doesn't know by name is told by how they look",
+      "seated": "fen",
+      "situation": "Rain hammers the shutters.",
+      "entities": [
+        {
+          "id": "lantern",
+          "kind": "location",
+          "name": "The Leaning Lantern"
+        },
+        {
+          "id": "fen",
+          "kind": "person",
+          "name": "Fennick Quill",
+          "location_id": "lantern"
+        },
+        {
+          "id": "brakka",
+          "kind": "person",
+          "name": "Brakka Ironmantle",
+          "location_id": "lantern"
+        },
+        {
+          "id": "ysolde",
+          "kind": "person",
+          "name": "Ysolde Varrin",
+          "unnamed_as": "the grey-hooded woman",
+          "location_id": "lantern"
+        },
+        {
+          "id": "tobin",
+          "kind": "person",
+          "name": "Tobin Reddle",
+          "location_id": "lantern"
+        }
+      ],
+      "scene": null,
+      "default": null,
+      "party": [
+        "fen",
+        "brakka"
+      ],
+      "text": "[location: The Leaning Lantern]\n\nRain hammers the shutters.\n\nWith you: Brakka Ironmantle, the grey-hooded woman, Tobin Reddle.",
+      "location_id": "lantern",
+      "starts": {
+        "fen": "lantern",
+        "brakka": "lantern",
+        "ysolde": "lantern",
+        "tobin": "lantern"
+      }
     }
   ]
 }

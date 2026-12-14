@@ -475,10 +475,15 @@ def paragraph_cut(text: str) -> int:
     never mid-sentence; -1 while within the limit."""
     count = 0
     cut = -1
+    start = 0
+    voiced = re.compile(str(VOICE_GUARD["runaway"]["voiced_line"]))
     for gap in re.finditer(r"\n[ \t]*\n\s*", text):
+        paragraph, start = text[start : gap.start()].strip(), gap.end()
         if not text[: gap.start()].strip():
             continue
-        count += 1
+        # A voiced line is the format's, never the story running on (contract voice_guard.runaway.$voiced_line).
+        if not voiced.match(paragraph):
+            count += 1
         if count >= int(VOICE_GUARD["runaway"]["paragraphs"]) and gap.end() < len(text):
             cut = gap.start()
             break

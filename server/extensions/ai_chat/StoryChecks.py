@@ -89,6 +89,16 @@ def _triggered(key: str, spec: Mapping[str, Any], ctx: Mapping[str, Any]) -> boo
     return False
 
 
+def spoken_entrance(speaker_id: str | None, own: bool, off_scene: Sequence[Mapping[str, Any]]) -> str | None:
+    """The person a line brings onto the scene by being theirs: a cast member not on it whose line the story saved
+    is there now (scen201's Tavern Start, 2026-12-14: the narrator gave the grey-hooded woman a line in the cellar,
+    "watching from the shadows", the entrances check reads narration only, and the scene never had her, so at dawn
+    she walked in from the alley a second time). The seat's own lines never move anyone."""
+    if own or speaker_id is None:
+        return None
+    return speaker_id if any(str(one.get("id")) == speaker_id for one in off_scene) else None
+
+
 def applicable(ctx: Mapping[str, Any]) -> list[str]:
     """The checks a line calls for, in the contract's order."""
     return [

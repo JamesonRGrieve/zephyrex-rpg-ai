@@ -622,7 +622,17 @@ export function CampaignStart({
             ).catch(() => null);
         }
       }
-      return openingFor(seated, situation, entities, null, placed).text || situation || OPENING_PLACEHOLDER;
+      // Who the party knows by name (the wiki's known_names, as the play page reads it): anyone else is told by how
+      // they look (scen201's Tavern Start, 2026-12-14: the first line named every hidden NPC). Without it, everyone.
+      const known = Object(
+        Reflect.get(
+          Object(await client.get(`/v1/campaign/${campaignId}/known_names`).catch(() => null)),
+          'known_names',
+        ) ?? {},
+      );
+      const party: unknown = Reflect.get(known, 'party');
+      const knows = Array.isArray(party) && party.length > 0 ? party.map(String) : null;
+      return openingFor(seated, situation, entities, null, placed, knows).text || situation || OPENING_PLACEHOLDER;
     } catch {
       return situation || OPENING_PLACEHOLDER;
     }

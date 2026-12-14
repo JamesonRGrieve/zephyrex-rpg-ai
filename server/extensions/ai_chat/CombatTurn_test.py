@@ -661,6 +661,29 @@ def test_what_a_target_is_called_decides_before_what_the_world_says_of_them() ->
     assert line_target(grab, tavern, about, "Fennick Quill", called) == "tobin"
 
 
+def test_an_owner_in_a_line_or_a_label_is_never_the_target() -> None:
+    # scen201's Tavern Start, 2026-12-14: with Brannoc's Mates ("the half-orc's two mates") beside the half-orc
+    # dockhand, "the half-orc's knees" tied the two on "half-orc" and the seat's kick landed on the mates.
+    from zephyrex.extensions.ai_chat.CombatTurn import line_target
+
+    tavern = [
+        {"person_id": "brannoc", "name": "Brannoc Two-Fists", "hostile": True},
+        {"person_id": "mates", "name": "Brannoc's Mates", "hostile": True},
+    ]
+    about = {
+        "brannoc": "Brannoc Two-Fists the half-orc dockhand A huge dockhand who lost his wages at the dice table.",
+        "mates": "Brannoc's Mates the half-orc's two mates Two dockhands in oilskins who drink with Brannoc.",
+    }
+    called = {
+        "brannoc": "Brannoc Two-Fists the half-orc dockhand",
+        "mates": "Brannoc's Mates the half-orc's two mates",
+    }
+    kick = "Fennick Quill kicks a stool into the half-orc's knees and punches him hard in the gut."
+    trip = "Fennick Quill drops off the bar and knocks the half-orc's mate off his feet."
+    assert line_target(kick, tavern, about, "Fennick Quill", called) == "brannoc"
+    assert line_target(trip, tavern, about, "Fennick Quill", called) == "mates"
+
+
 def test_a_turn_without_a_blow_is_a_fighting_kind_and_never_an_attack() -> None:
     # run105e's the-tavern-start-ysolde, 2026-12-08: an order called mid-fight matched no option, kept the turn, and the
     # fight never left round 1. A dodge or an order passes the turn; an attack or grapple that matches nothing doesn't.

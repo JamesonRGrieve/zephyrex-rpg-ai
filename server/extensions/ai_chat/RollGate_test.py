@@ -140,7 +140,8 @@ def test_the_test_is_asked_among_those_the_kind_is_made_with() -> None:
     }
     questions, _picks = roll_questions(options, "mechanical", "Fennick Quill")
     lock = kind_tests(questions["roll"], "picking or forcing a lock")
-    assert list(lock["criteria"]) == ["Dexterity", "Investigation"]
+    # A lock is worked or forced, never searched (scen201: the lockbox's lock rolled Investigation on its reading).
+    assert list(lock["criteria"]) == ["Dexterity"]
     assert lock["instructions"] == questions["roll"]["instructions"]
     # A skill over its bare ability (scen190, 2026-12-12: the lockbox's needle check rolled Wisdom, not Investigation).
     assert list(kind_tests(questions["roll"], "searching for something hidden")["criteria"]) == ["Investigation"]

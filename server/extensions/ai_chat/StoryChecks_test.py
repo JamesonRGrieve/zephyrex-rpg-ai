@@ -21,6 +21,7 @@ from zephyrex.extensions.ai_chat.StoryChecks import (  # type: ignore[import-not
     item_reason,
     options_of,
     round_rolls,
+    spoken_entrance,
     story_questions,
     story_state,
     story_verdicts,
@@ -351,3 +352,14 @@ def test_the_speakers_hit_points_come_from_the_fight() -> None:
     fight = {"combatants": [{"person_id": "p-a", "hp": 3, "hp_max": 32}, {"person_id": "p-b", "hp": 9, "hp_max": 9}]}
     assert fight_hp(fight, "p-a") == {"hp": 3, "hp_max": 32}
     assert fight_hp(fight, "p-c") is None and fight_hp(None, "p-a") is None and fight_hp(fight, None) is None
+
+
+def test_a_line_of_someone_off_the_scene_is_their_entrance() -> None:
+    # scen201's Tavern Start, 2026-12-14: the grey-hooded woman spoke in the cellar, never placed there, and at dawn she
+    # walked in from the alley a second time.
+    off = [{"id": "ysolde", "name": "Ysolde Varrin"}]
+    assert spoken_entrance("ysolde", False, off) == "ysolde"
+    # Someone already here, the seat's own line, and narration move no one.
+    assert spoken_entrance("mags", False, off) is None
+    assert spoken_entrance("ysolde", True, off) is None
+    assert spoken_entrance(None, False, off) is None

@@ -287,6 +287,30 @@ def campaign_documents(model_registry: Any, requester_id: str, campaign_id: str 
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+def open_hooks(model_registry: Any, requester_id: str, campaign_id: str | None) -> list[dict[str, str]]:
+    """A campaign's open hooks, name and entry (the wiki's plot_state: those open now, contract
+    campaign.open_hook_states), as the requester may read them; none without the ability or a campaign."""
+    if not campaign_id:
+        return []
+    read = loaded_ability(model_registry, "rpg_core", "plot_state")
+    if read is None:
+        return []
+    try:
+        answer = _sync(read(model_registry, requester_id, campaign_id))
+    except HTTPException:
+        return []
+    # A list of hooks, each with its state (wiki EXT_RPGCore.plot_state; description from wiki 584f958).
+    rows = answer if isinstance(answer, list) else []
+    return [
+        {"name": str(row.get("name") or "").strip(), "description": str(row.get("description") or "").strip()}
+        for row in rows
+        if isinstance(row, dict)
+        and row.get("state") in CONTRACT["campaign"]["open_hook_states"]
+        and not row.get("resolved_at")
+        and str(row.get("name") or "").strip()
+    ]
+
+
 async def test_options(model_registry: Any, requester_id: str, person_id: str) -> dict[str, Any] | None:
     """What a test can name for a character under the campaign's system pack (the VTT's test_options),
     or None without the VTT, a pack or access: the light dice style then."""

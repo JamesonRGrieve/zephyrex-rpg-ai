@@ -12,6 +12,7 @@ from zephyrex.extensions.ai_chat.Prompt import (  # type: ignore[import-not-foun
     estimate_tokens,
     expand_macros,
     expression_prompt,
+    open_hooks_text,
     pick_option,
     portrait_picture_prompt,
     scene_picture_prompt,
@@ -312,3 +313,11 @@ def test_a_roll_stands_only_until_the_seats_own_next_line() -> None:
 
     assert clause in told([rolled, after])
     assert clause not in told([rolled, seat, after])
+
+
+def test_the_open_hooks_are_told_to_the_gm_whole() -> None:
+    # scen201's Tavern Start, 2026-12-14: the narrator invented a job for the grey-hooded woman.
+    told = open_hooks_text({"hooks": [{"name": "The Stranger's Lockbox", "description": "Her father's will."}]})
+    assert told.endswith("\n- The Stranger's Lockbox: Her father's will.")
+    assert open_hooks_text({"hooks": []}) == ""
+    assert open_hooks_text(None) == ""

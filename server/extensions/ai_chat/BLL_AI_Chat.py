@@ -305,6 +305,7 @@ from zephyrex.extensions.ai_chat.WikiReads import (  # type: ignore[import-not-f
     naming_for,
     npc_sheet,
     npc_sheet_options,
+    open_hooks,
     persons_for,
     persons_for_turn,
     place_in_scene,
@@ -3577,7 +3578,10 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if frame is not None:
             return frame_of(frame)
         # A vault scenario is framed in the wiki campaign itself (Zephyrex RPG, 2026-11-22): its framing.
-        return frame_from_framing(campaign_framing(self.model_registry, str(self.requester.id), campaign_id))
+        framed = frame_from_framing(campaign_framing(self.model_registry, str(self.requester.id), campaign_id))
+        # Its open hooks, for the GM's voices (Prompt.open_hooks_text; scen201's invented job).
+        hooks = open_hooks(self.model_registry, str(self.requester.id), campaign_id)
+        return {**(framed or {}), "hooks": hooks} if hooks else framed
 
     def _inputs(
         self, body: GenerateRequest, save_timers: bool = True, purpose: str = "reply", memories: str = ""

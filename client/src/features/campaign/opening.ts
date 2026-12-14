@@ -12,6 +12,8 @@ export interface OpeningEntity {
   id: string;
   kind: string;
   name: string;
+  /** How a person reads to a party that doesn't know their name (the wiki's unnamed_as). */
+  unnamed_as?: string | null;
   summary?: string;
   location_id?: string | null;
   /** A location's parent place (town, region…). */
@@ -32,6 +34,8 @@ export function openingFor(
   entities: readonly OpeningEntity[],
   scene: OpeningScene | null,
   defaultLocation: string | null,
+  // The ids whose names the party knows (the wiki's known_names): anyone else with an unnamed_as is told by it.
+  party: readonly string[] | null = null,
 ): { text: string; location_id: string | null; starts: Record<string, string | null> } {
   const live = entities.filter((entity) => entity.deleted !== true);
   const persons = live.filter((entity) => entity.kind === 'person');
@@ -46,7 +50,11 @@ export function openingFor(
   if (location !== undefined) {
     const others = persons
       .filter((person) => person.id !== seatedId && person.gm_only !== true && starts[person.id] === location.id)
-      .map((person) => person.name);
+      .map((person) =>
+        party === null || party.includes(person.id) || (person.unnamed_as ?? '').trim() === ''
+          ? person.name
+          : (person.unnamed_as ?? '').trim(),
+      );
     // The banner: the place, then its parents (town, then region) as the subtitle (the operator,
     // 2026-11-22); never the place's raw wiki entry.
     const byId = new Map(live.filter((entity) => entity.kind === 'location').map((entity) => [entity.id, entity]));

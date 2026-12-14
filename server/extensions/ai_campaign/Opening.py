@@ -22,8 +22,12 @@ def opening_for(
     entities: Sequence[Mapping[str, Any]],
     scene: Mapping[str, Any] | None,
     default_location: str | None,
+    party: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """The opening text, the seat's location id, and where each person starts."""
+    """The opening text, the seat's location id, and where each person starts. With ``party`` (the ids whose names
+    the party knows, the wiki's known_names), anyone else with an unnamed_as is told by it, never by a name the party
+    hasn't heard (scen201's Tavern Start, 2026-12-14: "With you: … Brannoc Two-Fists, Mags Thornbury, Ysolde
+    Varrin…", every hidden name in the first line)."""
     live = [entity for entity in entities if not entity.get("deleted")]
     persons = [entity for entity in live if entity.get("kind") == "person"]
     starts: dict[str, str | None] = {}
@@ -35,8 +39,11 @@ def opening_for(
     location = next((entity for entity in live if entity.get("kind") == "location" and entity["id"] == at), None)
     parts = [situation.strip()]
     if location is not None:
+        known = None if party is None else set(party)
         others = [
             str(person["name"])
+            if known is None or person["id"] in known or not str(person.get("unnamed_as") or "").strip()
+            else str(person["unnamed_as"]).strip()
             for person in persons
             if person["id"] != seated_id and not person.get("gm_only") and starts[person["id"]] == location["id"]
         ]
