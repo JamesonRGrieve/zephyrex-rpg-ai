@@ -402,7 +402,7 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
     # Known names compared without a leading article or a possessive ending (scen200, 2026-12-14: "to the Leaning
     # Lantern's cellar" read "Leaning Lantern's" as no known name beside "The Leaning Lantern", and made it a place).
     def bare(name: str) -> str:
-        return re.sub(r"['’]s$", "", re.sub(r"^the\s+", "", name.strip().casefold()))
+        return re.sub(r"['\u2019]s$", "", re.sub(r"^the\s+", "", name.strip().casefold()))
 
     taken = {bare(name) for name in known if name.strip()}
     sentences = [one.strip() for one in re.split(r"(?<=[.!?])\s+|\n+", text) if one.strip()]
@@ -439,7 +439,7 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
             said = None
         # Someone's or somewhere's ("the Leaning Lantern's cellar") is a part of what owns it, never a new place
         # (scen200, 2026-12-14).
-        if said is not None and re.search(r"['’]s\s", said.group(0)):
+        if said is not None and re.search(r"['\u2019]s\s", said.group(0)):
             said = None
         if said is not None:
             kind = f"The {said.group(1).capitalize()}"
