@@ -216,6 +216,38 @@ def test_the_seats_own_check_is_told_up_to_what_it_found() -> None:
     assert clause not in told("[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.")
 
 
+def test_only_a_roll_on_the_seat_gets_the_seats_clause() -> None:
+    # scen199 c17453c8, 405f70b2: after Fennick's own miss or dash the watchman's club landed on him, no roll behind it,
+    # while the note spoke of a blow on Fennick (one-shots blow199a-e). Any other roll says no blow answers it.
+    from zephyrex.extensions.ai_character.Contract import PROMPT
+
+    seat = str(PROMPT["roll_seat"]).replace("{{seat_name}}", "Fennick Quill")
+    unanswered = str(PROMPT["roll_unanswered"])
+
+    def told(roll: str) -> str:
+        result = assemble_prompt(
+            characters=[CASES["characters"]["ada"]],
+            speaker_id=None,
+            persona={"name": "Fennick Quill", "description": ""},
+            author_note="",
+            history=[
+                {"role": "user", "channel": "ic", "speaker_character_id": None, "content": "I swing at him."},
+                {"role": "system", "channel": "roll", "speaker_character_id": None, "content": roll},
+            ],
+            context_tokens=8192,
+            max_tokens=400,
+            mode="narrate",
+        )
+        return "\n".join(str(message["content"]) for message in result.messages)
+
+    mine = told("[Roll] Fennick Quill attacks The Quay Watchman (rolled 9): miss.")
+    assert seat not in mine and unanswered in mine
+    on_me = told("[Roll] The Quay Watchman attacks Fennick Quill (rolled 15): hit, 4 damage.")
+    assert seat in on_me and unanswered not in on_me
+    other = told("[Roll] Ada attacks the half-orc dockhand (rolled 3): miss.")
+    assert seat not in other and unanswered in other
+
+
 def test_the_seats_own_line_is_told_as_done() -> None:
     # The operator's Missing Merchant stab, 2026-12-13, chat f24fd2f9: the seat's "Stabs the partner in the back" was
     # saved as Quentin Ashford's character line, never a user line, so the act clause (contract prompt.$act_told) never
@@ -231,7 +263,12 @@ def test_the_seats_own_line_is_told_as_done() -> None:
             persona={"id": "p-quentin", "name": "Quentin Ashford", "description": ""},
             author_note="",
             history=[
-                {"role": role, "channel": "ic", "speaker_character_id": speaker, "content": "Stabs the partner in the back."}
+                {
+                    "role": role,
+                    "channel": "ic",
+                    "speaker_character_id": speaker,
+                    "content": "Stabs the partner in the back.",
+                }
             ],
             context_tokens=8192,
             max_tokens=400,
