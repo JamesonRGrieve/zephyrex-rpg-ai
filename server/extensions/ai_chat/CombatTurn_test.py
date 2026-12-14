@@ -67,6 +67,17 @@ def test_a_fight_opens_only_where_the_rules_decide() -> None:
     assert not fights_in("narrative") and not fights_in(None)
 
 
+# scen202: the tavern brawl ran on in the Lantern, Brannoc striking Corin, while the seat stood at the Customs House.
+def test_a_fight_the_party_has_walked_away_from_is_over() -> None:
+    from zephyrex.extensions.ai_chat.BLL_AI_Combat import left_the_fight  # type: ignore[import-not-found]
+
+    assert left_the_fight({"scene_id": "lantern"}, {"id": "customs-house"})
+    assert not left_the_fight({"scene_id": "lantern"}, {"id": "lantern"})
+    # Unknown either side: the fight's own reads decide.
+    assert not left_the_fight({"scene_id": None}, {"id": "customs-house"})
+    assert not left_the_fight({"scene_id": "lantern"}, None)
+
+
 def test_the_questions_offer_only_the_vtts_actions_and_targets() -> None:
     questions, by_action, by_target = combat_questions(OPTIONS, "Guard", "A tired gate guard.")
     assert set(questions["action"]["criteria"]) == {"Longsword", "hold"}
@@ -563,6 +574,23 @@ def test_an_attack_on_a_friend_is_taken_only_when_the_line_names_them() -> None:
     assert combat_pick(at_bram, OPTIONS, by_action, by_target) is None
     at_wren = {"action": {"choice": "Longsword"}, "target": {"choice": "Wren"}}
     assert (combat_pick(at_wren, OPTIONS, by_action, by_target) or {}).get("target_ids") == ["p-wren"]
+
+
+# scen202's combat-trip: "Brakka, he's all yours!" then "knocks the half-orc's mate off his feet" shoved Brakka, the
+# seat's own party, and the VTT turned her on him for ten rounds.
+def test_a_friend_is_never_shoved_for_being_spoken_to() -> None:
+    shove = {"id": "unarmed:shove-prone", "kind": "unarmed", "name": "Shove (knock prone)", "summary": ""}
+    options = {**OPTIONS, "actions": [{**shove, "needs_target": True, "targets": ["p-bram", "p-wren"]}]}
+    _questions, by_action, by_target = combat_questions(options, "Guard", "", by_line=True)
+    at_bram = {"action": {"choice": "Shove (knock prone)"}, "target": {"choice": "Bram"}}
+    line = 'Guard (to everyone): "Bram, he\'s all yours!"\nGuard knocks the mate off his feet.'
+    assert combat_pick(at_bram, options, by_action, by_target, line) is None
+    # The action naming him shoves him; a foe is shoved either way.
+    assert (combat_pick(at_bram, options, by_action, by_target, "Guard shoves Bram aside.") or {}).get(
+        "target_ids"
+    ) == ["p-bram"]
+    at_wren = {"action": {"choice": "Shove (knock prone)"}, "target": {"choice": "Wren"}}
+    assert (combat_pick(at_wren, options, by_action, by_target, line) or {}).get("target_ids") == ["p-wren"]
 
 
 # Run100's Tavern Start, brannoc's jealous: "sees a stranger with a hand on Saffi's knee ... and punches him" was played

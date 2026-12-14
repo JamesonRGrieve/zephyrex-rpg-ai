@@ -169,6 +169,13 @@ def _is_pc(entity: Mapping[str, Any]) -> bool:
     return "pc" in (entity.get("kind"), entity.get("person_kind")) or PARTY["tag"] in (entity.get("tags") or [])
 
 
+def left_the_fight(going: Mapping[str, Any], scene: Mapping[str, Any] | None) -> bool:
+    """Whether the party's scene is no longer the fight's: both known and different."""
+    fought_at = str(going.get("scene_id") or "")
+    now = str((scene or {}).get("id") or "")
+    return bool(fought_at and now and fought_at != now)
+
+
 def fights_in(mode: str | None) -> bool:
     """Whether a campaign of this resolution mode runs fights in the VTT: rules as written (mechanical) and hybrid;
     narrative play, and a campaign with no mode, tells them in the story (the operator, 2026-12-02)."""
@@ -361,6 +368,20 @@ class CombatCheckManager(AbstractBLLManager[Any], RouterMixin):
         # the GM is preparing) is started, never a reason to stop (Zephyrex RPG's live run, chat 54763f15:
         # one stuck in setup at round 0).
         if isinstance(going, dict) and going.get("id") and going.get("status") == "running":
+            # A fight the party has walked away from is over for the story (scen202: the tavern brawl ran on, Brannoc
+            # striking Corin in the Lantern, while the seat stood at the Customs House three streets off): the VTT ends
+            # it when the party's scene is no longer the fight's.
+            if left_the_fight(going, await scene_now(self.model_registry, requester, wiki)):
+                ending = loaded_ability(self.model_registry, "rpg_combat", "end_encounter")
+                if ending is not None:
+                    try:
+                        await _called(ending, requester, str(going["id"]))
+                    except HTTPException:
+                        pass
+                    else:
+                        return CombatCheckEnvelope(
+                            combat_check=CombatCheck(started=False, encounter_id=str(going["id"]), reason="left")
+                        )
             # A fight ends when the story ends it (the scenario suite, 2026-11-25, The Split Antler: the fight at the
             # troll den was still running at the town gate the next morning, so no roll was asked again). Asked of the
             # decision model each round; ended by the VTT only on a confident answer (contract decide_certainty).

@@ -1053,6 +1053,13 @@ def structured_request(body: Mapping[str, Any], context: Mapping[str, Any]) -> d
     }
 
 
+def hooks_campaign(frame: Any, campaign_id: str | None) -> str | None:
+    """The wiki campaign whose hooks a chat's GM is told: a frame's wiki campaign, else the chat's campaign itself (a
+    vault scenario is framed in the wiki campaign; scen202: a scenario start always has a frame, and the hooks were
+    read only without one)."""
+    return (getattr(frame, "wiki_campaign_id", None) or campaign_id) if frame is not None else campaign_id
+
+
 def wiki_campaign_for(frames: Any, campaign_id: str | None) -> str | None:
     """A chat's wiki campaign: its campaign_id, or, while campaign frames remain, the wiki campaign of
     the frame it names (WorldLore.wiki_campaign_of). Remove with the frames."""
@@ -3576,11 +3583,13 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         composed suite) or a frame that's gone."""
         frame = frame_for(self._manager(CampaignFrameManager), campaign_id)
         if frame is not None:
-            return frame_of(frame)
-        # A vault scenario is framed in the wiki campaign itself (Zephyrex RPG, 2026-11-22): its framing.
-        framed = frame_from_framing(campaign_framing(self.model_registry, str(self.requester.id), campaign_id))
-        # Its open hooks, for the GM's voices (Prompt.open_hooks_text; scen201's invented job).
-        hooks = open_hooks(self.model_registry, str(self.requester.id), campaign_id)
+            framed: Any = frame_of(frame)
+        else:
+            # A vault scenario is framed in the wiki campaign itself (Zephyrex RPG, 2026-11-22): its framing.
+            framed = frame_from_framing(campaign_framing(self.model_registry, str(self.requester.id), campaign_id))
+        # The wiki campaign's open hooks, for the GM's voices (Prompt.open_hooks_text; scen201's invented job), a framed
+        # campaign's too (scen202: a scenario start always has a frame, so the hooks never reached the narrator).
+        hooks = open_hooks(self.model_registry, str(self.requester.id), hooks_campaign(frame, campaign_id))
         return {**(framed or {}), "hooks": hooks} if hooks else framed
 
     def _inputs(

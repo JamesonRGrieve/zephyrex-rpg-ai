@@ -2110,8 +2110,25 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             difficulty: null,
             label: event.name ?? event.id,
           };
-          const text = await makeRoll(test, who, setLastRoll);
-          rolled = await append({ chat_id: chat.id, parent_id: line.id, role: 'system', channel: 'roll', swipes: [text] });
+          // The stakes before the dice, as every roll (the operator's Missing Merchant feedback, 2026-12-11; scen202's
+          // Investigation at the bar was rolled with none).
+          const stakes = await rollStakes(chat.id, line.id, test.personId, test.label);
+          const threshold = stakes !== null ? await testThreshold(test.personId, test.difficulty) : null;
+          let rollParent = line.id;
+          if (stakes !== null && threshold !== null) {
+            const said = await append({
+              chat_id: chat.id,
+              parent_id: line.id,
+              role: 'system',
+              channel: 'roll',
+              swipes: [stakesLine(who, test.label, threshold, stakes)],
+            });
+            setLeafId(said.id);
+            rollParent = said.id;
+          }
+          let text = await makeRoll(test, who, setLastRoll);
+          if (stakes !== null && threshold !== null) text = withOutcome(text, threshold, stakes);
+          rolled = await append({ chat_id: chat.id, parent_id: rollParent, role: 'system', channel: 'roll', swipes: [text] });
           setLeafId(rolled.id);
         } catch (error) {
           notify('The roll was not made', error instanceof Error ? error.message : undefined);

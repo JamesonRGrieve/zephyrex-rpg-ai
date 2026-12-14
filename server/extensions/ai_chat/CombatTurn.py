@@ -331,6 +331,16 @@ def action_choice(answers: Mapping[str, Any] | None) -> Any:
     return max(acts, key=lambda name: acts[name]) if sum(acts.values()) >= float(scores[hold]) else hold
 
 
+#: The action kinds that strike, shove or grab whom they're aimed at (the VTT's attacks, and its Grapple and Shoves:
+#: Zephyrex VTT 43b6e05): never at a friend the line's own action doesn't name.
+_STRIKES = ("attack", "unarmed")
+
+
+def _unspoken(line: str) -> str:
+    """The line without its quoted speech: what the person does, not what they say."""
+    return re.sub(r"\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d", " ", line)
+
+
 def combat_pick(
     answers: Mapping[str, Any] | None,
     options: Mapping[str, Any],
@@ -357,8 +367,11 @@ def combat_pick(
     # The person's own line names its target: that one, whatever the decision model chose.
     allowed = aimable(action)
     reachable = [one for one in options.get("targets") or [] if str(one.get("person_id")) in allowed]
+    # A blow, shove or grab is aimed by what the line does, never by whom it speaks to (scen202's combat-trip).
+    if line and action.get("kind") in _STRIKES:
+        line = _unspoken(line)
     named = line_target(line, reachable, about or {}, actor, called) if line else None
-    if named is None and line and action.get("kind") == "attack":
+    if named is None and line and action.get("kind") in _STRIKES:
         # An attack whose words fit a friend as well as a foe is aimed at the foe they fit (run105e's goblin ambush,
         # 2026-12-08: "shoots the nearest goblin with her longbow" fitted Snikkit and Grukka, the party's own goblin
         # guide, so no one was singled out and the fight sat in round 1 for ten turns). A friend is still struck only
@@ -384,8 +397,11 @@ def combat_pick(
     aimed_at: Mapping[str, Any] = next(
         (one for one in options.get("targets") or [] if str(one.get("person_id")) == target), {}
     )
-    if action.get("kind") == "attack" and aimed_at and not aimed_at.get("hostile"):
-        if not line or (named != target and not _named_in(line, str(aimed_at.get("name") or ""))):
+    if action.get("kind") in _STRIKES and aimed_at and not aimed_at.get("hostile"):
+        # A friend is struck, shoved or grabbed only by the line's own action, never by what it says aloud (scen202's
+        # combat-trip: "Brakka, he's all yours!" then "knocks the half-orc's mate off his feet" shoved Brakka, and the
+        # VTT turned her on the seat for ten rounds).
+        if not line or not line.strip() or (named != target and not _named_in(line, str(aimed_at.get("name") or ""))):
             return None
         # Named only as an owner, a friend is not the one struck (run100's Tavern Start, brannoc's jealous: "sees a
         # stranger with a hand on Saffi's knee ... and punches him" was played as Brannoc hitting Saffi Lark, his own

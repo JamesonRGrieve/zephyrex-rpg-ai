@@ -177,3 +177,15 @@ def test_the_open_hooks_are_those_plot_state_says_are_open(monkeypatch: pytest.M
         {"name": "The Ledger", "description": ""},
     ]
     assert WikiReads.open_hooks(None, "me", None) == []
+
+
+def test_a_framed_campaigns_hooks_are_its_wiki_campaigns() -> None:
+    # scen202's Tavern Start, 2026-12-14: a scenario start always has a frame, the hooks were read only without one, and
+    # Ysolde's job was told as a wool run.
+    from types import SimpleNamespace
+
+    from zephyrex.extensions.ai_chat.BLL_AI_Chat import hooks_campaign  # type: ignore[import-not-found]
+
+    assert hooks_campaign(SimpleNamespace(wiki_campaign_id="wiki-1"), "frame-1") == "wiki-1"
+    assert hooks_campaign(SimpleNamespace(wiki_campaign_id=None), "wiki-2") == "wiki-2"
+    assert hooks_campaign(None, "wiki-3") == "wiki-3"
