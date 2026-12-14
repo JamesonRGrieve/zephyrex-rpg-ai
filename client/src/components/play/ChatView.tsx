@@ -2128,7 +2128,13 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
           }
           let text = await makeRoll(test, who, setLastRoll);
           if (stakes !== null && threshold !== null) text = withOutcome(text, threshold, stakes);
-          rolled = await append({ chat_id: chat.id, parent_id: rollParent, role: 'system', channel: 'roll', swipes: [text] });
+          rolled = await append({
+            chat_id: chat.id,
+            parent_id: rollParent,
+            role: 'system',
+            channel: 'roll',
+            swipes: [text],
+          });
           setLeafId(rolled.id);
         } catch (error) {
           notify('The roll was not made', error instanceof Error ? error.message : undefined);
