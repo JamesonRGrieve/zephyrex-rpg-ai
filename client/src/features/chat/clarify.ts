@@ -7,6 +7,7 @@
  */
 import { CLARIFY } from '~/contract';
 import type { DecideAnswer, DecideQuestion } from '~/features/decide/decide';
+import { shortNames } from './actionLines';
 import type { PlayerLine } from './playerLines';
 
 /** The person's do line that may need a question: theirs, with no target, among two or more; else null. */
@@ -25,6 +26,15 @@ export function clarifyNeed(
   // A thing the act names directly ("Investigates the paper"; the operator, 2026-11-25: asked again "despite being very
   // specific"): a non-possessive determiner and a noun. Never "his knife": a possessive is the actor's own.
   const thing = new RegExp(`\\b(?:${CLARIFY.thing_determiners.join('|')})\\s+[\\p{L}'-]+`, 'iu');
+  // A person present the act names, whole or by first name ("stabs at Brakka with his dagger", scen199: asked whom,
+  // among Brakka Ironmantle and the rest). Clarify.py's twin.
+  // Only capitalised forms, matched with their case: never "the" of "the Neverborn".
+  const callings = candidates.flatMap((one) => [one.name, ...shortNames(one.name)]).map((form) => form.trim());
+  const forms = [...new Set(callings)]
+    .filter((form) => /^\p{Lu}/u.test(form))
+    .sort((a, b) => b.length - a.length);
+  const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const person = forms.length === 0 ? null : new RegExp(`\\b(?:${forms.map(escape).join('|')})\\b`, 'u');
   const item = items.find(
     (one) =>
       one.kind === 'do' &&
@@ -32,7 +42,8 @@ export function clarifyNeed(
       one.target_id === null &&
       one.target_name === null &&
       !named.test(one.text) &&
-      !thing.test(one.text),
+      !thing.test(one.text) &&
+      !(person?.test(one.text) ?? false),
   );
   return item === undefined ? null : { action: item.text };
 }

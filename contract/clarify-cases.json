@@ -200,6 +200,58 @@
         }
       ],
       "need": null
+    },
+    {
+      "name": "an act naming a person present by first name has its target: no question (scen199: \"stabs at Brakka with his dagger\")",
+      "items": [
+        {
+          "speaker_id": "fen",
+          "kind": "do",
+          "manner": null,
+          "target_id": null,
+          "target_name": null,
+          "text": "stabs at Brakka with his dagger"
+        }
+      ],
+      "seat": "fen",
+      "candidates": [
+        {
+          "id": "brakka",
+          "name": "Brakka Ironmantle"
+        },
+        {
+          "id": "corin",
+          "name": "Corin Ashvale"
+        }
+      ],
+      "need": null
+    },
+    {
+      "name": "\"the\" of a lower-case name is never a person's name: still may need a question",
+      "items": [
+        {
+          "speaker_id": "tess",
+          "kind": "do",
+          "manner": null,
+          "target_id": null,
+          "target_name": null,
+          "text": "draws his knife and lunges at the last moment."
+        }
+      ],
+      "seat": "tess",
+      "candidates": [
+        {
+          "id": "wren",
+          "name": "Wren"
+        },
+        {
+          "id": "nev",
+          "name": "the Neverborn"
+        }
+      ],
+      "need": {
+        "action": "draws his knife and lunges at the last moment."
+      }
     }
   ],
   "questions_case": {

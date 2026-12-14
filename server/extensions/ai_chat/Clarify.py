@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
+from zephyrex.extensions.ai_chat.ActionLines import short_names  # type: ignore[import-not-found]
 
 CLARIFY: dict[str, Any] = CONTRACT["clarify"]
 
@@ -30,6 +31,17 @@ def clarify_need(
     # A thing the act names directly ("Investigates the paper"; the operator, 2026-11-25: asked again "despite being
     # very specific"): a non-possessive determiner and a noun. Never "his knife": a possessive is the actor's own.
     thing = re.compile(rf"\b(?:{'|'.join(CLARIFY['thing_determiners'])})\s+[^\W\d_][\w'-]*", re.IGNORECASE)
+    # A person present the act names, whole or by first name ("stabs at Brakka with his dagger", scen199: asked
+    # whom, among Brakka Ironmantle and the rest).
+    # Only capitalised forms, matched with their case: never "the" of "the Neverborn".
+    forms = {
+        form.strip()
+        for one in candidates
+        for form in (str(one["name"]), *short_names(str(one["name"])))
+        if form.strip()[:1].isupper()
+    }
+    alternatives = "|".join(re.escape(form) for form in sorted(forms, key=len, reverse=True))
+    person = re.compile(rf"\b(?:{alternatives})\b") if forms else None
     for item in items:
         if (
             item["kind"] == "do"
@@ -38,6 +50,7 @@ def clarify_need(
             and item.get("target_name") is None
             and not named.search(str(item["text"]))
             and not thing.search(str(item["text"]))
+            and not (person is not None and person.search(str(item["text"])))
         ):
             return {"action": str(item["text"])}
     return None
