@@ -78,6 +78,7 @@ what was saved, not only what the page shows).
 | The bar-top Deception was stated with the Insight roll's stakes word for word ("tries to tries to understand what Ysolde Varrin is really after"): earlier stakes lines in the window were copied (scen199) | 374c1ef | `RollStakes_test::test_earlier_rolls_are_left_out_of_the_stakes_story`; one-shots stakes199a | unit, one-shot |
 | Ysolde's "She's been here since before the rain started" was saved as "Ysolde Varrin She's been here...": a contracted subject pronoun never matched (scen199) | f7e8026 | `ActionLines_test::test_every_action_is_an_action_line` and `actionLines.test.ts` (action-cases.json, the two "She's" cases) | unit |
 | "stabs at Brakka with his dagger" was put to the ambiguity question five times: a person named in the act was not its target, only a thing with a determiner (scen199) | 0ea59d2 | `Clarify_test` and `clarify.test.ts` (clarify-cases.json need_cases, the two scen199 cases) | unit |
+| "Fennick Quill tries to Fennick Quill tries to convince the Quay Watchman...": the roll's goal opened with the name or the roll line's words, 10/30 in one-shots (scen199) | 12e185f | one-shots stakes199b and stakes199c (0/30 with the verb-phrase wording) | one-shot |
 | Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | a793138 | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
