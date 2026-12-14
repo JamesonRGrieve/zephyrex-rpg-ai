@@ -77,6 +77,7 @@ what was saved, not only what the page shows).
 | Climbing onto the bar to pour ale over his own head rolled Deception: "climbs" made it a stated attempt, and its kind read as lying or bluffing at 0.16 (scen199) | 7e660a4 | `RollDecision_test::test_an_attempt_word_stands_only_on_a_sure_kind_that_rolls` | unit |
 | The bar-top Deception was stated with the Insight roll's stakes word for word ("tries to tries to understand what Ysolde Varrin is really after"): earlier stakes lines in the window were copied (scen199) | 374c1ef | `RollStakes_test::test_earlier_rolls_are_left_out_of_the_stakes_story`; one-shots stakes199a | unit, one-shot |
 | Ysolde's "She's been here since before the rain started" was saved as "Ysolde Varrin She's been here...": a contracted subject pronoun never matched (scen199) | f7e8026 | `ActionLines_test::test_every_action_is_an_action_line` and `actionLines.test.ts` (action-cases.json, the two "She's" cases) | unit |
+| "stabs at Brakka with his dagger" was put to the ambiguity question five times: a person named in the act was not its target, only a thing with a determiner (scen199) | 0ea59d2 | `Clarify_test` and `clarify.test.ts` (clarify-cases.json need_cases, the two scen199 cases) | unit |
 | Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | a793138 | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
