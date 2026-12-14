@@ -133,7 +133,8 @@ export function statedOutcomes(line: string): { goal: string; outcomes: StatedOu
 
 /** An attack's outcomes line (combat.ts attackStakesLine): whom, with what, then each labelled outcome. */
 function attackOutcomes(line: string): { goal: string; outcomes: StatedOutcome[] } | null {
-  const opened = /^(.*? (?:attacks .*? with|casts .*? at) .*?\.) ((?:To hit|To save): .*)$/su.exec(line);
+  // A grapple or shove is used on someone, never cast (combat.ts attackStakesLine, scen203).
+  const opened = /^(.*? (?:attacks .*? with|casts .*? at|uses .*? on) .*?\.) ((?:To hit|To save): .*)$/su.exec(line);
   if (opened === null) return null;
   const [, goal = '', rest = ''] = opened;
   const parts = rest.split(/ (?=(?:To hit|To save|Hit|Miss|Failed save|Saved|Critical|Fumble): )/u);

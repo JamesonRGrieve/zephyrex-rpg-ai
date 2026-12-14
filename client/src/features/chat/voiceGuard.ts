@@ -505,7 +505,8 @@ const ROLL_LABEL = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*?(
 const ROLL_RESULT = String.raw`Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fails)[^.\n]*\.`;
 const STAKES = String.raw`[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*`;
 const ROLL_LABEL_ALONE = String.raw`(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\.`;
-const ATTACK_STAKES = String.raw`[^\n]*? (?:attacks [^\n]*? with|casts [^\n]*? at) [^\n]*?\. To (?:hit|save): [^\n]*`;
+// A grapple or shove is used on someone, never cast (combat.ts attackStakesLine, scen203).
+const ATTACK_STAKES = String.raw`[^\n]*? (?:attacks [^\n]*? with|casts [^\n]*? at|uses [^\n]*? on) [^\n]*?\. To (?:hit|save): [^\n]*`;
 const ROUND = String.raw`(?:[^\n.]+? holds\.\s*)?[^\n.]+? has not acted yet this round\.`;
 // The stakes split into parts, each its own line (scen198's Mags Thornbury: "[Roll] Fennick Quill tries to scramble
 // away ...: Athletics (medium), DC 15.", then "Success (15 or more): ..." and "Failure: ..." as three lines of hers).

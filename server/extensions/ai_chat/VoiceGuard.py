@@ -504,7 +504,8 @@ _ROLL_RESULT = r"Rolled \d+(?: \(\d+ on the die\))? against \d+: (?:succeeds|fai
 # The stakes said before the dice (features/chat/rollStakes.ts stakesLine).
 _STAKES = r"[^\n]*? tries to [^\n]*?: [^\n]*?\. Success(?: \(\d+ or more\))?: [^\n]*? Failure: [^\n]*"
 # An attack's outcomes said before its roll (features/chat/combat.ts attackStakesLine).
-_ATTACK_STAKES = r"[^\n]*? (?:attacks [^\n]*? with|casts [^\n]*? at) [^\n]*?\. To (?:hit|save): [^\n]*"
+# A grapple or shove is used on someone, never cast (combat.ts attackStakesLine, scen203).
+_ATTACK_STAKES = r"[^\n]*? (?:attacks [^\n]*? with|casts [^\n]*? at|uses [^\n]*? on) [^\n]*?\. To (?:hit|save): [^\n]*"
 # A label alone only with its difficulty: "Bram: Fine." is a line of the story.
 _ROLL_LABEL_ALONE = (
     r"(?:[\w'\u2019.-]+ )*[\w'\u2019.-]+: [A-Z][\w' ]*? \([a-z ]+\)(?:, with (?:advantage|disadvantage))?\."

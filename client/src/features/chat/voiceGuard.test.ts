@@ -30,6 +30,8 @@ describe('roll lines read back (twin of VoiceGuard_test.py; scen195, 2026-12-13)
     'Mags Thornbury (to everyone): "Success (15 or more): Fennick Quill slips away."',
     'Mags Thornbury (to everyone): "Failure: The watchman is too quick."',
     'A natural 1: Fennick Quill trips into a puddle. A natural 20: Fennick Quill vanishes like smoke.',
+    // scen203: a shove's stakes, used on someone, never cast.
+    "Fennick Quill uses Shove (knock prone) on the half-orc's two mates. To save: DC 11 Strength saving throw. Failed save: The target has the Prone condition. Saved: Nothing happens.",
   ])('%s is a roll echo', (line) => {
     expect(rollEcho(line)).toBe(true);
   });
