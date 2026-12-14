@@ -1457,10 +1457,7 @@
       "runs_out": [
         [
           "del",
-          [
-            "do",
-            "do"
-          ],
+          ["do", "do"],
           [
             "'s grey cloak lies folded on the bench.",
             "'s been here since sundown, watching the room."
@@ -1493,14 +1490,8 @@
       "runs_out": [
         [
           "del",
-          [
-            "do",
-            "do"
-          ],
-          [
-            "waits by the door.",
-            "'s been here since sundown."
-          ]
+          ["do", "do"],
+          ["waits by the door.", "'s been here since sundown."]
         ]
       ],
       "wrong": [

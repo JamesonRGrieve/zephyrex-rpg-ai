@@ -30,9 +30,7 @@ export function clarifyNeed(
   // among Brakka Ironmantle and the rest). Clarify.py's twin.
   // Only capitalised forms, matched with their case: never "the" of "the Neverborn".
   const callings = candidates.flatMap((one) => [one.name, ...shortNames(one.name)]).map((form) => form.trim());
-  const forms = [...new Set(callings)]
-    .filter((form) => /^\p{Lu}/u.test(form))
-    .sort((a, b) => b.length - a.length);
+  const forms = [...new Set(callings)].filter((form) => /^\p{Lu}/u.test(form)).sort((a, b) => b.length - a.length);
   const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const person = forms.length === 0 ? null : new RegExp(`\\b(?:${forms.map(escape).join('|')})\\b`, 'u');
   const item = items.find(

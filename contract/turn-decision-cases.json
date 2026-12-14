@@ -831,5 +831,28 @@
       }
     }
   },
-  "own_line_case": {"$comment": "scen199, 2026-12-14: the GM's answer ran past the window, and the person's line it answered still shows.", "lines": [{"name": "Fennick Quill", "text": "Fennick Quill ducks under the dice table.", "own": true}, {"name": "GM", "text": "Beat 1."}, {"name": "GM", "text": "Beat 2."}, {"name": "GM", "text": "Beat 3."}, {"name": "GM", "text": "Beat 4."}, {"name": "GM", "text": "Beat 5."}, {"name": "GM", "text": "Beat 6."}, {"name": "GM", "text": "Beat 7."}, {"name": "GM", "text": "Beat 8."}, {"name": "GM", "text": "Beat 9."}, {"name": "GM", "text": "Beat 10."}, {"name": "GM", "text": "Beat 11."}, {"name": "GM", "text": "Beat 12."}, {"name": "GM", "text": "Beat 13."}], "state": "Fennick Quill ducks under the dice table.\nGM: Beat 1.\nGM: Beat 2.\nGM: Beat 3.\nGM: Beat 4.\nGM: Beat 5.\nGM: Beat 6.\nGM: Beat 7.\nGM: Beat 8.\nGM: Beat 9.\nGM: Beat 10.\nGM: Beat 11.\nGM: Beat 12.\nGM: Beat 13."}
+  "own_line_case": {
+    "$comment": "scen199, 2026-12-14: the GM's answer ran past the window, and the person's line it answered still shows.",
+    "lines": [
+      {
+        "name": "Fennick Quill",
+        "text": "Fennick Quill ducks under the dice table.",
+        "own": true
+      },
+      { "name": "GM", "text": "Beat 1." },
+      { "name": "GM", "text": "Beat 2." },
+      { "name": "GM", "text": "Beat 3." },
+      { "name": "GM", "text": "Beat 4." },
+      { "name": "GM", "text": "Beat 5." },
+      { "name": "GM", "text": "Beat 6." },
+      { "name": "GM", "text": "Beat 7." },
+      { "name": "GM", "text": "Beat 8." },
+      { "name": "GM", "text": "Beat 9." },
+      { "name": "GM", "text": "Beat 10." },
+      { "name": "GM", "text": "Beat 11." },
+      { "name": "GM", "text": "Beat 12." },
+      { "name": "GM", "text": "Beat 13." }
+    ],
+    "state": "Fennick Quill ducks under the dice table.\nGM: Beat 1.\nGM: Beat 2.\nGM: Beat 3.\nGM: Beat 4.\nGM: Beat 5.\nGM: Beat 6.\nGM: Beat 7.\nGM: Beat 8.\nGM: Beat 9.\nGM: Beat 10.\nGM: Beat 11.\nGM: Beat 12.\nGM: Beat 13."
+  }
 }
