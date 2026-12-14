@@ -120,6 +120,34 @@ describe('assemblePrompt (contract/prompt-cases.json)', () => {
     expect(told('character', CHARACTERS.ada.id)).not.toContain(clause);
   });
 
+  it("holds a roll only until the seat's own next line (Prompt.py's twin)", () => {
+    // The operator's Missing Merchant, chat f24fd2f9: Mira's Stealth roll was still "this round" 17 lines later.
+    const clause = PROMPT.roll_stands.split('{{roll}}')[0];
+    const rolled = {
+      role: 'system',
+      channel: 'roll',
+      speaker_character_id: null,
+      content: '[Roll] Ada: Stealth (medium). Rolled 16 (14 on the die) against 15: succeeds.',
+    };
+    const seat = { role: 'character', channel: 'ic', speaker_character_id: 'p-quentin', content: 'Looks at Ada.' };
+    const after = { role: 'narrator', channel: 'ic', speaker_character_id: null, content: 'The room is quiet.' };
+    const told = (history: unknown[]) =>
+      assemblePrompt({
+        characters: [CHARACTERS.ada],
+        speaker_id: CHARACTERS.ada.id,
+        persona: { id: 'p-quentin', name: 'Quentin Ashford', description: '' },
+        author_note: '',
+        history: history as PromptInput['history'],
+        context_tokens: 8192,
+        max_tokens: 400,
+        mode: 'reply',
+      })
+        .messages.map((message) => message.content)
+        .join('\n');
+    expect(told([rolled, after])).toContain(clause);
+    expect(told([rolled, seat, after])).not.toContain(clause);
+  });
+
   it('estimates tokens from length, plus the per-message overhead', () => {
     expect(estimateTokens({ role: 'user', content: 'abcdefgh' })).toBe(6);
     expect(estimateTokens({ role: 'user', content: '' })).toBe(4);

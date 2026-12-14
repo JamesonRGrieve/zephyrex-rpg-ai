@@ -441,13 +441,17 @@ def character_note(character: Mapping[str, Any]) -> dict[str, Any] | None:
 _ROLLED = re.compile(r"\brolled \d+\b", re.IGNORECASE)
 
 
-def _round_roll(history: Sequence[Mapping[str, Any]], story: Collection[str]) -> str | None:
+def _round_roll(
+    history: Sequence[Mapping[str, Any]], story: Collection[str], persona: Mapping[str, Any] | None = None
+) -> str | None:
     """The latest roll result since the person's latest line (a roll line that says what it rolled, not the stakes
-    said before it), or None. Twin of assemble.ts's roundRoll."""
+    said before it), or None. The person's line is their own by _own_line: in a campaign their seat's character line
+    (the operator's Missing Merchant, chat f24fd2f9: Mira's Stealth roll on the way in was still "the latest roll this
+    round" 17 lines later, after the stab). Twin of assemble.ts's roundRoll."""
     for turn in reversed(history):
         if turn["channel"] not in story or not _read(turn):
             continue
-        if turn["role"] == "user":
+        if _own_line(turn, persona):
             return None
         content = str(turn["content"]).strip()
         if turn["channel"] == "roll" and _ROLLED.search(content):
@@ -893,7 +897,7 @@ def assemble_prompt(
             .replace("{{line}}", " ".join(str(newest["content"]).split()))
         )
         instructions = f"{instructions}\n\n{told}" if instructions else told
-    elif (rolled := _round_roll(history, story)) is not None:
+    elif (rolled := _round_roll(history, story, persona)) is not None:
         # Every speaker after a roll in the round is held to it (contract prompt.$roll_stands): after a failed lockpick
         # Mira's own line had the lock click open (the scen196 audit, 2026-12-13).
         stands = str(PROMPT["roll_stands"]).replace("{{roll}}", rolled)

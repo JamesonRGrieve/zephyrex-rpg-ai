@@ -242,3 +242,36 @@ def test_the_seats_own_line_is_told_as_done() -> None:
     assert clause in told("character", "p-quentin")
     assert clause in told("user", None)
     assert clause not in told("character", str(CASES["characters"]["ada"]["id"]))
+
+
+def test_a_roll_stands_only_until_the_seats_own_next_line() -> None:
+    # The operator's Missing Merchant, chat f24fd2f9: Mira's Stealth roll on the way in was still "the latest roll this
+    # round" 17 lines later, after the seat's stab, because the round began only at a user line and the seat's lines are
+    # its character's (contract prompt.$roll_stands).
+    from zephyrex.extensions.ai_character.Contract import PROMPT
+
+    clause = str(PROMPT["roll_stands"]).split("{{roll}}")[0]
+    rolled = {
+        "role": "system",
+        "channel": "roll",
+        "speaker_character_id": None,
+        "content": "[Roll] Ada: Stealth (medium). Rolled 16 (14 on the die) against 15: succeeds.",
+    }
+    seat = {"role": "character", "channel": "ic", "speaker_character_id": "p-quentin", "content": "Looks at Ada."}
+    after = {"role": "narrator", "channel": "ic", "speaker_character_id": None, "content": "The room is quiet."}
+
+    def told(history: list[dict[str, Any]]) -> str:
+        result = assemble_prompt(
+            characters=[CASES["characters"]["ada"]],
+            speaker_id=str(CASES["characters"]["ada"]["id"]),
+            persona={"id": "p-quentin", "name": "Quentin Ashford", "description": ""},
+            author_note="",
+            history=history,
+            context_tokens=8192,
+            max_tokens=400,
+            mode="reply",
+        )
+        return "\n".join(str(message["content"]) for message in result.messages)
+
+    assert clause in told([rolled, after])
+    assert clause not in told([rolled, seat, after])

@@ -773,10 +773,15 @@ export function forbidText(forbid: PromptInput['forbid']): string {
 
 /** The latest roll result since the person's latest line (a roll line that says what it rolled, not the stakes said
  * before it), or null. Twin of Prompt.py's _round_roll. */
-function roundRoll(history: readonly PromptTurn[], story: ReadonlySet<string>): string | null {
+/** The latest roll result since the person's own latest line (ownLine: in a campaign, their seat's). Prompt.py's twin. */
+function roundRoll(
+  history: readonly PromptTurn[],
+  story: ReadonlySet<string>,
+  persona: PromptPersona | null,
+): string | null {
   for (const turn of [...history].reverse()) {
     if (!story.has(turn.channel) || turn.x_carded === true || turn.hidden === true) continue;
-    if (turn.role === 'user') return null;
+    if (ownLine(turn, persona)) return null;
     const content = turn.content.trim();
     if (turn.channel === 'roll' && /\brolled \d+\b/i.test(content)) return content;
   }
@@ -1011,7 +1016,7 @@ export function assemblePrompt(input: PromptInput): AssembledPrompt {
     .find((turn) => story.has(turn.channel) && turn.x_carded !== true && turn.hidden !== true);
   // Else the person's act is done and the narrator tells what comes of it (contract prompt.$act_told), else every
   // speaker after a roll this round is held to it (prompt.$roll_stands). Prompt.py's twin.
-  const rolled = roundRoll(input.history, story);
+  const rolled = roundRoll(input.history, story, input.persona);
   const told =
     narrating && newest !== undefined && newest.channel === 'roll' && newest.content.trim() !== ''
       ? PROMPT.roll_told
