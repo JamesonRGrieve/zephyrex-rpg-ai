@@ -64,6 +64,8 @@ what was saved, not only what the page shows).
 | The watchman's "Halt! Who's there?" opened a fight (scen200; the next line, a lantern swung toward the party, stays a known false start) | 20b4474 | start200 replay (33 calls) in `$start_question_scen200`; a decision case: **missing** | contract |
 | Picking the lockbox's lock read as opening something not locked, and no roll was made (scen200) | 20b4474 | gate200 replay in `$gate_kinds_scen200`; a decision case: **missing** | contract |
 | After the seat's failed Perception the narrator retold his search in the third person, saved as his line (scen200 70ad3e87) | 20b4474 | one-shots in `$roll_seat_check_scen200`; `Prompt_test`: **missing** | contract |
+| scen200's trip, grab and shove had no VTT action to be but a blow; offered Grapple and Shove (VTT 43b6e05), an Unarmed Strike still claimed them | c91ee3f | `CombatTurn_test::test_beside_the_vtts_grapple_and_shoves_an_unarmed_strike_is_blows_only` | unit |
+| A grapple or shove would have been told as a spell cast ("casts Grapple at") | c91ee3f | `combat.test.ts` (the target's save and what it did); `roll-outcome-cases.json` (no blow lands) | unit, contract |
 
 ## Lines, labels and names
 
