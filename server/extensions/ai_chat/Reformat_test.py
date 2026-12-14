@@ -647,3 +647,25 @@ def test_one_known_only_by_sight_is_offered_as_they_are_seen() -> None:
     assert target["criteria"]["Mags"] == "the barrel-armed landlady"
     assert target["criteria"]["Wren"] == 'the player\'s character, whom the narration calls "you"'
     assert state == label_questions(parts, ["Mags", "Wren"])[0]
+
+
+def test_whom_a_tag_says_it_to_never_says_it() -> None:
+    # scen199's landlady: "The landlady (to Fennick Quill): ..." named only the seat outside the quotes, and her words
+    # were saved as Fennick's own.
+    prose = (
+        "The landlady blinks at you, then shakes her head.\n\n"
+        'The landlady (to Fennick Quill): "That woman? Grey cloak, you mean? Nah, not her."'
+    )
+    people = [
+        {"id": "mags", "name": "Mags Thornbury", "unnamed_as": "the barrel-armed landlady"},
+        {"id": "fen", "name": "Fennick Quill"},
+    ]
+    items = [
+        {
+            "fields": {"kind": "say", "speaker": "Mags Thornbury", "target": None, "manner": None},
+            "text": "That woman? Grey cloak, you mean? Nah, not her.",
+            "closed": True,
+            "from_parts": True,
+        }
+    ]
+    assert grounded(items, prose, people, "Fennick Quill")[0]["fields"]["speaker"] == "Mags Thornbury"

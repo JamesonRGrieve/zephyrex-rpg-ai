@@ -402,10 +402,17 @@ def _pronouns(text: str) -> set[str]:
     return {actions["possessive_openers"].get(word, word) for word in words} & set(actions["subject_pronouns"])
 
 
+#: A speech tag's addressee, "(to Fennick Quill)" or "(at the half-orc)".
+_ADDRESSEE = re.compile(r"\((?:to|at)\s[^)]*\)", re.IGNORECASE)
+
+
 def _speaker(person: Mapping[str, Any], prose: str, at: int, people: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
     """Whose an item credited to ``person`` is, by the prose's own words (grounded). Names inside speech are
     whom it's said to, never who acts, so only the prose outside its quotes counts."""
     told = _QUOTE.sub(" ", _paragraph(prose, at) if at >= 0 else prose)
+    # Whom a tag says it to is never who says it (scen199's landlady: "The landlady (to Fennick Quill): "That woman?
+    # ..."" named only the seat outside the quotes, and her words were saved as Fennick's own).
+    told = _ADDRESSEE.sub(" ", told)
     named = [one for one in people if _names_in(told, one)]
     # A pronoun of the paragraph's that no one it names accounts for may mean them ("Delphine Halloway waits. He
     # clears his throat."): theirs stays.
