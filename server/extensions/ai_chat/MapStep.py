@@ -398,6 +398,7 @@ def new_place_name(text: str, known: Sequence[str], generic: bool = True) -> tup
     ``generic``, the kind of place said ("towards the tavern" makes "The Tavern"); None when neither."""
     nouns = [str(one) for one in MAP_STEP["place_nouns"]]
     noun = "|".join(re.escape(one) for one in sorted(nouns, key=len, reverse=True))
+
     # Known names compared without a leading article or a possessive ending (scen200, 2026-12-14: "to the Leaning
     # Lantern's cellar" read "Leaning Lantern's" as no known name beside "The Leaning Lantern", and made it a place).
     def bare(name: str) -> str:

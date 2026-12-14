@@ -395,9 +395,9 @@
       "check": "{{who}}'s {{label}} check {{result}}, {{die}}.",
       "$unresolved": "scen200 02dfa128, 2026-12-14: after \"Fennick Quill's attempt matches nothing the VTT can resolve in this fight\" the narrator copied the line into the story. One-shots narr200 (8 a variant): with this lead, the kick and punch were told as glancing off in the story's own words, 0 of 8 copied.",
       "unresolved": "{{actor}}'s attempt comes to nothing in the story's own words; no blow lands.",
-    "$maneuver": "Zephyrex VTT 43b6e05's Grapple and Shove: the target saves, and a failed save grapples, knocks prone or pushes them, with no damage. Told as that, so the narrator never wounds anyone with it.",
-    "maneuver_failed": "{{actor}}'s {{action}} works on {{target}}: {{then}}. No blow lands and no one is hurt.",
-    "maneuver_saved": "{{target}} slips {{actor}}'s {{action}}; nothing happens, no blow lands and no one is hurt.",
+      "$maneuver": "Zephyrex VTT 43b6e05's Grapple and Shove: the target saves, and a failed save grapples, knocks prone or pushes them, with no damage. Told as that, so the narrator never wounds anyone with it.",
+      "maneuver_failed": "{{actor}}'s {{action}} works on {{target}}: {{then}}. No blow lands and no one is hurt.",
+      "maneuver_saved": "{{target}} slips {{actor}}'s {{action}}; nothing happens, no blow lands and no one is hurt.",
       "natural_1": "on a natural 1",
       "natural_20": "on a natural 20",
       "die": "the die showing {{die}}, so no natural 1 or 20 outcome applies",
@@ -2135,7 +2135,9 @@
       "Shove (push 5 ft)": "shoving or pushing someone back or away from you"
     },
     "$action_beside_unarmed": "Zephyrex VTT 43b6e05 offers Grapple and the two Shoves (kind \"unarmed\"); beside them an Unarmed Strike is blows only. Replayed on scen200's and earlier fight calls (shove200, 10 calls): the trip to Shove (knock prone) 0.52, the kick and punch to Unarmed Strike 0.89, the grab and heave to Grapple 0.64, the shove back into the bar to Shove (push 5 ft) 0.87, weapon lines unchanged, the dice throw still a hold. Saying \"with no weapon\" on these lost the dice throw, and \"throwing\" drew it. Known: \"stabs Brakka in the back\" names no blade and was already a three-way tie (Dagger 0.35, Shortsword 0.33, hold 0.24); with three more options hold leads it (0.34).",
-    "action_beside_unarmed": {"Unarmed Strike": "a punch, kick, headbutt, elbow or knee ({{summary}})"},
+    "action_beside_unarmed": {
+      "Unarmed Strike": "a punch, kick, headbutt, elbow or knee ({{summary}})"
+    },
     "action_described": {
       "attack": "an attack with the {{name}} ({{summary}})",
       "spell": "casting {{name}} ({{summary}})",

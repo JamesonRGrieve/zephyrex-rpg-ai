@@ -218,11 +218,29 @@ describe('combatLine for a spell that never misses', () => {
   });
 
   it("tells a grapple or shove as the target's save and what it did, never a spell cast (Zephyrex VTT 43b6e05)", () => {
-    const failed = { saved: false, save_dc: 12, save_ability: 'strength', roll: 5, total: 7, hit: true, damage: 0, condition: 'Prone' };
+    const failed = {
+      saved: false,
+      save_dc: 12,
+      save_ability: 'strength',
+      roll: 5,
+      total: 7,
+      hit: true,
+      damage: 0,
+      condition: 'Prone',
+    };
     expect(combatLine('Fennick Quill', ["the half-orc's two mates"], failed, 'Shove (knock prone)', 'unarmed')).toBe(
       "Fennick Quill uses Shove (knock prone) on the half-orc's two mates: Strength save against DC 12, rolled 7: failed; the half-orc's two mates now prone.",
     );
-    const pushed = { saved: false, save_dc: 12, save_ability: 'dexterity', roll: 3, total: 4, hit: true, damage: 0, pushed_to: [4, 5] };
+    const pushed = {
+      saved: false,
+      save_dc: 12,
+      save_ability: 'dexterity',
+      roll: 3,
+      total: 4,
+      hit: true,
+      damage: 0,
+      pushed_to: [4, 5],
+    };
     expect(combatLine('Brakka Ironmantle', ['the half-orc dockhand'], pushed, 'Shove (push 5 ft)', 'unarmed')).toBe(
       'Brakka Ironmantle uses Shove (push 5 ft) on the half-orc dockhand: Dexterity save against DC 12, rolled 4: failed; the half-orc dockhand pushed back 5 ft.',
     );
