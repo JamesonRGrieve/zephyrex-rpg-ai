@@ -86,6 +86,13 @@
         "reads": ["title", "text"],
         "for": "the GM's handouts"
       },
+      "plot_state": {
+        "args": ["model_registry", "requester_id", "campaign_id"],
+        "returns": "[hook]",
+        "required": false,
+        "reads": ["name", "description", "state", "resolved_at"],
+        "for": "the open hooks told to the GM"
+      },
       "session_report": {
         "args": [
           "model_registry",
