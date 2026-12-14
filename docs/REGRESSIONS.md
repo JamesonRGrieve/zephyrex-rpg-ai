@@ -110,6 +110,16 @@ what was saved, not only what the page shows).
 | A mover already where their line takes them was asked again; a banner wasn't read as its place (scen198) | bde9312 | `map-step-cases.json`, `MapStep_test::test_a_banner_reads_as_its_place` | contract, unit |
 | The scene step read roll lines, asked all 11 fighters whether they had left, and its 15–23 s calls queued the label calls (scen198, Self Hosted AI's replay) | f7a0f08 | `MapStep_test::test_the_scene_step_reads_no_roll_lines` | unit |
 | "the Leaning Lantern's cellar" made a new place "Leaning Lantern's", and the party was put there (scen200) | 20b4474 | `MapStep_test::test_a_sure_new_place_never_outweighs_a_listed_place_the_line_names` | unit |
+| A calm line mid-fight was gated Persuasion (and a read Insight) and told with no roll (scen201) | d95951e | `combat.test` (asksCheck takes "no attack") | unit |
+| "the half-orc's knees" tied Brannoc with Brannoc's Mates on "half-orc", and the seat's blow landed on the mates (scen201) | d95951e | `CombatTurn_test::test_an_owner_in_a_line_or_a_label_is_never_the_target` | unit |
+| The narrator gave hidden names with "though you don't know that yet" (scen201) | d95951e | narr201 one-shots (3/8 to 0/8); contract `$hidden_scen201` | prompt |
+| Asked "What's the job?", the narrator invented a silk barge: the campaign's hooks never reached rpg-ai (scen201) | d95951e (wiki 584f958) | `WikiReads_test::test_the_open_hooks_are_those_plot_state_says_are_open`, `Prompt_test::test_the_open_hooks_are_told_to_the_gm_whole` | unit |
+| The grey-hooded woman spoke in the cellar, never placed there, and walked in from the alley again at dawn (scen201) | d95951e | `StoryChecks_test::test_a_line_of_someone_off_the_scene_is_their_entrance` | unit |
+| The opening's "With you:" named every hidden NPC (scen201) | d95951e | `opening-cases.json` (scen201 case) | contract |
+| The table GM invented the hour ("the sun is still high" at night) and closed with a bare "Note:" that never parsed (scen201) | d95951e | narr201 rounds 4-6; `prompt-cases.json` (table GM) | prompt, contract |
+| Picking the lockbox's lock rolled Investigation on "to read what is inside" (scen201) | d95951e | `RollGate_test::test_the_test_is_asked_among_those_the_kind_is_made_with` | unit |
+| "Aye, Mags. Just passing through." from an unknown voice was saved as Mags's own line (scen201) | d95951e | rf201 decider one-shots (57 calls); contract `$speaker_others_scen201` | prompt |
+| A reply of four story paragraphs and five voiced lines was stopped as a runaway, losing lines (scen201) | d95951e | `voice-guard-cases.json` runaway (scen201 cases) | contract |
 
 ## Campaigns, accounts and the page
 
