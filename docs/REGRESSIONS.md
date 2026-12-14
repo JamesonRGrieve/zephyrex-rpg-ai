@@ -80,6 +80,7 @@ what was saved, not only what the page shows).
 | "stabs at Brakka with his dagger" was put to the ambiguity question five times: a person named in the act was not its target, only a thing with a determiner (scen199) | 0ea59d2 | `Clarify_test` and `clarify.test.ts` (clarify-cases.json need_cases, the two scen199 cases) | unit |
 | "Fennick Quill tries to Fennick Quill tries to convince the Quay Watchman...": the roll's goal opened with the name or the roll line's words, 10/30 in one-shots (scen199) | 12e185f | one-shots stakes199b and stakes199c (0/30 with the verb-phrase wording) | one-shot |
 | The bartender's gossip was saved under Brakka Ironmantle (then retold as hers): reformat offered "Bartender" as "a stranger", and the decider took the first name listed, 14/14 (scen199, 160cb9e1, e0319b36) | 27001d2 | `Reformat_test::test_a_stranger_is_never_an_options_description`; one-shots decide199d | unit, one-shot |
+| After the seat's own miss or dash, the narrator had the watchman's club land on Fennick with no roll: every roll's note carried the blow-on-the-seat clause (scen199 c17453c8, 405f70b2) | 41d1372 | `Prompt_test::test_only_a_roll_on_the_seat_gets_the_seats_clause`; one-shots blow199a-e | unit, one-shot |
 | Four labelling calls out at once on a two-card decider pool queued every combat or story check behind up to two rounds, about 10 s (scen198; Self Hosted AI) | a793138 | `EP_AI_test` (calls go out at most calls_at_once at a time); contract `reformat.decide.calls_at_once` 2 | unit |
 
 ## Maps and scenes
