@@ -4875,7 +4875,11 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.ai_chat.BLL_AI_Session import (  # type: ignore[import-not-found,unused-ignore]
             play_context,
         )
-        from zephyrex.extensions.ai_chat.RollStakes import stakes_messages, stakes_of  # type: ignore[import-not-found]
+        from zephyrex.extensions.ai_chat.RollStakes import (  # type: ignore[import-not-found]
+            stakes_messages,
+            stakes_of,
+            stakes_story,
+        )
 
         none = RollStakesEnvelope(roll_stakes=RollStakes(decided=False))
         asked = body.roll_stakes
@@ -4896,12 +4900,7 @@ class AIChatManager(AbstractBLLManager[Any], RouterMixin):
         if name is None:
             logger.warning("roll_stakes (chat %s): %s is not in the cast", chat.id, asked.character_id)
             return none
-        story = set(PROMPT["story_channels"])
-        lines = [
-            str(turn["content"])
-            for turn in context["history"]
-            if turn["channel"] in story and not turn["x_carded"] and not turn["hidden"]
-        ]
+        lines = stakes_story(context["history"], PROMPT["story_channels"])
         # The player's character, whom someone else's roll never chooses for (the operator, 2026-12-13).
         playing_id, _marks = await asyncio.to_thread(play_context, str(self.requester.id), self.model_registry, chat.id)
         seat = names.get(str(playing_id), "") if playing_id is not None else ""

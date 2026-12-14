@@ -7,11 +7,24 @@ summary model's, from the story; the threshold and the natural rolls are the VTT
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from zephyrex.extensions.ai_character.Contract import CONTRACT  # type: ignore[import-not-found]
 
 ROLL_STAKES = CONTRACT["roll_stakes"]
+
+
+def stakes_story(history: Sequence[Mapping[str, Any]], channels: Sequence[str]) -> list[str]:
+    """The story the stakes are read from: its shown story lines, earlier rolls' lines left out, since their stakes were
+    copied (scen199: the bar-top Deception was given the Insight roll's stakes word for word; one-shots stakes199a, 3/6
+    copied with them, 0/6 without)."""
+    story = set(channels) - {"roll"}
+    return [
+        str(turn["content"])
+        for turn in history
+        if turn["channel"] in story and not turn.get("x_carded") and not turn.get("hidden")
+    ]
 
 
 def stakes_messages(name: str, label: str, story: Sequence[str], seat: str = "") -> list[dict[str, str]]:
