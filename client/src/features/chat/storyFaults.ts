@@ -109,7 +109,8 @@ export function storyFaults(
     }
     // Someone acting on what the story called them before their name (scen203, 10d60f88: "Brannoc Two-Fists helps the
     // half-orc dockhand up", the mate's act credited to Brannoc, who is the half-orc dockhand). Speech aside.
-    const called = line.role === 'character' && line.speaker !== null ? descriptorOf(descriptions[line.speaker] ?? '') : null;
+    const called =
+      line.role === 'character' && line.speaker !== null ? descriptorOf(descriptions[line.speaker] ?? '') : null;
     if (called !== null && !faults.some((one) => one.id === line.id && one.fault === 'someone acts on themselves')) {
       const acted = line.text.replace(/["“][^"“”]*["”]/gu, ' ');
       if (new RegExp(`\\bthe ${escaped(called)}\\b`, 'iu').test(acted)) add('someone acts on themselves');

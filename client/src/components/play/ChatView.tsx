@@ -1812,7 +1812,8 @@ function ChatSurface({ chat }: { chat: Chat }): ReactElement {
             (id) => encounter?.combatants.find((one) => one.personId === id)?.name ?? castById.get(id)?.name ?? 'someone',
           );
           // What the attack could bring, as the VTT stated it before the roll, then the roll (the operator, 2026-12-13).
-          if (own.stakes !== null) parent = await sayStakes(parent, now.name, names[0] ?? 'the target', own.stakes, own.actionKind);
+          if (own.stakes !== null)
+            parent = await sayStakes(parent, now.name, names[0] ?? 'the target', own.stakes, own.actionKind);
           const rolled = await append({
             chat_id: chat.id,
             parent_id: parent.id,

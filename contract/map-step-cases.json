@@ -457,7 +457,12 @@
     {
       "name": "names where they are and somewhere else: still asked",
       "persons": [{ "id": "wren", "name": "Wren", "location_id": "galley" }],
-      "movers": [{ "id": "wren", "action": "walks out of the Galley up to the Hab Deck." }],
+      "movers": [
+        {
+          "id": "wren",
+          "action": "walks out of the Galley up to the Hab Deck."
+        }
+      ],
       "asked": ["wren"]
     },
     {

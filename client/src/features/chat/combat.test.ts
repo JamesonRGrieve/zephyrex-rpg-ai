@@ -67,9 +67,7 @@ describe("an attack's outcomes before its roll (the operator, 2026-12-13)", () =
       },
       'unarmed',
     );
-    expect(line.startsWith("Fennick Quill uses Shove (knock prone) on the half-orc's two mates. To save: DC 11")).toBe(
-      true,
-    );
+    expect(line.startsWith("Fennick Quill uses Shove (knock prone) on the half-orc's two mates. To save: DC 11")).toBe(true);
     expect(statedOutcomes(line)?.outcomes.map((one) => one.when)).toEqual(['To save', 'Failed save', 'Saved']);
   });
 });
