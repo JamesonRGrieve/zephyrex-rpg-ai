@@ -235,7 +235,7 @@
           "manner": null,
           "target_id": null,
           "target_name": null,
-          "text": "draws his knife and lunges at the last moment."
+          "text": "draws his knife and lunges at the—"
         }
       ],
       "seat": "tess",
@@ -250,7 +250,7 @@
         }
       ],
       "need": {
-        "action": "draws his knife and lunges at the last moment."
+        "action": "draws his knife and lunges at the—"
       }
     }
   ],

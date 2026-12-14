@@ -963,7 +963,9 @@ class CombatTurnManager(AbstractBLLManager[Any], RouterMixin):
             if reason == "which target":
                 # The line names its action but not whom (run105e, 2026-12-08: Brakka's "at the nearest of them"): the
                 # person is asked whom, among the action's own targets, and the turn stays theirs until they answer.
-                return CombatTurnEnvelope(combat_turn=CombatTurn(acted=False, reason=reason, choices=list(detail or [])))
+                return CombatTurnEnvelope(
+                    combat_turn=CombatTurn(acted=False, reason=reason, choices=list(detail or []))
+                )
             if reason == "out of reach":
                 # Their line's weapon can't reach whom it aims at (scen184's jump-the-watchman, 2026-12-12): said so,
                 # and the turn stays theirs for another action or a target in reach.

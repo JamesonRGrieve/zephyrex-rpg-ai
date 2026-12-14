@@ -878,10 +878,10 @@ def assemble_prompt(
         # A blow on the seat is the player's to answer (contract prompt.$roll_seat).
         seat_name = str(persona["name"]).strip() if persona is not None and persona.get("name") else ""
         roll_text = rolled_line.removeprefix("[Roll]").strip()
-        own = bool(seat_name) and roll_text.startswith(seat_name)
+        seats_roll = bool(seat_name) and roll_text.startswith(seat_name)
         # Only a roll on the seat gets the seat's clause; any other says no blow answers it (contract
         # prompt.$roll_unanswered).
-        if seat_name and not own and seat_name in roll_text:
+        if seat_name and not seats_roll and seat_name in roll_text:
             told += str(PROMPT["roll_seat"]).replace("{{seat_name}}", seat_name)
         else:
             told += str(PROMPT["roll_unanswered"])

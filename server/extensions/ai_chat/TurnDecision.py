@@ -182,12 +182,12 @@ def turn_state(lines: Sequence[Mapping[str, Any]], scene: Mapping[str, Any] | No
     lies further back (scen199, 2026-12-14: the GM's answer to Fennick's line came as 13 lines, his line fell out of the
     12, and with no sight of it "Continue the story" won twice at 0.84 and 0.88; the GM, asked again with nothing new,
     retold its last reply)."""
-    listed = list(lines)
-    start = max(0, len(listed) - int(DECIDE_TURN["window"]))
-    own = [at for at, line in enumerate(listed) if line.get("own")]
+    every = list(lines)
+    start = max(0, len(every) - int(DECIDE_TURN["window"]))
+    own = [at for at, line in enumerate(every) if line.get("own")]
     if own:
         start = min(start, own[-1])
-    story = "\n".join(_state_line(str(line["name"]), str(line["text"])) for line in listed[start:])
+    story = "\n".join(_state_line(str(line["name"]), str(line["text"])) for line in every[start:])
     if scene is None:
         return story
 
